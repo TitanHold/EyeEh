@@ -1,0 +1,40 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "eyeeh-poller",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-19",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.05
+    }
+  },
+  "triggers": {
+    "crons": [
+      "*/2 * * * *"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "EYEEH_DB",
+      "database_name": "eyeeh-db",
+      "database_id": "<D1_DATABASE_ID>",
+      "migrations_dir": "migrations/d1"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "EYEEH_SNAPSHOTS",
+      "bucket_name": "eyeeh-snapshots"
+    }
+  ],
+  "vars": {
+    "PUBLIC_DATA_ORIGIN": "https://eyeeh-data.titanhold.ca",
+    "PUBLIC_SITE_ORIGIN": "https://eyeeh.titanhold.ca",
+    "SHARD_COUNT": "3"
+  }
+}

@@ -1,0 +1,13 @@
+node_modules/
+.wrangler/
+.cf/
+wrangler.deploy.jsonc
+.dev.vars*
+.env*
+dist/
+output/
+.wiki-work/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

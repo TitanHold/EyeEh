@@ -1,0 +1,14 @@
+# EyeEh
+
+> Zero-cost Cloudflare Free-tier public status page monitoring 33 essential web services for Canadian business operations.
+
+- Site: https://eyeeh.titanhold.ca/
+- Data Plane (R2 Custom Domain): https://eyeeh-data.titanhold.ca/
+- Status JSON: https://eyeeh-data.titanhold.ca/v1/status.json
+- 24h History JSON: https://eyeeh-data.titanhold.ca/v1/history-24h.json
+- 90d History JSON: https://eyeeh-data.titanhold.ca/v1/history-90d.json
+- Incidents JSON: https://eyeeh-data.titanhold.ca/v1/incidents.json
+- Catalog JSON: https://eyeeh-data.titanhold.ca/v1/catalog.json
+- Atom Feed: https://eyeeh-data.titanhold.ca/feed.xml
+- Repository: https://github.com/TitanHold/EyeEh
+- Security Policy: https://github.com/TitanHold/EyeEh/blob/main/SECURITY.md

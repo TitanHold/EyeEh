@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EyeEh — Canadian Business Service Status</title>
+  <meta name="description" content="Zero-cost public status page monitoring essential web services for Canadian business operations.">
+  <link rel="stylesheet" href="/assets/css/eyeeh.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <h1>EyeEh</h1>
+      <p class="tagline">Canadian Business Service Status &amp; Outage Monitor</p>
+      <div class="banner" role="status">
+        <strong>Architecture Prep / Alpha</strong> — Live automated polling and snapshot publishing activate in Wave 2–4.
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section aria-labelledby="categories-heading">
+      <h2 id="categories-heading">Monitored Service Categories (33 Services)</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>Productivity, Cloud &amp; Identity</h3>
+          <ul>
+            <li>Microsoft 365</li>
+            <li>Microsoft Azure (Canada Central / East)</li>
+            <li>Google Workspace</li>
+            <li>Google Cloud (Montreal / Toronto)</li>
+            <li>Amazon Web Services (ca-central-1 / ca-west-1)</li>
+            <li>Cloudflare (YYZ, YUL, YVR, YYC, YOW, YWG, YHZ)</li>
+            <li>GitHub</li>
+            <li>Slack</li>
+            <li>Zoom</li>
+            <li>Atlassian</li>
+            <li>1Password (1password.ca)</li>
+            <li>Okta</li>
+            <li>Cisco Duo</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>Network, Storage &amp; Physical Security</h3>
+          <ul>
+            <li>Ubiquiti (UniFi Cloud)</li>
+            <li>Synology</li>
+            <li>Ring</li>
+            <li>Cisco Meraki</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>Canadian POS, Payments &amp; E-Commerce</h3>
+          <ul>
+            <li>Clover POS</li>
+            <li>Shopify</li>
+            <li>Square POS (Canada)</li>
+            <li>Stripe</li>
+            <li>Moneris</li>
+            <li>Interac</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>Canadian Accounting, Payroll &amp; HR</h3>
+          <ul>
+            <li>Intuit QuickBooks (Canada)</li>
+            <li>Xero</li>
+            <li>Wagepoint</li>
+            <li>Dayforce</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>Canadian Telecom &amp; ISP Backbones</h3>
+          <ul>
+            <li>Rogers</li>
+            <li>Bell Canada</li>
+            <li>Telus</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>Canadian Shipping, Logistics &amp; Gov Portals</h3>
+          <ul>
+            <li>Canada Post</li>
+            <li>Purolator</li>
+            <li>CRA My Business Account</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="data-plane-heading">
+      <h2 id="data-plane-heading">Public Data Plane &amp; Feeds</h2>
+      <p>
+        Static JSON snapshots, Atom feeds, and SVG status badges are served directly from R2 at
+        <code>https://eyeeh-data.titanhold.ca</code> with zero Worker invocations on hot reads:
+      </p>
+      <ul>
+        <li><a href="https://eyeeh-data.titanhold.ca/v1/status.json">/v1/status.json</a></li>
+        <li><a href="https://eyeeh-data.titanhold.ca/v1/history-24h.json">/v1/history-24h.json</a></li>
+        <li><a href="https://eyeeh-data.titanhold.ca/v1/history-90d.json">/v1/history-90d.json</a></li>
+        <li><a href="https://eyeeh-data.titanhold.ca/v1/incidents.json">/v1/incidents.json</a></li>
+        <li><a href="https://eyeeh-data.titanhold.ca/v1/catalog.json">/v1/catalog.json</a></li>
+        <li><a href="https://eyeeh-data.titanhold.ca/feed.xml">/feed.xml</a> (Atom)</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="notices-heading">
+      <h2 id="notices-heading">Disclosures &amp; Contact</h2>
+      <p>
+        <strong>Non-Affiliation:</strong> EyeEh is an independent status aggregator operated by TitanHold. All product names,
+        trademarks, and service marks belong to their respective owners. Status data is sourced exclusively from official
+        vendor status feeds and public reachability checks.
+      </p>
+      <p>
+        <strong>Privacy:</strong> This site uses cookieless Cloudflare Web Analytics. No tracking cookies or personal data are collected.
+      </p>
+      <p>
+        <strong>Contact &amp; Security:</strong>
+        <a href="mailto:security@titanhold.ca">security@titanhold.ca</a> &middot;
+        +1 (437) 332-1211 (<a href="https://t.me/TitanHoldCA">Telegram TitanHoldCA</a> / Signal) &middot;
+        <a href="https://github.com/TitanHold/EyeEh">GitHub Repository</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>EyeEh (Alpha) &middot; MIT License &copy; 2026 Andrew Paolucci</p>
+    </div>
+  </footer>
+</body>
+</html>

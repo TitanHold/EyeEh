@@ -1,0 +1,22 @@
+{
+  "name": "@titanhold/eyeeh",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-cost Cloudflare Free-tier public status page monitoring essential web services for Canadian business operations.",
+  "license": "MIT",
+  "allowScripts": [
+    "workerd",
+    "esbuild"
+  ],
+  "dependencies": {},
+  "devDependencies": {
+    "cf": "^1.1.0",
+    "wrangler": "^4.173.1"
+  },
+  "scripts": {
+    "verify": "python3 scripts/verify_repo.py",
+    "test": "python3 -m unittest discover -s tests -v",
+    "build:dry-run": "cf deploy --dry-run"
+  }
+}
