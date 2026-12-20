@@ -353,13 +353,23 @@ export async function runPollTick(
       actualReads += sUp.rowsRead;
       actualWrites += sUp.rowsWritten;
     }
-    const loadedBreaches = await loadRecentBreaches(env.EYEEH_DB, 150);
+    const loadedBreaches = await loadRecentBreaches(env.EYEEH_DB, 250);
     actualReads += loadedBreaches.rowsRead;
     actualWrites += loadedBreaches.rowsWritten;
     breachRows = loadedBreaches.rows;
 
     if (env.AI && breachRows.length > 0) {
-      const candidate = breachRows.find((b) => !b.ai_summary && b.is_canadian === 1 && (b.source === "hibp" || b.source === "ransomware_live" || b.source === "databreaches"));
+      const candidate = breachRows.find(
+        (b) =>
+          !b.ai_summary &&
+          b.is_canadian === 1 &&
+          (b.source === "hibp" ||
+            b.source === "xposedornot" ||
+            b.source === "ransomfeed" ||
+            b.source === "ransomware_live" ||
+            b.source === "ransomlook_leaks" ||
+            b.source === "databreaches"),
+      );
       if (candidate) {
         const aiQuota = await reserveAiQuota(env.EYEEH_DB, utcDay, 1, nowMs);
         actualReads += aiQuota.rowsRead;

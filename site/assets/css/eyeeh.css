@@ -1420,6 +1420,12 @@ dialog::backdrop {
   border-color: var(--banner-maj-border);
 }
 
+.verif-pill--leak {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
 .verif-pill--claim {
   background-color: var(--banner-deg-bg);
   color: var(--banner-deg-fg);

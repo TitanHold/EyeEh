@@ -7,9 +7,11 @@
 
   var SOURCE_LABELS = {
     hibp: "HIBP (CC BY 4.0)",
+    xposedornot: "XposedOrNot",
+    ransomfeed: "Ransomfeed",
     ransomware_live: "Ransomware.live",
+    ransomlook_leaks: "RansomLook (CIRCL)",
     databreaches: "DataBreaches.net",
-    bleepingcomputer: "BleepingComputer",
     therecord: "The Record",
     cccs: "CCCS Alert",
     oipc_ab: "OIPC Alberta",
@@ -18,6 +20,7 @@
 
   var VERIFICATION_META = {
     confirmed_breach: { label: "Confirmed Breach", cls: "verif-pill--breach" },
+    data_leak: { label: "Indexed Data Leak", cls: "verif-pill--leak" },
     ransomware_claim: { label: "Ransomware Claim (Unverified)", cls: "verif-pill--claim" },
     regulator_notice: { label: "Regulator Notice", cls: "verif-pill--regulator" },
     cyber_advisory: { label: "Federal Advisory", cls: "verif-pill--advisory" },
@@ -159,10 +162,13 @@
     var f = state.filters;
     var verif = item.verification || "confirmed_breach";
     if (f.cat === "canadian" && !item.is_canadian) return false;
-    if (f.cat === "confirmed_breach" && verif !== "confirmed_breach") return false;
+    if (f.cat === "confirmed_breach" && verif !== "confirmed_breach" && verif !== "data_leak") return false;
     if (f.cat === "ransomware_claim" && verif !== "ransomware_claim") return false;
     if (f.cat === "advisories_kev" && verif !== "cyber_advisory" && verif !== "regulator_notice" && verif !== "exploited_cve") return false;
-    if (f.src !== "all" && item.source !== f.src) return false;
+    if (f.src !== "all") {
+      var inCorrob = Array.isArray(item.corroborated_by) && item.corroborated_by.indexOf(f.src) !== -1;
+      if (item.source !== f.src && !inCorrob) return false;
+    }
     if (f.sev !== "all" && item.severity !== f.sev) return false;
     if (f.q && f.q.trim()) {
       var needle = f.q.trim().toLowerCase();
@@ -171,7 +177,9 @@
         item.domain || "",
         item.title || "",
         item.summary || "",
+        item.sector || "",
         item.source || "",
+        Array.isArray(item.corroborated_by) ? item.corroborated_by.join(" ") : "",
         Array.isArray(item.data_classes) ? item.data_classes.join(" ") : ""
       ].join(" ").toLowerCase();
       if (hay.indexOf(needle) === -1) return false;
@@ -181,7 +189,7 @@
 
   function render() {
     refs.kpiCanadian.textContent = String(state.counts.canadian_total || 0);
-    refs.kpiConfirmed.textContent = String(state.counts.confirmed_breaches || 0);
+    refs.kpiConfirmed.textContent = String((state.counts.confirmed_breaches || 0) + (state.counts.data_leaks || 0));
     refs.kpiClaims.textContent = String(state.counts.ransomware_claims || 0);
     refs.kpiAdvisories.textContent = String((state.counts.cyber_advisories || 0) + (state.counts.exploited_cves || 0));
     refs.lastUpdated.textContent = formatDate(state.generatedAt);
@@ -224,7 +232,16 @@
       var vm = VERIFICATION_META[b.verification] || VERIFICATION_META.confirmed_breach;
       var srcLabel = SOURCE_LABELS[b.source] || b.source || "Source";
       var metaParts = [srcLabel];
+      if (Array.isArray(b.corroborated_by) && b.corroborated_by.length > 0) {
+        var extraLabels = b.corroborated_by.map(function (sk) {
+          return SOURCE_LABELS[sk] || String(sk);
+        });
+        metaParts.push("Also on: " + extraLabels.join(", "));
+      }
       if (b.domain) metaParts.push(b.domain);
+      if (b.sector && b.sector.indexOf("Ransomware Leak Claim") === -1 && b.sector !== "Canadian Entity Breach" && b.sector !== "Indexed Data Leak (Canada)") {
+        metaParts.push(b.sector);
+      }
       if (b.breach_date) metaParts.push(b.breach_date);
       if (typeof b.pwn_count === "number" && b.pwn_count > 0) {
         metaParts.push(b.pwn_count.toLocaleString("en-CA") + " accounts");

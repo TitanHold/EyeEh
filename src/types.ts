@@ -80,9 +80,11 @@ export interface AiOutageAnalysis {
 
 export const BREACH_SOURCES = [
   "hibp",
+  "xposedornot",
+  "ransomfeed",
   "ransomware_live",
+  "ransomlook_leaks",
   "databreaches",
-  "bleepingcomputer",
   "therecord",
   "cccs",
   "oipc_ab",
@@ -93,6 +95,7 @@ export type BreachSourceKind = (typeof BREACH_SOURCES)[number];
 export type BreachSeverity = "low" | "medium" | "high" | "critical";
 export type BreachVerificationKind =
   | "confirmed_breach"
+  | "data_leak"
   | "ransomware_claim"
   | "regulator_notice"
   | "cyber_advisory"
