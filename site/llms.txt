@@ -13,9 +13,7 @@
 - Breaches & Cyber Advisories JSON: https://data.eyeeh.ca/v1/breaches.json
 - Atom Feed: https://data.eyeeh.ca/feed.xml
 - SVG Status Badges: https://data.eyeeh.ca/badges/<slug>.svg
-- Repository: https://github.com/TitanHold/EyeEh
-- Documentation Wiki: https://github.com/TitanHold/EyeEh/wiki
-- Security Policy: https://github.com/TitanHold/EyeEh/blob/main/SECURITY.md
+- Security Policy: https://github.com/TitanHold/.github/blob/main/SECURITY.md
 - Contact: security@titanhold.ca | +1 (437) 332-1211 (Telegram TitanHoldCA / Signal)
 
 ## Notes
