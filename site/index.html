@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>EyeEh — Canadian Business Service Status</title>
-  <meta name="description" content="Public status dashboard combining direct platform/API/OIDC probes, RIPEstat BGP route telemetry, official vendor status advisories, and Canadian breach tracking.">
+  <meta name="description" content="Independent Canadian service status with direct API/OIDC probes, ISP BGP/DNS health, vendor advisories, RSS feeds, and breach tracking.">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="canonical" href="https://eyeeh.ca/">
   <meta property="og:title" content="EyeEh — Canadian Business Service Status">
@@ -15,8 +15,11 @@
   <meta property="og:locale" content="en_CA">
   <meta name="twitter:card" content="summary">
   <link rel="alternate" type="application/atom+xml" title="EyeEh Incident Atom Feed" href="https://data.eyeeh.ca/feed.xml">
-  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=8">
-  <script src="/assets/js/eyeeh.js?v=9" defer></script>
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Service Status RSS 2.0" href="https://data.eyeeh.ca/rss.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Network &amp; BGP Health RSS 2.0" href="https://data.eyeeh.ca/network.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Breaches &amp; Advisories RSS 2.0" href="https://data.eyeeh.ca/breaches.xml">
+  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=9">
+  <script src="/assets/js/eyeeh.js?v=10" defer></script>
 </head>
 <body>
   <a id="skip-link" href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
@@ -25,16 +28,22 @@
     <div class="container header-inner">
       <div class="brand">
         <a class="brand-link" href="/">
-          <svg class="brand-mark" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path fill="currentColor" d="M12 1.8l1.7 4.2 2.4-1.2-.8 4.4 3.5-1.5-1.2 2.4 2.9 1.6-3.7 1.3.7 2.2-4.6-.5v4.8h-1.8v-4.8l-4.6.5.7-2.2-3.7-1.3 2.9-1.6-1.2-2.4 3.5 1.5-.8-4.4 2.4 1.2z"/>
+          <svg class="brand-mark" width="44" height="28" viewBox="0 0 44 28" aria-hidden="true" focusable="false">
+            <path class="brand-eye-sclera" d="M2 14C8 4.2 36 4.2 42 14C36 23.8 8 23.8 2 14Z"/>
+            <circle class="brand-eye-iris" cx="22" cy="14" r="8.6"/>
+            <g transform="translate(22 13.85) scale(1.14)">
+              <path class="brand-eye-leaf" d="M0-5.1L1.1-3.1L2.3-3.6L1.8-1.1L3.4-2.1L3.7-1.1L5.3-0.8L4.7 0.3L5.2 0.9L2.6 2.1L2.9 2.9L0.4 2.5L0.5 5.1H-0.5L-0.4 2.5L-2.9 2.9L-2.6 2.1L-5.2 0.9L-4.7 0.3L-5.3-0.8L-3.7-1.1L-3.4-2.1L-1.8-1.1L-2.3-3.6L-1.1-3.1Z"/>
+            </g>
+            <circle class="brand-eye-glint" cx="27.2" cy="9.2" r="1.45"/>
           </svg>
-          <span class="brand-wordmark">EyeEh</span>
+          <span class="brand-wordmark">Eye<span class="brand-wordmark-eh">Eh</span></span>
         </a>
         <p id="site-tagline" class="tagline">Canadian Business Service Status</p>
       </div>
 
       <nav id="primary-nav" class="site-nav" aria-label="Primary">
         <a id="nav-status" href="/" class="nav-link" aria-current="page">Service Status</a>
+        <a id="nav-network" href="/network/" class="nav-link">Network Health</a>
         <a id="nav-breaches" href="/breaches/" class="nav-link">Breaches &amp; Advisories</a>
       </nav>
 
@@ -107,6 +116,14 @@
           <span id="kpi-ca-incidents" class="kpi-value">0</span>
         </button>
       </div>
+    </section>
+
+    <section id="network-pulse-strip" class="network-pulse-strip" aria-labelledby="network-pulse-title">
+      <div class="network-pulse-metrics">
+        <span id="network-pulse-title" class="network-pulse-title">Canadian Network &amp; BGP Pulse:</span>
+        <span id="network-pulse-summary">26 Canadian ISP &amp; backbone ASNs · .ca DNS/DNSSEC · RIPE Atlas · IODA · Cloudflare Radar</span>
+      </div>
+      <a id="network-pulse-link" href="/network/" class="btn btn-small btn-secondary">Explore Network Health &rarr;</a>
     </section>
 
     <section class="toolbar" aria-labelledby="filter-heading">
@@ -208,7 +225,11 @@
             <li><a href="https://data.eyeeh.ca/v1/incidents.json">Incidents JSON (/v1/incidents.json)</a></li>
             <li><a href="https://data.eyeeh.ca/v1/catalog.json">Service Catalog JSON (/v1/catalog.json)</a></li>
             <li><a href="https://data.eyeeh.ca/v1/breaches.json">Canadian Breaches JSON (/v1/breaches.json)</a></li>
+            <li><a href="https://data.eyeeh.ca/v1/network-ca.json">Canadian Network &amp; BGP Health JSON (/v1/network-ca.json)</a></li>
             <li><a href="https://data.eyeeh.ca/feed.xml">Atom Feed (/feed.xml)</a></li>
+            <li><a href="https://data.eyeeh.ca/rss.xml">Service Status RSS 2.0 (/rss.xml)</a></li>
+            <li><a href="https://data.eyeeh.ca/breaches.xml">Breaches RSS 2.0 (/breaches.xml)</a></li>
+            <li><a href="https://data.eyeeh.ca/network.xml">Network Health RSS 2.0 (/network.xml)</a></li>
           </ul>
         </div>
       </noscript>
@@ -250,15 +271,36 @@
       </div>
       <div class="dialog-body">
         <section class="dialog-section" aria-labelledby="feeds-subheading">
-          <h3 id="feeds-subheading">Atom Feed &amp; Public JSON Endpoints</h3>
+          <h3 id="feeds-subheading">RSS 2.0, Atom &amp; Public JSON Endpoints</h3>
           <p id="feeds-note" class="dialog-note">Served directly from R2 custom domain <code>data.eyeeh.ca</code> with zero Worker invocations.</p>
           <ul class="endpoint-list" role="list">
             <li class="endpoint-item">
               <div class="endpoint-info">
-                <a href="https://data.eyeeh.ca/feed.xml" rel="noopener noreferrer">Atom Feed (/feed.xml)</a>
+                <a href="https://data.eyeeh.ca/rss.xml" rel="noopener noreferrer">Service Status RSS 2.0 (/rss.xml)</a>
+                <span class="endpoint-hint">Plain-text incident &amp; advisory feed for RSS readers</span>
+              </div>
+              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://data.eyeeh.ca/rss.xml" data-copy-label="Status RSS feed URL">Copy URL</button>
+            </li>
+            <li class="endpoint-item">
+              <div class="endpoint-info">
+                <a href="https://data.eyeeh.ca/feed.xml" rel="noopener noreferrer">Service Status Atom (/feed.xml)</a>
                 <span class="endpoint-hint">RFC 4287 plain-text incident summaries</span>
               </div>
               <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://data.eyeeh.ca/feed.xml" data-copy-label="Atom feed URL">Copy URL</button>
+            </li>
+            <li class="endpoint-item">
+              <div class="endpoint-info">
+                <a href="https://data.eyeeh.ca/network.xml" rel="noopener noreferrer">Canadian Network RSS 2.0 (/network.xml)</a>
+                <span class="endpoint-hint">BGP, IODA &amp; outage anomalies across Canadian ASNs</span>
+              </div>
+              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://data.eyeeh.ca/network.xml" data-copy-label="Network RSS feed URL">Copy URL</button>
+            </li>
+            <li class="endpoint-item">
+              <div class="endpoint-info">
+                <a href="https://data.eyeeh.ca/breaches.xml" rel="noopener noreferrer">Breaches &amp; Advisories RSS 2.0 (/breaches.xml)</a>
+                <span class="endpoint-hint">Canadian breaches, ransomware claims, CCCS &amp; KEV alerts</span>
+              </div>
+              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://data.eyeeh.ca/breaches.xml" data-copy-label="Breaches RSS feed URL">Copy URL</button>
             </li>
             <li class="endpoint-item">
               <div class="endpoint-info">
@@ -301,6 +343,13 @@
                 <span class="endpoint-hint">Canadian entity breaches (HIBP CC BY 4.0) &amp; CCCS/OIPC advisories</span>
               </div>
               <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://data.eyeeh.ca/v1/breaches.json" data-copy-label="Breaches JSON URL">Copy URL</button>
+            </li>
+            <li class="endpoint-item">
+              <div class="endpoint-info">
+                <a href="https://data.eyeeh.ca/v1/network-ca.json" rel="noopener noreferrer">Canadian Network Health JSON (/v1/network-ca.json)</a>
+                <span class="endpoint-hint">26 Canadian ASNs (RIPEstat, IODA, RIPE Atlas), IXPs &amp; .ca DNSSEC</span>
+              </div>
+              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://data.eyeeh.ca/v1/network-ca.json" data-copy-label="Network JSON URL">Copy URL</button>
             </li>
           </ul>
         </section>
@@ -366,6 +415,8 @@
           <strong>Privacy:</strong> This dashboard uses cookieless Cloudflare Web Analytics. No tracking cookies or personal data are collected.
         </p>
         <p class="footer-links">
+          <a id="footer-network-link" href="/network/">Network Health</a>
+          <span aria-hidden="true">&middot;</span>
           <a id="footer-breaches-link" href="/breaches/">Breaches &amp; Advisories</a>
           <span aria-hidden="true">&middot;</span>
           <a href="mailto:security@titanhold.ca">security@titanhold.ca</a>

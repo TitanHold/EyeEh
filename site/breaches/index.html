@@ -5,21 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>EyeEh — Canadian Entity Breaches &amp; Cyber Advisories</title>
-  <meta name="description" content="Real-time Canadian entity data breaches, unverified ransomware leak claims, regulator notices, CCCS alerts, CISA actively exploited vulnerabilities, and cyber news reports.">
+  <meta name="description" content="Canadian entity data breaches, unverified ransomware claims, regulator notices, CCCS alerts, CISA KEVs, and cyber news reports.">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="canonical" href="https://eyeeh.ca/breaches/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="EyeEh">
   <meta property="og:title" content="EyeEh — Canadian Entity Breaches &amp; Cyber Advisories">
-  <meta property="og:description" content="Real-time Canadian entity data breaches, unverified ransomware leak claims, regulator notices, CCCS alerts, CISA actively exploited vulnerabilities, and cyber news reports.">
+  <meta property="og:description" content="Canadian entity data breaches, unverified ransomware claims, regulator notices, CCCS alerts, CISA KEVs, and cyber news reports.">
   <meta property="og:url" content="https://eyeeh.ca/breaches/">
   <meta property="og:locale" content="en_CA">
   <meta property="og:locale:alternate" content="fr_CA">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="EyeEh — Canadian Entity Breaches &amp; Cyber Advisories">
-  <meta name="twitter:description" content="Real-time Canadian entity data breaches, unverified ransomware leak claims, regulator notices, CCCS alerts, CISA actively exploited vulnerabilities, and cyber news reports.">
-  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=8">
-  <script src="/assets/js/breaches.js?v=8" defer></script>
+  <meta name="twitter:description" content="Canadian entity data breaches, unverified ransomware claims, regulator notices, CCCS alerts, CISA KEVs, and cyber news reports.">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Breaches &amp; Advisories RSS 2.0" href="https://data.eyeeh.ca/breaches.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Service Status RSS 2.0" href="https://data.eyeeh.ca/rss.xml">
+  <link rel="alternate" type="application/atom+xml" title="EyeEh Incident Atom Feed" href="https://data.eyeeh.ca/feed.xml">
+  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=9">
+  <script src="/assets/js/breaches.js?v=9" defer></script>
 </head>
 <body>
   <a href="#main-content" class="skip-link visually-hidden" data-i18n="skip_to_main">Skip to main content</a>
@@ -28,16 +31,22 @@
     <div class="container header-inner">
       <div class="brand">
         <a class="brand-link" href="/">
-          <svg class="brand-mark" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path fill="currentColor" d="M12 1.8l1.7 4.2 2.4-1.2-.8 4.4 3.5-1.5-1.2 2.4 2.9 1.6-3.7 1.3.7 2.2-4.6-.5v4.8h-1.8v-4.8l-4.6.5.7-2.2-3.7-1.3 2.9-1.6-1.2-2.4 3.5 1.5-.8-4.4 2.4 1.2z"/>
+          <svg class="brand-mark" width="44" height="28" viewBox="0 0 44 28" aria-hidden="true" focusable="false">
+            <path class="brand-eye-sclera" d="M2 14C8 4.2 36 4.2 42 14C36 23.8 8 23.8 2 14Z"/>
+            <circle class="brand-eye-iris" cx="22" cy="14" r="8.6"/>
+            <g transform="translate(22 13.85) scale(1.14)">
+              <path class="brand-eye-leaf" d="M0-5.1L1.1-3.1L2.3-3.6L1.8-1.1L3.4-2.1L3.7-1.1L5.3-0.8L4.7 0.3L5.2 0.9L2.6 2.1L2.9 2.9L0.4 2.5L0.5 5.1H-0.5L-0.4 2.5L-2.9 2.9L-2.6 2.1L-5.2 0.9L-4.7 0.3L-5.3-0.8L-3.7-1.1L-3.4-2.1L-1.8-1.1L-2.3-3.6L-1.1-3.1Z"/>
+            </g>
+            <circle class="brand-eye-glint" cx="27.2" cy="9.2" r="1.45"/>
           </svg>
-          <span class="brand-wordmark">EyeEh</span>
+          <span class="brand-wordmark">Eye<span class="brand-wordmark-eh">Eh</span></span>
         </a>
         <p class="tagline" data-i18n="tagline">Canadian Entity Breaches &amp; Cyber Advisories</p>
       </div>
 
       <nav class="site-nav" aria-label="Primary" data-i18n-aria="nav_primary">
         <a href="/" class="nav-link" data-i18n="nav_status">Service Status</a>
+        <a href="/network/" class="nav-link" data-i18n="nav_network">Network Health</a>
         <a href="/breaches/" class="nav-link" aria-current="page" data-i18n="nav_breaches">Breaches &amp; Advisories</a>
       </nav>
 
@@ -51,6 +60,7 @@
           <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false" data-i18n="theme_light">Light</button>
           <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false" data-i18n="theme_dark">Dark</button>
         </div>
+        <a href="/#feeds" class="btn btn-primary" data-i18n="nav_feeds">Feeds &amp; Badges</a>
       </div>
     </div>
   </header>
@@ -199,7 +209,7 @@
     <section class="breaches-section" aria-labelledby="breaches-feed-heading">
       <div class="section-heading-row">
         <h2 id="breaches-feed-heading" data-i18n="feed_heading">Recent Entries</h2>
-        <p class="section-note"><span data-i18n="direct_feed_label">Direct JSON feed:</span> <a href="https://data.eyeeh.ca/v1/breaches.json" rel="noopener noreferrer">/v1/breaches.json</a></p>
+        <p class="section-note"><span data-i18n="direct_feed_label">Direct feeds:</span> <a href="https://data.eyeeh.ca/v1/breaches.json" rel="noopener noreferrer">/v1/breaches.json</a> &middot; <a href="https://data.eyeeh.ca/breaches.xml" rel="noopener noreferrer">/breaches.xml (RSS 2.0)</a></p>
       </div>
       <div id="breaches-list" class="breaches-list"></div>
       <nav id="breaches-pagination" class="pagination" aria-label="Pagination" data-i18n-aria="pagination_label" hidden></nav>

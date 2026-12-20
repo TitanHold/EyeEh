@@ -9,7 +9,11 @@
     "/v1/incidents.json",
     "/v1/catalog.json",
     "/feed.xml",
-    "/v1/breaches.json"
+    "/rss.xml",
+    "/v1/breaches.json",
+    "/breaches.xml",
+    "/v1/network-ca.json",
+    "/network.xml"
   ],
   "services": [
     {

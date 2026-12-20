@@ -5,11 +5,12 @@
   var DEFAULT_DATA_URL = DATA_ORIGIN + "/v1/status.json";
   var HISTORY_90D_URL = DATA_ORIGIN + "/v1/history-90d.json";
   var INCIDENTS_ARCHIVE_URL = DATA_ORIGIN + "/v1/incidents.json";
+  var NETWORK_CA_URL = DATA_ORIGIN + "/v1/network-ca.json";
   var FALLBACK_CATALOG_URL = "/assets/data/catalog-fallback.json";
   var PUBLIC_SITE_URL = "https://eyeeh.ca/";
   var STALE_THRESHOLD_MS = 15 * 60 * 1000;
-  var BASE_POLL_MS = 60 * 1000;
-  var POLL_JITTER_MS = 15 * 1000;
+  var BASE_POLL_MS = 120 * 1000;
+  var POLL_JITTER_MS = 30 * 1000;
   var AGE_TICK_MS = 60 * 1000;
   var COPY_FEEDBACK_MS = 1800;
   var ERROR_BACKOFF_MS = [30000, 60000, 120000, 300000];
@@ -1116,7 +1117,10 @@
     setText("skip-link", "Skip to main content", "Aller au contenu principal");
     setText("site-tagline", "Canadian Business Service Status", "État des services aux entreprises canadiennes");
     setText("nav-status", "Service Status", "État des services");
+    setText("nav-network", "Network Health", "Santé réseau");
     setText("nav-breaches", "Breaches & Advisories", "Fuites et avis");
+    setText("network-pulse-title", "Canadian Network & BGP Pulse:", "Pouls réseau et BGP du Canada :");
+    setText("network-pulse-link", "Explore Network Health \u2192", "Explorer la santé réseau \u2192");
     setText("open-embed-btn", "Feeds & Badges", "Flux et badges");
     setText("page-title", "Service Status", "État des services");
     setText("advisory-jump-link", "Jump to advisories", "Voir les avis");
@@ -1157,7 +1161,7 @@
     setText("incident-dialog-close", "Close", "Fermer");
     setText("embed-dialog-title", "Feeds, JSON Endpoints & Badges", "Flux, points JSON et badges");
     setText("embed-dialog-close", "Close", "Fermer");
-    setText("feeds-subheading", "Atom Feed & Public JSON Endpoints", "Flux Atom et points JSON publics");
+    setText("feeds-subheading", "RSS 2.0, Atom & Public JSON Endpoints", "Flux RSS 2.0, Atom et points JSON publics");
     setText("badges-subheading", "SVG Status Badge Snippet", "Extrait de badge SVG");
     setText("badge-service-label", "Service", "Service");
     setText("copy-md-btn", "Copy Markdown", "Copier Markdown");
@@ -1171,6 +1175,7 @@
     setText("copy-table-md-btn", "Copy Markdown", "Copier Markdown");
     setText("copy-table-html-btn", "Copy HTML", "Copier HTML");
     setText("last-updated-label", "Last updated:", "Dernière mise à jour :");
+    setText("footer-network-link", "Network Health", "Santé réseau");
     setText("footer-breaches-link", "Breaches & Advisories", "Fuites et avis");
 
     if (refs.searchInput) {
@@ -2810,6 +2815,9 @@
           el("ul", { class: "net-list", role: "list" }, net.asns.map(function (a) {
             var peeringUrl = "https://www.peeringdb.com/asn/" + a.asn;
             var ripeUrl = "https://stat.ripe.net/app/launchpad/AS" + a.asn;
+            var heUrl = "https://bgp.he.net/AS" + a.asn;
+            var radarUrl = "https://radar.cloudflare.com/as" + a.asn;
+            var toolsUrl = "https://bgp.tools/as/" + a.asn;
             return el("li", null, [
               el("a", {
                 href: peeringUrl,
@@ -2817,7 +2825,27 @@
                 rel: "noopener noreferrer",
                 class: "net-chip asn-link ext-link"
               }, ["AS" + a.asn, extHintNode()]),
-              " " + (a.holder || t("Unknown holder", "Titulaire inconnu")) + " (" + a.role + ")",
+              " " + (a.holder || t("Unknown holder", "Titulaire inconnu")) + " (" + a.role + ") \u00B7 ",
+              el("a", {
+                href: heUrl,
+                target: "_blank",
+                rel: "noopener noreferrer",
+                class: "ext-link"
+              }, ["bgp.he.net", extHintNode()]),
+              " \u00B7 ",
+              el("a", {
+                href: radarUrl,
+                target: "_blank",
+                rel: "noopener noreferrer",
+                class: "ext-link"
+              }, ["Radar", extHintNode()]),
+              " \u00B7 ",
+              el("a", {
+                href: toolsUrl,
+                target: "_blank",
+                rel: "noopener noreferrer",
+                class: "ext-link"
+              }, ["bgp.tools", extHintNode()]),
               net.bgp_monitor_ready
                 ? el("span", null, [
                     " \u00B7 ",
@@ -3484,6 +3512,40 @@
     });
   }
 
+  function loadNetworkPulse() {
+    var summaryEl = getEl("network-pulse-summary");
+    if (!summaryEl || typeof window.fetch !== "function") {
+      return;
+    }
+    window.fetch(NETWORK_CA_URL, { method: "GET" })
+      .then(function (res) {
+        if (!res.ok) {
+          return null;
+        }
+        return res.json();
+      })
+      .then(function (data) {
+        if (!data || typeof data !== "object" || !data.summary) {
+          return;
+        }
+        var s = data.summary;
+        var parts = [
+          (s.networks_operational || 0) + "/" + (s.networks_total || 0) + t(" CA ASNs nominal", " ASN CA nominaux"),
+          (s.dns_healthy || 0) + "/" + (s.dns_total || 0) + t(" .ca DNS/DNSSEC OK", " DNS/DNSSEC .ca OK")
+        ];
+        if (data.atlas_summary && typeof data.atlas_summary.connected_total === "number") {
+          parts.push(data.atlas_summary.connected_total + t(" RIPE Atlas probes online", " sondes RIPE Atlas actives"));
+        }
+        if (typeof s.active_events === "number" && s.active_events > 0) {
+          parts.push(s.active_events + t(" active anomaly(ies)", " anomalie(s) active(s)"));
+        }
+        summaryEl.textContent = parts.join(" \u00B7 ");
+      })
+      .catch(function () {
+        /* Keep static fallback copy if /v1/network-ca.json is not yet deployed. */
+      });
+  }
+
   function init() {
     refs.langBtns = document.querySelectorAll(".lang-btn[data-lang-choice]");
     refs.themeBtns = document.querySelectorAll(".theme-btn[data-theme-choice]");
@@ -3569,6 +3631,10 @@
     bindEvents();
     syncFilterControls();
     fetchSnapshot(false);
+    loadNetworkPulse();
+    if (window.location.hash === "#feeds") {
+      openEmbedDialog(state.selectedBadgeSlug);
+    }
 
     // Tick visible relative ages every 60s without re-fetching
     state.ageTimer = window.setInterval(function () {

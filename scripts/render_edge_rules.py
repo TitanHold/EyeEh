@@ -76,7 +76,9 @@ def _write_json_lf(path: Path, payload: Any) -> None:
 
 
 def _strip_read_only(rule: dict[str, Any]) -> dict[str, Any]:
-    return {k: copy.deepcopy(v) for k, v in rule.items() if k not in READ_ONLY_RULE_KEYS}
+    return {
+        k: copy.deepcopy(v) for k, v in rule.items() if k not in READ_ONLY_RULE_KEYS
+    }
 
 
 def _extract_rules(data: Any, label: str) -> list[dict[str, Any]]:
@@ -90,7 +92,9 @@ def _extract_rules(data: Any, label: str) -> list[dict[str, Any]]:
         if result is None:
             return []
         if not isinstance(result, dict):
-            raise ValueError(f"{label}: expected result object, got {type(result).__name__}")
+            raise ValueError(
+                f"{label}: expected result object, got {type(result).__name__}"
+            )
         rules = result.get("rules") or []
     else:
         rules = data.get("rules") or []
@@ -102,7 +106,9 @@ def _extract_rules(data: Any, label: str) -> list[dict[str, Any]]:
     return rules
 
 
-def _load_backup_rules(backups_dir: Path, phase: str, required: bool) -> list[dict[str, Any]]:
+def _load_backup_rules(
+    backups_dir: Path, phase: str, required: bool
+) -> list[dict[str, Any]]:
     path = backups_dir / f"titanhold-{phase}-backup.json"
     if not path.is_file():
         if required:
@@ -121,7 +127,9 @@ def _ceh_refs(rules: list[dict[str, Any]]) -> set[str]:
     return refs
 
 
-def _assert_refs_preserved(phase: str, live_rules: list[dict[str, Any]], desired_rules: list[dict[str, Any]]) -> None:
+def _assert_refs_preserved(
+    phase: str, live_rules: list[dict[str, Any]], desired_rules: list[dict[str, Any]]
+) -> None:
     live_refs = _ceh_refs(live_rules)
     desired_refs = _ceh_refs(desired_rules)
     missing = sorted(live_refs - desired_refs)
@@ -135,7 +143,9 @@ def _assert_expr_len(phase: str, rules: list[dict[str, Any]]) -> None:
     for idx, rule in enumerate(rules):
         expr = rule.get("expression")
         if not isinstance(expr, str) or not expr.strip():
-            raise ValueError(f"{phase} rules[{idx}] ({rule.get('ref')}) missing expression")
+            raise ValueError(
+                f"{phase} rules[{idx}] ({rule.get('ref')}) missing expression"
+            )
         if len(expr) >= WAF_EXPR_LIMIT:
             raise ValueError(
                 f"{phase} rules[{idx}] ({rule.get('ref')}) expression length {len(expr)} >= {WAF_EXPR_LIMIT}"
@@ -210,7 +220,9 @@ def _split_top_level_keyword(expr: str, keyword: str) -> list[str]:
             depth_brace += 1
         elif ch == "}":
             depth_brace -= 1
-        elif depth_paren == 0 and depth_brace == 0 and expr[i : i + kw_len].lower() == kw:
+        elif (
+            depth_paren == 0 and depth_brace == 0 and expr[i : i + kw_len].lower() == kw
+        ):
             parts.append(expr[start:i].strip())
             start = i + kw_len
             i += kw_len
@@ -230,16 +242,22 @@ def _strip_zaraz_post(expr: str) -> str:
     cleaned = cleaned.replace(f"{ZARAZ_CLAUSE} or ", "")
     cleaned = cleaned.replace(f" or {ZARAZ_CLAUSE}", "")
     cleaned = re.sub(
-        r'\s*and not \(http\.request\.method eq "POST" and ' + re.escape(ZARAZ_CLAUSE) + r"\)?",
+        r'\s*and not \(http\.request\.method eq "POST" and '
+        + re.escape(ZARAZ_CLAUSE)
+        + r"\)?",
         "",
         cleaned,
     )
     if "/cdn-cgi/zaraz/" in cleaned:
-        raise ValueError("Unable to remove allow_zaraz_post (/cdn-cgi/zaraz/) from ceh_waf_1 cleanly")
+        raise ValueError(
+            "Unable to remove allow_zaraz_post (/cdn-cgi/zaraz/) from ceh_waf_1 cleanly"
+        )
     return cleaned
 
 
-def _extract_host_clauses_from_backup_waf1(backup_expr: str) -> tuple[list[str], list[str]]:
+def _extract_host_clauses_from_backup_waf1(
+    backup_expr: str,
+) -> tuple[list[str], list[str]]:
     """Return (top_level_or_clauses, post_exception_or_clauses) for intake/ops hosts."""
     or_clauses: list[str] = []
     post_clauses: list[str] = []
@@ -260,7 +278,10 @@ def _extract_host_clauses_from_backup_waf1(backup_expr: str) -> tuple[list[str],
             if match:
                 post_inner = _unwrap_outer_parens(match.group(1))
                 for pbranch in _split_top_level_keyword(post_inner, "or"):
-                    if any(h in pbranch for h in PRESERVED_WAF1_HOSTS) and pbranch not in post_clauses:
+                    if (
+                        any(h in pbranch for h in PRESERVED_WAF1_HOSTS)
+                        and pbranch not in post_clauses
+                    ):
                         post_clauses.append(pbranch)
             continue
         if any(h in branch for h in PRESERVED_WAF1_HOSTS) and branch not in or_clauses:
@@ -279,7 +300,9 @@ def _extract_host_clauses_from_backup_waf1(backup_expr: str) -> tuple[list[str],
     return or_clauses, post_clauses
 
 
-def _inject_post_exception_clauses(base_expr: str, post_clauses: list[str]) -> tuple[str, list[str]]:
+def _inject_post_exception_clauses(
+    base_expr: str, post_clauses: list[str]
+) -> tuple[str, list[str]]:
     """Merge preserved POST-exception clauses into base ceh_waf_1's POST guard if present."""
     if not post_clauses:
         return base_expr, []
@@ -306,7 +329,9 @@ def _extract_skip_hosts(expr: str) -> list[str]:
         expr,
     )
     if in_match:
-        group_body = in_match.group(1) if in_match.group(1) is not None else in_match.group(2)
+        group_body = (
+            in_match.group(1) if in_match.group(1) is not None else in_match.group(2)
+        )
         for h in re.findall(r'"([^"]+)"', group_body):
             hl = h.strip().lower()
             if hl and hl not in hosts:
@@ -359,15 +384,16 @@ def build_redirect_allowlist_rule(services_cfg: dict[str, Any]) -> dict[str, Any
     artifacts = list(services_cfg["published_artifacts"])
     badges = [f"/badges/{svc['slug']}.svg" for svc in services_cfg["services"]]
     all_paths = artifacts + badges
-    if len(all_paths) != 40:
-        raise ValueError(f"Expected 40 allowlisted paths, got {len(all_paths)}")
+    if len(all_paths) != 44:
+        raise ValueError(f"Expected 44 allowlisted paths, got {len(all_paths)}")
     quoted = " ".join(f'"{p}"' for p in all_paths)
     expr = (
-        f'(http.host eq "{DATA_HOST}" and '
-        f"not (http.request.uri.path in {{{quoted}}}))"
+        f'(http.host eq "{DATA_HOST}" and not (http.request.uri.path in {{{quoted}}}))'
     )
     if len(expr) >= WAF_EXPR_LIMIT:
-        raise ValueError(f"Redirect allowlist expression length {len(expr)} >= {WAF_EXPR_LIMIT}")
+        raise ValueError(
+            f"Redirect allowlist expression length {len(expr)} >= {WAF_EXPR_LIMIT}"
+        )
     return {
         "ref": "ceh_redir_eyeeh_allowlist",
         "action": "redirect",
@@ -432,7 +458,9 @@ def render_edge_rules(
     live_fw = backups[PHASE_FIREWALL]
     backup_by_ref = {r.get("ref"): r for r in live_fw if isinstance(r.get("ref"), str)}
     if "ceh_waf_5" not in backup_by_ref:
-        raise ValueError("Backup http_request_firewall_custom is missing required ceh_waf_5 rule")
+        raise ValueError(
+            "Backup http_request_firewall_custom is missing required ceh_waf_5 rule"
+        )
     live_waf5 = backup_by_ref["ceh_waf_5"]
     live_waf5_expr = live_waf5.get("expression")
 
@@ -440,12 +468,14 @@ def render_edge_rules(
     base_waf1["ref"] = "ceh_waf_1"
     base_waf1_expr = _strip_zaraz_post(str(base_waf1.get("expression") or ""))
 
-    backup_waf1_expr = str((backup_by_ref.get("ceh_waf_1") or {}).get("expression") or "")
+    backup_waf1_expr = str(
+        (backup_by_ref.get("ceh_waf_1") or {}).get("expression") or ""
+    )
     preserved_or_clauses: list[str] = []
     preserved_post_clauses: list[str] = []
     if backup_waf1_expr:
-        preserved_or_clauses, preserved_post_clauses = _extract_host_clauses_from_backup_waf1(
-            backup_waf1_expr
+        preserved_or_clauses, preserved_post_clauses = (
+            _extract_host_clauses_from_backup_waf1(backup_waf1_expr)
         )
         # Filter out hosts already represented in the bundle expression.
         preserved_post_clauses = [
@@ -474,11 +504,15 @@ def render_edge_rules(
             base_waf1_expr = f"({base_waf1_expr} and {' and '.join(extra_and_not)})"
 
     if "/cdn-cgi/zaraz/" in base_waf1_expr:
-        raise ValueError("allow_zaraz_post (/cdn-cgi/zaraz/) must not appear in ceh_waf_1")
+        raise ValueError(
+            "allow_zaraz_post (/cdn-cgi/zaraz/) must not appear in ceh_waf_1"
+        )
 
     full_eyeeh_lock = build_ceh_waf_1_expression(services_cfg)
     candidate_inline_expr = f"({base_waf1_expr} or {full_eyeeh_lock})"
-    use_redirect_fallback = force_redirect_fallback or len(candidate_inline_expr) >= WAF_EXPR_LIMIT
+    use_redirect_fallback = (
+        force_redirect_fallback or len(candidate_inline_expr) >= WAF_EXPR_LIMIT
+    )
 
     if use_redirect_fallback:
         composed_waf1_expr = f"({base_waf1_expr} or {GET_HEAD_ONLY_LOCK})"
@@ -488,7 +522,9 @@ def render_edge_rules(
         mode = "inline_40_path"
 
     if "/cdn-cgi/zaraz/" in composed_waf1_expr:
-        raise ValueError("allow_zaraz_post (/cdn-cgi/zaraz/) leaked into final ceh_waf_1")
+        raise ValueError(
+            "allow_zaraz_post (/cdn-cgi/zaraz/) leaked into final ceh_waf_1"
+        )
     for host in PRESERVED_WAF1_HOSTS:
         if host in backup_waf1_expr and host not in composed_waf1_expr:
             raise ValueError(f"Live ceh_waf_1 clause for {host} was not preserved")
@@ -503,10 +539,14 @@ def render_edge_rules(
         rule = _strip_read_only(bundle_waf[idx - 1])
         ref = f"ceh_waf_{idx}"
         rule["ref"] = ref
-        required_skips = _extract_skip_hosts(str((backup_by_ref.get(ref) or {}).get("expression") or ""))
+        required_skips = _extract_skip_hosts(
+            str((backup_by_ref.get(ref) or {}).get("expression") or "")
+        )
         if DATA_HOST not in required_skips:
             required_skips.append(DATA_HOST)
-        rule["expression"] = ensure_skip_hosts(str(rule.get("expression") or ""), required_skips)
+        rule["expression"] = ensure_skip_hosts(
+            str(rule.get("expression") or ""), required_skips
+        )
         composed_fw_rules.append(rule)
 
     composed_fw_rules.append(_strip_read_only(live_waf5))
@@ -530,7 +570,9 @@ def render_edge_rules(
         "expression": f'(http.host eq "{DATA_HOST}")',
     }
     composed_transform = _upsert_rule_by_ref(backups[PHASE_TRANSFORM], rw_rule)
-    _assert_refs_preserved(PHASE_TRANSFORM, backups[PHASE_TRANSFORM], composed_transform)
+    _assert_refs_preserved(
+        PHASE_TRANSFORM, backups[PHASE_TRANSFORM], composed_transform
+    )
     _assert_expr_len(PHASE_TRANSFORM, composed_transform)
 
     # 3. http_request_cache_settings (respect_origin; never override_origin)
@@ -566,18 +608,21 @@ def render_edge_rules(
 
     # 4. http_response_headers_transform (ceh_hdr_2 strictly after ceh_hdr_1)
     live_hdr = backups[PHASE_RESP_HEADERS]
-    hdr_rules = [
-        _strip_read_only(r) for r in live_hdr if r.get("ref") != "ceh_hdr_2"
-    ]
+    hdr_rules = [_strip_read_only(r) for r in live_hdr if r.get("ref") != "ceh_hdr_2"]
     hdr1_indices = [i for i, r in enumerate(hdr_rules) if r.get("ref") == "ceh_hdr_1"]
     if not hdr1_indices:
-        raise ValueError("Backup http_response_headers_transform is missing required ceh_hdr_1 rule")
+        raise ValueError(
+            "Backup http_response_headers_transform is missing required ceh_hdr_1 rule"
+        )
     hdr2_rule: dict[str, Any] = {
         "ref": "ceh_hdr_2",
         "action": "rewrite",
         "action_parameters": {
             "headers": {
-                "Cross-Origin-Resource-Policy": {"operation": "set", "value": "cross-origin"},
+                "Cross-Origin-Resource-Policy": {
+                    "operation": "set",
+                    "value": "cross-origin",
+                },
                 "Access-Control-Allow-Origin": {"operation": "set", "value": "*"},
                 "X-Content-Type-Options": {"operation": "set", "value": "nosniff"},
                 "Content-Security-Policy": {
@@ -602,12 +647,21 @@ def render_edge_rules(
     # 5. http_config_settings (preserve ceh_cfg_1 and ceh_cfg_2 verbatim)
     live_cfg = backups[PHASE_CONFIG]
     composed_cfg = [_strip_read_only(r) for r in live_cfg]
-    cfg_by_ref = {r.get("ref"): r for r in composed_cfg if isinstance(r.get("ref"), str)}
+    cfg_by_ref = {
+        r.get("ref"): r for r in composed_cfg if isinstance(r.get("ref"), str)
+    }
     if "ceh_cfg_1" not in cfg_by_ref:
-        raise ValueError("Backup http_config_settings is missing required ceh_cfg_1 rule")
+        raise ValueError(
+            "Backup http_config_settings is missing required ceh_cfg_1 rule"
+        )
     cfg1 = cfg_by_ref["ceh_cfg_1"]
-    if cfg1.get("expression") != "true" or (cfg1.get("action_parameters") or {}).get("disable_rum") is not True:
-        raise ValueError("ceh_cfg_1 must preserve disable_rum: true with expression 'true'")
+    if (
+        cfg1.get("expression") != "true"
+        or (cfg1.get("action_parameters") or {}).get("disable_rum") is not True
+    ):
+        raise ValueError(
+            "ceh_cfg_1 must preserve disable_rum: true with expression 'true'"
+        )
     if "ceh_cfg_2" in cfg_by_ref:
         cfg2_live = next(r for r in live_cfg if r.get("ref") == "ceh_cfg_2")
         if cfg_by_ref["ceh_cfg_2"].get("expression") != cfg2_live.get("expression"):

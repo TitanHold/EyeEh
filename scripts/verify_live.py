@@ -64,6 +64,13 @@ def build_probe_matrix(
             expected="HTTP 200 HTML dedicated breaches page with security headers and breaches.js",
         ),
         ProbeSpec(
+            name="network_page",
+            method="GET",
+            url=f"{site}/network/",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 HTML dedicated Canadian network health page with security headers and network.js",
+        ),
+        ProbeSpec(
             name="pages_dev_redirect",
             method="GET",
             url=f"{pages}/",
@@ -125,6 +132,34 @@ def build_probe_matrix(
             url=f"{data}/feed.xml",
             user_agent="FreshRSS/1.24.0",
             expected="HTTP 200 Atom XML",
+        ),
+        ProbeSpec(
+            name="rss_xml_status",
+            method="GET",
+            url=f"{data}/rss.xml",
+            user_agent="FreshRSS/1.24.0",
+            expected="HTTP 200 RSS 2.0 XML, max-age=60, stale-while-revalidate=300, no s-maxage",
+        ),
+        ProbeSpec(
+            name="breaches_xml_rss",
+            method="GET",
+            url=f"{data}/breaches.xml",
+            user_agent="FreshRSS/1.24.0",
+            expected="HTTP 200 RSS 2.0 XML, max-age=300, stale-while-revalidate=900, no s-maxage",
+        ),
+        ProbeSpec(
+            name="network_ca_json",
+            method="GET",
+            url=f"{data}/v1/network-ca.json",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 JSON (schema_version=1, 26 CA ASNs, DNS resolvers, IODA attribution), max-age=300, CORS/CORP/CSP/nosniff",
+        ),
+        ProbeSpec(
+            name="network_xml_rss",
+            method="GET",
+            url=f"{data}/network.xml",
+            user_agent="FreshRSS/1.24.0",
+            expected="HTTP 200 RSS 2.0 XML, max-age=300, stale-while-revalidate=900, no s-maxage",
         ),
         ProbeSpec(
             name="breaches_json",
@@ -199,7 +234,9 @@ def _check_cross_origin_headers(hdrs: dict[str, str]) -> list[str]:
     if hdrs.get("access-control-allow-origin", "") != "*":
         errs.append(f"ACAO={hdrs.get('access-control-allow-origin')!r} != '*'")
     if hdrs.get("cross-origin-resource-policy", "").lower() != "cross-origin":
-        errs.append(f"CORP={hdrs.get('cross-origin-resource-policy')!r} != 'cross-origin'")
+        errs.append(
+            f"CORP={hdrs.get('cross-origin-resource-policy')!r} != 'cross-origin'"
+        )
     if hdrs.get("x-content-type-options", "").lower() != "nosniff":
         errs.append(f"nosniff missing: {hdrs.get('x-content-type-options')!r}")
     csp = hdrs.get("content-security-policy", "").lower()
@@ -215,7 +252,11 @@ def _check_cache_control(hdrs: dict[str, str], max_age: int, swr: int) -> list[s
     cc = hdrs.get("cache-control", "").lower()
     if "s-maxage" in cc:
         errs.append(f"Forbidden s-maxage directive present in Cache-Control: {cc!r}")
-    for token in (f"max-age={max_age}", f"stale-while-revalidate={swr}", "stale-if-error=86400"):
+    for token in (
+        f"max-age={max_age}",
+        f"stale-while-revalidate={swr}",
+        "stale-if-error=86400",
+    ):
         if token not in cc:
             errs.append(f"Cache-Control missing {token!r}: {cc!r}")
     return errs
@@ -236,10 +277,17 @@ def _evaluate_probe(
         if hdrs.get("x-content-type-options", "").lower() != "nosniff":
             errs.append("missing X-Content-Type-Options: nosniff")
         if hdrs.get("x-frame-options", "").upper() != "DENY":
-            errs.append(f"expected X-Frame-Options: DENY, got {hdrs.get('x-frame-options')!r}")
+            errs.append(
+                f"expected X-Frame-Options: DENY, got {hdrs.get('x-frame-options')!r}"
+            )
         if hdrs.get("referrer-policy", "").lower() != "no-referrer":
-            errs.append(f"expected Referrer-Policy: no-referrer, got {hdrs.get('referrer-policy')!r}")
-        if "frame-ancestors 'none'" not in hdrs.get("content-security-policy", "").lower():
+            errs.append(
+                f"expected Referrer-Policy: no-referrer, got {hdrs.get('referrer-policy')!r}"
+            )
+        if (
+            "frame-ancestors 'none'"
+            not in hdrs.get("content-security-policy", "").lower()
+        ):
             errs.append("CSP missing frame-ancestors 'none'")
     elif spec.name == "breaches_page":
         if status != 200:
@@ -247,9 +295,22 @@ def _evaluate_probe(
         if hdrs.get("x-content-type-options", "").lower() != "nosniff":
             errs.append("missing X-Content-Type-Options: nosniff")
         if hdrs.get("x-frame-options", "").upper() != "DENY":
-            errs.append(f"expected X-Frame-Options: DENY, got {hdrs.get('x-frame-options')!r}")
+            errs.append(
+                f"expected X-Frame-Options: DENY, got {hdrs.get('x-frame-options')!r}"
+            )
         if b"breaches.js" not in raw:
             errs.append("missing breaches.js script reference")
+    elif spec.name == "network_page":
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        if hdrs.get("x-content-type-options", "").lower() != "nosniff":
+            errs.append("missing X-Content-Type-Options: nosniff")
+        if hdrs.get("x-frame-options", "").upper() != "DENY":
+            errs.append(
+                f"expected X-Frame-Options: DENY, got {hdrs.get('x-frame-options')!r}"
+            )
+        if b"network.js" not in raw:
+            errs.append("missing network.js script reference")
     elif spec.name == "pages_dev_redirect":
         loc = hdrs.get("location", "")
         if status != 301:
@@ -271,13 +332,21 @@ def _evaluate_probe(
             svcs = doc.get("services") or []
             if len(svcs) != 33:
                 errs.append(f"services count={len(svcs)} != 33")
-            probed = sum(1 for s in svcs if s.get("adapter") == "platform_probe" and s.get("probe_endpoint"))
+            probed = sum(
+                1
+                for s in svcs
+                if s.get("adapter") == "platform_probe" and s.get("probe_endpoint")
+            )
             if probed < 33:
                 errs.append(f"platform_probe count={probed} < 33")
             link_only = sum(1 for s in svcs if s.get("status") == "link_only")
             if link_only != 0:
                 errs.append(f"link_only count={link_only} != 0")
-            missing_asn = [s.get("slug") for s in svcs if not ((s.get("network") or {}).get("asns"))]
+            missing_asn = [
+                s.get("slug")
+                for s in svcs
+                if not ((s.get("network") or {}).get("asns"))
+            ]
             if missing_asn:
                 errs.append(f"services missing network.asns: {missing_asn}")
     elif spec.name in ("status_json_get_2_hit", "status_json_bust_collapse"):
@@ -317,6 +386,34 @@ def _evaluate_probe(
     elif spec.name == "feed_xml_rss_reader_ua":
         if status != 200:
             errs.append(f"expected HTTP 200, got {status}")
+    elif spec.name == "rss_xml_status":
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        errs.extend(_check_cache_control(hdrs, 60, 300))
+        if b"<rss" not in raw.lower():
+            errs.append("missing RSS <rss> element")
+    elif spec.name in ("breaches_xml_rss", "network_xml_rss"):
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        errs.extend(_check_cache_control(hdrs, 300, 900))
+        if b"<rss" not in raw.lower():
+            errs.append("missing RSS <rss> element")
+    elif spec.name == "network_ca_json":
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        errs.extend(_check_cache_control(hdrs, 300, 900))
+        errs.extend(_check_cross_origin_headers(hdrs))
+        try:
+            doc = json.loads(raw.decode("utf-8"))
+        except Exception as exc:
+            errs.append(f"invalid JSON: {exc}")
+        else:
+            if doc.get("schema_version") != 1:
+                errs.append(f"schema_version={doc.get('schema_version')!r} != 1")
+            if len(doc.get("networks") or []) < 20:
+                errs.append("expected >= 20 Canadian ASNs in /v1/network-ca.json")
+            if "Georgia Tech" not in str(doc.get("attribution_notice", "")):
+                errs.append("missing IODA attribution notice")
     elif spec.name == "breaches_json":
         if status != 200:
             errs.append(f"expected HTTP 200, got {status}")
@@ -335,7 +432,9 @@ def _evaluate_probe(
                 errs.append("breaches list is empty")
             src_set = {item.get("source") for item in (doc.get("breaches") or [])}
             if len(src_set) < 4:
-                errs.append(f"expected >= 4 distinct breach sources, got {sorted(str(x) for x in src_set)}")
+                errs.append(
+                    f"expected >= 4 distinct breach sources, got {sorted(str(x) for x in src_set)}"
+                )
     elif spec.name == "www_redirect":
         loc = hdrs.get("location", "")
         if status != 301:
@@ -344,16 +443,28 @@ def _evaluate_probe(
             errs.append(f"expected Location starting with {site}/, got {loc!r}")
     elif spec.name == "discovery_robots_txt":
         if status != 200 or f"Sitemap: {site}/sitemap.xml".encode("utf-8") not in raw:
-            errs.append(f"expected HTTP 200 with Sitemap: {site}/sitemap.xml, got {status}")
+            errs.append(
+                f"expected HTTP 200 with Sitemap: {site}/sitemap.xml, got {status}"
+            )
     elif spec.name == "discovery_sitemap_xml":
         if status != 200 or f"{site}/".encode("utf-8") not in raw:
             errs.append(f"expected HTTP 200 with {site}/, got {status}")
     elif spec.name == "discovery_llms_txt":
-        if status != 200 or f"https://data.eyeeh.ca/v1/status.json".encode("utf-8") not in raw:
-            errs.append(f"expected HTTP 200 with data.eyeeh.ca/v1/status.json, got {status}")
+        if (
+            status != 200
+            or f"https://data.eyeeh.ca/v1/status.json".encode("utf-8") not in raw
+        ):
+            errs.append(
+                f"expected HTTP 200 with data.eyeeh.ca/v1/status.json, got {status}"
+            )
     elif spec.name == "discovery_security_txt":
-        if status != 200 or f"Canonical: {site}/.well-known/security.txt".encode("utf-8") not in raw:
-            errs.append(f"expected HTTP 200 with Canonical security.txt URL, got {status}")
+        if (
+            status != 200
+            or f"Canonical: {site}/.well-known/security.txt".encode("utf-8") not in raw
+        ):
+            errs.append(
+                f"expected HTTP 200 with Canonical security.txt URL, got {status}"
+            )
     return errs
 
 
@@ -387,7 +498,9 @@ def run_probes(
         if spec.name == "status_json_get_2_hit":
             time.sleep(0.5)
         try:
-            status, hdrs, raw = _perform_request(spec.method, spec.url, spec.user_agent, timeout)
+            status, hdrs, raw = _perform_request(
+                spec.method, spec.url, spec.user_agent, timeout
+            )
             errs = _evaluate_probe(spec, status, hdrs, raw, site_origin)
             ok = len(errs) == 0
             results.append(
@@ -425,7 +538,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--data-origin", default=DEFAULT_DATA_ORIGIN)
     parser.add_argument("--pages-origin", default=DEFAULT_PAGES_ORIGIN)
     parser.add_argument("--timeout", type=int, default=10)
-    parser.add_argument("--dry-run", action="store_true", help="Print probe matrix without network I/O.")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Print probe matrix without network I/O."
+    )
     parser.add_argument("--json", action="store_true", help="Emit JSON output.")
     args = parser.parse_args(argv)
 
@@ -438,13 +553,17 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     if args.json:
-        print(json.dumps({"ok": ok, "dry_run": args.dry_run, "probes": results}, indent=2))
+        print(
+            json.dumps({"ok": ok, "dry_run": args.dry_run, "probes": results}, indent=2)
+        )
     else:
         mode = "DRY-RUN" if args.dry_run else "LIVE"
         print(f"EyeEh verify_live ({mode}): {len(results)} probe(s)")
         for item in results:
             if args.dry_run:
-                print(f"  [PLAN] {item['name']}: {item['method']} {item['url']} (UA: {item['user_agent']})")
+                print(
+                    f"  [PLAN] {item['name']}: {item['method']} {item['url']} (UA: {item['user_agent']})"
+                )
                 print(f"         expect: {item['expected']}")
             else:
                 tag = "PASS" if item["ok"] else "FAIL"

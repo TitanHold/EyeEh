@@ -95,13 +95,22 @@ function concatChunks(chunks: readonly Uint8Array[], totalBytes: number): Uint8A
   return merged;
 }
 
-async function readBoundedText(
+export interface QuarantineFetchBytesResult {
+  status: number;
+  finalUrl: string;
+  bytes: Uint8Array;
+  contentType: string;
+  byteLength: number;
+  latencyMs: number;
+}
+
+async function readBoundedBytes(
   res: Response,
   maxBytes: number,
   latencyMs: number,
-): Promise<{ text: string; byteLength: number }> {
+): Promise<{ bytes: Uint8Array; byteLength: number }> {
   if (!res.body) {
-    return { text: "", byteLength: 0 };
+    return { bytes: new Uint8Array(0), byteLength: 0 };
   }
 
   const reader = res.body.getReader();
@@ -138,9 +147,62 @@ async function readBoundedText(
     reader.releaseLock();
   }
 
-  const merged = concatChunks(chunks, totalBytes);
-  const text = new TextDecoder("utf-8", { fatal: false }).decode(merged);
-  return { text, byteLength: totalBytes };
+  return { bytes: concatChunks(chunks, totalBytes), byteLength: totalBytes };
+}
+
+/**
+ * Fetches raw binary bytes from an allowlisted HTTPS port-443 endpoint (e.g. RFC 8484 DoH wireformat)
+ * with the same timeout, zero-auth, zero-redirect, and streaming byte-cap guarantees.
+ */
+export async function fetchQuarantinedBytes(
+  url: string,
+  allowedHosts: readonly string[],
+  opts: QuarantineFetchOptions = {},
+): Promise<QuarantineFetchBytesResult> {
+  const fetchFn: FetchLike = opts.fetchImpl ?? ((input, init) => fetch(input, init));
+  const timeoutMs = Math.max(100, Math.min(FETCH_TIMEOUT_MS, Math.trunc(opts.timeoutMs ?? FETCH_TIMEOUT_MS)));
+  const maxBytes = Math.max(1, Math.min(65_536, Math.trunc(opts.maxBytes ?? 16_384)));
+  const acceptedStatuses = new Set<number>(opts.acceptedStatuses ?? [200]);
+  const headers: Record<string, string> = {
+    "User-Agent": USER_AGENT,
+    Accept: opts.accept ?? "application/dns-message",
+  };
+  const validatedUrl = validateHttpsUrl(url, allowedHosts);
+  if (validatedUrl === null) {
+    throw new QuarantineError("DISALLOWED_URL", `Rejected disallowed URL: ${url}`);
+  }
+  const startedAtMs = Date.now();
+  const res = await fetchFn(validatedUrl, {
+    method: "GET",
+    headers,
+    redirect: "manual",
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  const latencyMs = Math.max(0, Date.now() - startedAtMs);
+  const contentType = res.headers.get("content-type") ?? "";
+  if (!acceptedStatuses.has(res.status)) {
+    const retryAfter = res.headers.get("retry-after");
+    await cancelBody(res);
+    throw new QuarantineError(
+      res.status === 429 ? "RATE_LIMITED" : "HTTP_ERROR",
+      `Upstream returned HTTP ${res.status}`,
+      res.status,
+      retryAfter,
+      latencyMs,
+    );
+  }
+  const { bytes, byteLength } = await readBoundedBytes(res, maxBytes, latencyMs);
+  return { status: res.status, finalUrl: validatedUrl, bytes, contentType, byteLength, latencyMs };
+}
+
+async function readBoundedText(
+  res: Response,
+  maxBytes: number,
+  latencyMs: number,
+): Promise<{ text: string; byteLength: number }> {
+  const { bytes, byteLength } = await readBoundedBytes(res, maxBytes, latencyMs);
+  const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+  return { text, byteLength };
 }
 
 function buildSafeHeaders(opts: QuarantineFetchOptions): Record<string, string> {

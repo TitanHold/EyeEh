@@ -359,6 +359,23 @@ export function validateHttpsUrl(
   return parsed.href;
 }
 
+/**
+ * Validates a public HTTPS port-443 URL without requiring a fixed host list
+ * (rejects IP literals, private/local hosts, credentials, non-443 ports, and non-HTTPS schemes).
+ */
+export function validatePublicHttpsUrl(raw: string): string | null {
+  if (typeof raw !== "string") return null;
+  let host: string;
+  try {
+    const parsed = new URL(raw.trim());
+    host = parsed.hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+  if (!host) return null;
+  return validateHttpsUrl(raw, [host]);
+}
+
 function fnv1a64Hex(text: string): string {
   const bytes = new TextEncoder().encode(text);
   let h1 = 0x811c9dc5;

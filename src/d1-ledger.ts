@@ -15,6 +15,10 @@ import type {
   FeedSyncStateRow,
   HourlyRollupRow,
   IncidentRow,
+  NetworkDnsStateRow,
+  NetworkEventRow,
+  NetworkIspStateRow,
+  NetworkMetaRow,
   PollResult,
   ServiceConfig,
   ServiceStateRow,
@@ -630,6 +634,16 @@ export async function pruneRetentionTick(
          )`,
       )
       .bind(ledgerCutoffDay),
+    db
+      .prepare(
+        `DELETE FROM network_events
+         WHERE rowid IN (
+           SELECT rowid FROM network_events
+           WHERE started_at_ms < ?1
+           LIMIT ${RETENTION_DELETE_LIMIT}
+         )`,
+      )
+      .bind(incidentCutoffMs),
   ];
 
   const batchResults = await runChunkedBatch(db, statements);
@@ -1076,4 +1090,287 @@ export async function updateBreachAiSummary(
     rowsRead: res.meta?.rows_read ?? 0,
     rowsWritten: res.meta?.rows_written ?? 0,
   };
+}
+
+/* Canadian Network Health coalesced D1 persistence helpers (migrations/d1/0006_network_health.sql) */
+
+export async function loadNetworkIspStates(
+  db: D1LikeDatabase,
+): Promise<D1RowsResult<NetworkIspStateRow>> {
+  const res = await db
+    .prepare(
+      `SELECT asn, slug, name, tier, region, announced, holder,
+              v4_prefixes_ris, v6_prefixes_ris, v4_ips, v6_48s,
+              ris_peers_v4_seeing, ris_peers_v4_total, ris_peers_v6_seeing, ris_peers_v6_total,
+              observed_neighbours, ioda_bgp_latest, ioda_bgp_baseline, ioda_ping_latest,
+              atlas_probes_connected, atlas_probes_disconnected, atlas_anchors,
+              last_ripestat_at_ms, last_ioda_at_ms, last_atlas_at_ms,
+              status, status_detail, updated_at_ms
+       FROM network_isp_state
+       ORDER BY asn ASC`,
+    )
+    .all<NetworkIspStateRow>();
+  return {
+    rows: res.results,
+    rowsRead: res.meta?.rows_read ?? 0,
+    rowsWritten: res.meta?.rows_written ?? 0,
+  };
+}
+
+export async function upsertNetworkIspStates(
+  db: D1LikeDatabase,
+  rows: readonly NetworkIspStateRow[],
+): Promise<D1UsageTotals> {
+  const statements = rows.map((r) =>
+    db
+      .prepare(
+        `INSERT INTO network_isp_state (
+           asn, slug, name, tier, region, announced, holder,
+           v4_prefixes_ris, v6_prefixes_ris, v4_ips, v6_48s,
+           ris_peers_v4_seeing, ris_peers_v4_total, ris_peers_v6_seeing, ris_peers_v6_total,
+           observed_neighbours, ioda_bgp_latest, ioda_bgp_baseline, ioda_ping_latest,
+           atlas_probes_connected, atlas_probes_disconnected, atlas_anchors,
+           last_ripestat_at_ms, last_ioda_at_ms, last_atlas_at_ms,
+           status, status_detail, updated_at_ms
+         ) VALUES (
+           ?1, ?2, ?3, ?4, ?5, ?6, ?7,
+           ?8, ?9, ?10, ?11,
+           ?12, ?13, ?14, ?15,
+           ?16, ?17, ?18, ?19,
+           ?20, ?21, ?22,
+           ?23, ?24, ?25,
+           ?26, ?27, ?28
+         )
+         ON CONFLICT(asn) DO UPDATE SET
+           slug = excluded.slug,
+           name = excluded.name,
+           tier = excluded.tier,
+           region = excluded.region,
+           announced = excluded.announced,
+           holder = excluded.holder,
+           v4_prefixes_ris = excluded.v4_prefixes_ris,
+           v6_prefixes_ris = excluded.v6_prefixes_ris,
+           v4_ips = excluded.v4_ips,
+           v6_48s = excluded.v6_48s,
+           ris_peers_v4_seeing = excluded.ris_peers_v4_seeing,
+           ris_peers_v4_total = excluded.ris_peers_v4_total,
+           ris_peers_v6_seeing = excluded.ris_peers_v6_seeing,
+           ris_peers_v6_total = excluded.ris_peers_v6_total,
+           observed_neighbours = excluded.observed_neighbours,
+           ioda_bgp_latest = excluded.ioda_bgp_latest,
+           ioda_bgp_baseline = excluded.ioda_bgp_baseline,
+           ioda_ping_latest = excluded.ioda_ping_latest,
+           atlas_probes_connected = excluded.atlas_probes_connected,
+           atlas_probes_disconnected = excluded.atlas_probes_disconnected,
+           atlas_anchors = excluded.atlas_anchors,
+           last_ripestat_at_ms = excluded.last_ripestat_at_ms,
+           last_ioda_at_ms = excluded.last_ioda_at_ms,
+           last_atlas_at_ms = excluded.last_atlas_at_ms,
+           status = excluded.status,
+           status_detail = excluded.status_detail,
+           updated_at_ms = excluded.updated_at_ms`,
+      )
+      .bind(
+        r.asn,
+        r.slug,
+        r.name,
+        r.tier,
+        r.region,
+        r.announced,
+        r.holder,
+        r.v4_prefixes_ris,
+        r.v6_prefixes_ris,
+        r.v4_ips,
+        r.v6_48s,
+        r.ris_peers_v4_seeing,
+        r.ris_peers_v4_total,
+        r.ris_peers_v6_seeing,
+        r.ris_peers_v6_total,
+        r.observed_neighbours,
+        r.ioda_bgp_latest,
+        r.ioda_bgp_baseline,
+        r.ioda_ping_latest,
+        r.atlas_probes_connected,
+        r.atlas_probes_disconnected,
+        r.atlas_anchors,
+        r.last_ripestat_at_ms,
+        r.last_ioda_at_ms,
+        r.last_atlas_at_ms,
+        r.status,
+        r.status_detail,
+        Math.trunc(r.updated_at_ms),
+      ),
+  );
+  const res = await runChunkedBatch(db, statements);
+  return sumD1Meta(res);
+}
+
+export async function loadNetworkDnsStates(
+  db: D1LikeDatabase,
+): Promise<D1RowsResult<NetworkDnsStateRow>> {
+  const res = await db
+    .prepare(
+      `SELECT resolver_key, label, provider, endpoint_url, protocol, target_qname, target_qtype,
+              status, latency_ms, http_status, dns_status, dnssec_ad, answer_count,
+              status_detail, checked_at_ms
+       FROM network_dns_state
+       ORDER BY resolver_key ASC`,
+    )
+    .all<NetworkDnsStateRow>();
+  return {
+    rows: res.results,
+    rowsRead: res.meta?.rows_read ?? 0,
+    rowsWritten: res.meta?.rows_written ?? 0,
+  };
+}
+
+export async function upsertNetworkDnsStates(
+  db: D1LikeDatabase,
+  rows: readonly NetworkDnsStateRow[],
+): Promise<D1UsageTotals> {
+  const statements = rows.map((r) =>
+    db
+      .prepare(
+        `INSERT INTO network_dns_state (
+           resolver_key, label, provider, endpoint_url, protocol, target_qname, target_qtype,
+           status, latency_ms, http_status, dns_status, dnssec_ad, answer_count,
+           status_detail, checked_at_ms
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
+         ON CONFLICT(resolver_key) DO UPDATE SET
+           label = excluded.label,
+           provider = excluded.provider,
+           endpoint_url = excluded.endpoint_url,
+           protocol = excluded.protocol,
+           target_qname = excluded.target_qname,
+           target_qtype = excluded.target_qtype,
+           status = excluded.status,
+           latency_ms = excluded.latency_ms,
+           http_status = excluded.http_status,
+           dns_status = excluded.dns_status,
+           dnssec_ad = excluded.dnssec_ad,
+           answer_count = excluded.answer_count,
+           status_detail = excluded.status_detail,
+           checked_at_ms = excluded.checked_at_ms`,
+      )
+      .bind(
+        r.resolver_key,
+        r.label,
+        r.provider,
+        r.endpoint_url,
+        r.protocol,
+        r.target_qname,
+        r.target_qtype,
+        r.status,
+        r.latency_ms,
+        r.http_status,
+        r.dns_status,
+        r.dnssec_ad,
+        r.answer_count,
+        r.status_detail,
+        Math.trunc(r.checked_at_ms),
+      ),
+  );
+  const res = await runChunkedBatch(db, statements);
+  return sumD1Meta(res);
+}
+
+export async function loadRecentNetworkEvents(
+  db: D1LikeDatabase,
+  limit = 60,
+): Promise<D1RowsResult<NetworkEventRow>> {
+  const safeLimit = Math.max(1, Math.min(100, Math.trunc(limit)));
+  const res = await db
+    .prepare(
+      `SELECT event_id, source, entity_type, entity_code, entity_name, datasource,
+              title, summary, severity, score, started_at_ms, ended_at_ms,
+              reference_url, updated_at_ms
+       FROM network_events
+       ORDER BY started_at_ms DESC
+       LIMIT ?1`,
+    )
+    .bind(safeLimit)
+    .all<NetworkEventRow>();
+  return {
+    rows: res.results,
+    rowsRead: res.meta?.rows_read ?? 0,
+    rowsWritten: res.meta?.rows_written ?? 0,
+  };
+}
+
+export async function upsertNetworkEvents(
+  db: D1LikeDatabase,
+  rows: readonly NetworkEventRow[],
+): Promise<D1UsageTotals> {
+  const statements = rows.map((e) =>
+    db
+      .prepare(
+        `INSERT INTO network_events (
+           event_id, source, entity_type, entity_code, entity_name, datasource,
+           title, summary, severity, score, started_at_ms, ended_at_ms,
+           reference_url, updated_at_ms
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+         ON CONFLICT(event_id) DO UPDATE SET
+           title = excluded.title,
+           summary = excluded.summary,
+           severity = excluded.severity,
+           score = excluded.score,
+           ended_at_ms = excluded.ended_at_ms,
+           reference_url = excluded.reference_url,
+           updated_at_ms = excluded.updated_at_ms`,
+      )
+      .bind(
+        e.event_id,
+        e.source,
+        e.entity_type,
+        e.entity_code,
+        e.entity_name,
+        e.datasource,
+        e.title,
+        e.summary,
+        e.severity,
+        e.score,
+        Math.trunc(e.started_at_ms),
+        e.ended_at_ms === null ? null : Math.trunc(e.ended_at_ms),
+        e.reference_url,
+        Math.trunc(e.updated_at_ms),
+      ),
+  );
+  const res = await runChunkedBatch(db, statements);
+  return sumD1Meta(res);
+}
+
+export async function loadNetworkMeta(
+  db: D1LikeDatabase,
+): Promise<D1RowsResult<NetworkMetaRow>> {
+  const res = await db
+    .prepare(
+      `SELECT meta_key, payload_json, updated_at_ms
+       FROM network_meta
+       ORDER BY meta_key ASC`,
+    )
+    .all<NetworkMetaRow>();
+  return {
+    rows: res.results,
+    rowsRead: res.meta?.rows_read ?? 0,
+    rowsWritten: res.meta?.rows_written ?? 0,
+  };
+}
+
+export async function upsertNetworkMeta(
+  db: D1LikeDatabase,
+  rows: readonly NetworkMetaRow[],
+): Promise<D1UsageTotals> {
+  const statements = rows.map((m) =>
+    db
+      .prepare(
+        `INSERT INTO network_meta (meta_key, payload_json, updated_at_ms)
+         VALUES (?1, ?2, ?3)
+         ON CONFLICT(meta_key) DO UPDATE SET
+           payload_json = excluded.payload_json,
+           updated_at_ms = excluded.updated_at_ms`,
+      )
+      .bind(m.meta_key, m.payload_json, Math.trunc(m.updated_at_ms)),
+  );
+  const res = await runChunkedBatch(db, statements);
+  return sumD1Meta(res);
 }
