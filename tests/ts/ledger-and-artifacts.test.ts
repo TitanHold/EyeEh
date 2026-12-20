@@ -1340,7 +1340,20 @@ describe("JSON, Atom, and SVG artifact generators (E7, E10)", () => {
     assert.equal(incArtifact.incidents[0].vendor_url, "https://www.githubstatus.com/");
 
     const statusDoc = buildStatusJson({
-      catalog: CATALOG,
+      catalog: {
+        ...CATALOG,
+        services: CATALOG.services.map((s) =>
+          s.slug === "rogers"
+            ? {
+                ...s,
+                adapter: "official_link_only",
+                probe_endpoint: null,
+                probe_type: null,
+                probe_config: null,
+              }
+            : s,
+        ),
+      },
       states,
       incidents: manyIncidents.slice(0, 1),
       hourly24h: [
@@ -1429,8 +1442,15 @@ describe("JSON, Atom, and SVG artifact generators (E7, E10)", () => {
     assert.equal(degradedSvg.includes("#0f172a"), true);
 
     const rogers = SERVICES_BY_SLUG.get("rogers")!;
+    const syntheticLinkOnly = {
+      ...rogers,
+      adapter: "official_link_only" as const,
+      probe_endpoint: null,
+      probe_type: null,
+      probe_config: null,
+    };
     // Even if passed major_outage, official_link_only always renders "See vendor" on #334155.
-    const linkOnlySvg = buildBadgeSvg(rogers, "major_outage");
+    const linkOnlySvg = buildBadgeSvg(syntheticLinkOnly, "major_outage");
     assert.equal(linkOnlySvg.includes(STATUS_LABELS.link_only), true);
     assert.equal(linkOnlySvg.includes("See vendor"), true);
     assert.equal(linkOnlySvg.includes("#334155"), true);
@@ -1496,13 +1516,13 @@ describe("route-less Worker fetch() and 3-shard runPollTick() (E2, E4, E5, E10)"
       assert.equal(linkOnlyHosts.has(host), false, `Must never probe link_only host ${host}`);
     }
 
-    // All 33 services exist in service_state (1 official_link_only with 0 sentinel, 32 probed operational).
+    // All 33 services exist in service_state (0 official_link_only, 33 probed operational).
     const expectedLinkOnly = SERVICES.filter((svc) => svc.adapter === "official_link_only").length;
     const expectedPolled = SERVICES.length - expectedLinkOnly;
     const allStates = await loadAllServiceStates(db);
     assert.equal(allStates.rows.length, 33);
-    assert.equal(expectedLinkOnly, 1);
-    assert.equal(expectedPolled, 32);
+    assert.equal(expectedLinkOnly, 0);
+    assert.equal(expectedPolled, 33);
     assert.equal(allStates.rows.filter((r) => r.status === "link_only").length, expectedLinkOnly);
     assert.equal(allStates.rows.filter((r) => r.status === "operational").length, expectedPolled);
     for (const row of allStates.rows.filter((r) => r.status === "link_only")) {

@@ -67,7 +67,10 @@
       },
       "region_filters": [],
       "notes": "Direct Entra ID / M365 OIDC discovery endpoint (AS8075); official status page linked for visitors.",
-      "advisory_config": null
+      "advisory_config": {
+        "adapter": "rss_atom",
+        "url": "https://status.cloud.microsoft/api/feed/mac"
+      }
     },
     {
       "slug": "microsoft-azure",
@@ -709,7 +712,8 @@
       "official_status_url": "https://status.okta.com/",
       "allowed_hosts": [
         "status.okta.com",
-        "okta.okta.com"
+        "okta.okta.com",
+        "feeds.feedburner.com"
       ],
       "adapter": "platform_probe",
       "probe_endpoint": "https://okta.okta.com/.well-known/openid-configuration",
@@ -759,7 +763,10 @@
       },
       "region_filters": [],
       "notes": "Direct Okta OIDC discovery endpoint (AS16509 edge, AS19745 origin); official status page linked.",
-      "advisory_config": null
+      "advisory_config": {
+        "adapter": "rss_atom",
+        "url": "https://feeds.feedburner.com/OktaTrustRSS"
+      }
     },
     {
       "slug": "cisco-duo",
@@ -1171,7 +1178,10 @@
       },
       "region_filters": [],
       "notes": "Direct Shopify Accounts OIDC discovery endpoint (AS396982 edge, AS62679 origin); official status page linked.",
-      "advisory_config": null
+      "advisory_config": {
+        "adapter": "statuspage_incidents",
+        "url": "https://www.shopifystatus.com/api/v2/incidents/unresolved.json"
+      }
     },
     {
       "slug": "square",
@@ -1648,13 +1658,26 @@
       "canadian_focus": "Major national Canadian telecom and business ISP",
       "official_status_url": "https://www.rogers.com/support/outage",
       "allowed_hosts": [
-        "www.rogers.com"
+        "www.rogers.com",
+        "stat.ripe.net"
       ],
-      "adapter": "official_link_only",
-      "probe_endpoint": null,
-      "probe_type": null,
-      "probe_docs_url": null,
-      "probe_config": null,
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://stat.ripe.net/data/as-overview/data.json?resource=AS812",
+      "probe_type": "bgp_as_overview",
+      "probe_docs_url": "https://stat.ripe.net/docs/02.data-api/as-overview.html",
+      "probe_config": {
+        "url": "https://stat.ripe.net/data/as-overview/data.json?resource=AS812",
+        "primary_label": "BGP AS812 (Rogers Core)",
+        "secondary_url": "https://stat.ripe.net/data/as-overview/data.json?resource=AS6327",
+        "secondary_label": "BGP AS6327 (Shaw/Rogers West)",
+        "method": "GET",
+        "expect_status": [
+          200
+        ],
+        "expect_content_type": "json",
+        "expect_body_contains": "\"announced\":true",
+        "degraded_latency_ms": 3000
+      },
       "network": {
         "service_hosts": [
           "www.rogers.com",
@@ -1664,6 +1687,16 @@
           {
             "asn": 812,
             "holder": "Rogers Communications Canada Inc.",
+            "role": "backbone"
+          },
+          {
+            "asn": 6327,
+            "holder": "Shaw Communications (Rogers West)",
+            "role": "backbone"
+          },
+          {
+            "asn": 3602,
+            "holder": "Rogers Wireless Inc.",
             "role": "backbone"
           },
           {
@@ -1692,7 +1725,7 @@
         "bgp_monitor_ready": true
       },
       "region_filters": [],
-      "notes": "No public unauthenticated AS812 API endpoint; Akamai edge portal does not reflect core backbone availability. Kept honest link-only and BGP-monitor ready.",
+      "notes": "Dual-ASN RIPE NCC RIPEstat BGP route-announcement probe for Rogers AS812 (Core/East) and Shaw/Rogers AS6327 (West); official outage portal linked for visitors.",
       "advisory_config": null
     },
     {
@@ -1881,7 +1914,7 @@
       "category": "Canadian Shipping, Logistics & Gov Portals",
       "shard": 1,
       "canadian_focus": "Major Canadian courier",
-      "official_status_url": "https://www.purolator.com/en/support/service-alerts",
+      "official_status_url": "https://www.purolator.com/en/resources-support/service-alerts-updates",
       "allowed_hosts": [
         "www.purolator.com",
         "api.purolator.com"
