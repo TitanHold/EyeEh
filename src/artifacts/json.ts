@@ -13,6 +13,8 @@ import type {
   BreachRow,
   CanonicalStatus,
   DailyRollupRow,
+  FeedHealthEntry,
+  FeedSyncStateRow,
   HourlyRollupRow,
   IncidentImpact,
   IncidentRow,
@@ -57,6 +59,7 @@ export interface PublicIncident {
 export interface BreachesJsonInput {
   breaches: readonly BreachRow[];
   generatedAtMs?: number;
+  feedSyncStates?: readonly FeedSyncStateRow[];
 }
 
 export interface HourlyBar {
@@ -565,7 +568,7 @@ function normalizeDomainKey(raw: string | null | undefined): string {
  * Includes mandatory CC BY 4.0 attribution for Have I Been Pwned.
  */
 export function buildBreachesJson(input: BreachesJsonInput): Record<string, unknown> {
-  const { breaches, generatedAtMs } = input;
+  const { breaches, generatedAtMs, feedSyncStates } = input;
   const maxUpdatedMs = breaches.reduce(
     (max, b) => (b.reported_at_ms > max ? b.reported_at_ms : max),
     0,
@@ -651,16 +654,20 @@ export function buildBreachesJson(input: BreachesJsonInput): Record<string, unkn
   let confirmedBreaches = 0;
   let dataLeaks = 0;
   let ransomwareClaims = 0;
+  let newsReports = 0;
   let cyberAdvisories = 0;
   let exploitedCves = 0;
+  const entryCountsBySource = new Map<string, number>();
   const out = mergedList.map(({ row: b, corroboratedBy }) => {
     const isCanadian = Boolean(b.is_canadian);
     if (isCanadian) canadianTotal += 1;
     if (b.verification === "confirmed_breach") confirmedBreaches += 1;
     else if (b.verification === "data_leak") dataLeaks += 1;
     else if (b.verification === "ransomware_claim") ransomwareClaims += 1;
+    else if (b.verification === "news_report") newsReports += 1;
     else if (b.verification === "exploited_cve") exploitedCves += 1;
     else cyberAdvisories += 1;
+    entryCountsBySource.set(b.source, (entryCountsBySource.get(b.source) ?? 0) + 1);
     return {
       breach_id: b.breach_id,
       source: b.source,
@@ -683,6 +690,24 @@ export function buildBreachesJson(input: BreachesJsonInput): Record<string, unkn
     };
   });
 
+  const syncByKey = new Map<string, FeedSyncStateRow>();
+  if (feedSyncStates) {
+    for (const s of feedSyncStates) {
+      syncByKey.set(s.feed_key, s);
+    }
+  }
+  const feedHealth: FeedHealthEntry[] = BREACH_SOURCES.map((s) => {
+    const sync = syncByKey.get(s.key);
+    return {
+      key: s.key,
+      source: s.source,
+      name: s.name,
+      last_synced_at: sync ? toIsoOrNull(sync.last_synced_at_ms) : null,
+      last_status: sync ? sync.last_status : null,
+      entry_count: entryCountsBySource.get(s.source) ?? 0,
+    };
+  });
+
   return {
     schema_version: 4,
     generated_at: generatedAt,
@@ -695,12 +720,14 @@ export function buildBreachesJson(input: BreachesJsonInput): Record<string, unkn
       homepage: s.homepage,
       license: s.license,
     })),
+    feed_health: feedHealth,
     counts: {
       total: out.length,
       canadian_total: canadianTotal,
       confirmed_breaches: confirmedBreaches,
       data_leaks: dataLeaks,
       ransomware_claims: ransomwareClaims,
+      news_reports: newsReports,
       cyber_advisories: cyberAdvisories,
       exploited_cves: exploitedCves,
     },
