@@ -216,8 +216,7 @@ describe("EyeEh pure-static frontend security & invariants", () => {
 
     const sitemapXml = readFileSync(SITEMAP_PATH, "utf8");
     const locMatches = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-    assert.ok(locMatches.includes("https://eyeeh.ca/"));
-    assert.ok(locMatches.includes("https://eyeeh.ca/breaches/"));
+    assert.deepEqual(locMatches, ["https://eyeeh.ca/", "https://eyeeh.ca/breaches/"]);
   });
 
   it("enforces Modern Web Guidance native dialog, dark mode, and strict CSP headers", () => {
