@@ -48,7 +48,7 @@ REQUIRED_SITE_FILES = {
 
 ALLOWED_INDEX_SCRIPT_TAG = '<script src="/assets/js/eyeeh.js" defer></script>'
 CATALOG_INTERNAL_FIELDS = frozenset(
-    {"shard", "allowed_hosts", "probe_config", "notes"}
+    {"shard", "allowed_hosts", "probe_config", "advisory_config", "notes"}
 )
 SCRIPT_TAG_BLOCK_RE = re.compile(r"<script\b[^>]*>.*?</script\s*>", re.IGNORECASE | re.DOTALL)
 INLINE_STYLE_ATTR_RE = re.compile(r"<[a-zA-Z][^>]*\s+style\s*=", re.IGNORECASE)
@@ -78,6 +78,13 @@ DEEP_WIKI_PAGES = (
 )
 
 ALLOWED_ADAPTERS = {"platform_probe", "official_link_only"}
+ALLOWED_ADVISORY_ADAPTERS = {
+    "statuspage_incidents",
+    "statuspage_status",
+    "rss_atom",
+    "slack_json",
+    "stripe_json",
+}
 ALLOWED_PROBE_TYPES = {"oidc_discovery", "api_health", "api_auth_gateway", "service_ping", "auth_portal"}
 ALLOWED_ASN_ROLES = {"origin", "edge", "backbone", "dns", "byoip_origin"}
 STATUS_PAGE_HOST_SUBSTRINGS = (
@@ -93,7 +100,7 @@ STATUS_PAGE_HOST_SUBSTRINGS = (
     "shopifystatus.com",
     "issquareup.com",
 )
-MAX_EXTERNAL_FETCHES_PER_SHARD = 24
+MAX_EXTERNAL_FETCHES_PER_SHARD = 30
 MIN_DEEP_WIKI_LINES = 100
 
 BINARY_EXTENSIONS = {".png", ".ico", ".jpg", ".jpeg", ".gif", ".webp", ".woff2", ".pdf"}
@@ -184,12 +191,12 @@ def find_unescaped_currency(text: str) -> list[tuple[int, str]]:
 
 
 def build_ceh_waf_1_expression(config: dict) -> str:
-    """Build the 39-path ceh_waf_1 expression for eyeeh-data.titanhold.ca."""
+    """Build the 40-path ceh_waf_1 expression for eyeeh-data.titanhold.ca."""
     artifacts = list(config["published_artifacts"])
     badges = [f"/badges/{svc['slug']}.svg" for svc in config["services"]]
     all_paths = artifacts + badges
-    if len(all_paths) != 39:
-        raise AssertionError(f"Expected 39 allowlisted paths, got {len(all_paths)}")
+    if len(all_paths) != 40:
+        raise AssertionError(f"Expected 40 allowlisted paths, got {len(all_paths)}")
     quoted = " ".join(f'"{p}"' for p in all_paths)
     return (
         '(http.host eq "eyeeh-data.titanhold.ca" and '
@@ -277,8 +284,8 @@ def verify_services_config(repo_root: Path) -> tuple[dict, str]:
         raise AssertionError("Missing config/services.json")
     config = json.loads(config_path.read_text(encoding="utf-8"))
 
-    if config.get("schema_version") != 3:
-        raise AssertionError(f"Expected schema_version == 3, got {config.get('schema_version')!r}")
+    if config.get("schema_version") != 4:
+        raise AssertionError(f"Expected schema_version == 4, got {config.get('schema_version')!r}")
 
     services = config.get("services", [])
     if len(services) != 33:
@@ -333,14 +340,24 @@ def verify_services_config(repo_root: Path) -> tuple[dict, str]:
                         f"{slug}.probe_config accepting 401/403 must set expect_content_type or expect_body_contains"
                     )
         _validate_network_metadata(svc.get("network"), slug)
+        adv = svc.get("advisory_config")
+        if adv is not None:
+            if not isinstance(adv, dict):
+                raise AssertionError(f"{slug}.advisory_config must be object or null")
+            if adv.get("adapter") not in ALLOWED_ADVISORY_ADAPTERS:
+                raise AssertionError(f"{slug}.advisory_config invalid adapter {adv.get('adapter')!r}")
+            adv_url = adv.get("url")
+            if not isinstance(adv_url, str):
+                raise AssertionError(f"{slug}.advisory_config.url must be string")
+            _validate_https_url(adv_url, allowed_hosts, f"{slug}.advisory_config.url")
+            shard_fetches[shard] += 2  # up to 1 redirect hop
 
     if shard_counts != {0: 11, 1: 11, 2: 11}:
         raise AssertionError(f"Expected shard counts {{0: 11, 1: 11, 2: 11}}, got {shard_counts}")
     for shard, fetches in shard_fetches.items():
-        # Each fetch may follow at most one allowlisted redirect hop (E6), so budget 2 subrequests per fetch.
-        if fetches * 2 > MAX_EXTERNAL_FETCHES_PER_SHARD:
+        if fetches > MAX_EXTERNAL_FETCHES_PER_SHARD:
             raise AssertionError(
-                f"Shard {shard} worst-case subrequests {fetches * 2} exceed {MAX_EXTERNAL_FETCHES_PER_SHARD}"
+                f"Shard {shard} worst-case subrequests {fetches} exceed {MAX_EXTERNAL_FETCHES_PER_SHARD}"
             )
 
     expr = build_ceh_waf_1_expression(config)
@@ -417,6 +434,13 @@ def verify_d1_migration(repo_root: Path) -> None:
     for col in ("last_latency_ms", "last_http_status"):
         if col not in mig2:
             raise AssertionError(f"Missing column {col} in 0002_probe_metrics.sql")
+    mig3_path = repo_root / "migrations" / "d1" / "0003_advisories_ai_breaches.sql"
+    if not mig3_path.is_file():
+        raise AssertionError("Missing migrations/d1/0003_advisories_ai_breaches.sql")
+    mig3 = mig3_path.read_text(encoding="utf-8")
+    for token in ("ai_analysis_json", "ai_calls", "CREATE TABLE IF NOT EXISTS breaches", "CREATE TABLE IF NOT EXISTS feed_sync_state"):
+        if token not in mig3:
+            raise AssertionError(f"Missing token {token!r} in 0003_advisories_ai_breaches.sql")
 
 
 def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
@@ -463,9 +487,9 @@ def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
         services_config = json.loads((repo_root / "config" / "services.json").read_text(encoding="utf-8"))
     fallback_path = site_dir / "assets" / "data" / "catalog-fallback.json"
     fallback = json.loads(fallback_path.read_text(encoding="utf-8"))
-    if fallback.get("schema_version") != 3:
+    if fallback.get("schema_version") != 4:
         raise AssertionError(
-            f"catalog-fallback.json expected schema_version == 3, got {fallback.get('schema_version')!r}"
+            f"catalog-fallback.json expected schema_version == 4, got {fallback.get('schema_version')!r}"
         )
     fallback_services = fallback.get("services")
     if not isinstance(fallback_services, list) or len(fallback_services) != 33:

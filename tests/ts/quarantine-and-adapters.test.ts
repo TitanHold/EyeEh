@@ -108,9 +108,11 @@ function mustService(slug: string): ServiceConfig {
   return svc;
 }
 
-describe("catalog invariants (Schema v3)", () => {
+describe("catalog invariants (Schema v4)", () => {
   it("loads 33 services across 3 shards of 11 with direct platform probes and network metadata", () => {
-    assert.equal(CATALOG.schema_version, 3);
+    assert.equal(CATALOG.schema_version, 4);
+    assert.equal(CATALOG.published_artifacts.length, 7);
+    assert.ok(CATALOG.published_artifacts.includes("/v1/breaches.json"));
     assert.equal(SERVICES.length, 33);
     assert.equal(getShardServices(0).length, 11);
     assert.equal(getShardServices(1).length, 11);
@@ -469,6 +471,10 @@ describe("platform-probe adapter (direct API/OIDC/gateway probing)", () => {
 
     // 429 rate-limit preserves prior status and sets backoff (E10).
     const gh = mustService("github");
+    assert.equal(
+      gh.probe_endpoint,
+      "https://token.actions.githubusercontent.com/.well-known/openid-configuration",
+    );
     const prevOp: ServiceStateRow = {
       slug: "github",
       shard: 0,

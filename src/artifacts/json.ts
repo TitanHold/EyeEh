@@ -4,15 +4,19 @@
  * and public-only catalog projection without internal polling metadata.
  */
 
+import { BREACH_SOURCES } from "../adapters/breach-feeds.ts";
 import { STATUS_RANK } from "../catalog.ts";
 import { toHourBucketMs } from "../d1-ledger.ts";
 import { deriveCaImpacted, validateHttpsUrl } from "../sanitize.ts";
 import type {
+  AiOutageAnalysis,
+  BreachRow,
   CanonicalStatus,
   DailyRollupRow,
   HourlyRollupRow,
   IncidentImpact,
   IncidentRow,
+  IncidentSource,
   ServiceConfig,
   ServiceStateRow,
   ServicesCatalog,
@@ -40,12 +44,19 @@ export interface PublicIncident {
   summary: string;
   impact: IncidentImpact;
   status: string;
+  source: IncidentSource;
   vendor_url: string;
   regions: string[];
   ca_impacted: boolean;
   started_at: string;
   updated_at: string;
   resolved_at: string | null;
+  ai_analysis: AiOutageAnalysis | null;
+}
+
+export interface BreachesJsonInput {
+  breaches: readonly BreachRow[];
+  generatedAtMs?: number;
 }
 
 export interface HourlyBar {
@@ -140,6 +151,18 @@ function toIsoOrNull(epochMs: number): string | null {
   return new Date(epochMs).toISOString();
 }
 
+function parseAiAnalysis(raw: string | null | undefined): AiOutageAnalysis | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
+      ? (parsed as AiOutageAnalysis)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 function toPublicIncident(
   inc: IncidentRow,
   svc: ServiceConfig | undefined,
@@ -159,12 +182,14 @@ function toPublicIncident(
     summary: inc.summary,
     impact: inc.impact,
     status: inc.status,
+    source: inc.source === "vendor_advisory" ? "vendor_advisory" : "platform_probe",
     vendor_url: vendorUrl,
     regions,
     ca_impacted: caImpacted,
     started_at: new Date(inc.started_at_ms).toISOString(),
     updated_at: new Date(inc.updated_at_ms).toISOString(),
     resolved_at: inc.resolved_at_ms === null ? null : new Date(inc.resolved_at_ms).toISOString(),
+    ai_analysis: parseAiAnalysis(inc.ai_analysis_json),
   };
 }
 
@@ -261,6 +286,7 @@ export function buildStatusJson(input: StatusJsonInput): Record<string, unknown>
 
   const activeBySlug = new Map<string, PublicIncident[]>();
   let totalActiveIncidents = 0;
+  let activeVendorAdvisories = 0;
   let caImpactedIncidents = 0;
   const caImpactedSlugs = new Set<string>();
 
@@ -276,6 +302,9 @@ export function buildStatusJson(input: StatusJsonInput): Record<string, unknown>
     }
     list.push(pub);
     totalActiveIncidents += 1;
+    if (pub.source === "vendor_advisory") {
+      activeVendorAdvisories += 1;
+    }
     if (pub.ca_impacted) {
       caImpactedIncidents += 1;
       caImpactedSlugs.add(inc.slug);
@@ -292,6 +321,7 @@ export function buildStatusJson(input: StatusJsonInput): Record<string, unknown>
     unknown: 0,
     link_only: 0,
     active_incidents: totalActiveIncidents,
+    active_vendor_advisories: activeVendorAdvisories,
     ca_impacted_incidents: caImpactedIncidents,
   };
 
@@ -334,6 +364,10 @@ export function buildStatusJson(input: StatusJsonInput): Record<string, unknown>
       probe_endpoint: svc.probe_endpoint,
       probe_type: svc.probe_type,
       probe_docs_url: svc.probe_docs_url,
+      has_vendor_advisory_feed: svc.advisory_config !== null,
+      active_advisories_count: (activeBySlug.get(svc.slug) ?? []).filter(
+        (i) => i.source === "vendor_advisory",
+      ).length,
       latency_ms: isLinkOnly ? null : (row?.last_latency_ms ?? null),
       http_status: isLinkOnly ? null : (row?.last_http_status ?? null),
       network: svc.network,
@@ -343,7 +377,7 @@ export function buildStatusJson(input: StatusJsonInput): Record<string, unknown>
       last_changed_at: lastChangedAt,
       uptime_24h_pct: uptime24hPct,
       bars_24h: bars,
-      active_incidents: isLinkOnly ? [] : (activeBySlug.get(svc.slug) ?? []),
+      active_incidents: activeBySlug.get(svc.slug) ?? [],
     };
   });
 
@@ -352,7 +386,7 @@ export function buildStatusJson(input: StatusJsonInput): Record<string, unknown>
   }
 
   return {
-    schema_version: 3,
+    schema_version: 4,
     generated_at: new Date(generatedAtMs).toISOString(),
     global_status: globalStatus,
     ca_impacted_count: caImpactedSlugs.size,
@@ -382,7 +416,7 @@ export function buildHistory24hJson(input: History24hJsonInput): Record<string, 
   }
 
   return {
-    schema_version: 3,
+    schema_version: 4,
     generated_at: new Date(generatedAtMs).toISOString(),
     window_hours: HOURS_24,
     services,
@@ -456,7 +490,7 @@ export function buildHistory90dJson(input: History90dJsonInput): Record<string, 
   }
 
   return {
-    schema_version: 3,
+    schema_version: 4,
     generated_at: new Date(generatedAtMs).toISOString(),
     window_days: 90,
     services,
@@ -495,7 +529,7 @@ export function buildIncidentsJson(input: IncidentsJsonInput): Record<string, un
         : STABLE_EMPTY_ISO;
 
   return {
-    schema_version: 3,
+    schema_version: 4,
     generated_at: generatedAt,
     count: sorted.length,
     incidents: sorted.map((inc) => toPublicIncident(inc, serviceMap.get(inc.slug))),
@@ -503,8 +537,69 @@ export function buildIncidentsJson(input: IncidentsJsonInput): Record<string, un
 }
 
 /**
+ * Builds public Canadian entity breaches & cyber advisories feed (/v1/breaches.json).
+ * Includes mandatory CC BY 4.0 attribution for Have I Been Pwned.
+ */
+export function buildBreachesJson(input: BreachesJsonInput): Record<string, unknown> {
+  const { breaches, generatedAtMs } = input;
+  const maxUpdatedMs = breaches.reduce(
+    (max, b) => (b.reported_at_ms > max ? b.reported_at_ms : max),
+    0,
+  );
+  const generatedAt =
+    generatedAtMs !== undefined
+      ? new Date(generatedAtMs).toISOString()
+      : maxUpdatedMs > 0
+        ? new Date(maxUpdatedMs).toISOString()
+        : STABLE_EMPTY_ISO;
+
+  let confirmedBreaches = 0;
+  let cyberAdvisories = 0;
+  const out = breaches.map((b) => {
+    if (b.source === "hibp") confirmedBreaches += 1;
+    else cyberAdvisories += 1;
+    return {
+      breach_id: b.breach_id,
+      source: b.source,
+      entity_name: b.entity_name,
+      domain: b.domain,
+      title: b.title,
+      summary: b.summary,
+      breach_date: b.breach_date,
+      reported_at: new Date(b.reported_at_ms).toISOString(),
+      pwn_count: b.pwn_count,
+      data_classes: parseJsonStringArray(b.data_classes_json),
+      sector: b.sector,
+      severity: b.severity,
+      reference_url: b.reference_url,
+      attribution: b.attribution,
+      ai_summary: b.ai_summary,
+    };
+  });
+
+  return {
+    schema_version: 4,
+    generated_at: generatedAt,
+    attribution_notice:
+      "Canadian entity breach records include data from Have I Been Pwned (https://haveibeenpwned.com) licensed under CC BY 4.0, Canadian Centre for Cyber Security (cyber.gc.ca), and OIPC Alberta (oipc.ab.ca).",
+    sources: BREACH_SOURCES.map((s) => ({
+      key: s.key,
+      name: s.name,
+      homepage: s.homepage,
+      license: s.license,
+    })),
+    counts: {
+      total: out.length,
+      confirmed_breaches: confirmedBreaches,
+      cyber_advisories: cyberAdvisories,
+    },
+    breaches: out,
+  };
+}
+
+/**
  * Builds public catalog projection (/v1/catalog.json).
- * Strictly omits internal fields: shard, allowed_hosts, probe_config, notes.
+ * Strictly omits internal fields: shard, allowed_hosts, probe_config, advisory_config, notes.
  */
 export function buildCatalogJson(input: CatalogJsonInput): Record<string, unknown> {
   const { catalog, generatedAtMs } = input;
@@ -526,6 +621,7 @@ export function buildCatalogJson(input: CatalogJsonInput): Record<string, unknow
       probe_endpoint: svc.probe_endpoint,
       probe_type: svc.probe_type,
       probe_docs_url: svc.probe_docs_url,
+      has_vendor_advisory_feed: svc.advisory_config !== null,
       network: svc.network,
       region_filters: [...svc.region_filters],
     })),

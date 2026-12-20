@@ -25,13 +25,13 @@ Every contributor, maintainer, and automated agent working on **EyeEh** (`https:
    - **Never** include `s-maxage` alongside `stale-while-revalidate` (per RFC 9111 §4.2.4, `s-maxage` disables `stale-while-revalidate`):
      - `/v1/status.json` & `/feed.xml`: `"public, max-age=60, stale-while-revalidate=300, stale-if-error=86400"`
      - `/v1/history-24h.json`, `/v1/history-90d.json`, `/v1/incidents.json`, `/v1/catalog.json`, & `/badges/*.svg`: `"public, max-age=300, stale-while-revalidate=900, stale-if-error=86400"`
-   - Exact 39-path allowlist in `ceh_waf_1` blocks unknown paths at WAF Phase 1 with `0` R2 Class B reads (6 static artifacts + 33 `/badges/<slug>.svg`).
+   - Exact 40-path allowlist in `ceh_waf_1` blocks unknown paths at WAF Phase 1 with `0` R2 Class B reads (7 static artifacts incl. `/v1/breaches.json` + 33 `/badges/<slug>.svg`).
    - `\$1` Cloudflare account budget alert serves as the R2 overage backstop.
 
 5. **`E5` — Coalesced D1 & Delta-Gated R2 Shared-Account Circuit Breakers:**
    - No raw per-poll rows. Coalesce into `service_state`, `hourly_rollups`, `state_transitions`, `incidents`, and `daily_rollups`.
    - SHA-256 delta-gated R2 `put()` only; **zero** `R2.list()`.
-   - Authoritative `quota_ledger` caps EyeEh at `d1_writes <= 25,000/day`, `d1_reads <= 500,000/day`, and `r2_class_a <= 5,000/day` using actual `meta.rows_read` / `meta.rows_written` so shared-account D1 limits cannot impact `titanhold-intel` or `titanhold-agent-intake`.
+   - Authoritative `quota_ledger` caps EyeEh at `d1_writes <= 25,000/day`, `d1_reads <= 500,000/day`, `r2_class_a <= 5,000/day`, and `ai_calls <= 25/day` (`@cf/ibm-granite/granite-4.0-h-micro`) using actual `meta.rows_read` / `meta.rows_written` so shared-account Free limits cannot impact other services.
 
 6. **`E6` — Strict Upstream Fetch & Parser Quarantine:**
    - Static HTTPS port-443 vendor allowlist; no IP literals, RFC 1918, link-local, or ULA addresses.

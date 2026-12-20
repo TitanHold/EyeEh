@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>EyeEh — Canadian Business Service Status</title>
-  <meta name="description" content="Public status dashboard directly probing publicly documented platform/API/OIDC endpoints for 33 essential Canadian business services, with ASN, prefix, and DNS metadata.">
+  <meta name="description" content="Public status dashboard combining direct platform/API/OIDC probes, official vendor status advisories, Cloudflare Workers AI outage analysis, and Canadian entity breach tracking.">
   <link rel="alternate" type="application/atom+xml" title="EyeEh Incident Atom Feed" href="https://eyeeh-data.titanhold.ca/feed.xml">
   <link rel="stylesheet" href="/assets/css/eyeeh.css">
   <script src="/assets/js/eyeeh.js" defer></script>
@@ -139,6 +139,7 @@
             <li><a href="https://eyeeh-data.titanhold.ca/v1/status.json">Status JSON (/v1/status.json)</a></li>
             <li><a href="https://eyeeh-data.titanhold.ca/v1/incidents.json">Incidents JSON (/v1/incidents.json)</a></li>
             <li><a href="https://eyeeh-data.titanhold.ca/v1/catalog.json">Service Catalog JSON (/v1/catalog.json)</a></li>
+            <li><a href="https://eyeeh-data.titanhold.ca/v1/breaches.json">Canadian Breaches JSON (/v1/breaches.json)</a></li>
             <li><a href="https://eyeeh-data.titanhold.ca/feed.xml">Atom Feed (/feed.xml)</a></li>
           </ul>
         </div>
@@ -146,8 +147,25 @@
     </section>
 
     <section id="incidents-section" class="incidents-section" aria-labelledby="incidents-heading">
-      <h2 id="incidents-heading">Active &amp; Recent Incidents</h2>
+      <h2 id="incidents-heading">Active &amp; Recent Incidents &amp; Advisories</h2>
       <div id="incidents-list" class="incidents-list"></div>
+    </section>
+
+    <section id="breaches-section" class="breaches-section" aria-labelledby="breaches-heading">
+      <div class="section-heading-row">
+        <h2 id="breaches-heading">Canadian Entity Breaches &amp; Cyber Advisories</h2>
+        <div class="breach-filter-bar" role="group" aria-label="Filter breaches and advisories">
+          <button type="button" class="cat-btn breach-filter-btn" data-breach-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="cat-btn breach-filter-btn" data-breach-filter="breaches" aria-pressed="false">Confirmed Breaches</button>
+          <button type="button" class="cat-btn breach-filter-btn" data-breach-filter="advisories" aria-pressed="false">Cyber Advisories</button>
+        </div>
+      </div>
+      <p class="section-note">
+        Sources: <a href="https://haveibeenpwned.com" target="_blank" rel="noopener noreferrer">Have I Been Pwned</a> (CC BY 4.0 attribution),
+        <a href="https://www.cyber.gc.ca/en/alerts-advisories" target="_blank" rel="noopener noreferrer">Canadian Centre for Cyber Security</a>, and
+        <a href="https://oipc.ab.ca/" target="_blank" rel="noopener noreferrer">OIPC Alberta</a>.
+      </p>
+      <div id="breaches-list" class="breaches-list"></div>
     </section>
 
     <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
@@ -215,6 +233,13 @@
                 <span class="endpoint-hint">Public service definitions (33 services)</span>
               </div>
               <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://eyeeh-data.titanhold.ca/v1/catalog.json" data-copy-label="Catalog JSON URL">Copy URL</button>
+            </li>
+            <li class="endpoint-item">
+              <div class="endpoint-info">
+                <a href="https://eyeeh-data.titanhold.ca/v1/breaches.json" rel="noopener noreferrer">Breaches JSON (/v1/breaches.json)</a>
+                <span class="endpoint-hint">Canadian entity breaches (HIBP CC BY 4.0) &amp; CCCS/OIPC advisories</span>
+              </div>
+              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://eyeeh-data.titanhold.ca/v1/breaches.json" data-copy-label="Breaches JSON URL">Copy URL</button>
             </li>
           </ul>
         </section>

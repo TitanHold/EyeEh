@@ -202,7 +202,7 @@ class TestRenderEdgeRules(unittest.TestCase):
                 output_dir=odir,
             )
 
-            self.assertEqual(summary["mode"], "inline_39_path")
+            self.assertEqual(summary["mode"], "inline_40_path")
             self.assertFalse((odir / "titanhold-http_request_dynamic_redirect-entrypoint.json").exists())
 
             fw = json.loads((odir / "titanhold-http_request_firewall_custom-entrypoint.json").read_text("utf-8"))

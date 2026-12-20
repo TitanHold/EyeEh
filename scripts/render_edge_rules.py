@@ -5,8 +5,8 @@ Zero-dependency Python 3.10+ stdlib script enforcing EyeEh invariants E4 and E8:
 - Preserves live ceh_waf_5 verbatim at rules[4]
 - Preserves live intake.titanhold.ca / ops.titanhold.ca clauses in ceh_waf_1
 - Ensures allow_zaraz_post (/cdn-cgi/zaraz/) is absent from ceh_waf_1
-- Uses inline 39-path + GET/HEAD lock in ceh_waf_1, OR automatically falls back
-  to the 88-char GET/HEAD-only lock + Single Redirect 39-path allowlist when
+- Uses inline 40-path + GET/HEAD lock in ceh_waf_1, OR automatically falls back
+  to the 88-char GET/HEAD-only lock + Single Redirect 40-path allowlist when
   len(ceh_waf_1) >= 4096 or --force-redirect-fallback is passed
 - Appends eyeeh-data.titanhold.ca to skip_hosts in ceh_waf_2..4
 - Adds ceh_rw_eyeeh_strip_qs (http_request_transform)
@@ -359,8 +359,8 @@ def build_redirect_allowlist_rule(services_cfg: dict[str, Any]) -> dict[str, Any
     artifacts = list(services_cfg["published_artifacts"])
     badges = [f"/badges/{svc['slug']}.svg" for svc in services_cfg["services"]]
     all_paths = artifacts + badges
-    if len(all_paths) != 39:
-        raise ValueError(f"Expected 39 allowlisted paths, got {len(all_paths)}")
+    if len(all_paths) != 40:
+        raise ValueError(f"Expected 40 allowlisted paths, got {len(all_paths)}")
     quoted = " ".join(f'"{p}"' for p in all_paths)
     expr = (
         f'(http.host eq "{DATA_HOST}" and '
@@ -485,7 +485,7 @@ def render_edge_rules(
         mode = "redirect_fallback"
     else:
         composed_waf1_expr = candidate_inline_expr
-        mode = "inline_39_path"
+        mode = "inline_40_path"
 
     if "/cdn-cgi/zaraz/" in composed_waf1_expr:
         raise ValueError("allow_zaraz_post (/cdn-cgi/zaraz/) leaked into final ceh_waf_1")
@@ -676,7 +676,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--force-redirect-fallback",
         action="store_true",
-        help="Force 88-char GET/HEAD-only ceh_waf_1 lock + Single Redirect 39-path allowlist.",
+        help="Force 88-char GET/HEAD-only ceh_waf_1 lock + Single Redirect 40-path allowlist.",
     )
     parser.add_argument(
         "--omit-cache-key",

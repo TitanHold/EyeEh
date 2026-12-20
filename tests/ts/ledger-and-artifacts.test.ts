@@ -30,11 +30,13 @@ import worker, { computeR2Key, runPollTick } from "../../src/index.ts";
 import { publishArtifactsDelta } from "../../src/r2-publisher.ts";
 import type {
   ArtifactDigestRow,
+  BreachRow,
   D1LikeDatabase,
   D1LikePreparedStatement,
   D1Result,
   DailyRollupRow,
   Env,
+  FeedSyncStateRow,
   HourlyRollupRow,
   IncidentRow,
   PollResult,
@@ -99,6 +101,8 @@ class MockD1Database implements D1LikeDatabase {
   readonly dailyRollups = new Map<string, DailyRollupRow>();
   readonly artifactDigests = new Map<string, ArtifactDigestRow>();
   readonly quotaLedger = new Map<string, QuotaLedgerRow>();
+  readonly breaches = new Map<string, BreachRow>();
+  readonly feedSyncState = new Map<string, FeedSyncStateRow>();
   readonly batchSizes: number[] = [];
   private nextTransitionId = 1;
 
@@ -168,6 +172,7 @@ class MockD1Database implements D1LikeDatabase {
           d1_writes: estWrites,
           r2_class_a: estR2A,
           cron_runs: 1,
+          ai_calls: 0,
           updated_at_ms: nowMs,
         });
         return {
@@ -201,6 +206,16 @@ class MockD1Database implements D1LikeDatabase {
     }
 
     if (sql.startsWith("UPDATE quota_ledger")) {
+      if (sql.includes("ai_calls = ai_calls +")) {
+        const [utcDay, count, nowMs] = params as [string, number, number];
+        const existing = this.quotaLedger.get(utcDay);
+        if (existing && existing.ai_calls + count <= QUOTA_LIMITS.AI_CALLS) {
+          existing.ai_calls += count;
+          existing.updated_at_ms = nowMs;
+          return { results: [], success: true, meta: { rows_read: 1, rows_written: 1, changes: 1 } };
+        }
+        return { results: [], success: true, meta: { rows_read: 1, rows_written: 0, changes: 0 } };
+      }
       const [utcDay, dReads, dWrites, dR2A, nowMs] = params as [
         string,
         number,
@@ -328,6 +343,7 @@ class MockD1Database implements D1LikeDatabase {
         startedAtMs,
         updatedAtMs,
         resolvedAtMs,
+        sourceOpt,
       ] = params as [
         string,
         string,
@@ -341,7 +357,9 @@ class MockD1Database implements D1LikeDatabase {
         number,
         number,
         number | null,
+        IncidentRow["source"] | undefined,
       ];
+      const source: IncidentRow["source"] = sourceOpt === "vendor_advisory" || sql.includes("'vendor_advisory'") ? "vendor_advisory" : "platform_probe";
       const existing = this.incidents.get(incidentId);
       if (!existing) {
         this.incidents.set(incidentId, {
@@ -357,6 +375,9 @@ class MockD1Database implements D1LikeDatabase {
           started_at_ms: startedAtMs,
           updated_at_ms: updatedAtMs,
           resolved_at_ms: resolvedAtMs,
+          source,
+          ai_analysis_json: null,
+          ai_analyzed_at_ms: null,
         });
       } else {
         existing.title = title;
@@ -368,13 +389,29 @@ class MockD1Database implements D1LikeDatabase {
         existing.started_at_ms = Math.min(existing.started_at_ms, startedAtMs);
         existing.updated_at_ms = Math.max(existing.updated_at_ms, updatedAtMs);
         existing.resolved_at_ms = resolvedAtMs;
+        existing.source = source;
       }
       return { results: [], success: true, meta: { rows_read: 0, rows_written: 1, changes: 1 } };
     }
 
     if (sql.startsWith("UPDATE incidents")) {
+      if (sql.includes("ai_analysis_json =")) {
+        const [incId, aiJson, nowMs] = params as [string, string, number];
+        const row = this.incidents.get(incId);
+        if (row) {
+          row.ai_analysis_json = aiJson;
+          row.ai_analyzed_at_ms = nowMs;
+          return { results: [], success: true, meta: { rows_read: 1, rows_written: 1, changes: 1 } };
+        }
+        return { results: [], success: true, meta: { rows_read: 1, rows_written: 0, changes: 0 } };
+      }
       const resolvedAtMs = params[0] as number;
       const slug = params[1] as string;
+      const requiredSource = sql.includes("source = 'vendor_advisory'")
+        ? "vendor_advisory"
+        : sql.includes("source = 'platform_probe'")
+          ? "platform_probe"
+          : null;
       let cursor = 2;
       let olderThanMs: number | null = null;
       if (sql.includes("updated_at_ms < ?")) {
@@ -391,6 +428,9 @@ class MockD1Database implements D1LikeDatabase {
       let changedCount = 0;
       for (const row of this.incidents.values()) {
         if (row.resolved_at_ms !== null || row.slug !== slug) {
+          continue;
+        }
+        if (requiredSource !== null && row.source !== requiredSource) {
           continue;
         }
         readCount += 1;
@@ -654,6 +694,78 @@ class MockD1Database implements D1LikeDatabase {
       };
     }
 
+    if (sql.startsWith("INSERT INTO feed_sync_state")) {
+      const [feedKey, etag, lastModified, contentSha256, lastSyncedAtMs, lastStatus] = params as [
+        string,
+        string | null,
+        string | null,
+        string | null,
+        number,
+        number | null,
+      ];
+      this.feedSyncState.set(feedKey, {
+        feed_key: feedKey,
+        etag,
+        last_modified: lastModified,
+        content_sha256: contentSha256,
+        last_synced_at_ms: lastSyncedAtMs,
+        last_status: lastStatus,
+      });
+      return { results: [], success: true, meta: { rows_read: 0, rows_written: 1, changes: 1 } };
+    }
+
+    if (sql.startsWith("INSERT INTO breaches")) {
+      const [
+        breachId, source, entityName, domain, title, summary,
+        breachDate, reportedAtMs, pwnCount, dataClassesJson,
+        sector, severity, referenceUrl, attribution, aiSummary, updatedAtMs,
+      ] = params as [
+        string, BreachRow["source"], string, string | null, string, string,
+        string | null, number, number | null, string,
+        string, BreachRow["severity"], string, string, string | null, number,
+      ];
+      this.breaches.set(breachId, {
+        breach_id: breachId,
+        source,
+        entity_name: entityName,
+        domain,
+        title,
+        summary,
+        breach_date: breachDate,
+        reported_at_ms: reportedAtMs,
+        pwn_count: pwnCount,
+        data_classes_json: dataClassesJson,
+        sector,
+        severity,
+        reference_url: referenceUrl,
+        attribution,
+        ai_summary: aiSummary,
+        updated_at_ms: updatedAtMs,
+      });
+      return { results: [], success: true, meta: { rows_read: 0, rows_written: 1, changes: 1 } };
+    }
+
+    if (sql.startsWith("UPDATE breaches")) {
+      const [breachId, aiSummary, updatedAtMs] = params as [string, string, number];
+      const row = this.breaches.get(breachId);
+      if (row) {
+        row.ai_summary = aiSummary;
+        row.updated_at_ms = updatedAtMs;
+      }
+      return { results: [], success: true, meta: { rows_read: 1, rows_written: row ? 1 : 0, changes: row ? 1 : 0 } };
+    }
+
+    if (sql.includes("FROM feed_sync_state")) {
+      const rows = [...this.feedSyncState.values()];
+      return { results: rows as unknown as Record<string, unknown>[], success: true, meta: { rows_read: rows.length, rows_written: 0 } };
+    }
+
+    if (sql.includes("FROM breaches")) {
+      const limit = (params[0] as number) ?? 100;
+      const rows = [...this.breaches.values()].sort((a, b) => b.reported_at_ms - a.reported_at_ms).slice(0, limit);
+      return { results: rows as unknown as Record<string, unknown>[], success: true, meta: { rows_read: rows.length, rows_written: 0 } };
+    }
+
     if (sql.includes("FROM artifact_digests")) {
       const rows = [...this.artifactDigests.values()];
       return {
@@ -913,6 +1025,9 @@ describe("persistShardResults, refreshDailyRollups, and pruneRetentionTick", () 
         started_at_ms: oldIncident,
         updated_at_ms: oldIncident,
         resolved_at_ms: oldIncident,
+        source: "platform_probe",
+        ai_analysis_json: null,
+        ai_analyzed_at_ms: null,
       });
       db.transitions.push({
         id: i + 1,
@@ -936,6 +1051,9 @@ describe("persistShardResults, refreshDailyRollups, and pruneRetentionTick", () 
       started_at_ms: oldIncident,
       updated_at_ms: oldIncident,
       resolved_at_ms: null,
+      source: "platform_probe",
+      ai_analysis_json: null,
+      ai_analyzed_at_ms: null,
     });
     db.quotaLedger.set(oldDay, {
       utc_day: oldDay,
@@ -943,6 +1061,7 @@ describe("persistShardResults, refreshDailyRollups, and pruneRetentionTick", () 
       d1_writes: 10,
       r2_class_a: 1,
       cron_runs: 1,
+      ai_calls: 0,
       updated_at_ms: oldIncident,
     });
 
@@ -1001,6 +1120,7 @@ describe("persistShardResults, refreshDailyRollups, and pruneRetentionTick", () 
               started_at_ms: t0,
               updated_at_ms: t0,
               resolved_at_ms: null,
+              source: "platform_probe",
             },
             {
               incident_id: "github:inc-close",
@@ -1016,6 +1136,7 @@ describe("persistShardResults, refreshDailyRollups, and pruneRetentionTick", () 
               started_at_ms: t0,
               updated_at_ms: t0,
               resolved_at_ms: null,
+              source: "platform_probe",
             },
           ],
         }),
@@ -1053,6 +1174,7 @@ describe("persistShardResults, refreshDailyRollups, and pruneRetentionTick", () 
               started_at_ms: t0,
               updated_at_ms: tResolve,
               resolved_at_ms: null,
+              source: "platform_probe",
             },
           ],
         }),
@@ -1202,6 +1324,9 @@ describe("JSON, Atom, and SVG artifact generators (E7, E10)", () => {
         started_at_ms: now - i * 1000,
         updated_at_ms: now - i * 1000,
         resolved_at_ms: i === 0 ? null : now - i * 1000,
+        source: "platform_probe",
+        ai_analysis_json: null,
+        ai_analyzed_at_ms: null,
       });
     }
 
@@ -1235,7 +1360,7 @@ describe("JSON, Atom, and SVG artifact generators (E7, E10)", () => {
       ca_impacted_count: number;
       services: Array<Record<string, unknown>>;
     };
-    assert.equal(statusDoc.schema_version, 3);
+    assert.equal(statusDoc.schema_version, 4);
     assert.equal(statusDoc.ca_impacted_count, 1);
 
     const rogers = statusDoc.services.find((s) => s.slug === "rogers")!;
@@ -1271,6 +1396,9 @@ describe("JSON, Atom, and SVG artifact generators (E7, E10)", () => {
         started_at_ms: now - i * 1000,
         updated_at_ms: now - i * 1000,
         resolved_at_ms: null,
+        source: "platform_probe",
+        ai_analysis_json: null,
+        ai_analyzed_at_ms: null,
       });
     }
 
@@ -1380,17 +1508,18 @@ describe("route-less Worker fetch() and 3-shard runPollTick() (E2, E4, E5, E10)"
       assert.equal(row.last_changed_at_ms, 0);
     }
 
-    // All 39 R2 keys published (6 static + 33 badges), no leading slashes, valid RFC 9111 Cache-Control.
+    // All 40 R2 keys published (7 static + 33 badges), no leading slashes, valid RFC 9111 Cache-Control.
     const expectedKeys = new Set<string>([
       "v1/status.json",
       "v1/history-24h.json",
       "v1/history-90d.json",
       "v1/incidents.json",
       "v1/catalog.json",
+      "v1/breaches.json",
       "feed.xml",
       ...SERVICES.map((svc) => `badges/${svc.slug}.svg`),
     ]);
-    assert.equal(expectedKeys.size, 39);
+    assert.equal(expectedKeys.size, 40);
     assert.deepEqual(new Set(r2.objects.keys()), expectedKeys);
     for (const [key, obj] of r2.objects.entries()) {
       assert.equal(key.startsWith("/"), false);
@@ -1402,7 +1531,7 @@ describe("route-less Worker fetch() and 3-shard runPollTick() (E2, E4, E5, E10)"
     }
 
     const digests = await loadArtifactDigests(db);
-    assert.equal(digests.rows.length, 39);
+    assert.equal(digests.rows.length, 40);
     assert.ok(db.batchSizes.every((size) => size <= D1_BATCH_MAX_STATEMENTS));
 
     // Quiet repeat tick (non-quarter-hour, unchanged statuses) only re-uploads v1/status.json.
@@ -1457,6 +1586,9 @@ describe("route-less Worker fetch() and 3-shard runPollTick() (E2, E4, E5, E10)"
       started_at_ms: midnightMs - 95 * DAY_MS,
       updated_at_ms: midnightMs - 95 * DAY_MS,
       resolved_at_ms: midnightMs - 95 * DAY_MS,
+      source: "platform_probe",
+      ai_analysis_json: null,
+      ai_analyzed_at_ms: null,
     });
 
     // Non-top-of-hour tick (23:58 UTC) must NOT prune expired rows.

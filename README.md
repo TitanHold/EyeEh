@@ -1,15 +1,15 @@
 # EyeEh
 
 > [!WARNING]
-> **Schema v3 Direct Platform Probes & Network Metadata:** Service catalog (`schema_version: 3`), private D1 schema (`eyeeh-db` + `0002_probe_metrics.sql`), private R2 bucket (`eyeeh-snapshots`), sharded `eyeeh-poller` Worker (`src/`), pure-static Zero-XSS dashboard (`site/`), edge rule renderer (`scripts/render_edge_rules.py`), cutover script (`scripts/wave4_cutover.sh`), and live probe verifier (`scripts/verify_live.py`) are live on `titanhold.ca`.
+> **Schema v4 Dual-Signal Advisories, Workers AI & Breaches Tracker:** Service catalog (`schema_version: 4`), private D1 schema (`eyeeh-db` + `0002` + `0003`), private R2 bucket (`eyeeh-snapshots`, `40` allowlisted paths), sharded `eyeeh-poller` Worker (`src/`) with Workers AI (`@cf/ibm-granite/granite-4.0-h-micro`, `<= 25 calls/day`), pure-static Zero-XSS dashboard (`site/`), and Canadian entity breaches feed (`/v1/breaches.json`).
 
 **EyeEh** (`https://eyeeh.titanhold.ca`) is a zero-cost (`\$0/month` on Cloudflare Free tier) public status page monitoring **33 essential web services** for Canadian business operations — directly probing publicly documented platform/API/OIDC/gateway endpoints (never externally hosted status pages or marketing homepages), retaining official vendor status links for visitors, and publishing ASN, BGP prefix, IP-range feed, authoritative DNS, and TLS target metadata.
 
 ## Zero-Worker Hot Read Architecture
 
 - **Frontend (`eyeeh.titanhold.ca`):** Pure-static Cloudflare Pages (`site/`), zero `_worker.js` or `functions/`, `0` Worker invocations on public traffic.
-- **Data Plane (`eyeeh-data.titanhold.ca`):** R2 Custom Domain (`eyeeh-snapshots`) protected by `ceh_waf_1` 39-path allowlist, query-string stripping, and RFC 9111 `Cache-Control` (`stale-while-revalidate` without `s-maxage`).
-- **Poller (`eyeeh-poller`):** Route-less single-cron (`*/2 * * * *`) Worker polling 3 deterministic shards of 11 services each (6-minute full cycle) across 32 direct `platform_probe` endpoints + 1 honest BGP-ready `official_link_only` entry (`rogers`, `AS812`), using structured content-type/body assertions (rejecting generic CDN WAF HTML `403`s), coalesced D1 state (`last_latency_ms`, `last_http_status`), and SHA-256 delta-gated R2 artifacts.
+- **Data Plane (`eyeeh-data.titanhold.ca`):** R2 Custom Domain (`eyeeh-snapshots`) protected by `ceh_waf_1` 40-path allowlist (7 static artifacts incl. `/v1/breaches.json` + 33 SVG badges), query-string stripping, and RFC 9111 `Cache-Control` (`stale-while-revalidate` without `s-maxage`).
+- **Poller (`eyeeh-poller`):** Route-less single-cron (`*/2 * * * *`) Worker combining 32 direct `platform_probe` endpoints + 1 honest BGP-ready `official_link_only` entry (`rogers`, `AS812`), dual-signal official vendor status-page advisories (`20` feeds, strictly isolated from probe status), event-driven Workers AI outage analysis (`@cf/ibm-granite/granite-4.0-h-micro`, `<= 25/day`), and hourly/6h Canadian entity breaches & cyber advisories sync (`cyber.gc.ca`, `oipc.ab.ca`, HIBP CC BY 4.0).
 
 ## Documentation (Wiki)
 

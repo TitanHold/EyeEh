@@ -8,11 +8,20 @@
  * - E5: coalesced D1 writes, delta-gated R2 puts, shared-account quota_ledger circuit breaker
  */
 
+import { fetchDueCanadianBreachFeeds } from "./adapters/breach-feeds.ts";
 import { pollPlatformProbe } from "./adapters/platform-probe.ts";
+import { pollVendorAdvisory } from "./adapters/vendor-advisories.ts";
+import {
+  MAX_AI_CALLS_PER_TICK,
+  analyzeBreachWithAi,
+  analyzeIncidentWithAi,
+  computeIncidentSourceHash,
+} from "./ai-analyzer.ts";
 import { buildAtomFeedXml } from "./artifacts/atom.ts";
 import {
   CACHE_CONTROL_FAST,
   CACHE_CONTROL_SLOW,
+  buildBreachesJson,
   buildCatalogJson,
   buildHistory24hJson,
   buildHistory90dJson,
@@ -20,21 +29,29 @@ import {
   buildStatusJson,
 } from "./artifacts/json.ts";
 import { buildBadgeSvg } from "./artifacts/svg.ts";
-import { CATALOG, SERVICES, getShardServices } from "./catalog.ts";
+import { CATALOG, SERVICES, SERVICES_BY_SLUG, getShardServices } from "./catalog.ts";
 import {
   adjustQuotaDelta,
   loadAllServiceStates,
   loadArtifactDigests,
   loadDailyRollups90d,
+  loadFeedSyncStates,
   loadHourlyRollups24h,
+  loadRecentBreaches,
   loadRecentIncidents,
   persistShardResults,
+  persistVendorAdvisories,
   pruneRetentionTick,
   refreshDailyRollups,
+  reserveAiQuota,
   reserveQuota,
   seedMissingServices,
   toUtcDay,
+  updateBreachAiSummary,
+  updateIncidentAiAnalysis,
   upsertArtifactDigests,
+  upsertBreaches,
+  upsertFeedSyncStates,
 } from "./d1-ledger.ts";
 import { MAX_CONCURRENCY, mapWithConcurrency } from "./quarantine-fetch.ts";
 import { computeR2Key, publishArtifactsDelta } from "./r2-publisher.ts";
@@ -248,6 +265,17 @@ export async function runPollTick(
   actualReads += persistRes.rowsRead;
   actualWrites += persistRes.rowsWritten;
 
+  // Dual-signal vendor status-page advisories (strictly isolated from direct probe status).
+  const advisoryServices = shardServices.filter((svc) => svc.advisory_config !== null);
+  const advisoryResults = await mapWithConcurrency(
+    advisoryServices,
+    MAX_CONCURRENCY,
+    (svc) => pollVendorAdvisory(svc, { nowMs, fetchImpl }),
+  );
+  const advPersistRes = await persistVendorAdvisories(env.EYEEH_DB, advisoryResults, nowMs);
+  actualReads += advPersistRes.rowsRead;
+  actualWrites += advPersistRes.rowsWritten;
+
   let failedCount = 0;
   for (const result of pollResults) {
     if (result.failed) {
@@ -265,6 +293,89 @@ export async function runPollTick(
   const incidentsRes = await loadRecentIncidents(env.EYEEH_DB, nowMs - 90 * DAY_MS, 200);
   actualReads += incidentsRes.rowsRead;
   actualWrites += incidentsRes.rowsWritten;
+
+  // Event-driven Cloudflare Workers AI outage analysis (0 neurons on quiet ticks, <=25/day).
+  if (env.AI) {
+    let aiDoneThisTick = 0;
+    for (const inc of incidentsRes.rows) {
+      if (aiDoneThisTick >= MAX_AI_CALLS_PER_TICK) break;
+      if (inc.resolved_at_ms !== null) continue;
+      const sourceHash = await computeIncidentSourceHash(inc);
+      let existingHash: string | null = null;
+      if (inc.ai_analysis_json) {
+        try {
+          existingHash = (JSON.parse(inc.ai_analysis_json) as { source_hash?: string }).source_hash ?? null;
+        } catch {
+          existingHash = null;
+        }
+      }
+      if (existingHash === sourceHash) continue;
+      const aiQuota = await reserveAiQuota(env.EYEEH_DB, utcDay, 1, nowMs);
+      actualReads += aiQuota.rowsRead;
+      actualWrites += aiQuota.rowsWritten;
+      if (!aiQuota.allowed) break;
+      aiDoneThisTick += 1;
+      const analysis = await analyzeIncidentWithAi(
+        env.AI,
+        SERVICES_BY_SLUG.get(inc.slug),
+        inc,
+        sourceHash,
+        nowMs,
+      );
+      if (analysis) {
+        const jsonStr = JSON.stringify(analysis);
+        const upd = await updateIncidentAiAnalysis(env.EYEEH_DB, inc.incident_id, jsonStr, nowMs);
+        actualReads += upd.rowsRead;
+        actualWrites += upd.rowsWritten;
+        inc.ai_analysis_json = jsonStr;
+        inc.ai_analyzed_at_ms = nowMs;
+      }
+    }
+  }
+
+  // Scheduled Canadian entity breaches & cyber advisories sync (top-of-hour or cold start).
+  const needBreaches =
+    isTopOfHour || !existingDigests.has(computeR2Key("/v1/breaches.json"));
+  let breachRows = [] as Awaited<ReturnType<typeof loadRecentBreaches>>["rows"];
+  if (needBreaches) {
+    const syncRes = await loadFeedSyncStates(env.EYEEH_DB);
+    actualReads += syncRes.rowsRead;
+    actualWrites += syncRes.rowsWritten;
+    const syncMap = new Map(syncRes.rows.map((r) => [r.feed_key, r]));
+    const fetchedBreaches = await fetchDueCanadianBreachFeeds(syncMap, nowMs, fetchImpl);
+    if (fetchedBreaches.breaches.length > 0) {
+      const bUp = await upsertBreaches(env.EYEEH_DB, fetchedBreaches.breaches);
+      actualReads += bUp.rowsRead;
+      actualWrites += bUp.rowsWritten;
+    }
+    if (fetchedBreaches.syncUpdates.length > 0) {
+      const sUp = await upsertFeedSyncStates(env.EYEEH_DB, fetchedBreaches.syncUpdates);
+      actualReads += sUp.rowsRead;
+      actualWrites += sUp.rowsWritten;
+    }
+    const loadedBreaches = await loadRecentBreaches(env.EYEEH_DB, 100);
+    actualReads += loadedBreaches.rowsRead;
+    actualWrites += loadedBreaches.rowsWritten;
+    breachRows = loadedBreaches.rows;
+
+    if (env.AI && breachRows.length > 0) {
+      const candidate = breachRows.find((b) => !b.ai_summary && b.source === "hibp");
+      if (candidate) {
+        const aiQuota = await reserveAiQuota(env.EYEEH_DB, utcDay, 1, nowMs);
+        actualReads += aiQuota.rowsRead;
+        actualWrites += aiQuota.rowsWritten;
+        if (aiQuota.allowed) {
+          const summary = await analyzeBreachWithAi(env.AI, candidate);
+          if (summary) {
+            const upd = await updateBreachAiSummary(env.EYEEH_DB, candidate.breach_id, summary, nowMs);
+            actualReads += upd.rowsRead;
+            actualWrites += upd.rowsWritten;
+            candidate.ai_summary = summary;
+          }
+        }
+      }
+    }
+  }
 
   const hourlyRes = await loadHourlyRollups24h(env.EYEEH_DB, nowMs - 24 * HOUR_MS);
   actualReads += hourlyRes.rowsRead;
@@ -344,6 +455,15 @@ export async function runPollTick(
       cacheControl: CACHE_CONTROL_SLOW,
     },
   ];
+
+  if (needBreaches) {
+    artifacts.push({
+      key: computeR2Key("/v1/breaches.json"),
+      body: JSON.stringify(buildBreachesJson({ breaches: breachRows })),
+      contentType: CONTENT_TYPE_JSON,
+      cacheControl: CACHE_CONTROL_SLOW,
+    });
+  }
 
   if (needHistory24h) {
     artifacts.push({

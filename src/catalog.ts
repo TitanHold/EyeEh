@@ -4,7 +4,7 @@
  */
 
 import rawCatalog from "../config/services.json" with { type: "json" };
-import { ADAPTER_KINDS, ASN_ROLES, PROBE_TYPES } from "./types.ts";
+import { ADAPTER_KINDS, ADVISORY_ADAPTER_KINDS, ASN_ROLES, PROBE_TYPES } from "./types.ts";
 import { validateHttpsUrl } from "./sanitize.ts";
 import type {
   AdapterKind,
@@ -14,12 +14,13 @@ import type {
   ShardIndex,
 } from "./types.ts";
 
-const EXPECTED_SCHEMA_VERSION = 3;
+const EXPECTED_SCHEMA_VERSION = 4;
 const EXPECTED_SERVICE_COUNT = 33;
 const EXPECTED_SHARD_COUNT = 3;
 const EXPECTED_PER_SHARD = 11;
 
 const ADAPTER_SET: ReadonlySet<string> = new Set<string>(ADAPTER_KINDS);
+const ADVISORY_ADAPTER_SET: ReadonlySet<string> = new Set<string>(ADVISORY_ADAPTER_KINDS);
 const PROBE_TYPE_SET: ReadonlySet<string> = new Set<string>(PROBE_TYPES);
 const ASN_ROLE_SET: ReadonlySet<string> = new Set<string>(ASN_ROLES);
 
@@ -188,6 +189,19 @@ function validateCatalog(input: unknown): ServicesCatalog {
     }
 
     validateNetworkMetadata(slug, svc.network);
+
+    if (svc.advisory_config !== null && svc.advisory_config !== undefined) {
+      if (typeof svc.advisory_config !== "object") {
+        throw new Error(`Service ${slug} advisory_config must be object or null`);
+      }
+      const adv = svc.advisory_config as Record<string, unknown>;
+      if (typeof adv.adapter !== "string" || !ADVISORY_ADAPTER_SET.has(adv.adapter)) {
+        throw new Error(`Service ${slug} invalid advisory_config.adapter: ${String(adv.adapter)}`);
+      }
+      if (typeof adv.url !== "string" || validateHttpsUrl(adv.url, allowedHosts) === null) {
+        throw new Error(`Service ${slug} advisory_config.url rejected by HTTPS allowlist`);
+      }
+    }
   }
 
   if (
