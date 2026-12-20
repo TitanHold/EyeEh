@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "poll_cron": "*/2 * * * *",
   "shard_count": 3,
   "published_artifacts": [
@@ -18,12 +18,15 @@
       "shard": 0,
       "canadian_focus": "Primary SMB email/Teams/Office suite across Canada",
       "official_status_url": "https://status.cloud.microsoft/",
-      "allowed_hosts": ["status.cloud.microsoft"],
-      "adapter": "official_link_and_reachability",
+      "allowed_hosts": [
+        "status.cloud.microsoft"
+      ],
+      "adapter": "official_link_only",
       "feed_url": null,
+      "incidents_url": null,
       "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Official status portal with reachability check."
+      "notes": "Public portal returns 200 to GET (401 to HEAD); tenant health requires Graph API OAuth, so link-only."
     },
     {
       "slug": "microsoft-azure",
@@ -31,13 +34,21 @@
       "category": "Productivity, Cloud & Identity",
       "shard": 1,
       "canadian_focus": "Canada Central (Toronto), Canada East (Quebec City)",
-      "official_status_url": "https://status.azure.com/",
-      "allowed_hosts": ["status.azure.com", "azurecomcdn.azureedge.net"],
+      "official_status_url": "https://azure.status.microsoft/en-us/status",
+      "allowed_hosts": [
+        "azure.status.microsoft",
+        "rssfeed.azure.status.microsoft"
+      ],
       "adapter": "rss_atom",
-      "feed_url": "https://azurecomcdn.azureedge.net/en-us/status/feed/",
+      "feed_url": "https://rssfeed.azure.status.microsoft/en-us/status/feed/",
+      "incidents_url": null,
       "wave1_probe_required": false,
-      "region_filters": ["Canada Central", "Canada East", "Americas"],
-      "notes": "Official Azure RSS status feed with Canadian region filtering."
+      "region_filters": [
+        "Canada Central",
+        "Canada East",
+        "Americas"
+      ],
+      "notes": "Old azureedge.net feed now redirects to a favicon; new official RSS verified."
     },
     {
       "slug": "google-workspace",
@@ -46,26 +57,35 @@
       "shard": 2,
       "canadian_focus": "Core SMB Gmail/Drive/Meet alternative",
       "official_status_url": "https://www.google.com/appsstatus/dashboard/",
-      "allowed_hosts": ["www.google.com"],
-      "adapter": "google_incidents_json",
-      "feed_url": "https://www.google.com/appsstatus/dashboard/incidents.json",
-      "wave1_probe_required": true,
+      "allowed_hosts": [
+        "www.google.com"
+      ],
+      "adapter": "rss_atom",
+      "feed_url": "https://www.google.com/appsstatus/dashboard/en/feed.atom",
+      "incidents_url": null,
+      "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Google Workspace incidents JSON feed."
+      "notes": "Atom feed (~8 KB) instead of incidents.json (~270 KB full history)."
     },
     {
       "slug": "google-cloud",
       "display_name": "Google Cloud",
       "category": "Productivity, Cloud & Identity",
-      "shard": 0,
+      "shard": 1,
       "canadian_focus": "northamerica-northeast1 (Montreal), northamerica-northeast2 (Toronto)",
       "official_status_url": "https://status.cloud.google.com/",
-      "allowed_hosts": ["status.cloud.google.com"],
-      "adapter": "google_incidents_json",
-      "feed_url": "https://status.cloud.google.com/incidents.json",
-      "wave1_probe_required": true,
-      "region_filters": ["northamerica-northeast1", "northamerica-northeast2"],
-      "notes": "Google Cloud incidents JSON feed filtered for Montreal and Toronto."
+      "allowed_hosts": [
+        "status.cloud.google.com"
+      ],
+      "adapter": "rss_atom",
+      "feed_url": "https://status.cloud.google.com/en/feed.atom",
+      "incidents_url": null,
+      "wave1_probe_required": false,
+      "region_filters": [
+        "northamerica-northeast1",
+        "northamerica-northeast2"
+      ],
+      "notes": "Atom feed (~37 KB) instead of incidents.json (~290 KB full history); filter for Canadian regions."
     },
     {
       "slug": "aws",
@@ -74,12 +94,19 @@
       "shard": 1,
       "canadian_focus": "ca-central-1 (Montreal), ca-west-1 (Calgary)",
       "official_status_url": "https://health.aws.amazon.com/health/status",
-      "allowed_hosts": ["health.aws.amazon.com", "status.aws.amazon.com"],
+      "allowed_hosts": [
+        "health.aws.amazon.com",
+        "status.aws.amazon.com"
+      ],
       "adapter": "rss_atom",
       "feed_url": "https://status.aws.amazon.com/rss/all.rss",
-      "wave1_probe_required": true,
-      "region_filters": ["ca-central-1", "ca-west-1"],
-      "notes": "AWS RSS feed filtered for ca-central-1 and ca-west-1."
+      "incidents_url": null,
+      "wave1_probe_required": false,
+      "region_filters": [
+        "ca-central-1",
+        "ca-west-1"
+      ],
+      "notes": "RSS (~56 KB) filtered for ca-central-1 and ca-west-1."
     },
     {
       "slug": "cloudflare",
@@ -88,12 +115,23 @@
       "shard": 2,
       "canadian_focus": "Edge/DNS/Zero Trust; CA colos YYZ, YUL, YVR, YYC, YOW, YWG, YHZ",
       "official_status_url": "https://www.cloudflarestatus.com/",
-      "allowed_hosts": ["www.cloudflarestatus.com"],
+      "allowed_hosts": [
+        "www.cloudflarestatus.com"
+      ],
       "adapter": "statuspage_v2",
-      "feed_url": "https://www.cloudflarestatus.com/api/v2/summary.json",
-      "wave1_probe_required": true,
-      "region_filters": ["YYZ", "YUL", "YVR", "YYC", "YOW", "YWG", "YHZ"],
-      "notes": "Statuspage v2 summary with Canadian airport colo filtering."
+      "feed_url": "https://www.cloudflarestatus.com/api/v2/status.json",
+      "incidents_url": "https://www.cloudflarestatus.com/api/v2/incidents/unresolved.json",
+      "wave1_probe_required": false,
+      "region_filters": [
+        "YYZ",
+        "YUL",
+        "YVR",
+        "YYC",
+        "YOW",
+        "YWG",
+        "YHZ"
+      ],
+      "notes": "Statuspage v2: status.json + incidents/unresolved.json (each under ~21 KB) instead of summary.json (up to 330 KB)."
     },
     {
       "slug": "github",
@@ -102,12 +140,15 @@
       "shard": 0,
       "canadian_focus": "Core DevOps and CI/CD",
       "official_status_url": "https://www.githubstatus.com/",
-      "allowed_hosts": ["www.githubstatus.com"],
+      "allowed_hosts": [
+        "www.githubstatus.com"
+      ],
       "adapter": "statuspage_v2",
-      "feed_url": "https://www.githubstatus.com/api/v2/summary.json",
-      "wave1_probe_required": true,
+      "feed_url": "https://www.githubstatus.com/api/v2/status.json",
+      "incidents_url": "https://www.githubstatus.com/api/v2/incidents/unresolved.json",
+      "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Statuspage v2 summary."
+      "notes": "Statuspage v2: status.json + incidents/unresolved.json (each under ~21 KB) instead of summary.json (up to 330 KB)."
     },
     {
       "slug": "slack",
@@ -116,12 +157,16 @@
       "shard": 1,
       "canadian_focus": "SMB and IT team messaging",
       "official_status_url": "https://slack-status.com/",
-      "allowed_hosts": ["slack-status.com", "status.slack.com"],
+      "allowed_hosts": [
+        "slack-status.com",
+        "status.slack.com"
+      ],
       "adapter": "custom_json",
-      "feed_url": "https://status.slack.com/api/v2.0.0/current",
+      "feed_url": "https://slack-status.com/api/v2.0.0/current",
+      "incidents_url": null,
       "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Slack status JSON v2.0.0 current endpoint."
+      "notes": "Official JSON; old status.slack.com path redirects here."
     },
     {
       "slug": "zoom",
@@ -129,13 +174,17 @@
       "category": "Productivity, Cloud & Identity",
       "shard": 2,
       "canadian_focus": "Video conferencing and phone",
-      "official_status_url": "https://status.zoom.us/",
-      "allowed_hosts": ["status.zoom.us"],
+      "official_status_url": "https://www.zoomstatus.com/",
+      "allowed_hosts": [
+        "www.zoomstatus.com",
+        "status.zoom.us"
+      ],
       "adapter": "statuspage_v2",
-      "feed_url": "https://status.zoom.us/api/v2/summary.json",
-      "wave1_probe_required": true,
+      "feed_url": "https://www.zoomstatus.com/api/v2/status.json",
+      "incidents_url": "https://www.zoomstatus.com/api/v2/incidents/unresolved.json",
+      "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Statuspage v2 summary."
+      "notes": "Statuspage v2: status.json + incidents/unresolved.json (each under ~21 KB) instead of summary.json (up to 330 KB)."
     },
     {
       "slug": "atlassian",
@@ -144,12 +193,15 @@
       "shard": 0,
       "canadian_focus": "Jira, Confluence, and Bitbucket",
       "official_status_url": "https://status.atlassian.com/",
-      "allowed_hosts": ["status.atlassian.com"],
+      "allowed_hosts": [
+        "status.atlassian.com"
+      ],
       "adapter": "statuspage_v2",
-      "feed_url": "https://status.atlassian.com/api/v2/summary.json",
-      "wave1_probe_required": true,
+      "feed_url": "https://status.atlassian.com/api/v2/status.json",
+      "incidents_url": "https://status.atlassian.com/api/v2/incidents/unresolved.json",
+      "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Statuspage v2 summary."
+      "notes": "Statuspage v2: status.json + incidents/unresolved.json (each under ~21 KB) instead of summary.json (up to 330 KB)."
     },
     {
       "slug": "1password",
@@ -158,12 +210,18 @@
       "shard": 1,
       "canadian_focus": "Canadian-founded password manager (1password.ca region)",
       "official_status_url": "https://status.1password.com/",
-      "allowed_hosts": ["status.1password.com"],
+      "allowed_hosts": [
+        "status.1password.com"
+      ],
       "adapter": "statuspage_v2",
-      "feed_url": "https://status.1password.com/api/v2/summary.json",
-      "wave1_probe_required": true,
-      "region_filters": ["1password.ca", "Canada"],
-      "notes": "Statuspage v2 summary with 1password.ca region focus."
+      "feed_url": "https://status.1password.com/api/v2/status.json",
+      "incidents_url": "https://status.1password.com/api/v2/incidents/unresolved.json",
+      "wave1_probe_required": false,
+      "region_filters": [
+        "1password.ca",
+        "Canada"
+      ],
+      "notes": "Statuspage v2: status.json + incidents/unresolved.json (each under ~21 KB) instead of summary.json (up to 330 KB)."
     },
     {
       "slug": "okta",
@@ -172,12 +230,15 @@
       "shard": 2,
       "canadian_focus": "SSO and identity provider (Workforce and Auth0)",
       "official_status_url": "https://status.okta.com/",
-      "allowed_hosts": ["status.okta.com", "trust.okta.com"],
-      "adapter": "official_link_and_reachability",
+      "allowed_hosts": [
+        "status.okta.com"
+      ],
+      "adapter": "official_link_only",
       "feed_url": null,
-      "wave1_probe_required": true,
+      "incidents_url": null,
+      "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Official Okta status portal with reachability check."
+      "notes": "HTML portal only; a FeedBurner-hosted Atom feed exists but is a third-party host, so deferred."
     },
     {
       "slug": "cisco-duo",
@@ -186,12 +247,15 @@
       "shard": 0,
       "canadian_focus": "MFA and Zero Trust access",
       "official_status_url": "https://status.duo.com/",
-      "allowed_hosts": ["status.duo.com"],
+      "allowed_hosts": [
+        "status.duo.com"
+      ],
       "adapter": "statuspage_v2",
-      "feed_url": "https://status.duo.com/api/v2/summary.json",
-      "wave1_probe_required": true,
+      "feed_url": "https://status.duo.com/api/v2/status.json",
+      "incidents_url": "https://status.duo.com/api/v2/incidents/unresolved.json",
+      "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Statuspage v2 summary."
+      "notes": "Statuspage v2: status.json + incidents/unresolved.json (each under ~21 KB) instead of summary.json (up to 330 KB)."
     },
     {
       "slug": "ubiquiti",
@@ -200,12 +264,15 @@
       "shard": 1,
       "canadian_focus": "Dominant SMB Wi-Fi, routing, and camera cloud controller",
       "official_status_url": "https://status.ui.com/",
-      "allowed_hosts": ["status.ui.com"],
+      "allowed_hosts": [
+        "status.ui.com"
+      ],
       "adapter": "statuspage_v2",
-      "feed_url": "https://status.ui.com/api/v2/summary.json",
+      "feed_url": "https://status.ui.com/api/v2/status.json",
+      "incidents_url": "https://status.ui.com/api/v2/incidents/unresolved.json",
       "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Statuspage v2 summary."
+      "notes": "Statuspage v2: status.json + incidents/unresolved.json (each under ~21 KB) instead of summary.json (up to 330 KB)."
     },
     {
       "slug": "synology",
@@ -214,12 +281,15 @@
       "shard": 2,
       "canadian_focus": "C2, QuickConnect, and Active Insight cloud backup/NAS",
       "official_status_url": "https://www.synology.com/en-ca/support/synology_service",
-      "allowed_hosts": ["www.synology.com", "status.synology.com"],
-      "adapter": "statuspage_v2",
-      "feed_url": "https://status.synology.com/api/v2/summary.json",
-      "wave1_probe_required": true,
+      "allowed_hosts": [
+        "www.synology.com"
+      ],
+      "adapter": "official_link_only",
+      "feed_url": null,
+      "incidents_url": null,
+      "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Statuspage v2 summary."
+      "notes": "status.synology.com fails DNS (NXDOMAIN); status.*.js targets SYNO_AI /api/getStatus (widget health, not service status), and service data is embedded inline in HTML with no public JSON/RSS feed."
     },
     {
       "slug": "ring",
@@ -228,12 +298,15 @@
       "shard": 0,
       "canadian_focus": "SMB and residential alarm and video security",
       "official_status_url": "https://status.ring.com/",
-      "allowed_hosts": ["status.ring.com"],
+      "allowed_hosts": [
+        "status.ring.com"
+      ],
       "adapter": "statuspage_v2",
-      "feed_url": "https://status.ring.com/api/v2/summary.json",
-      "wave1_probe_required": true,
+      "feed_url": "https://status.ring.com/api/v2/status.json",
+      "incidents_url": "https://status.ring.com/api/v2/incidents/unresolved.json",
+      "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Statuspage v2 summary."
+      "notes": "Statuspage v2: status.json + incidents/unresolved.json (each under ~21 KB) instead of summary.json (up to 330 KB)."
     },
     {
       "slug": "cisco-meraki",
@@ -242,12 +315,16 @@
       "shard": 1,
       "canadian_focus": "Cloud-managed SMB/enterprise networking",
       "official_status_url": "https://status.meraki.net/",
-      "allowed_hosts": ["status.meraki.net", "status.meraki.com"],
+      "allowed_hosts": [
+        "status.meraki.net",
+        "status.meraki.com"
+      ],
       "adapter": "statuspage_v2",
-      "feed_url": "https://status.meraki.net/api/v2/summary.json",
-      "wave1_probe_required": true,
+      "feed_url": "https://status.meraki.net/api/v2/status.json",
+      "incidents_url": "https://status.meraki.net/api/v2/incidents/unresolved.json",
+      "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Statuspage v2 summary."
+      "notes": "Statuspage v2: status.json + incidents/unresolved.json (each under ~21 KB) instead of summary.json (up to 330 KB)."
     },
     {
       "slug": "clover",
@@ -256,12 +333,15 @@
       "shard": 2,
       "canadian_focus": "Widely used Canadian retail and hospitality POS (Fiserv)",
       "official_status_url": "https://status.clover.com/",
-      "allowed_hosts": ["status.clover.com"],
+      "allowed_hosts": [
+        "status.clover.com"
+      ],
       "adapter": "statuspage_v2",
-      "feed_url": "https://status.clover.com/api/v2/summary.json",
+      "feed_url": "https://status.clover.com/api/v2/status.json",
+      "incidents_url": "https://status.clover.com/api/v2/incidents/unresolved.json",
       "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Statuspage v2 summary."
+      "notes": "Statuspage v2: status.json + incidents/unresolved.json (each under ~21 KB) instead of summary.json (up to 330 KB)."
     },
     {
       "slug": "shopify",
@@ -270,12 +350,15 @@
       "shard": 0,
       "canadian_focus": "Canadian HQ (Ottawa) e-commerce and POS",
       "official_status_url": "https://www.shopifystatus.com/",
-      "allowed_hosts": ["www.shopifystatus.com"],
-      "adapter": "official_link_and_reachability",
+      "allowed_hosts": [
+        "www.shopifystatus.com"
+      ],
+      "adapter": "official_link_only",
       "feed_url": null,
+      "incidents_url": null,
       "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Official Shopify status portal with reachability check."
+      "notes": "No public machine-readable feed."
     },
     {
       "slug": "square",
@@ -284,12 +367,17 @@
       "shard": 1,
       "canadian_focus": "Canadian SMB card payments and POS",
       "official_status_url": "https://www.issquareup.com/canada",
-      "allowed_hosts": ["www.issquareup.com"],
+      "allowed_hosts": [
+        "www.issquareup.com"
+      ],
       "adapter": "statuspage_v2",
-      "feed_url": "https://www.issquareup.com/api/v2/summary.json",
+      "feed_url": "https://www.issquareup.com/api/v2/status.json",
+      "incidents_url": null,
       "wave1_probe_required": false,
-      "region_filters": ["Canada"],
-      "notes": "Statuspage v2 summary with Canada region focus."
+      "region_filters": [
+        "Canada"
+      ],
+      "notes": "Statuspage v2 status.json only; incidents/unresolved.json returns 404."
     },
     {
       "slug": "stripe",
@@ -298,12 +386,15 @@
       "shard": 2,
       "canadian_focus": "Online payments and billing",
       "official_status_url": "https://status.stripe.com/",
-      "allowed_hosts": ["status.stripe.com"],
-      "adapter": "statuspage_v2",
-      "feed_url": "https://status.stripe.com/api/v2/summary.json",
-      "wave1_probe_required": true,
+      "allowed_hosts": [
+        "status.stripe.com"
+      ],
+      "adapter": "custom_json",
+      "feed_url": "https://status.stripe.com/current",
+      "incidents_url": null,
+      "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Statuspage v2 summary."
+      "notes": "Official status.stripe.com/current JSON (~200 B); /api/v2 paths 404 on this host."
     },
     {
       "slug": "moneris",
@@ -312,12 +403,15 @@
       "shard": 0,
       "canadian_focus": "Largest Canadian payment processor (RBC/BMO JV)",
       "official_status_url": "https://status.moneris.com/",
-      "allowed_hosts": ["status.moneris.com"],
+      "allowed_hosts": [
+        "status.moneris.com"
+      ],
       "adapter": "statuspage_v2",
-      "feed_url": "https://status.moneris.com/api/v2/summary.json",
-      "wave1_probe_required": true,
+      "feed_url": "https://status.moneris.com/api/v2/status.json",
+      "incidents_url": "https://status.moneris.com/api/v2/incidents/unresolved.json",
+      "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Statuspage v2 summary."
+      "notes": "Statuspage v2: status.json + incidents/unresolved.json (each under ~21 KB) instead of summary.json (up to 330 KB)."
     },
     {
       "slug": "interac",
@@ -325,13 +419,16 @@
       "category": "Canadian POS, Payments & E-Commerce",
       "shard": 1,
       "canadian_focus": "Core Canadian e-Transfer and Debit payment rail",
-      "official_status_url": "https://www.interac.ca/",
-      "allowed_hosts": ["www.interac.ca"],
-      "adapter": "official_link_and_reachability",
+      "official_status_url": "https://www.interac.ca/en/",
+      "allowed_hosts": [
+        "www.interac.ca"
+      ],
+      "adapter": "official_link_only",
       "feed_url": null,
+      "incidents_url": null,
       "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Official Interac portal with reachability check."
+      "notes": "No public status feed."
     },
     {
       "slug": "intuit-quickbooks",
@@ -340,12 +437,15 @@
       "shard": 2,
       "canadian_focus": "Dominant Canadian SMB cloud accounting platform",
       "official_status_url": "https://status.developer.intuit.com/",
-      "allowed_hosts": ["status.developer.intuit.com"],
+      "allowed_hosts": [
+        "status.developer.intuit.com"
+      ],
       "adapter": "statuspage_v2",
-      "feed_url": "https://status.developer.intuit.com/api/v2/summary.json",
+      "feed_url": "https://status.developer.intuit.com/api/v2/status.json",
+      "incidents_url": "https://status.developer.intuit.com/api/v2/incidents/unresolved.json",
       "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Statuspage v2 summary."
+      "notes": "Statuspage v2: status.json + incidents/unresolved.json (each under ~21 KB) instead of summary.json (up to 330 KB)."
     },
     {
       "slug": "xero",
@@ -354,26 +454,32 @@
       "shard": 0,
       "canadian_focus": "Major Canadian SMB cloud accounting platform",
       "official_status_url": "https://status.xero.com/",
-      "allowed_hosts": ["status.xero.com"],
+      "allowed_hosts": [
+        "status.xero.com"
+      ],
       "adapter": "statuspage_v2",
-      "feed_url": "https://status.xero.com/api/v2/summary.json",
+      "feed_url": "https://status.xero.com/api/v2/status.json",
+      "incidents_url": "https://status.xero.com/api/v2/incidents/unresolved.json",
       "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Statuspage v2 summary."
+      "notes": "Statuspage v2: status.json + incidents/unresolved.json (each under ~21 KB) instead of summary.json (up to 330 KB)."
     },
     {
       "slug": "wagepoint",
       "display_name": "Wagepoint",
       "category": "Canadian Accounting, Payroll & HR",
-      "shard": 1,
+      "shard": 0,
       "canadian_focus": "Canadian-focused SMB payroll",
       "official_status_url": "https://trust.wagepoint.com/",
-      "allowed_hosts": ["trust.wagepoint.com"],
-      "adapter": "official_link_and_reachability",
+      "allowed_hosts": [
+        "trust.wagepoint.com"
+      ],
+      "adapter": "official_link_only",
       "feed_url": null,
+      "incidents_url": null,
       "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Official Wagepoint trust portal with reachability check."
+      "notes": "Trust portal only; no public status feed."
     },
     {
       "slug": "dayforce",
@@ -381,13 +487,16 @@
       "category": "Canadian Accounting, Payroll & HR",
       "shard": 2,
       "canadian_focus": "Major Canadian payroll and HCM provider (formerly Ceridian)",
-      "official_status_url": "https://www.dayforce.com/services-and-support",
-      "allowed_hosts": ["www.dayforce.com"],
-      "adapter": "official_link_and_reachability",
+      "official_status_url": "https://www.dayforce.com/",
+      "allowed_hosts": [
+        "www.dayforce.com"
+      ],
+      "adapter": "official_link_only",
       "feed_url": null,
+      "incidents_url": null,
       "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Official Dayforce support portal with reachability check."
+      "notes": "No public status page; customer tenant notifications only."
     },
     {
       "slug": "rogers",
@@ -395,13 +504,16 @@
       "category": "Canadian Telecom & ISP Backbones",
       "shard": 0,
       "canadian_focus": "Major national Canadian telecom and business ISP",
-      "official_status_url": "https://www.rogers.com/support/lookup/network-help",
-      "allowed_hosts": ["www.rogers.com"],
-      "adapter": "official_link_and_reachability",
+      "official_status_url": "https://www.rogers.com/support/outage",
+      "allowed_hosts": [
+        "www.rogers.com"
+      ],
+      "adapter": "official_link_only",
       "feed_url": null,
+      "incidents_url": null,
       "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Official Rogers network help portal with reachability check."
+      "notes": "Verified 200 official outage lookup portal (HTML/JS only; /support/outages 301-redirects here); no public machine-readable feed."
     },
     {
       "slug": "bell",
@@ -409,13 +521,17 @@
       "category": "Canadian Telecom & ISP Backbones",
       "shard": 1,
       "canadian_focus": "Major national Canadian telecom and business ISP",
-      "official_status_url": "https://support.bell.ca/outagecheck",
-      "allowed_hosts": ["support.bell.ca"],
-      "adapter": "official_link_and_reachability",
+      "official_status_url": "https://support.bell.ca/outage-check",
+      "allowed_hosts": [
+        "support.bell.ca",
+        "www.bell.ca"
+      ],
+      "adapter": "official_link_only",
       "feed_url": null,
+      "incidents_url": null,
       "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Official Bell outage check portal with reachability check."
+      "notes": "Verified 200 official outage check portal (HTML/JS only; www.bell.ca/outagecheck 301-redirects to support.bell.ca/Outage-Check); no public machine-readable feed."
     },
     {
       "slug": "telus",
@@ -424,12 +540,15 @@
       "shard": 2,
       "canadian_focus": "Major national Canadian telecom and business ISP",
       "official_status_url": "https://www.telus.com/en/support/article/telus-service-status",
-      "allowed_hosts": ["www.telus.com"],
-      "adapter": "official_link_and_reachability",
+      "allowed_hosts": [
+        "www.telus.com"
+      ],
+      "adapter": "official_link_only",
       "feed_url": null,
+      "incidents_url": null,
       "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Official Telus service status portal with reachability check."
+      "notes": "Verified 200; HTML article only."
     },
     {
       "slug": "canada-post",
@@ -438,12 +557,15 @@
       "shard": 0,
       "canadian_focus": "National postal and parcel carrier",
       "official_status_url": "https://www.canadapost-postescanada.ca/cpc/en/our-company/news-and-media/service-alerts.page",
-      "allowed_hosts": ["www.canadapost-postescanada.ca"],
-      "adapter": "official_link_and_reachability",
+      "allowed_hosts": [
+        "www.canadapost-postescanada.ca"
+      ],
+      "adapter": "official_link_only",
       "feed_url": null,
+      "incidents_url": null,
       "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Official Canada Post service alerts portal with reachability check."
+      "notes": "Verified 200; HTML alerts only."
     },
     {
       "slug": "purolator",
@@ -452,12 +574,15 @@
       "shard": 1,
       "canadian_focus": "Major Canadian courier",
       "official_status_url": "https://www.purolator.com/en/support/service-alerts",
-      "allowed_hosts": ["www.purolator.com"],
-      "adapter": "official_link_and_reachability",
+      "allowed_hosts": [
+        "www.purolator.com"
+      ],
+      "adapter": "official_link_only",
       "feed_url": null,
+      "incidents_url": null,
       "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Official Purolator service alerts portal with reachability check."
+      "notes": "Returns 403 to all non-browser clients (WAF); link-only."
     },
     {
       "slug": "cra",
@@ -465,13 +590,17 @@
       "category": "Canadian Shipping, Logistics & Gov Portals",
       "shard": 2,
       "canadian_focus": "Federal tax and business filing portals (GC)",
-      "official_status_url": "https://www.canada.ca/en/revenue-agency/services/e-services/digital-services-individuals/system-maintenance-details.html",
-      "allowed_hosts": ["www.canada.ca"],
-      "adapter": "official_link_and_reachability",
+      "official_status_url": "https://www.canada.ca/en/revenue-agency/services/e-services/cra-login-services.html",
+      "allowed_hosts": [
+        "www.canada.ca"
+      ],
+      "adapter": "official_link_only",
       "feed_url": null,
+      "incidents_url": null,
       "wave1_probe_required": false,
       "region_filters": [],
-      "notes": "Official CRA system maintenance portal with reachability check."
+      "notes": "Verified 200; previous maintenance URL now 404s."
     }
-  ]
+  ],
+  "link_only_policy": "official_link_only services are never probed; they render as 'See official status page' and never as an outage."
 }
