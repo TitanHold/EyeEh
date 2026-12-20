@@ -5,134 +5,204 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>EyeEh — Canadian Entity Breaches &amp; Cyber Advisories</title>
-  <meta name="description" content="Real-time Canadian entity data breaches, unverified ransomware leak claims, regulator notices, CCCS alerts, and CISA actively exploited vulnerabilities.">
-  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=6">
-  <script src="/assets/js/breaches.js?v=6" defer></script>
+  <meta name="description" content="Real-time Canadian entity data breaches, unverified ransomware leak claims, regulator notices, CCCS alerts, CISA actively exploited vulnerabilities, and cyber news reports.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="canonical" href="https://eyeeh.titanhold.ca/breaches/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="EyeEh">
+  <meta property="og:title" content="EyeEh — Canadian Entity Breaches &amp; Cyber Advisories">
+  <meta property="og:description" content="Real-time Canadian entity data breaches, unverified ransomware leak claims, regulator notices, CCCS alerts, CISA actively exploited vulnerabilities, and cyber news reports.">
+  <meta property="og:url" content="https://eyeeh.titanhold.ca/breaches/">
+  <meta property="og:locale" content="en_CA">
+  <meta property="og:locale:alternate" content="fr_CA">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="EyeEh — Canadian Entity Breaches &amp; Cyber Advisories">
+  <meta name="twitter:description" content="Real-time Canadian entity data breaches, unverified ransomware leak claims, regulator notices, CCCS alerts, CISA actively exploited vulnerabilities, and cyber news reports.">
+  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=8">
+  <script src="/assets/js/breaches.js?v=7" defer></script>
 </head>
 <body>
-  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+  <a href="#main-content" class="skip-link visually-hidden" data-i18n="skip_to_main">Skip to main content</a>
 
   <header class="site-header">
     <div class="container header-inner">
       <div class="brand">
-        <div class="brand-row">
+        <a class="brand-link" href="/">
           <svg class="brand-mark" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path fill="currentColor" d="M12 1.8l1.7 4.2 2.4-1.2-.8 4.4 3.5-1.5-1.2 2.4 2.9 1.6-3.7 1.3.7 2.2-4.6-.5v4.8h-1.8v-4.8l-4.6.5.7-2.2-3.7-1.3 2.9-1.6-1.2-2.4 3.5 1.5-.8-4.4 2.4 1.2z"/>
           </svg>
-          <h1 id="page-title" class="brand-wordmark">EyeEh</h1>
-        </div>
-        <p class="tagline">Canadian Entity Breaches &amp; Cyber Advisories</p>
+          <span class="brand-wordmark">EyeEh</span>
+        </a>
+        <p class="tagline" data-i18n="tagline">Canadian Entity Breaches &amp; Cyber Advisories</p>
       </div>
 
-      <nav class="site-nav" aria-label="Primary">
-        <a href="/" class="nav-link">Service Status</a>
-        <a href="/breaches/" class="nav-link" aria-current="page">Breaches &amp; Advisories</a>
+      <nav class="site-nav" aria-label="Primary" data-i18n-aria="nav_primary">
+        <a href="/" class="nav-link" data-i18n="nav_status">Service Status</a>
+        <a href="/breaches/" class="nav-link" aria-current="page" data-i18n="nav_breaches">Breaches &amp; Advisories</a>
       </nav>
 
       <div class="header-actions">
-        <div class="theme-switch" role="group" aria-label="Color theme">
-          <button type="button" class="theme-btn" data-theme-choice="system" aria-pressed="true">System</button>
-          <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false">Light</button>
-          <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false">Dark</button>
+        <div class="segmented" role="group" aria-label="Language" data-i18n-aria="lang_group">
+          <button type="button" class="lang-btn" data-lang-choice="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang-choice="fr" aria-pressed="false">FR</button>
+        </div>
+        <div class="theme-switch segmented" role="group" aria-label="Color theme" data-i18n-aria="theme_group">
+          <button type="button" class="theme-btn" data-theme-choice="system" aria-pressed="true" data-i18n="theme_system">System</button>
+          <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false" data-i18n="theme_light">Light</button>
+          <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false" data-i18n="theme_dark">Dark</button>
         </div>
       </div>
     </div>
   </header>
 
   <main id="main-content" class="container main-content" tabindex="-1">
+    <h1 id="page-title" class="page-heading" data-i18n="page_heading">Canadian Entity Breaches &amp; Cyber Advisories</h1>
+
     <section class="banner banner-global" data-tone="maintenance" aria-live="polite">
       <div class="banner-body">
         <span class="status-glyph" aria-hidden="true">&#9670;</span>
         <div>
-          <p class="banner-title">Canadian &amp; Global Breach, Leak Claim &amp; Cyber Advisory Feed</p>
-          <p class="banner-detail">Aggregated from 10 structured leak, ransomware, breach &amp; cyber advisory feeds with cross-source deduplication and explicit verification labels. Threat-actor ransomware claims are unverified until confirmed by the victim or regulator.</p>
+          <p class="banner-title" data-i18n="banner_title">Canadian &amp; Global Breach, Leak Claim &amp; Cyber Advisory Feed</p>
+          <p class="banner-detail" data-i18n="banner_detail">Aggregated from 10 structured leak, ransomware, breach &amp; cyber advisory feeds with cross-source deduplication and explicit verification labels. Threat-actor ransomware claims are unverified until confirmed by the victim or regulator.</p>
         </div>
       </div>
     </section>
 
+    <div id="breach-stale-banner" class="banner banner-stale" role="status" hidden>
+      <p id="breach-stale-banner-text" class="banner-title" data-i18n="stale_default">Breach &amp; advisory snapshot is unavailable or older than 6 hours.</p>
+    </div>
+
+    <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
     <section class="kpi-section" aria-labelledby="breach-kpi-heading">
-      <h2 id="breach-kpi-heading" class="visually-hidden">Breach &amp; Advisory Summary</h2>
-      <dl class="kpi-strip">
+      <h2 id="breach-kpi-heading" class="visually-hidden" data-i18n="kpi_heading">Breach &amp; Advisory Summary</h2>
+      <div class="kpi-strip" role="group" aria-label="Filter summary counts" data-i18n-aria="kpi_group">
         <div class="kpi-card kpi-ca-incidents">
-          <dt>Canadian Entities</dt>
-          <dd id="kpi-canadian">0</dd>
+          <button type="button" class="kpi-btn" data-kpi-cat="canadian" aria-pressed="false">
+            <span class="kpi-btn-label" data-i18n="kpi_canadian">Canadian Entities</span>
+            <span id="kpi-canadian" class="kpi-btn-value">0</span>
+          </button>
         </div>
         <div class="kpi-card kpi-impacted">
-          <dt>Breaches &amp; Leaks</dt>
-          <dd id="kpi-confirmed">0</dd>
+          <button type="button" class="kpi-btn" data-kpi-cat="confirmed_breach" aria-pressed="false">
+            <span class="kpi-btn-label" data-i18n="kpi_confirmed">Breaches &amp; Leaks</span>
+            <span id="kpi-confirmed" class="kpi-btn-value">0</span>
+          </button>
         </div>
         <div class="kpi-card kpi-link-only">
-          <dt>Ransomware Claims</dt>
-          <dd id="kpi-claims">0</dd>
+          <button type="button" class="kpi-btn" data-kpi-cat="ransomware_claim" aria-pressed="false">
+            <span class="kpi-btn-label" data-i18n="kpi_claims">Ransomware Claims</span>
+            <span id="kpi-claims" class="kpi-btn-value">0</span>
+          </button>
         </div>
         <div class="kpi-card kpi-maintenance">
-          <dt>Advisories &amp; KEVs</dt>
-          <dd id="kpi-advisories">0</dd>
+          <button type="button" class="kpi-btn" data-kpi-cat="advisories_kev" aria-pressed="false">
+            <span class="kpi-btn-label" data-i18n="kpi_advisories">Advisories &amp; KEVs</span>
+            <span id="kpi-advisories" class="kpi-btn-value">0</span>
+          </button>
         </div>
-      </dl>
+        <div class="kpi-card kpi-operational">
+          <button type="button" class="kpi-btn" data-kpi-cat="news_report" aria-pressed="false">
+            <span class="kpi-btn-label" data-i18n="kpi_news">News Reports</span>
+            <span id="kpi-news" class="kpi-btn-value">0</span>
+          </button>
+        </div>
+      </div>
     </section>
 
     <section class="toolbar" aria-labelledby="breach-filter-heading">
-      <h2 id="breach-filter-heading" class="visually-hidden">Filter Breaches and Advisories</h2>
-      <div class="category-bar" role="group" aria-label="Filter by category">
-        <button type="button" class="cat-btn" data-cat="all" aria-pressed="true">All</button>
-        <button type="button" class="cat-btn" data-cat="canadian" aria-pressed="false">Canadian Entities</button>
-        <button type="button" class="cat-btn" data-cat="confirmed_breach" aria-pressed="false">Breaches &amp; Leaks</button>
-        <button type="button" class="cat-btn" data-cat="ransomware_claim" aria-pressed="false">Ransomware Claims</button>
-        <button type="button" class="cat-btn" data-cat="advisories_kev" aria-pressed="false">Advisories &amp; KEVs</button>
+      <h2 id="breach-filter-heading" class="visually-hidden" data-i18n="filter_heading">Filter Breaches and Advisories</h2>
+      <div class="category-bar" role="group" aria-label="Filter by category" data-i18n-aria="cat_group">
+        <button type="button" class="cat-btn" data-cat="all" aria-pressed="true" data-i18n="cat_all">All</button>
+        <button type="button" class="cat-btn" data-cat="canadian" aria-pressed="false" data-i18n="cat_canadian">Canadian Entities</button>
+        <button type="button" class="cat-btn" data-cat="confirmed_breach" aria-pressed="false" data-i18n="cat_confirmed">Breaches &amp; Leaks</button>
+        <button type="button" class="cat-btn" data-cat="ransomware_claim" aria-pressed="false" data-i18n="cat_claims">Ransomware Claims</button>
+        <button type="button" class="cat-btn" data-cat="advisories_kev" aria-pressed="false" data-i18n="cat_advisories">Advisories &amp; KEVs</button>
+        <button type="button" class="cat-btn" data-cat="news_report" aria-pressed="false" data-i18n="cat_news">News Reports</button>
       </div>
 
       <div class="control-row">
         <div class="field">
-          <label for="source-filter">Source</label>
+          <label for="source-filter" data-i18n="label_source">Source</label>
           <select id="source-filter">
-            <option value="all">All 10 sources</option>
-            <option value="ransomfeed">Ransomfeed (CA claims)</option>
-            <option value="ransomware_live">Ransomware.live (CA claims)</option>
-            <option value="hibp">Have I Been Pwned (CA)</option>
-            <option value="xposedornot">XposedOrNot (CA)</option>
-            <option value="ransomlook_leaks">CIRCL RansomLook (CA leaks)</option>
-            <option value="databreaches">DataBreaches.net</option>
-            <option value="therecord">The Record</option>
-            <option value="cccs">CCCS Alerts (cyber.gc.ca)</option>
-            <option value="oipc_ab">OIPC Alberta</option>
-            <option value="cisa_kev">CISA KEV (Exploited CVEs)</option>
+            <option value="all" data-i18n="opt_src_all">All 10 sources</option>
+            <option value="ransomfeed" data-i18n="opt_src_ransomfeed">Ransomfeed (CA claims)</option>
+            <option value="ransomware_live" data-i18n="opt_src_ransomware_live">Ransomware.live (CA claims)</option>
+            <option value="hibp" data-i18n="opt_src_hibp">Have I Been Pwned (CA)</option>
+            <option value="xposedornot" data-i18n="opt_src_xposedornot">XposedOrNot (CA)</option>
+            <option value="ransomlook_leaks" data-i18n="opt_src_ransomlook_leaks">CIRCL RansomLook (CA leaks)</option>
+            <option value="databreaches" data-i18n="opt_src_databreaches">DataBreaches.net</option>
+            <option value="therecord" data-i18n="opt_src_therecord">The Record</option>
+            <option value="cccs" data-i18n="opt_src_cccs">CCCS Alerts (cyber.gc.ca)</option>
+            <option value="oipc_ab" data-i18n="opt_src_oipc_ab">OIPC Alberta</option>
+            <option value="cisa_kev" data-i18n="opt_src_cisa_kev">CISA KEV (Exploited CVEs)</option>
           </select>
         </div>
 
         <div class="field">
-          <label for="severity-filter">Severity</label>
+          <label for="severity-filter" data-i18n="label_severity">Severity</label>
           <select id="severity-filter">
-            <option value="all">All severities</option>
-            <option value="critical">Critical</option>
-            <option value="high">High</option>
-            <option value="medium">Medium</option>
-            <option value="low">Low</option>
+            <option value="all" data-i18n="opt_sev_all">All severities</option>
+            <option value="critical" data-i18n="opt_sev_critical">Critical</option>
+            <option value="high" data-i18n="opt_sev_high">High</option>
+            <option value="medium" data-i18n="opt_sev_medium">Medium</option>
+            <option value="low" data-i18n="opt_sev_low">Low</option>
           </select>
         </div>
 
+        <div class="field">
+          <label for="sort-filter" data-i18n="label_sort">Sort</label>
+          <select id="sort-filter">
+            <option value="reported" data-i18n="opt_sort_reported">Newest reported</option>
+            <option value="severity" data-i18n="opt_sort_severity">Highest severity</option>
+            <option value="pwn_count" data-i18n="opt_sort_pwn_count">Most affected accounts</option>
+            <option value="breach_date" data-i18n="opt_sort_breach_date">Breach date (newest)</option>
+          </select>
+        </div>
+
+        <div class="field field-check">
+          <input id="corroborated-filter" type="checkbox">
+          <label for="corroborated-filter" data-i18n="label_corroborated">Corroborated only</label>
+        </div>
+
         <div class="field field-search">
-          <label for="breach-search">Search</label>
-          <input id="breach-search" type="search" placeholder="Filter by entity, domain, CVE, or data class" autocomplete="off">
+          <label for="breach-search">
+            <span data-i18n="label_search">Search</span>
+            <kbd class="kbd-hint">/</kbd>
+          </label>
+          <input id="breach-search" type="search" placeholder="Filter by entity, domain, CVE, or data class" autocomplete="off" data-i18n-placeholder="search_placeholder">
         </div>
 
         <div class="field field-actions">
-          <button type="button" id="breach-refresh-btn" class="btn btn-secondary">Refresh</button>
+          <button type="button" id="breach-refresh-btn" class="btn btn-secondary" data-i18n="btn_refresh">Refresh</button>
         </div>
       </div>
 
-      <div class="results-meta">
-        <p id="breach-results-count" class="results-count" aria-live="polite">Loading breaches &amp; advisories</p>
-        <button type="button" id="breach-clear-btn" class="btn-link" hidden>Reset filters</button>
+      <div class="results-meta export-row">
+        <div class="btn-group">
+          <p id="breach-results-count" class="results-count" aria-live="polite" data-i18n="loading_short">Loading breaches &amp; advisories</p>
+          <button type="button" id="breach-clear-btn" class="btn-link" hidden data-i18n="btn_reset">Reset filters</button>
+        </div>
+        <div class="btn-group">
+          <button type="button" id="export-csv-btn" class="btn btn-small btn-secondary" disabled data-i18n="btn_export_csv">Export CSV</button>
+          <button type="button" id="export-json-btn" class="btn btn-small btn-secondary" disabled data-i18n="btn_export_json">Export JSON</button>
+        </div>
       </div>
     </section>
 
+    <details class="source-health-details" id="source-health-details">
+      <summary id="source-health-summary" data-i18n="health_heading">Source Health &amp; Freshness</summary>
+      <p id="source-health-note" class="section-note" data-i18n="health_loading">Source sync telemetry loads with /v1/breaches.json.</p>
+      <div id="source-health-grid" class="health-grid" role="list"></div>
+    </details>
+
     <section class="breaches-section" aria-labelledby="breaches-feed-heading">
       <div class="section-heading-row">
-        <h2 id="breaches-feed-heading">Recent Entries</h2>
-        <p class="section-note">Direct JSON feed: <a href="https://eyeeh-data.titanhold.ca/v1/breaches.json" rel="noopener noreferrer">/v1/breaches.json</a></p>
+        <h2 id="breaches-feed-heading" data-i18n="feed_heading">Recent Entries</h2>
+        <p class="section-note"><span data-i18n="direct_feed_label">Direct JSON feed:</span> <a href="https://eyeeh-data.titanhold.ca/v1/breaches.json" rel="noopener noreferrer">/v1/breaches.json</a></p>
       </div>
       <div id="breaches-list" class="breaches-list"></div>
+      <nav id="breaches-pagination" class="pagination" aria-label="Pagination" data-i18n-aria="pagination_label" hidden></nav>
       <noscript>
         <div class="card noscript-card">
           <h3>JavaScript Disabled</h3>
@@ -140,35 +210,72 @@
         </div>
       </noscript>
     </section>
+
+    <section aria-labelledby="smb-guide-heading">
+      <div class="section-heading-row">
+        <h2 id="smb-guide-heading" data-i18n="smb_heading">Canadian SMB Incident Response Quick Guide</h2>
+      </div>
+      <div class="smb-guide">
+        <article class="smb-guide-card">
+          <h3 data-i18n="smb_cccs_title">Report &amp; Monitor (CCCS)</h3>
+          <p data-i18n="smb_cccs_body">Suspected cyber incidents affecting Canadian organizations can be reported to the Canadian Centre for Cyber Security for triage, technical guidance, and national threat tracking.</p>
+          <p><a class="ext-link" href="https://www.cyber.gc.ca/en/incident-management" target="_blank" rel="noopener noreferrer"><span data-i18n="smb_cccs_link">CCCS Incident Reporting (cyber.gc.ca)</span><span class="visually-hidden" data-i18n="sr_new_tab"> (opens in new tab)</span></a></p>
+        </article>
+        <article class="smb-guide-card">
+          <h3 data-i18n="smb_reg_title">PIPEDA &amp; Provincial Regulators</h3>
+          <p data-i18n="smb_reg_body">Assess mandatory breach notification duties under PIPEDA or applicable provincial laws if personal information faces a real risk of significant harm.</p>
+          <ul class="smb-guide-links" role="list">
+            <li><a class="ext-link" href="https://www.priv.gc.ca/en/report-a-concern/report-a-privacy-breach-at-your-business/" target="_blank" rel="noopener noreferrer">OPC (PIPEDA)<span class="visually-hidden" data-i18n="sr_new_tab"> (opens in new tab)</span></a></li>
+            <li><a class="ext-link" href="https://oipc.ab.ca/" target="_blank" rel="noopener noreferrer">OIPC Alberta<span class="visually-hidden" data-i18n="sr_new_tab"> (opens in new tab)</span></a></li>
+            <li><a class="ext-link" href="https://www.oipc.bc.ca/" target="_blank" rel="noopener noreferrer">OIPC BC<span class="visually-hidden" data-i18n="sr_new_tab"> (opens in new tab)</span></a></li>
+            <li><a class="ext-link" href="https://www.ipc.on.ca/" target="_blank" rel="noopener noreferrer">IPC Ontario<span class="visually-hidden" data-i18n="sr_new_tab"> (opens in new tab)</span></a></li>
+            <li><a class="ext-link" href="https://www.cai.gouv.qc.ca/" target="_blank" rel="noopener noreferrer">CAI Québec<span class="visually-hidden" data-i18n="sr_new_tab"> (opens in new tab)</span></a></li>
+          </ul>
+        </article>
+        <article class="smb-guide-card">
+          <h3 data-i18n="smb_steps_title">Practical First Steps</h3>
+          <ul class="smb-guide-steps">
+            <li data-i18n="smb_step_1">Verify claims directly with the vendor or official notice before acting — ransomware leak posts are unverified until confirmed.</li>
+            <li data-i18n="smb_step_2">Rotate exposed credentials, API keys, and OAuth tokens, and enforce phishing-resistant MFA on affected accounts.</li>
+            <li data-i18n="smb_step_3">Preserve authentication and access logs for at least 24 months as required for breach recordkeeping.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
       <div class="footer-meta">
-        <p><strong>Last feed update:</strong> <time id="breach-last-updated">—</time></p>
+        <p><strong data-i18n="footer_last_update">Last feed update:</strong> <time id="breach-last-updated">—</time></p>
       </div>
       <div class="footer-disclosures">
         <p>
-          <strong>Attribution &amp; Sources:</strong>
-          <a href="https://haveibeenpwned.com" target="_blank" rel="noopener noreferrer">Have I Been Pwned</a> (CC BY 4.0 attribution required),
-          <a href="https://xposedornot.com/xposed" target="_blank" rel="noopener noreferrer">XposedOrNot</a>,
-          <a href="https://www.ransomfeed.it/" target="_blank" rel="noopener noreferrer">Ransomfeed</a> (unverified threat-actor claims),
-          <a href="https://www.ransomware.live/" target="_blank" rel="noopener noreferrer">Ransomware.live</a> (unverified threat-actor claims),
-          <a href="https://www.ransomlook.io/leaks" target="_blank" rel="noopener noreferrer">CIRCL RansomLook</a>,
-          <a href="https://databreaches.net/" target="_blank" rel="noopener noreferrer">DataBreaches.net</a>,
-          <a href="https://therecord.media/" target="_blank" rel="noopener noreferrer">The Record</a>,
-          <a href="https://www.cyber.gc.ca/en/alerts-advisories" target="_blank" rel="noopener noreferrer">Canadian Centre for Cyber Security</a>,
-          <a href="https://oipc.ab.ca/" target="_blank" rel="noopener noreferrer">OIPC Alberta</a>, and
-          <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener noreferrer">CISA KEV</a>.
+          <strong data-i18n="footer_attribution">Attribution &amp; Sources:</strong>
+          <a class="ext-link" href="https://haveibeenpwned.com" target="_blank" rel="noopener noreferrer">Have I Been Pwned<span class="visually-hidden" data-i18n="sr_new_tab"> (opens in new tab)</span></a> (CC BY 4.0 attribution required),
+          <a class="ext-link" href="https://xposedornot.com/xposed" target="_blank" rel="noopener noreferrer">XposedOrNot<span class="visually-hidden" data-i18n="sr_new_tab"> (opens in new tab)</span></a>,
+          <a class="ext-link" href="https://www.ransomfeed.it/" target="_blank" rel="noopener noreferrer">Ransomfeed<span class="visually-hidden" data-i18n="sr_new_tab"> (opens in new tab)</span></a> (unverified threat-actor claims),
+          <a class="ext-link" href="https://www.ransomware.live/" target="_blank" rel="noopener noreferrer">Ransomware.live<span class="visually-hidden" data-i18n="sr_new_tab"> (opens in new tab)</span></a> (unverified threat-actor claims),
+          <a class="ext-link" href="https://www.ransomlook.io/leaks" target="_blank" rel="noopener noreferrer">CIRCL RansomLook<span class="visually-hidden" data-i18n="sr_new_tab"> (opens in new tab)</span></a>,
+          <a class="ext-link" href="https://databreaches.net/" target="_blank" rel="noopener noreferrer">DataBreaches.net<span class="visually-hidden" data-i18n="sr_new_tab"> (opens in new tab)</span></a>,
+          <a class="ext-link" href="https://therecord.media/" target="_blank" rel="noopener noreferrer">The Record<span class="visually-hidden" data-i18n="sr_new_tab"> (opens in new tab)</span></a>,
+          <a class="ext-link" href="https://www.cyber.gc.ca/en/alerts-advisories" target="_blank" rel="noopener noreferrer">Canadian Centre for Cyber Security<span class="visually-hidden" data-i18n="sr_new_tab"> (opens in new tab)</span></a>,
+          <a class="ext-link" href="https://oipc.ab.ca/" target="_blank" rel="noopener noreferrer">OIPC Alberta<span class="visually-hidden" data-i18n="sr_new_tab"> (opens in new tab)</span></a>, and
+          <a class="ext-link" href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener noreferrer">CISA KEV<span class="visually-hidden" data-i18n="sr_new_tab"> (opens in new tab)</span></a>.
+        </p>
+        <p>
+          <strong data-i18n="footer_privacy_label">Privacy:</strong> <span data-i18n="footer_privacy_body">This dashboard uses cookieless Cloudflare Web Analytics. No tracking cookies or personal data are collected.</span>
         </p>
         <p class="footer-links">
-          <a href="/">Service Status Dashboard</a>
+          <a href="/" data-i18n="footer_status_link">Service Status Dashboard</a>
           <span aria-hidden="true">&middot;</span>
           <a href="mailto:security@titanhold.ca">security@titanhold.ca</a>
           <span aria-hidden="true">&middot;</span>
           <span>+1 (437) 332-1211 (<a href="https://t.me/TitanHoldCA" rel="noopener noreferrer">Telegram TitanHoldCA</a> / Signal)</span>
           <span aria-hidden="true">&middot;</span>
           <a href="https://github.com/TitanHold/EyeEh" rel="noopener noreferrer">GitHub Repository</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh/wiki" rel="noopener noreferrer">Wiki</a>
           <span aria-hidden="true">&middot;</span>
           <span>MIT License &copy; 2026 Andrew Paolucci</span>
         </p>

@@ -6,9 +6,12 @@
   <meta name="color-scheme" content="light dark">
   <title>404 — Page Not Found | EyeEh</title>
   <meta name="description" content="The requested page could not be found on EyeEh.">
-  <link rel="stylesheet" href="/assets/css/eyeeh.css">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=8">
 </head>
 <body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
   <header class="site-header">
     <div class="container header-inner">
       <div class="brand">
@@ -20,10 +23,15 @@
         </a>
         <p class="tagline">Canadian Business Service Status</p>
       </div>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a href="/" class="nav-link">Service Status</a>
+        <a href="/breaches/" class="nav-link">Breaches &amp; Advisories</a>
+      </nav>
     </div>
   </header>
 
-  <main id="main-content" class="container error-page">
+  <main id="main-content" class="container error-page" tabindex="-1">
     <section class="card error-card" aria-labelledby="error-title">
       <p class="error-code">404</p>
       <h1 id="error-title">Page Not Found</h1>
@@ -31,18 +39,30 @@
       <p>Public machine-readable status artifacts live at <code>https://eyeeh-data.titanhold.ca</code> under the documented paths listed on the dashboard.</p>
       <div class="error-actions">
         <a class="btn btn-primary" href="/">Return to Status Dashboard</a>
-        <a class="btn btn-secondary" href="https://eyeeh-data.titanhold.ca/feed.xml">Atom Feed</a>
+        <a class="btn btn-secondary" href="/breaches/">Breaches &amp; Advisories</a>
+        <a class="btn btn-secondary" href="https://eyeeh-data.titanhold.ca/feed.xml" rel="noopener noreferrer">Atom Feed</a>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <div class="container footer-grid">
-      <p>EyeEh &middot; Independent status aggregator operated by TitanHold &middot; MIT License &copy; 2026 Andrew Paolucci</p>
-      <p>
-        <a href="mailto:security@titanhold.ca">security@titanhold.ca</a> &middot;
-        +1 (437) 332-1211 (<a href="https://t.me/TitanHoldCA" rel="noopener noreferrer">Telegram TitanHoldCA</a> / Signal)
-      </p>
+    <div class="container footer-inner">
+      <div class="footer-disclosures">
+        <p>
+          <strong>Privacy:</strong> This dashboard uses cookieless Cloudflare Web Analytics. No tracking cookies or personal data are collected.
+        </p>
+        <p class="footer-links">
+          <a href="mailto:security@titanhold.ca">security@titanhold.ca</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>+1 (437) 332-1211 (<a href="https://t.me/TitanHoldCA" rel="noopener noreferrer">Telegram TitanHoldCA</a> / Signal)</span>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh" rel="noopener noreferrer">GitHub Repository</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh/wiki" rel="noopener noreferrer">Wiki</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>MIT License &copy; 2026 Andrew Paolucci</span>
+        </p>
+      </div>
     </div>
   </footer>
 </body>

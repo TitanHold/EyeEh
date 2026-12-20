@@ -61,6 +61,7 @@ import type {
   CanonicalStatus,
   Env,
   ExecutionContextLike,
+  FeedSyncStateRow,
   FetchLike,
   PollResult,
   ScheduledEventController,
@@ -337,6 +338,7 @@ export async function runPollTick(
   const needBreaches =
     minuteOfHour <= 5 || !existingDigests.has(computeR2Key("/v1/breaches.json"));
   let breachRows = [] as Awaited<ReturnType<typeof loadRecentBreaches>>["rows"];
+  let feedSyncRows: FeedSyncStateRow[] = [];
   if (needBreaches) {
     const syncRes = await loadFeedSyncStates(env.EYEEH_DB);
     actualReads += syncRes.rowsRead;
@@ -352,7 +354,11 @@ export async function runPollTick(
       const sUp = await upsertFeedSyncStates(env.EYEEH_DB, fetchedBreaches.syncUpdates);
       actualReads += sUp.rowsRead;
       actualWrites += sUp.rowsWritten;
+      for (const upd of fetchedBreaches.syncUpdates) {
+        syncMap.set(upd.feed_key, upd);
+      }
     }
+    feedSyncRows = [...syncMap.values()];
     const loadedBreaches = await loadRecentBreaches(env.EYEEH_DB, 250);
     actualReads += loadedBreaches.rowsRead;
     actualWrites += loadedBreaches.rowsWritten;
@@ -469,7 +475,9 @@ export async function runPollTick(
   if (needBreaches) {
     artifacts.push({
       key: computeR2Key("/v1/breaches.json"),
-      body: JSON.stringify(buildBreachesJson({ breaches: breachRows })),
+      body: JSON.stringify(
+        buildBreachesJson({ breaches: breachRows, feedSyncStates: feedSyncRows }),
+      ),
       contentType: CONTENT_TYPE_JSON,
       cacheControl: CACHE_CONTROL_SLOW,
     });

@@ -5,33 +5,45 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>EyeEh — Canadian Business Service Status</title>
-  <meta name="description" content="Public status dashboard combining direct platform/API/OIDC probes, official vendor status advisories, Cloudflare Workers AI outage analysis, and Canadian entity breach tracking.">
+  <meta name="description" content="Public status dashboard combining direct platform/API/OIDC probes, RIPEstat BGP route telemetry, official vendor status advisories, and Canadian breach tracking.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="canonical" href="https://eyeeh.titanhold.ca/">
+  <meta property="og:title" content="EyeEh — Canadian Business Service Status">
+  <meta property="og:description" content="Independent Canadian business service status combining 32 direct platform/API/OIDC probes, Rogers AS812 BGP telemetry, and official vendor advisories.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://eyeeh.titanhold.ca/">
+  <meta property="og:locale" content="en_CA">
+  <meta name="twitter:card" content="summary">
   <link rel="alternate" type="application/atom+xml" title="EyeEh Incident Atom Feed" href="https://eyeeh-data.titanhold.ca/feed.xml">
-  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=6">
-  <script src="/assets/js/eyeeh.js?v=7" defer></script>
+  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=8">
+  <script src="/assets/js/eyeeh.js?v=8" defer></script>
 </head>
 <body>
-  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+  <a id="skip-link" href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
 
   <header class="site-header">
     <div class="container header-inner">
       <div class="brand">
-        <div class="brand-row">
+        <a class="brand-link" href="/">
           <svg class="brand-mark" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path fill="currentColor" d="M12 1.8l1.7 4.2 2.4-1.2-.8 4.4 3.5-1.5-1.2 2.4 2.9 1.6-3.7 1.3.7 2.2-4.6-.5v4.8h-1.8v-4.8l-4.6.5.7-2.2-3.7-1.3 2.9-1.6-1.2-2.4 3.5 1.5-.8-4.4 2.4 1.2z"/>
           </svg>
-          <h1 id="page-title" class="brand-wordmark">EyeEh</h1>
-        </div>
-        <p class="tagline">Canadian Business Service Status</p>
+          <span class="brand-wordmark">EyeEh</span>
+        </a>
+        <p id="site-tagline" class="tagline">Canadian Business Service Status</p>
       </div>
 
-      <nav class="site-nav" aria-label="Primary">
-        <a href="/" class="nav-link" aria-current="page">Service Status</a>
-        <a href="/breaches/" class="nav-link">Breaches &amp; Advisories</a>
+      <nav id="primary-nav" class="site-nav" aria-label="Primary">
+        <a id="nav-status" href="/" class="nav-link" aria-current="page">Service Status</a>
+        <a id="nav-breaches" href="/breaches/" class="nav-link">Breaches &amp; Advisories</a>
       </nav>
 
       <div class="header-actions">
-        <div class="theme-switch" role="group" aria-label="Color theme">
+        <div id="lang-switch" class="segmented lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang-choice="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang-choice="fr" aria-pressed="false">FR</button>
+        </div>
+        <div id="theme-switch" class="theme-switch" role="group" aria-label="Color theme">
           <button type="button" class="theme-btn" data-theme-choice="system" aria-pressed="true">System</button>
           <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false">Light</button>
           <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false">Dark</button>
@@ -42,6 +54,8 @@
   </header>
 
   <main id="main-content" class="container main-content" tabindex="-1">
+    <h1 id="page-title" class="page-heading">Service Status</h1>
+
     <section id="global-banner" class="banner banner-global" data-tone="unknown" aria-live="polite" aria-atomic="true">
       <div class="banner-body">
         <span id="global-banner-glyph" class="status-glyph" aria-hidden="true">&#9679;</span>
@@ -52,40 +66,53 @@
       </div>
     </section>
 
+    <div id="advisory-banner" class="banner banner-advisory" role="status" hidden>
+      <div class="banner-body">
+        <span class="status-glyph" aria-hidden="true">&#9670;</span>
+        <div>
+          <p id="advisory-banner-title" class="banner-title"></p>
+          <p id="advisory-banner-detail" class="banner-detail"></p>
+        </div>
+      </div>
+      <div class="banner-actions">
+        <a id="advisory-jump-link" href="#incidents-section" class="btn btn-small btn-secondary">Jump to advisories</a>
+      </div>
+    </div>
+
     <div id="stale-banner" class="banner banner-stale" role="status" hidden>
       <p id="stale-banner-text" class="banner-title">Live status snapshot is unavailable or older than 15 minutes.</p>
     </div>
 
     <section class="kpi-section" aria-labelledby="kpi-heading">
       <h2 id="kpi-heading" class="visually-hidden">Service Status Summary</h2>
-      <dl class="kpi-strip">
-        <div class="kpi-card kpi-operational">
-          <dt>Operational</dt>
-          <dd id="kpi-operational">0</dd>
-        </div>
-        <div class="kpi-card kpi-impacted">
-          <dt>Degraded / Outage</dt>
-          <dd id="kpi-impacted">0</dd>
-        </div>
-        <div class="kpi-card kpi-maintenance">
-          <dt>Maintenance</dt>
-          <dd id="kpi-maintenance">0</dd>
-        </div>
-        <div class="kpi-card kpi-link-only">
-          <dt>Link-only / See vendor</dt>
-          <dd id="kpi-link-only">0</dd>
-        </div>
-        <div class="kpi-card kpi-ca-incidents">
-          <dt>Active CA Incidents</dt>
-          <dd id="kpi-ca-incidents">0</dd>
-        </div>
-      </dl>
+      <div id="kpi-strip" class="kpi-strip" role="group" aria-label="Filter services by summary count">
+        <button type="button" class="kpi-card kpi-btn kpi-operational" data-kpi-filter="operational" aria-pressed="false">
+          <span id="kpi-label-operational" class="kpi-label">Operational</span>
+          <span id="kpi-operational" class="kpi-value">0</span>
+        </button>
+        <button type="button" class="kpi-card kpi-btn kpi-impacted" data-kpi-filter="impacted" aria-pressed="false">
+          <span id="kpi-label-impacted" class="kpi-label">Degraded / Outage</span>
+          <span id="kpi-impacted" class="kpi-value">0</span>
+        </button>
+        <button type="button" class="kpi-card kpi-btn kpi-maintenance" data-kpi-filter="maintenance" aria-pressed="false">
+          <span id="kpi-label-maintenance" class="kpi-label">Maintenance</span>
+          <span id="kpi-maintenance" class="kpi-value">0</span>
+        </button>
+        <button type="button" class="kpi-card kpi-btn kpi-advisories" data-kpi-filter="advisories" aria-pressed="false">
+          <span id="kpi-label-advisories" class="kpi-label">Vendor Advisories</span>
+          <span id="kpi-advisories" class="kpi-value">0</span>
+        </button>
+        <button type="button" class="kpi-card kpi-btn kpi-ca-incidents" data-kpi-filter="caOnly" aria-pressed="false">
+          <span id="kpi-label-ca-incidents" class="kpi-label">Active CA Incidents</span>
+          <span id="kpi-ca-incidents" class="kpi-value">0</span>
+        </button>
+      </div>
     </section>
 
     <section class="toolbar" aria-labelledby="filter-heading">
       <h2 id="filter-heading" class="visually-hidden">Filter Services</h2>
-      <div class="category-bar" role="group" aria-label="Filter by category">
-        <button type="button" class="cat-btn" data-category="all" aria-pressed="true">All (33)</button>
+      <div id="category-bar" class="category-bar" role="group" aria-label="Filter by category">
+        <button type="button" class="cat-btn" data-category="all" aria-pressed="true">All</button>
         <button type="button" class="cat-btn" data-category="Productivity, Cloud &amp; Identity" aria-pressed="false">Productivity, Cloud &amp; Identity</button>
         <button type="button" class="cat-btn" data-category="Network, Storage &amp; Physical Security" aria-pressed="false">Network, Storage &amp; Physical Security</button>
         <button type="button" class="cat-btn" data-category="Canadian POS, Payments &amp; E-Commerce" aria-pressed="false">Canadian POS, Payments &amp; E-Commerce</button>
@@ -96,7 +123,7 @@
 
       <div class="control-row">
         <div class="field">
-          <label for="status-filter">Status</label>
+          <label id="status-filter-label" for="status-filter">Status</label>
           <select id="status-filter">
             <option value="all">All statuses</option>
             <option value="operational">Operational</option>
@@ -111,12 +138,28 @@
 
         <div class="field field-check">
           <input id="ca-only-filter" type="checkbox">
-          <label for="ca-only-filter">Canada-impacted only</label>
+          <label id="ca-only-label" for="ca-only-filter">Canada-impacted only</label>
         </div>
 
         <div class="field field-search">
-          <label for="search-filter">Search</label>
+          <label for="search-filter"><span id="search-label-text">Search</span> <kbd class="kbd-hint" aria-hidden="true">/</kbd></label>
           <input id="search-filter" type="search" placeholder="Filter by service, region, ASN (e.g. AS812), or host" autocomplete="off">
+        </div>
+
+        <div class="field field-segmented">
+          <span id="view-toggle-label" class="field-label">View</span>
+          <div class="segmented" role="group" aria-labelledby="view-toggle-label">
+            <button type="button" class="view-btn" data-view-choice="cards" aria-pressed="true">Cards</button>
+            <button type="button" class="view-btn" data-view-choice="table" aria-pressed="false">Table</button>
+          </div>
+        </div>
+
+        <div class="field field-segmented">
+          <span id="range-toggle-label" class="field-label">History</span>
+          <div class="segmented" role="group" aria-labelledby="range-toggle-label">
+            <button type="button" class="range-btn" data-range-choice="24h" aria-pressed="true">24h</button>
+            <button type="button" class="range-btn" data-range-choice="90d" aria-pressed="false">90d</button>
+          </div>
         </div>
 
         <div class="field field-actions">
@@ -125,15 +168,35 @@
       </div>
 
       <div class="results-meta">
-        <p id="results-count" class="results-count" aria-live="polite">Loading 33 services</p>
+        <p id="results-count" class="results-count" aria-live="polite">Loading services&hellip;</p>
         <button type="button" id="clear-filters-btn" class="btn-link" hidden>Reset filters</button>
       </div>
+    </section>
+
+    <section id="pinned-section" class="pinned-section" aria-labelledby="pinned-heading" hidden>
+      <div class="section-heading-row">
+        <h2 id="pinned-heading">Pinned Watchlist</h2>
+        <div class="banner-actions">
+          <button type="button" id="copy-pins-link-btn" class="btn btn-small btn-secondary">Copy watchlist link</button>
+          <button type="button" id="clear-pins-btn" class="btn-link">Clear pinned</button>
+        </div>
+      </div>
+      <ul id="pinned-list" class="pinned-list" role="list"></ul>
     </section>
 
     <section class="services-section" aria-labelledby="services-heading">
       <div class="section-heading-row">
         <h2 id="services-heading">Monitored Services</h2>
-        <p class="section-note">Direct platform/API/OIDC probes (never marketing homepages or externally hosted status pages). 24-hour ticks run oldest to newest (UTC).</p>
+        <p id="services-note" class="section-note">Direct platform/API/OIDC probes (never marketing homepages or externally hosted status pages) plus RIPEstat BGP route telemetry for Rogers AS812. Ticks run oldest to newest (UTC).</p>
+      </div>
+      <div id="spark-legend" class="spark-legend" role="list" aria-label="Status bar legend">
+        <span class="legend-item" role="listitem"><span class="legend-swatch legend-swatch--operational" aria-hidden="true"></span><span id="legend-operational">Operational</span></span>
+        <span class="legend-item" role="listitem"><span class="legend-swatch legend-swatch--degraded" aria-hidden="true"></span><span id="legend-degraded">Degraded</span></span>
+        <span class="legend-item" role="listitem"><span class="legend-swatch legend-swatch--partial_outage" aria-hidden="true"></span><span id="legend-partial">Partial Outage</span></span>
+        <span class="legend-item" role="listitem"><span class="legend-swatch legend-swatch--major_outage" aria-hidden="true"></span><span id="legend-major">Major Outage</span></span>
+        <span class="legend-item" role="listitem"><span class="legend-swatch legend-swatch--maintenance" aria-hidden="true"></span><span id="legend-maintenance">Maintenance</span></span>
+        <span class="legend-item" role="listitem"><span class="legend-swatch legend-swatch--unknown" aria-hidden="true"></span><span id="legend-unknown">Unknown</span></span>
+        <span class="legend-item" role="listitem"><span class="legend-swatch legend-swatch--no_data" aria-hidden="true"></span><span id="legend-no-data">No data</span></span>
       </div>
       <div id="service-grid" class="service-grid"></div>
       <noscript>
@@ -154,7 +217,14 @@
     <section id="incidents-section" class="incidents-section" aria-labelledby="incidents-heading">
       <div class="section-heading-row">
         <h2 id="incidents-heading">Active &amp; Recent Incidents &amp; Advisories</h2>
-        <a href="/breaches/" class="btn btn-small btn-secondary">Canadian Breaches &amp; Cyber Advisories &rarr;</a>
+        <div class="incidents-controls">
+          <div class="segmented" role="group" aria-label="Incident scope">
+            <button type="button" id="inc-active-btn" class="view-btn" data-inc-scope="active" aria-pressed="true">Active only</button>
+            <button type="button" id="inc-all-btn" class="view-btn" data-inc-scope="all" aria-pressed="false">All recent (90d)</button>
+          </div>
+          <span id="incidents-count" class="results-count" aria-live="polite">0 incidents</span>
+          <a id="incidents-breaches-link" href="/breaches/" class="btn btn-small btn-secondary">Canadian Breaches &amp; Cyber Advisories &rarr;</a>
+        </div>
       </div>
       <div id="incidents-list" class="incidents-list"></div>
     </section>
@@ -163,9 +233,9 @@
 
     <dialog id="incident-dialog" closedby="any" aria-labelledby="incident-dialog-title">
       <div class="dialog-header">
-        <h1 id="incident-dialog-title" class="dialog-title">Service Details</h1>
+        <h2 id="incident-dialog-title" class="dialog-title">Service Details</h2>
         <form method="dialog">
-          <button type="submit" value="close" class="btn btn-secondary" autofocus>Close</button>
+          <button type="submit" value="close" id="incident-dialog-close" class="btn btn-secondary" autofocus>Close</button>
         </form>
       </div>
       <div id="incident-dialog-body" class="dialog-body"></div>
@@ -173,15 +243,15 @@
 
     <dialog id="embed-dialog" closedby="any" aria-labelledby="embed-dialog-title">
       <div class="dialog-header">
-        <h1 id="embed-dialog-title" class="dialog-title">Feeds, JSON Endpoints &amp; Badges</h1>
+        <h2 id="embed-dialog-title" class="dialog-title">Feeds, JSON Endpoints &amp; Badges</h2>
         <form method="dialog">
-          <button type="submit" value="close" class="btn btn-secondary">Close</button>
+          <button type="submit" value="close" id="embed-dialog-close" class="btn btn-secondary" autofocus>Close</button>
         </form>
       </div>
       <div class="dialog-body">
         <section class="dialog-section" aria-labelledby="feeds-subheading">
-          <h2 id="feeds-subheading">Atom Feed &amp; Public JSON Endpoints</h2>
-          <p class="dialog-note">Served directly from R2 custom domain <code>eyeeh-data.titanhold.ca</code> with zero Worker invocations.</p>
+          <h3 id="feeds-subheading">Atom Feed &amp; Public JSON Endpoints</h3>
+          <p id="feeds-note" class="dialog-note">Served directly from R2 custom domain <code>eyeeh-data.titanhold.ca</code> with zero Worker invocations.</p>
           <ul class="endpoint-list" role="list">
             <li class="endpoint-item">
               <div class="endpoint-info">
@@ -221,7 +291,7 @@
             <li class="endpoint-item">
               <div class="endpoint-info">
                 <a href="https://eyeeh-data.titanhold.ca/v1/catalog.json" rel="noopener noreferrer">Catalog JSON (/v1/catalog.json)</a>
-                <span class="endpoint-hint">Public service definitions (33 services)</span>
+                <span class="endpoint-hint">Public service definitions</span>
               </div>
               <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://eyeeh-data.titanhold.ca/v1/catalog.json" data-copy-label="Catalog JSON URL">Copy URL</button>
             </li>
@@ -236,10 +306,10 @@
         </section>
 
         <section class="dialog-section" aria-labelledby="badges-subheading">
-          <h2 id="badges-subheading">SVG Status Badge Snippet</h2>
+          <h3 id="badges-subheading">SVG Status Badge Snippet</h3>
           <div class="field">
-            <label for="badge-service-select">Service</label>
-            <select id="badge-service-select" autofocus></select>
+            <label id="badge-service-label" for="badge-service-select">Service</label>
+            <select id="badge-service-select"></select>
           </div>
           <div class="badge-preview-box">
             <img id="badge-preview-img" src="https://eyeeh-data.titanhold.ca/badges/cloudflare.svg" alt="Status badge preview" loading="lazy">
@@ -259,6 +329,25 @@
             <pre class="snippet-code"><code id="badge-html-code"></code></pre>
           </div>
         </section>
+
+        <section class="dialog-section" aria-labelledby="table-snippet-subheading">
+          <h3 id="table-snippet-subheading">Multi-Service Status Table Snippet</h3>
+          <p id="table-snippet-note" class="dialog-note">Embeds your pinned watchlist services (or key Canadian business services when none are pinned).</p>
+          <div class="snippet-block">
+            <div class="snippet-header">
+              <span class="snippet-label">Markdown</span>
+              <button type="button" id="copy-table-md-btn" class="btn btn-small btn-secondary">Copy Markdown</button>
+            </div>
+            <pre class="snippet-code"><code id="table-markdown-code"></code></pre>
+          </div>
+          <div class="snippet-block">
+            <div class="snippet-header">
+              <span class="snippet-label">HTML</span>
+              <button type="button" id="copy-table-html-btn" class="btn btn-small btn-secondary">Copy HTML</button>
+            </div>
+            <pre class="snippet-code"><code id="table-html-code"></code></pre>
+          </div>
+        </section>
       </div>
     </dialog>
   </main>
@@ -266,17 +355,19 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div class="footer-meta">
-        <p><strong>Last updated:</strong> <time id="last-updated">—</time></p>
+        <p><strong id="last-updated-label">Last updated:</strong> <time id="last-updated">&mdash;</time></p>
         <p id="poll-status" class="footer-note">Auto-refresh pauses when this tab is hidden.</p>
       </div>
       <div class="footer-disclosures">
-        <p>
-          <strong>Non-affiliation:</strong> EyeEh is an independent status aggregator operated by TitanHold and is not affiliated with, endorsed by, or sponsored by any monitored vendor. Trademarks belong to their respective owners. EyeEh probes publicly documented platform/API/OIDC endpoints directly instead of externally hosted status pages or marketing homepages; official vendor status links are provided on every card. Rogers AS812 is monitored via RIPE NCC RIPEstat BGP route-announcement telemetry (AS6327 and AS3602 tracked in network metadata).
+        <p id="footer-non-affiliation">
+          <strong>Non-affiliation:</strong> EyeEh is an independent status aggregator operated by TitanHold and is not affiliated with, endorsed by, or sponsored by any monitored vendor. Trademarks belong to their respective owners. EyeEh actively monitors 33 Canadian business services: 32 direct platform/API/OIDC probes (never externally hosted status pages or marketing homepages) plus 1 RIPE NCC RIPEstat BGP route-telemetry monitor for Rogers AS812 (AS6327 and AS3602 tracked in network metadata). Official vendor status links are provided on every card.
         </p>
-        <p>
+        <p id="footer-privacy">
           <strong>Privacy:</strong> This dashboard uses cookieless Cloudflare Web Analytics. No tracking cookies or personal data are collected.
         </p>
         <p class="footer-links">
+          <a id="footer-breaches-link" href="/breaches/">Breaches &amp; Advisories</a>
+          <span aria-hidden="true">&middot;</span>
           <a href="mailto:security@titanhold.ca">security@titanhold.ca</a>
           <span aria-hidden="true">&middot;</span>
           <span>+1 (437) 332-1211 (<a href="https://t.me/TitanHoldCA" rel="noopener noreferrer">Telegram TitanHoldCA</a> / Signal)</span>
