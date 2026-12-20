@@ -718,11 +718,11 @@ class MockD1Database implements D1LikeDatabase {
       const [
         breachId, source, entityName, domain, title, summary,
         breachDate, reportedAtMs, pwnCount, dataClassesJson,
-        sector, severity, referenceUrl, attribution, aiSummary, updatedAtMs,
+        sector, severity, verification, isCanadian, referenceUrl, attribution, aiSummary, updatedAtMs,
       ] = params as [
         string, BreachRow["source"], string, string | null, string, string,
         string | null, number, number | null, string,
-        string, BreachRow["severity"], string, string, string | null, number,
+        string, BreachRow["severity"], BreachRow["verification"], number, string, string, string | null, number,
       ];
       this.breaches.set(breachId, {
         breach_id: breachId,
@@ -737,6 +737,8 @@ class MockD1Database implements D1LikeDatabase {
         data_classes_json: dataClassesJson,
         sector,
         severity,
+        verification,
+        is_canadian: isCanadian,
         reference_url: referenceUrl,
         attribution,
         ai_summary: aiSummary,

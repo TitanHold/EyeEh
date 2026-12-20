@@ -1369,6 +1369,88 @@ dialog::backdrop {
   color: var(--fg-secondary);
 }
 
+/* Primary navigation bar */
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 34px;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  color: var(--fg-secondary);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nav-link:hover {
+  background-color: var(--surface-hover);
+  color: var(--fg);
+}
+
+.nav-link[aria-current="page"] {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Verification & Canada badges on /breaches/ */
+.verif-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.5rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface-subtle);
+  color: var(--fg);
+}
+
+.verif-pill--breach {
+  background-color: var(--banner-maj-bg);
+  color: var(--banner-maj-fg);
+  border-color: var(--banner-maj-border);
+}
+
+.verif-pill--claim {
+  background-color: var(--banner-deg-bg);
+  color: var(--banner-deg-fg);
+  border-color: var(--banner-deg-border);
+}
+
+.verif-pill--regulator,
+.verif-pill--advisory {
+  background-color: var(--banner-maint-bg);
+  color: var(--banner-maint-fg);
+  border-color: var(--banner-maint-border);
+}
+
+.verif-pill--cve {
+  background-color: var(--banner-part-bg);
+  color: var(--banner-part-fg);
+  border-color: var(--banner-part-border);
+}
+
+.badge-ca {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.45rem;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid var(--accent);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
 /* Error page (404.html) */
 .error-page {
   padding-top: 2.5rem;

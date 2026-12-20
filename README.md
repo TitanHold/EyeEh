@@ -9,7 +9,7 @@
 
 - **Frontend (`eyeeh.titanhold.ca`):** Pure-static Cloudflare Pages (`site/`), zero `_worker.js` or `functions/`, `0` Worker invocations on public traffic.
 - **Data Plane (`eyeeh-data.titanhold.ca`):** R2 Custom Domain (`eyeeh-snapshots`) protected by `ceh_waf_1` 40-path allowlist (7 static artifacts incl. `/v1/breaches.json` + 33 SVG badges), query-string stripping, and RFC 9111 `Cache-Control` (`stale-while-revalidate` without `s-maxage`).
-- **Poller (`eyeeh-poller`):** Route-less single-cron (`*/2 * * * *`) Worker combining 32 direct `platform_probe` endpoints + 1 honest BGP-ready `official_link_only` entry (`rogers`, `AS812`), dual-signal official vendor status-page advisories (`20` feeds, strictly isolated from probe status), event-driven Workers AI outage analysis (`@cf/ibm-granite/granite-4.0-h-micro`, `<= 25/day`), and hourly/6h Canadian entity breaches & cyber advisories sync (`cyber.gc.ca`, `oipc.ab.ca`, HIBP CC BY 4.0).
+- **Poller (`eyeeh-poller`):** Route-less single-cron (`*/2 * * * *`) Worker combining 32 direct `platform_probe` endpoints + 1 honest BGP-ready `official_link_only` entry (`rogers`, `AS812`), dual-signal official vendor status-page advisories (`20` feeds, strictly isolated from probe status), event-driven Workers AI outage analysis (`@cf/ibm-granite/granite-4.0-h-micro`, `<= 25/day`), and a dedicated `/breaches/` tracker pulling 8 live sources (`cyber.gc.ca`, `oipc.ab.ca`, HIBP CC BY 4.0, `ransomware.live`, `databreaches.net`, `bleepingcomputer.com`, `therecord.media`, CISA KEV).
 
 ## Documentation (Wiki)
 

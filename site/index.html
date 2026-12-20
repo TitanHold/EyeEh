@@ -7,8 +7,8 @@
   <title>EyeEh — Canadian Business Service Status</title>
   <meta name="description" content="Public status dashboard combining direct platform/API/OIDC probes, official vendor status advisories, Cloudflare Workers AI outage analysis, and Canadian entity breach tracking.">
   <link rel="alternate" type="application/atom+xml" title="EyeEh Incident Atom Feed" href="https://eyeeh-data.titanhold.ca/feed.xml">
-  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=4">
-  <script src="/assets/js/eyeeh.js?v=4" defer></script>
+  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=5">
+  <script src="/assets/js/eyeeh.js?v=5" defer></script>
 </head>
 <body>
   <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
@@ -24,6 +24,11 @@
         </div>
         <p class="tagline">Canadian Business Service Status</p>
       </div>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a href="/" class="nav-link" aria-current="page">Service Status</a>
+        <a href="/breaches/" class="nav-link">Breaches &amp; Advisories</a>
+      </nav>
 
       <div class="header-actions">
         <div class="theme-switch" role="group" aria-label="Color theme">
@@ -147,25 +152,11 @@
     </section>
 
     <section id="incidents-section" class="incidents-section" aria-labelledby="incidents-heading">
-      <h2 id="incidents-heading">Active &amp; Recent Incidents &amp; Advisories</h2>
-      <div id="incidents-list" class="incidents-list"></div>
-    </section>
-
-    <section id="breaches-section" class="breaches-section" aria-labelledby="breaches-heading">
       <div class="section-heading-row">
-        <h2 id="breaches-heading">Canadian Entity Breaches &amp; Cyber Advisories</h2>
-        <div class="breach-filter-bar" role="group" aria-label="Filter breaches and advisories">
-          <button type="button" class="cat-btn breach-filter-btn" data-breach-filter="all" aria-pressed="true">All</button>
-          <button type="button" class="cat-btn breach-filter-btn" data-breach-filter="breaches" aria-pressed="false">Confirmed Breaches</button>
-          <button type="button" class="cat-btn breach-filter-btn" data-breach-filter="advisories" aria-pressed="false">Cyber Advisories</button>
-        </div>
+        <h2 id="incidents-heading">Active &amp; Recent Incidents &amp; Advisories</h2>
+        <a href="/breaches/" class="btn btn-small btn-secondary">Canadian Breaches &amp; Cyber Advisories &rarr;</a>
       </div>
-      <p class="section-note">
-        Sources: <a href="https://haveibeenpwned.com" target="_blank" rel="noopener noreferrer">Have I Been Pwned</a> (CC BY 4.0 attribution),
-        <a href="https://www.cyber.gc.ca/en/alerts-advisories" target="_blank" rel="noopener noreferrer">Canadian Centre for Cyber Security</a>, and
-        <a href="https://oipc.ab.ca/" target="_blank" rel="noopener noreferrer">OIPC Alberta</a>.
-      </p>
-      <div id="breaches-list" class="breaches-list"></div>
+      <div id="incidents-list" class="incidents-list"></div>
     </section>
 
     <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>

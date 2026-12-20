@@ -25,9 +25,15 @@ def _populate_valid_site(root: Path, config: dict) -> None:
                 '<!DOCTYPE html><html lang="en"><head></head><body><h1>EyeEh</h1>'
                 '<script src="/assets/js/eyeeh.js" defer></script></body></html>\n',
             )
+        elif rel == "breaches/index.html":
+            _write_utf8_lf(
+                target,
+                '<!DOCTYPE html><html lang="en"><head></head><body><h1>Breaches</h1>'
+                '<script src="/assets/js/breaches.js?v=5" defer></script></body></html>\n',
+            )
         elif rel == "404.html":
             _write_utf8_lf(target, "<!DOCTYPE html><html><body>Not Found</body></html>\n")
-        elif rel == "assets/js/eyeeh.js":
+        elif rel in ("assets/js/eyeeh.js", "assets/js/breaches.js"):
             _write_utf8_lf(target, '"use strict";\n')
         elif rel == "assets/data/catalog-fallback.json":
             public_services = [

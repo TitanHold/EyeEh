@@ -2,9 +2,15 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  fetchDueCanadianBreachFeeds,
+  parseBleepingComputerRss,
   parseCccsRss,
+  parseCisaKevJson,
+  parseDataBreachesRss,
   parseHibpCanadianBreaches,
   parseOipcAbRss,
+  parseRansomwareLiveRss,
+  parseTheRecordRss,
 } from "../../src/adapters/breach-feeds.ts";
 import { pollVendorAdvisory } from "../../src/adapters/vendor-advisories.ts";
 import { AI_MODEL, analyzeIncidentWithAi, sanitizeAiOutageAnalysis } from "../../src/ai-analyzer.ts";
@@ -191,10 +197,82 @@ describe("Canadian entity breaches & cyber advisories (Schema v4)", () => {
     const doc = buildBreachesJson({ breaches: [...cccs, ...oipc, ...hibp], generatedAtMs: NOW_MS }) as {
       schema_version: number;
       attribution_notice: string;
-      counts: { total: number; confirmed_breaches: number; cyber_advisories: number };
+      counts: {
+        total: number;
+        canadian_total: number;
+        confirmed_breaches: number;
+        ransomware_claims: number;
+        cyber_advisories: number;
+        exploited_cves: number;
+      };
     };
     assert.equal(doc.schema_version, 4);
     assert.ok(doc.attribution_notice.includes("haveibeenpwned.com"));
-    assert.deepEqual(doc.counts, { total: 3, confirmed_breaches: 1, cyber_advisories: 2 });
+    assert.deepEqual(doc.counts, {
+      total: 3,
+      canadian_total: 3,
+      confirmed_breaches: 1,
+      ransomware_claims: 0,
+      cyber_advisories: 2,
+      exploited_cves: 0,
+    });
+  });
+
+  it("parses Ransomware.live (Canada), DataBreaches.net, BleepingComputer, The Record, CISA KEV, and caps feeds per tick", async () => {
+    const rliveXml = `<?xml version="1.0"?><rss><channel>
+      <item><title>LockTest has just published a new victim : Example Maple Corp</title><description>[AI generated] Toronto, Ontario, Canada retailer.</description><link>https://www.ransomware.live/id/1</link><pubDate>Sun, 20 Dec 2026 02:00:00 GMT</pubDate></item>
+      <item><title>LockTest has just published a new victim : NonTarget GmbH</title><description>Berlin Germany manufacturing firm.</description><link>https://www.ransomware.live/id/2</link><pubDate>Sun, 20 Dec 2026 02:00:00 GMT</pubDate></item>
+    </channel></rss>`;
+    const rlive = parseRansomwareLiveRss(rliveXml, NOW_MS);
+    assert.equal(rlive.length, 1);
+    assert.equal(rlive[0].verification, "ransomware_claim");
+    assert.equal(rlive[0].is_canadian, 1);
+    assert.equal(rlive[0].summary.startsWith("[AI generated]"), false);
+
+    const dbXml = `<?xml version="1.0"?><rss><channel>
+      <item><title>About 350,000 Albertans may be affected by cyberattack</title><description>Province says investigation ongoing.</description><link>https://databreaches.net/2026/12/19/ab/</link><pubDate>Sat, 19 Dec 2026 20:38:37 +0000</pubDate></item>
+    </channel></rss>`;
+    const dbs = parseDataBreachesRss(dbXml, NOW_MS);
+    assert.equal(dbs.length, 1);
+    assert.equal(dbs[0].is_canadian, 1);
+
+    const bcXml = `<?xml version="1.0"?><rss><channel>
+      <item><title>Major ransomware breach hits health network</title><description>Millions exposed.</description><link>https://www.bleepingcomputer.com/news/1</link><pubDate>Sun, 20 Dec 2026 03:00:00 GMT</pubDate></item>
+    </channel></rss>`;
+    assert.equal(parseBleepingComputerRss(bcXml, NOW_MS).length, 1);
+
+    const trXml = `<?xml version="1.0"?><rss><channel>
+      <item><title>Canadian firm reports cyberattack and data theft</title><description>Investigation active.</description><link>https://therecord.media/1</link><pubDate>Sun, 20 Dec 2026 03:00:00 GMT</pubDate></item>
+    </channel></rss>`;
+    const tr = parseTheRecordRss(trXml, NOW_MS);
+    assert.equal(tr.length, 1);
+    assert.equal(tr[0].is_canadian, 1);
+
+    const kevJson = JSON.stringify({
+      vulnerabilities: [
+        {
+          cveID: "CVE-2026-152070",
+          vendorProject: "Acronis",
+          product: "Cyber Protect",
+          vulnerabilityName: "Auth Bypass",
+          dateAdded: "2026-12-18",
+          shortDescription: "Actively exploited flaw.",
+          requiredAction: "Patch immediately.",
+          knownRansomwareCampaignUse: "Known",
+        },
+      ],
+    });
+    const kev = parseCisaKevJson(kevJson, NOW_MS);
+    assert.equal(kev.length, 1);
+    assert.equal(kev[0].verification, "exploited_cve");
+    assert.equal(kev[0].severity, "critical");
+
+    const syncRes = await fetchDueCanadianBreachFeeds(
+      new Map(),
+      NOW_MS,
+      async () => new Response('{"vulnerabilities":[]}', { status: 200, headers: { "content-type": "application/json" } }),
+      4,
+    );
+    assert.equal(syncRes.fetchedFeeds.length, 4);
   });
 });

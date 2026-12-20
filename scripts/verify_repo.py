@@ -35,9 +35,11 @@ REQUIRED_D1_TABLES = {
 
 REQUIRED_SITE_FILES = {
     "index.html",
+    "breaches/index.html",
     "404.html",
     "assets/css/eyeeh.css",
     "assets/js/eyeeh.js",
+    "assets/js/breaches.js",
     "assets/data/catalog-fallback.json",
     "sitemap.xml",
     "_headers",
@@ -49,6 +51,9 @@ REQUIRED_SITE_FILES = {
 ALLOWED_INDEX_SCRIPT_TAG = '<script src="/assets/js/eyeeh.js" defer></script>'
 ALLOWED_INDEX_SCRIPT_TAG_RE = re.compile(
     r'^<script src="/assets/js/eyeeh\.js(?:\?v=\d+)?" defer></script>$'
+)
+ALLOWED_BREACHES_SCRIPT_TAG_RE = re.compile(
+    r'^<script src="/assets/js/breaches\.js(?:\?v=\d+)?" defer></script>$'
 )
 CATALOG_INTERNAL_FIELDS = frozenset(
     {"shard", "allowed_hosts", "probe_config", "advisory_config", "notes"}
@@ -444,6 +449,13 @@ def verify_d1_migration(repo_root: Path) -> None:
     for token in ("ai_analysis_json", "ai_calls", "CREATE TABLE IF NOT EXISTS breaches", "CREATE TABLE IF NOT EXISTS feed_sync_state"):
         if token not in mig3:
             raise AssertionError(f"Missing token {token!r} in 0003_advisories_ai_breaches.sql")
+    mig4_path = repo_root / "migrations" / "d1" / "0004_breach_sources.sql"
+    if not mig4_path.is_file():
+        raise AssertionError("Missing migrations/d1/0004_breach_sources.sql")
+    mig4 = mig4_path.read_text(encoding="utf-8")
+    for token in ("ransomware_live", "cisa_kev", "verification", "is_canadian"):
+        if token not in mig4:
+            raise AssertionError(f"Missing token {token!r} in 0004_breach_sources.sql")
 
 
 def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
@@ -473,6 +485,17 @@ def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
             ):
                 raise AssertionError(
                     f"{path} must contain only {ALLOWED_INDEX_SCRIPT_TAG} (or ?v=<n>, no inline or extra <script>)"
+                )
+        elif path == site_dir / "breaches" / "index.html":
+            blocks = SCRIPT_TAG_BLOCK_RE.findall(text)
+            if (
+                len(blocks) != 1
+                or not ALLOWED_BREACHES_SCRIPT_TAG_RE.match(blocks[0])
+                or lower.count("<script") != 1
+                or lower.count("</script") != 1
+            ):
+                raise AssertionError(
+                    f"{path} must contain only external deferred breaches.js (no inline or extra <script>)"
                 )
         elif "<script" in lower:
             raise AssertionError(f"Inline/external <script> not allowed in {path}")

@@ -4,6 +4,7 @@
  */
 
 export const MAX_FEED_ENTRIES = 20;
+export const MAX_FEED_ENTRIES_HARD_CAP = 250;
 export const MAX_FEED_XML_CHARS = 524_288;
 
 export class XmlPolicyError extends Error {
@@ -264,7 +265,11 @@ function atomLinkPriority(attrs: Record<string, string>): number {
  * Parses RSS 2.0 or Atom 1.0 XML linearly without DTD/entity expansion.
  * Throws XmlPolicyError if <!DOCTYPE or <!ENTITY is present or payload exceeds 512 KB.
  */
-export function parseFeedXml(xmlText: string): ParsedFeed {
+export function parseFeedXml(xmlText: string, maxEntries = MAX_FEED_ENTRIES): ParsedFeed {
+  const effectiveMax = Math.max(
+    1,
+    Math.min(MAX_FEED_ENTRIES_HARD_CAP, Math.trunc(maxEntries)),
+  );
   if (typeof xmlText !== "string") {
     throw new XmlPolicyError("INVALID_INPUT", "Feed XML must be a string");
   }
@@ -397,7 +402,7 @@ export function parseFeedXml(xmlText: string): ParsedFeed {
     if (tag.isEnd && (tag.name === "item" || tag.name === "entry")) {
       entries.push(finalizeDraft(current));
       current = null;
-      if (entries.length >= MAX_FEED_ENTRIES) {
+      if (entries.length >= effectiveMax) {
         break;
       }
       continue;
@@ -425,7 +430,7 @@ export function parseFeedXml(xmlText: string): ParsedFeed {
     }
   }
 
-  if (current !== null && entries.length < MAX_FEED_ENTRIES) {
+  if (current !== null && entries.length < effectiveMax) {
     entries.push(finalizeDraft(current));
   }
 

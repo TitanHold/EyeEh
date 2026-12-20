@@ -80,12 +80,23 @@ export interface AiOutageAnalysis {
 
 export const BREACH_SOURCES = [
   "hibp",
+  "ransomware_live",
+  "databreaches",
+  "bleepingcomputer",
+  "therecord",
   "cccs",
   "oipc_ab",
+  "cisa_kev",
 ] as const;
 
 export type BreachSourceKind = (typeof BREACH_SOURCES)[number];
 export type BreachSeverity = "low" | "medium" | "high" | "critical";
+export type BreachVerificationKind =
+  | "confirmed_breach"
+  | "ransomware_claim"
+  | "regulator_notice"
+  | "cyber_advisory"
+  | "exploited_cve";
 
 export const ASN_ROLES = [
   "origin",
@@ -304,6 +315,8 @@ export interface BreachRow {
   data_classes_json: string;
   sector: string;
   severity: BreachSeverity;
+  verification: BreachVerificationKind;
+  is_canadian: number;
   reference_url: string;
   attribution: string;
   ai_summary: string | null;

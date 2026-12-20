@@ -989,8 +989,8 @@ export async function upsertBreaches(
         `INSERT INTO breaches (
            breach_id, source, entity_name, domain, title, summary,
            breach_date, reported_at_ms, pwn_count, data_classes_json,
-           sector, severity, reference_url, attribution, ai_summary, updated_at_ms
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
+           sector, severity, verification, is_canadian, reference_url, attribution, ai_summary, updated_at_ms
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)
          ON CONFLICT(breach_id) DO UPDATE SET
            entity_name = excluded.entity_name,
            domain = excluded.domain,
@@ -1002,6 +1002,8 @@ export async function upsertBreaches(
            data_classes_json = excluded.data_classes_json,
            sector = excluded.sector,
            severity = excluded.severity,
+           verification = excluded.verification,
+           is_canadian = excluded.is_canadian,
            reference_url = excluded.reference_url,
            attribution = excluded.attribution,
            ai_summary = COALESCE(breaches.ai_summary, excluded.ai_summary),
@@ -1020,6 +1022,8 @@ export async function upsertBreaches(
         b.data_classes_json,
         b.sector,
         b.severity,
+        b.verification,
+        b.is_canadian ? 1 : 0,
         b.reference_url,
         b.attribution,
         b.ai_summary,
@@ -1032,14 +1036,14 @@ export async function upsertBreaches(
 
 export async function loadRecentBreaches(
   db: D1LikeDatabase,
-  limit = 100,
+  limit = 150,
 ): Promise<D1RowsResult<BreachRow>> {
-  const safeLimit = Math.max(1, Math.min(100, Math.trunc(limit)));
+  const safeLimit = Math.max(1, Math.min(200, Math.trunc(limit)));
   const res = await db
     .prepare(
       `SELECT breach_id, source, entity_name, domain, title, summary,
               breach_date, reported_at_ms, pwn_count, data_classes_json,
-              sector, severity, reference_url, attribution, ai_summary, updated_at_ms
+              sector, severity, verification, is_canadian, reference_url, attribution, ai_summary, updated_at_ms
        FROM breaches
        ORDER BY reported_at_ms DESC
        LIMIT ?1`,
