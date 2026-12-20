@@ -8,6 +8,7 @@ import type { FetchLike } from "./types.ts";
 
 export const USER_AGENT = "EyeEh-StatusMonitor/1.0 (+https://eyeeh.titanhold.ca)";
 export const MAX_RESPONSE_BYTES = 524_288;
+export const MAX_LARGE_CATALOG_BYTES = 2_097_152;
 export const FETCH_TIMEOUT_MS = 4_000;
 export const MAX_REDIRECT_HOPS = 1;
 export const MAX_CONCURRENCY = 4;
@@ -168,7 +169,7 @@ export async function fetchQuarantined(
 ): Promise<QuarantineFetchResult> {
   const fetchFn: FetchLike = opts.fetchImpl ?? ((input, init) => fetch(input, init));
   const timeoutMs = Math.max(100, Math.min(FETCH_TIMEOUT_MS, Math.trunc(opts.timeoutMs ?? FETCH_TIMEOUT_MS)));
-  const maxBytes = Math.max(1, Math.min(MAX_RESPONSE_BYTES, Math.trunc(opts.maxBytes ?? MAX_RESPONSE_BYTES)));
+  const maxBytes = Math.max(1, Math.min(MAX_LARGE_CATALOG_BYTES, Math.trunc(opts.maxBytes ?? MAX_RESPONSE_BYTES)));
   const maxRedirects = Math.max(0, Math.min(MAX_REDIRECT_HOPS, Math.trunc(opts.maxRedirects ?? MAX_REDIRECT_HOPS)));
   const acceptedStatuses = new Set<number>(opts.acceptedStatuses ?? [200]);
   const headers = buildSafeHeaders(opts);

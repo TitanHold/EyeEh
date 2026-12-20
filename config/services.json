@@ -1,5 +1,5 @@
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "poll_cron": "*/2 * * * *",
   "shard_count": 3,
   "published_artifacts": [
@@ -8,7 +8,8 @@
     "/v1/history-90d.json",
     "/v1/incidents.json",
     "/v1/catalog.json",
-    "/feed.xml"
+    "/feed.xml",
+    "/v1/breaches.json"
   ],
   "services": [
     {
@@ -65,7 +66,8 @@
         "bgp_monitor_ready": true
       },
       "region_filters": [],
-      "notes": "Direct Entra ID / M365 OIDC discovery endpoint (AS8075); official status page linked for visitors."
+      "notes": "Direct Entra ID / M365 OIDC discovery endpoint (AS8075); official status page linked for visitors.",
+      "advisory_config": null
     },
     {
       "slug": "microsoft-azure",
@@ -76,7 +78,8 @@
       "official_status_url": "https://azure.status.microsoft/en-us/status",
       "allowed_hosts": [
         "azure.status.microsoft",
-        "management.azure.com"
+        "management.azure.com",
+        "rssfeed.azure.status.microsoft"
       ],
       "adapter": "platform_probe",
       "probe_endpoint": "https://management.azure.com/metadata/endpoints?api-version=2020-01-01",
@@ -124,7 +127,11 @@
         "Canada East",
         "Americas"
       ],
-      "notes": "Direct Azure Resource Manager metadata endpoint (AS8075); official status page linked for visitors."
+      "notes": "Direct Azure Resource Manager metadata endpoint (AS8075); official status page linked for visitors.",
+      "advisory_config": {
+        "adapter": "rss_atom",
+        "url": "https://rssfeed.azure.status.microsoft/en-us/status/feed/"
+      }
     },
     {
       "slug": "google-workspace",
@@ -179,7 +186,11 @@
         "bgp_monitor_ready": true
       },
       "region_filters": [],
-      "notes": "Direct Google Identity OIDC discovery endpoint (AS15169); official status page linked for visitors."
+      "notes": "Direct Google Identity OIDC discovery endpoint (AS15169); official status page linked for visitors.",
+      "advisory_config": {
+        "adapter": "rss_atom",
+        "url": "https://www.google.com/appsstatus/dashboard/en/feed.atom"
+      }
     },
     {
       "slug": "google-cloud",
@@ -238,7 +249,11 @@
         "northamerica-northeast1",
         "northamerica-northeast2"
       ],
-      "notes": "Direct GCP Discovery API endpoint (AS15169); official status page linked for visitors."
+      "notes": "Direct GCP Discovery API endpoint (AS15169); official status page linked for visitors.",
+      "advisory_config": {
+        "adapter": "rss_atom",
+        "url": "https://status.cloud.google.com/en/feed.atom"
+      }
     },
     {
       "slug": "aws",
@@ -250,7 +265,8 @@
       "allowed_hosts": [
         "health.aws.amazon.com",
         "dynamodb.ca-central-1.amazonaws.com",
-        "dynamodb.ca-west-1.amazonaws.com"
+        "dynamodb.ca-west-1.amazonaws.com",
+        "status.aws.amazon.com"
       ],
       "adapter": "platform_probe",
       "probe_endpoint": "https://dynamodb.ca-central-1.amazonaws.com/",
@@ -301,7 +317,11 @@
         "ca-central-1",
         "ca-west-1"
       ],
-      "notes": "Direct AWS DynamoDB healthchecks in both Canadian regions: ca-central-1 (Montreal) and ca-west-1 (Calgary)."
+      "notes": "Direct AWS DynamoDB healthchecks in both Canadian regions: ca-central-1 (Montreal) and ca-west-1 (Calgary).",
+      "advisory_config": {
+        "adapter": "rss_atom",
+        "url": "https://status.aws.amazon.com/rss/all.rss"
+      }
     },
     {
       "slug": "cloudflare",
@@ -364,7 +384,11 @@
         "YWG",
         "YHZ"
       ],
-      "notes": "Direct Cloudflare v4 API /ips endpoint (AS13335); official status page linked for visitors."
+      "notes": "Direct Cloudflare v4 API /ips endpoint (AS13335); official status page linked for visitors.",
+      "advisory_config": {
+        "adapter": "statuspage_incidents",
+        "url": "https://www.cloudflarestatus.com/api/v2/incidents/unresolved.json"
+      }
     },
     {
       "slug": "github",
@@ -375,24 +399,27 @@
       "official_status_url": "https://www.githubstatus.com/",
       "allowed_hosts": [
         "www.githubstatus.com",
-        "api.github.com"
+        "api.github.com",
+        "token.actions.githubusercontent.com"
       ],
       "adapter": "platform_probe",
-      "probe_endpoint": "https://api.github.com/zen",
-      "probe_type": "service_ping",
-      "probe_docs_url": "https://docs.github.com/en/rest/meta/meta",
+      "probe_endpoint": "https://token.actions.githubusercontent.com/.well-known/openid-configuration",
+      "probe_type": "oidc_discovery",
+      "probe_docs_url": "https://docs.github.com/en/actions/concepts/security/openid-connect",
       "probe_config": {
-        "url": "https://api.github.com/zen",
+        "url": "https://token.actions.githubusercontent.com/.well-known/openid-configuration",
         "method": "GET",
         "expect_status": [
           200
         ],
-        "expect_content_type": "text/plain",
+        "expect_content_type": "json",
+        "expect_body_contains": "issuer",
         "degraded_latency_ms": 2500
       },
       "network": {
         "service_hosts": [
-          "api.github.com"
+          "api.github.com",
+          "token.actions.githubusercontent.com"
         ],
         "asns": [
           {
@@ -404,7 +431,8 @@
         "ip_ranges_url": "https://api.github.com/meta",
         "ip_ranges_docs_url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-githubs-ip-addresses",
         "observed_prefixes": [
-          "140.82.114.0/24"
+          "140.82.114.0/24",
+          "140.82.113.0/24"
         ],
         "authoritative_ns": [
           "dns1.p08.nsone.net",
@@ -413,12 +441,17 @@
           "dns4.p08.nsone.net"
         ],
         "dns_cert_targets": [
-          "api.github.com"
+          "api.github.com",
+          "token.actions.githubusercontent.com"
         ],
         "bgp_monitor_ready": true
       },
       "region_filters": [],
-      "notes": "Direct GitHub REST API /zen endpoint (AS36459); official status page linked for visitors."
+      "notes": "Direct GitHub Actions OIDC discovery endpoint (AS36459, avoids shared-egress REST API 60/hr rate limit); official Statuspage v2 advisories also tracked.",
+      "advisory_config": {
+        "adapter": "statuspage_incidents",
+        "url": "https://www.githubstatus.com/api/v2/incidents/unresolved.json"
+      }
     },
     {
       "slug": "slack",
@@ -429,7 +462,8 @@
       "official_status_url": "https://slack-status.com/",
       "allowed_hosts": [
         "slack-status.com",
-        "slack.com"
+        "slack.com",
+        "status.slack.com"
       ],
       "adapter": "platform_probe",
       "probe_endpoint": "https://slack.com/api/api.test",
@@ -473,7 +507,11 @@
         "bgp_monitor_ready": false
       },
       "region_filters": [],
-      "notes": "Direct Slack Web API api.test endpoint; official status page linked for visitors."
+      "notes": "Direct Slack Web API api.test endpoint; official status page linked for visitors.",
+      "advisory_config": {
+        "adapter": "slack_json",
+        "url": "https://slack-status.com/api/v2.0.0/current"
+      }
     },
     {
       "slug": "zoom",
@@ -484,7 +522,8 @@
       "official_status_url": "https://www.zoomstatus.com/",
       "allowed_hosts": [
         "www.zoomstatus.com",
-        "zoom.us"
+        "zoom.us",
+        "status.zoom.us"
       ],
       "adapter": "platform_probe",
       "probe_endpoint": "https://zoom.us/.well-known/openid-configuration",
@@ -534,7 +573,11 @@
         "bgp_monitor_ready": true
       },
       "region_filters": [],
-      "notes": "Direct Zoom OIDC discovery endpoint (AS209242 edge, AS30103 origin); official status page linked for visitors."
+      "notes": "Direct Zoom OIDC discovery endpoint (AS209242 edge, AS30103 origin); official status page linked for visitors.",
+      "advisory_config": {
+        "adapter": "statuspage_incidents",
+        "url": "https://www.zoomstatus.com/api/v2/incidents/unresolved.json"
+      }
     },
     {
       "slug": "atlassian",
@@ -589,7 +632,11 @@
         "bgp_monitor_ready": true
       },
       "region_filters": [],
-      "notes": "Direct Atlassian identity OIDC discovery endpoint; official status page linked for visitors."
+      "notes": "Direct Atlassian identity OIDC discovery endpoint; official status page linked for visitors.",
+      "advisory_config": {
+        "adapter": "statuspage_incidents",
+        "url": "https://status.atlassian.com/api/v2/incidents/unresolved.json"
+      }
     },
     {
       "slug": "1password",
@@ -647,7 +694,11 @@
         "1password.ca",
         "Canada"
       ],
-      "notes": "Direct Canadian-region 1Password API gateway auth liveness probe (structured 401 JSON); official status page linked."
+      "notes": "Direct Canadian-region 1Password API gateway auth liveness probe (structured 401 JSON); official status page linked.",
+      "advisory_config": {
+        "adapter": "statuspage_incidents",
+        "url": "https://status.1password.com/api/v2/incidents/unresolved.json"
+      }
     },
     {
       "slug": "okta",
@@ -707,7 +758,8 @@
         "bgp_monitor_ready": true
       },
       "region_filters": [],
-      "notes": "Direct Okta OIDC discovery endpoint (AS16509 edge, AS19745 origin); official status page linked."
+      "notes": "Direct Okta OIDC discovery endpoint (AS16509 edge, AS19745 origin); official status page linked.",
+      "advisory_config": null
     },
     {
       "slug": "cisco-duo",
@@ -762,7 +814,11 @@
         "bgp_monitor_ready": false
       },
       "region_filters": [],
-      "notes": "Direct Duo Auth API /auth/v2/ping health endpoint; official status page linked."
+      "notes": "Direct Duo Auth API /auth/v2/ping health endpoint; official status page linked.",
+      "advisory_config": {
+        "adapter": "statuspage_incidents",
+        "url": "https://status.duo.com/api/v2/incidents/unresolved.json"
+      }
     },
     {
       "slug": "ubiquiti",
@@ -817,7 +873,11 @@
         "bgp_monitor_ready": false
       },
       "region_filters": [],
-      "notes": "Direct UniFi Site Manager API gateway liveness probe (structured 401 JSON); official status page linked."
+      "notes": "Direct UniFi Site Manager API gateway liveness probe (structured 401 JSON); official status page linked.",
+      "advisory_config": {
+        "adapter": "statuspage_incidents",
+        "url": "https://status.ui.com/api/v2/incidents/unresolved.json"
+      }
     },
     {
       "slug": "synology",
@@ -871,7 +931,8 @@
         "bgp_monitor_ready": false
       },
       "region_filters": [],
-      "notes": "Direct Synology QuickConnect global relay discovery endpoint; official status portal linked."
+      "notes": "Direct Synology QuickConnect global relay discovery endpoint; official status portal linked.",
+      "advisory_config": null
     },
     {
       "slug": "ring",
@@ -927,7 +988,11 @@
         "bgp_monitor_ready": false
       },
       "region_filters": [],
-      "notes": "Direct Ring OAuth token gateway liveness probe (structured 401/400 JSON); official status page linked."
+      "notes": "Direct Ring OAuth token gateway liveness probe (structured 401/400 JSON); official status page linked.",
+      "advisory_config": {
+        "adapter": "statuspage_incidents",
+        "url": "https://status.ring.com/api/v2/incidents/unresolved.json"
+      }
     },
     {
       "slug": "cisco-meraki",
@@ -938,7 +1003,8 @@
       "official_status_url": "https://status.meraki.net/",
       "allowed_hosts": [
         "status.meraki.net",
-        "api.meraki.ca"
+        "api.meraki.ca",
+        "status.meraki.com"
       ],
       "adapter": "platform_probe",
       "probe_endpoint": "https://api.meraki.ca/api/v1/organizations",
@@ -982,7 +1048,11 @@
         "bgp_monitor_ready": true
       },
       "region_filters": [],
-      "notes": "Direct Canadian-shard Meraki Dashboard API v1 liveness probe (AS395831, structured 401 JSON); official status page linked."
+      "notes": "Direct Canadian-shard Meraki Dashboard API v1 liveness probe (AS395831, structured 401 JSON); official status page linked.",
+      "advisory_config": {
+        "adapter": "statuspage_incidents",
+        "url": "https://status.meraki.net/api/v2/incidents/unresolved.json"
+      }
     },
     {
       "slug": "clover",
@@ -1037,7 +1107,11 @@
         "bgp_monitor_ready": false
       },
       "region_filters": [],
-      "notes": "Direct Clover REST API v3 liveness probe (structured 401 JSON); official status page linked."
+      "notes": "Direct Clover REST API v3 liveness probe (structured 401 JSON); official status page linked.",
+      "advisory_config": {
+        "adapter": "statuspage_incidents",
+        "url": "https://status.clover.com/api/v2/incidents/unresolved.json"
+      }
     },
     {
       "slug": "shopify",
@@ -1096,7 +1170,8 @@
         "bgp_monitor_ready": true
       },
       "region_filters": [],
-      "notes": "Direct Shopify Accounts OIDC discovery endpoint (AS396982 edge, AS62679 origin); official status page linked."
+      "notes": "Direct Shopify Accounts OIDC discovery endpoint (AS396982 edge, AS62679 origin); official status page linked.",
+      "advisory_config": null
     },
     {
       "slug": "square",
@@ -1158,7 +1233,11 @@
       "region_filters": [
         "Canada"
       ],
-      "notes": "Direct Square Connect OIDC discovery endpoint (AS13335 edge, AS15211 origin); official status page linked."
+      "notes": "Direct Square Connect OIDC discovery endpoint (AS13335 edge, AS15211 origin); official status page linked.",
+      "advisory_config": {
+        "adapter": "statuspage_status",
+        "url": "https://www.issquareup.com/api/v2/status.json"
+      }
     },
     {
       "slug": "stripe",
@@ -1212,7 +1291,11 @@
         "bgp_monitor_ready": true
       },
       "region_filters": [],
-      "notes": "Direct Stripe API /healthcheck endpoint (BYOIP on AS16509); official status page linked."
+      "notes": "Direct Stripe API /healthcheck endpoint (BYOIP on AS16509); official status page linked.",
+      "advisory_config": {
+        "adapter": "stripe_json",
+        "url": "https://status.stripe.com/current"
+      }
     },
     {
       "slug": "moneris",
@@ -1267,7 +1350,11 @@
         "bgp_monitor_ready": true
       },
       "region_filters": [],
-      "notes": "Direct Moneris Checkout API gateway on own AS62881 (structured JSON response); official status page linked."
+      "notes": "Direct Moneris Checkout API gateway on own AS62881 (structured JSON response); official status page linked.",
+      "advisory_config": {
+        "adapter": "statuspage_incidents",
+        "url": "https://status.moneris.com/api/v2/incidents/unresolved.json"
+      }
     },
     {
       "slug": "interac",
@@ -1322,7 +1409,8 @@
         "bgp_monitor_ready": false
       },
       "region_filters": [],
-      "notes": "Direct Interac Hub Verify OIDC discovery endpoint (AWS ca-central-1 Montreal); official site linked."
+      "notes": "Direct Interac Hub Verify OIDC discovery endpoint (AWS ca-central-1 Montreal); official site linked.",
+      "advisory_config": null
     },
     {
       "slug": "intuit-quickbooks",
@@ -1377,7 +1465,11 @@
         "bgp_monitor_ready": false
       },
       "region_filters": [],
-      "notes": "Direct Intuit Developer API OIDC discovery endpoint; official status page linked."
+      "notes": "Direct Intuit Developer API OIDC discovery endpoint; official status page linked.",
+      "advisory_config": {
+        "adapter": "statuspage_incidents",
+        "url": "https://status.developer.intuit.com/api/v2/incidents/unresolved.json"
+      }
     },
     {
       "slug": "xero",
@@ -1432,7 +1524,11 @@
         "bgp_monitor_ready": false
       },
       "region_filters": [],
-      "notes": "Direct Xero Identity OIDC discovery endpoint; official status page linked."
+      "notes": "Direct Xero Identity OIDC discovery endpoint; official status page linked.",
+      "advisory_config": {
+        "adapter": "statuspage_incidents",
+        "url": "https://status.xero.com/api/v2/incidents/unresolved.json"
+      }
     },
     {
       "slug": "wagepoint",
@@ -1485,7 +1581,8 @@
         "bgp_monitor_ready": false
       },
       "region_filters": [],
-      "notes": "Direct Wagepoint API OpenAPI specification endpoint (~44 KB); trust portal linked."
+      "notes": "Direct Wagepoint API OpenAPI specification endpoint (~44 KB); trust portal linked.",
+      "advisory_config": null
     },
     {
       "slug": "dayforce",
@@ -1540,7 +1637,8 @@
         "bgp_monitor_ready": true
       },
       "region_filters": [],
-      "notes": "Direct Dayforce Identity OIDC discovery endpoint on own AS21787; official homepage linked."
+      "notes": "Direct Dayforce Identity OIDC discovery endpoint on own AS21787; official homepage linked.",
+      "advisory_config": null
     },
     {
       "slug": "rogers",
@@ -1594,7 +1692,8 @@
         "bgp_monitor_ready": true
       },
       "region_filters": [],
-      "notes": "No public unauthenticated AS812 API endpoint; Akamai edge portal does not reflect core backbone availability. Kept honest link-only and BGP-monitor ready."
+      "notes": "No public unauthenticated AS812 API endpoint; Akamai edge portal does not reflect core backbone availability. Kept honest link-only and BGP-monitor ready.",
+      "advisory_config": null
     },
     {
       "slug": "bell",
@@ -1656,7 +1755,8 @@
         "bgp_monitor_ready": true
       },
       "region_filters": [],
-      "notes": "Direct Bell Canada OIDC discovery endpoint (Dorval QC cluster on AS577); official outage-check portal linked."
+      "notes": "Direct Bell Canada OIDC discovery endpoint (Dorval QC cluster on AS577); official outage-check portal linked.",
+      "advisory_config": null
     },
     {
       "slug": "telus",
@@ -1716,7 +1816,8 @@
         "bgp_monitor_ready": true
       },
       "region_filters": [],
-      "notes": "Direct TELUS OIDC discovery endpoint (AS13335 edge, AS852 backbone); official status article linked."
+      "notes": "Direct TELUS OIDC discovery endpoint (AS13335 edge, AS852 backbone); official status article linked.",
+      "advisory_config": null
     },
     {
       "slug": "canada-post",
@@ -1771,7 +1872,8 @@
         "bgp_monitor_ready": false
       },
       "region_filters": [],
-      "notes": "Direct Canada Post SOAP/REST shipping API gateway liveness probe (structured 401 XML); official alerts page linked."
+      "notes": "Direct Canada Post SOAP/REST shipping API gateway liveness probe (structured 401 XML); official alerts page linked.",
+      "advisory_config": null
     },
     {
       "slug": "purolator",
@@ -1826,7 +1928,8 @@
         "bgp_monitor_ready": false
       },
       "region_filters": [],
-      "notes": "Direct Purolator API Gateway liveness probe (structured 403 JSON, bypasses WAF-blocked www.purolator.com); alerts page linked."
+      "notes": "Direct Purolator API Gateway liveness probe (structured 403 JSON, bypasses WAF-blocked www.purolator.com); alerts page linked.",
+      "advisory_config": null
     },
     {
       "slug": "cra",
@@ -1881,7 +1984,8 @@
         "bgp_monitor_ready": true
       },
       "region_filters": [],
-      "notes": "Direct CRA Authentication Management System endpoint on Shared Services Canada AS2675; Canada.ca login portal linked."
+      "notes": "Direct CRA Authentication Management System endpoint on Shared Services Canada AS2675; Canada.ca login portal linked.",
+      "advisory_config": null
     }
   ],
   "link_only_policy": "official_link_only services are never probed; they render as 'See vendor' with network/BGP metadata and link to the official vendor portal."

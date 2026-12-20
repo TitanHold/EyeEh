@@ -68,7 +68,7 @@ def build_probe_matrix(
             method="GET",
             url=f"{data}/v1/status.json",
             user_agent=DEFAULT_UA,
-            expected="HTTP 200 JSON (schema_version=3, 33 services, network.asns present, >=30 platform_probe), RFC 9111 Cache-Control (max-age=60, stale-while-revalidate=300, stale-if-error=86400, no s-maxage), CORS/CORP/CSP/nosniff/Referrer-Policy",
+            expected="HTTP 200 JSON (schema_version=4, 33 services, network.asns present, >=30 platform_probe), RFC 9111 Cache-Control (max-age=60, stale-while-revalidate=300, stale-if-error=86400, no s-maxage), CORS/CORP/CSP/nosniff/Referrer-Policy",
         ),
         ProbeSpec(
             name="status_json_get_2_hit",
@@ -118,6 +118,13 @@ def build_probe_matrix(
             url=f"{data}/feed.xml",
             user_agent="FreshRSS/1.24.0",
             expected="HTTP 200 Atom XML",
+        ),
+        ProbeSpec(
+            name="breaches_json",
+            method="GET",
+            url=f"{data}/v1/breaches.json",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 JSON (schema_version=4, non-empty breaches, HIBP CC BY 4.0 attribution), max-age=300, CORS/CORP/CSP/nosniff",
         ),
         ProbeSpec(
             name="coexist_titanhold_apex",
@@ -243,8 +250,8 @@ def _evaluate_probe(
         except Exception as exc:
             errs.append(f"invalid JSON: {exc}")
         else:
-            if doc.get("schema_version") != 3:
-                errs.append(f"schema_version={doc.get('schema_version')!r} != 3")
+            if doc.get("schema_version") != 4:
+                errs.append(f"schema_version={doc.get('schema_version')!r} != 4")
             svcs = doc.get("services") or []
             if len(svcs) != 33:
                 errs.append(f"services count={len(svcs)} != 33")
@@ -291,6 +298,22 @@ def _evaluate_probe(
     elif spec.name == "feed_xml_rss_reader_ua":
         if status != 200:
             errs.append(f"expected HTTP 200, got {status}")
+    elif spec.name == "breaches_json":
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        errs.extend(_check_cache_control(hdrs, 300, 900))
+        errs.extend(_check_cross_origin_headers(hdrs))
+        try:
+            doc = json.loads(raw.decode("utf-8"))
+        except Exception as exc:
+            errs.append(f"invalid JSON: {exc}")
+        else:
+            if doc.get("schema_version") != 4:
+                errs.append(f"schema_version={doc.get('schema_version')!r} != 4")
+            if "haveibeenpwned.com" not in str(doc.get("attribution_notice", "")):
+                errs.append("missing HIBP CC BY 4.0 attribution_notice")
+            if not (doc.get("breaches") or []):
+                errs.append("breaches list is empty")
     elif spec.name == "coexist_mta_sts":
         if status != 200 or b"version: STSv1" not in raw:
             errs.append(f"expected HTTP 200 with STSv1, got {status}")

@@ -357,6 +357,7 @@ export async function pollPlatformProbe(
     started_at_ms: outageAnchorMs,
     updated_at_ms: nowMs,
     resolved_at_ms: null,
+    source: "platform_probe",
   };
 
   return {

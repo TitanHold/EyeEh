@@ -6,22 +6,26 @@
 
 import type {
   ArtifactDigestRow,
+  BreachRow,
   CanonicalStatus,
   D1LikeDatabase,
   D1LikePreparedStatement,
   D1Result,
   DailyRollupRow,
+  FeedSyncStateRow,
   HourlyRollupRow,
   IncidentRow,
   PollResult,
   ServiceConfig,
   ServiceStateRow,
 } from "./types.ts";
+import type { AdvisoryPollResult } from "./adapters/vendor-advisories.ts";
 
 export const QUOTA_LIMITS = {
   D1_READS: 500_000,
   D1_WRITES: 25_000,
   R2_CLASS_A: 5_000,
+  AI_CALLS: 25,
 } as const;
 
 export const D1_BATCH_MAX_STATEMENTS = 50;
@@ -370,8 +374,8 @@ export async function persistShardResults(
               `INSERT INTO incidents (
                  incident_id, slug, vendor_incident_id, title, summary,
                  impact, status, vendor_url, regions_json,
-                 started_at_ms, updated_at_ms, resolved_at_ms
-               ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+                 started_at_ms, updated_at_ms, resolved_at_ms, source
+               ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
                ON CONFLICT(incident_id) DO UPDATE SET
                  title = excluded.title,
                  summary = excluded.summary,
@@ -381,7 +385,8 @@ export async function persistShardResults(
                  regions_json = excluded.regions_json,
                  started_at_ms = MIN(incidents.started_at_ms, excluded.started_at_ms),
                  updated_at_ms = MAX(incidents.updated_at_ms, excluded.updated_at_ms),
-                 resolved_at_ms = excluded.resolved_at_ms`,
+                 resolved_at_ms = excluded.resolved_at_ms,
+                 source = excluded.source`,
             )
             .bind(
               inc.incident_id,
@@ -396,6 +401,7 @@ export async function persistShardResults(
               Math.trunc(inc.started_at_ms),
               Math.trunc(inc.updated_at_ms),
               inc.resolved_at_ms === null ? null : Math.trunc(inc.resolved_at_ms),
+              inc.source ?? "platform_probe",
             ),
         );
       }
@@ -466,6 +472,7 @@ export async function persistShardResults(
         const conditions: string[] = [
           "resolved_at_ms IS NULL",
           "slug = ?2",
+          "source = 'platform_probe'",
         ];
         const params: unknown[] = [lastCheckedAtMs, result.slug];
         let nextParam = 3;
@@ -695,7 +702,8 @@ export async function loadRecentIncidents(
     .prepare(
       `SELECT incident_id, slug, vendor_incident_id, title, summary,
               impact, status, vendor_url, regions_json,
-              started_at_ms, updated_at_ms, resolved_at_ms
+              started_at_ms, updated_at_ms, resolved_at_ms,
+              source, ai_analysis_json, ai_analyzed_at_ms
        FROM incidents
        WHERE resolved_at_ms IS NULL OR updated_at_ms >= ?1
        ORDER BY updated_at_ms DESC
@@ -765,6 +773,302 @@ export async function loadArtifactDigests(
     .all<ArtifactDigestRow>();
   return {
     rows: res.results,
+    rowsRead: res.meta?.rows_read ?? 0,
+    rowsWritten: res.meta?.rows_written ?? 0,
+  };
+}
+
+/** Atomically reserves Workers AI calls against the daily <= 25/day quota_ledger cap. */
+export async function reserveAiQuota(
+  db: D1LikeDatabase,
+  utcDay: string,
+  count: number,
+  nowMs: number,
+): Promise<QuotaReservationResult> {
+  const safeCount = clampNonNegativeInt(count);
+  if (safeCount === 0 || safeCount > QUOTA_LIMITS.AI_CALLS) {
+    return { allowed: false, rowsRead: 0, rowsWritten: 0 };
+  }
+  const res = await db
+    .prepare(
+      `UPDATE quota_ledger
+       SET ai_calls = ai_calls + ?2,
+           updated_at_ms = ?3
+       WHERE utc_day = ?1
+         AND ai_calls + ?2 <= ${QUOTA_LIMITS.AI_CALLS}`,
+    )
+    .bind(utcDay, safeCount, Math.trunc(nowMs))
+    .run();
+  const allowed = (res.meta?.changes ?? 0) > 0 || (res.meta?.rows_written ?? 0) > 0;
+  return {
+    allowed,
+    rowsRead: res.meta?.rows_read ?? 0,
+    rowsWritten: res.meta?.rows_written ?? 0,
+  };
+}
+
+/**
+ * Persists dual-signal official vendor status-page advisories strictly scoped to
+ * source = 'vendor_advisory' so they never collide with direct platform_probe incidents.
+ */
+export async function persistVendorAdvisories(
+  db: D1LikeDatabase,
+  results: readonly AdvisoryPollResult[],
+  nowMs: number,
+): Promise<PersistShardResult> {
+  const statements: D1LikePreparedStatement[] = [];
+  let statusChanged = false;
+  const checkedMs = Math.trunc(nowMs);
+
+  for (const res of results) {
+    if (!res.fetched || res.failed || res.notModified) {
+      continue;
+    }
+    for (const inc of res.incidents) {
+      statusChanged = true;
+      statements.push(
+        db
+          .prepare(
+            `INSERT INTO incidents (
+               incident_id, slug, vendor_incident_id, title, summary,
+               impact, status, vendor_url, regions_json,
+               started_at_ms, updated_at_ms, resolved_at_ms, source
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 'vendor_advisory')
+             ON CONFLICT(incident_id) DO UPDATE SET
+               title = excluded.title,
+               summary = excluded.summary,
+               impact = excluded.impact,
+               status = excluded.status,
+               vendor_url = excluded.vendor_url,
+               regions_json = excluded.regions_json,
+               started_at_ms = MIN(incidents.started_at_ms, excluded.started_at_ms),
+               updated_at_ms = MAX(incidents.updated_at_ms, excluded.updated_at_ms),
+               resolved_at_ms = NULL,
+               source = 'vendor_advisory'`,
+          )
+          .bind(
+            inc.incident_id,
+            inc.slug,
+            inc.vendor_incident_id,
+            inc.title,
+            inc.summary,
+            inc.impact,
+            inc.status,
+            inc.vendor_url,
+            JSON.stringify(inc.regions),
+            Math.trunc(inc.started_at_ms),
+            Math.trunc(inc.updated_at_ms),
+            null,
+          ),
+      );
+    }
+
+    if (res.authoritative) {
+      const presentIds = res.incidents.map((inc) => inc.incident_id).slice(0, MAX_NOT_IN_PARAMS);
+      const conds = [
+        "resolved_at_ms IS NULL",
+        "slug = ?2",
+        "source = 'vendor_advisory'",
+      ];
+      const params: unknown[] = [checkedMs, res.slug];
+      if (presentIds.length > 0) {
+        const placeholders = presentIds.map((_, idx) => `?${3 + idx}`).join(", ");
+        conds.push(`incident_id NOT IN (${placeholders})`);
+        for (const id of presentIds) {
+          params.push(id);
+        }
+      }
+      statements.push(
+        db
+          .prepare(
+            `UPDATE incidents
+             SET resolved_at_ms = ?1,
+                 updated_at_ms = MAX(updated_at_ms, ?1),
+                 status = 'resolved'
+             WHERE ${conds.join(" AND ")}`,
+          )
+          .bind(...params),
+      );
+    } else if (res.isRssWindowed) {
+      statements.push(
+        db
+          .prepare(
+            `UPDATE incidents
+             SET resolved_at_ms = ?1,
+                 updated_at_ms = MAX(updated_at_ms, ?1),
+                 status = 'resolved'
+             WHERE resolved_at_ms IS NULL
+               AND slug = ?2
+               AND source = 'vendor_advisory'
+               AND updated_at_ms < ?3`,
+          )
+          .bind(checkedMs, res.slug, checkedMs - 24 * HOUR_MS),
+      );
+    }
+  }
+
+  const batchResults = await runChunkedBatch(db, statements);
+  const usage = sumD1Meta(batchResults);
+  return { statusChanged, persistedCount: results.length, ...usage };
+}
+
+export async function updateIncidentAiAnalysis(
+  db: D1LikeDatabase,
+  incidentId: string,
+  aiAnalysisJson: string,
+  nowMs: number,
+): Promise<D1UsageTotals> {
+  const res = await db
+    .prepare(
+      `UPDATE incidents
+       SET ai_analysis_json = ?2,
+           ai_analyzed_at_ms = ?3
+       WHERE incident_id = ?1`,
+    )
+    .bind(incidentId, aiAnalysisJson, Math.trunc(nowMs))
+    .run();
+  return {
+    rowsRead: res.meta?.rows_read ?? 0,
+    rowsWritten: res.meta?.rows_written ?? 0,
+  };
+}
+
+export async function loadFeedSyncStates(
+  db: D1LikeDatabase,
+): Promise<D1RowsResult<FeedSyncStateRow>> {
+  const res = await db
+    .prepare(
+      `SELECT feed_key, etag, last_modified, content_sha256, last_synced_at_ms, last_status
+       FROM feed_sync_state`,
+    )
+    .all<FeedSyncStateRow>();
+  return {
+    rows: res.results,
+    rowsRead: res.meta?.rows_read ?? 0,
+    rowsWritten: res.meta?.rows_written ?? 0,
+  };
+}
+
+export async function upsertFeedSyncStates(
+  db: D1LikeDatabase,
+  rows: readonly FeedSyncStateRow[],
+): Promise<D1UsageTotals> {
+  const statements = rows.map((r) =>
+    db
+      .prepare(
+        `INSERT INTO feed_sync_state (
+           feed_key, etag, last_modified, content_sha256, last_synced_at_ms, last_status
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+         ON CONFLICT(feed_key) DO UPDATE SET
+           etag = excluded.etag,
+           last_modified = excluded.last_modified,
+           content_sha256 = excluded.content_sha256,
+           last_synced_at_ms = excluded.last_synced_at_ms,
+           last_status = excluded.last_status`,
+      )
+      .bind(
+        r.feed_key,
+        r.etag,
+        r.last_modified,
+        r.content_sha256,
+        Math.trunc(r.last_synced_at_ms),
+        r.last_status,
+      ),
+  );
+  const res = await runChunkedBatch(db, statements);
+  return sumD1Meta(res);
+}
+
+export async function upsertBreaches(
+  db: D1LikeDatabase,
+  rows: readonly BreachRow[],
+): Promise<D1UsageTotals> {
+  const statements = rows.map((b) =>
+    db
+      .prepare(
+        `INSERT INTO breaches (
+           breach_id, source, entity_name, domain, title, summary,
+           breach_date, reported_at_ms, pwn_count, data_classes_json,
+           sector, severity, reference_url, attribution, ai_summary, updated_at_ms
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
+         ON CONFLICT(breach_id) DO UPDATE SET
+           entity_name = excluded.entity_name,
+           domain = excluded.domain,
+           title = excluded.title,
+           summary = excluded.summary,
+           breach_date = excluded.breach_date,
+           reported_at_ms = excluded.reported_at_ms,
+           pwn_count = excluded.pwn_count,
+           data_classes_json = excluded.data_classes_json,
+           sector = excluded.sector,
+           severity = excluded.severity,
+           reference_url = excluded.reference_url,
+           attribution = excluded.attribution,
+           ai_summary = COALESCE(breaches.ai_summary, excluded.ai_summary),
+           updated_at_ms = excluded.updated_at_ms`,
+      )
+      .bind(
+        b.breach_id,
+        b.source,
+        b.entity_name,
+        b.domain,
+        b.title,
+        b.summary,
+        b.breach_date,
+        Math.trunc(b.reported_at_ms),
+        b.pwn_count,
+        b.data_classes_json,
+        b.sector,
+        b.severity,
+        b.reference_url,
+        b.attribution,
+        b.ai_summary,
+        Math.trunc(b.updated_at_ms),
+      ),
+  );
+  const res = await runChunkedBatch(db, statements);
+  return sumD1Meta(res);
+}
+
+export async function loadRecentBreaches(
+  db: D1LikeDatabase,
+  limit = 100,
+): Promise<D1RowsResult<BreachRow>> {
+  const safeLimit = Math.max(1, Math.min(100, Math.trunc(limit)));
+  const res = await db
+    .prepare(
+      `SELECT breach_id, source, entity_name, domain, title, summary,
+              breach_date, reported_at_ms, pwn_count, data_classes_json,
+              sector, severity, reference_url, attribution, ai_summary, updated_at_ms
+       FROM breaches
+       ORDER BY reported_at_ms DESC
+       LIMIT ?1`,
+    )
+    .bind(safeLimit)
+    .all<BreachRow>();
+  return {
+    rows: res.results,
+    rowsRead: res.meta?.rows_read ?? 0,
+    rowsWritten: res.meta?.rows_written ?? 0,
+  };
+}
+
+export async function updateBreachAiSummary(
+  db: D1LikeDatabase,
+  breachId: string,
+  aiSummary: string,
+  nowMs: number,
+): Promise<D1UsageTotals> {
+  const res = await db
+    .prepare(
+      `UPDATE breaches
+       SET ai_summary = ?2,
+           updated_at_ms = ?3
+       WHERE breach_id = ?1`,
+    )
+    .bind(breachId, aiSummary, Math.trunc(nowMs))
+    .run();
+  return {
     rowsRead: res.meta?.rows_read ?? 0,
     rowsWritten: res.meta?.rows_written ?? 0,
   };

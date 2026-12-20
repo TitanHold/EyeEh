@@ -518,7 +518,7 @@ describe("EyeEh pure-static frontend security & invariants", () => {
       services: Array<Record<string, unknown>>;
     };
 
-    assert.equal(fallback.schema_version, 3);
+    assert.equal(fallback.schema_version, 4);
     assert.equal(fallback.services.length, 33);
     assert.equal(fallback.services.length, servicesCfg.services.length);
 
@@ -527,6 +527,7 @@ describe("EyeEh pure-static frontend security & invariants", () => {
       "canadian_focus",
       "category",
       "display_name",
+      "has_vendor_advisory_feed",
       "network",
       "official_status_url",
       "probe_docs_url",
@@ -540,6 +541,7 @@ describe("EyeEh pure-static frontend security & invariants", () => {
       "incidents_url",
       "wave1_probe_required",
       "probe_config",
+      "advisory_config",
       "notes",
       "shard",
       "allowed_hosts",
@@ -553,7 +555,10 @@ describe("EyeEh pure-static frontend security & invariants", () => {
         assert.equal(bad in actual, false, `Internal field ${bad} leaked into fallback catalog`);
       }
       for (const key of allowedKeys) {
-        assert.deepEqual(actual[key], expected[key], `Mismatch on ${expected.slug}.${key}`);
+        const expectedVal = key === "has_vendor_advisory_feed"
+          ? expected.advisory_config !== null
+          : expected[key];
+        assert.deepEqual(actual[key], expectedVal, `Mismatch on ${expected.slug}.${key}`);
       }
     }
   });

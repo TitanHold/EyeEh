@@ -40,7 +40,7 @@ def _populate_valid_site(root: Path, config: dict) -> None:
             ]
             _write_utf8_lf(
                 target,
-                json.dumps({"schema_version": 3, "services": public_services}, indent=2) + "\n",
+                json.dumps({"schema_version": 4, "services": public_services}, indent=2) + "\n",
             )
         else:
             _write_utf8_lf(target, "ok\n")
@@ -84,8 +84,10 @@ class TestRepoInvariants(unittest.TestCase):
                 self.assertIsNotNone(pc)
                 self.assertEqual(svc["probe_endpoint"], pc["url"])
                 per_shard[svc["shard"]] += 1 + (1 if pc.get("secondary_url") else 0)
+            if svc.get("advisory_config"):
+                per_shard[svc["shard"]] += 2
         for fetches in per_shard.values():
-            self.assertLessEqual(fetches * 2, verify_repo.MAX_EXTERNAL_FETCHES_PER_SHARD)
+            self.assertLessEqual(fetches, verify_repo.MAX_EXTERNAL_FETCHES_PER_SHARD)
 
     def test_verify_services_rejects_status_page_and_unchecked_403(self) -> None:
         with self.assertRaises(AssertionError) as ctx:

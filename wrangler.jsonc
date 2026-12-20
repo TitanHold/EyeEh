@@ -32,6 +32,9 @@
       "bucket_name": "eyeeh-snapshots"
     }
   ],
+  "ai": {
+    "binding": "AI"
+  },
   "vars": {
     "PUBLIC_DATA_ORIGIN": "https://eyeeh-data.titanhold.ca",
     "PUBLIC_SITE_ORIGIN": "https://eyeeh.titanhold.ca",

@@ -22,6 +22,7 @@ export default defineConfig({
         ...(process.env.D1_DATABASE_ID ? { id: process.env.D1_DATABASE_ID } : {}),
       }),
       EYEEH_SNAPSHOTS: bindings.r2({ name: "eyeeh-snapshots" }),
+      AI: bindings.ai(),
       PUBLIC_DATA_ORIGIN: bindings.text("https://eyeeh-data.titanhold.ca"),
       PUBLIC_SITE_ORIGIN: bindings.text("https://eyeeh.titanhold.ca"),
       SHARD_COUNT: bindings.text("3"),

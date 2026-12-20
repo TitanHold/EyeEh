@@ -9,6 +9,7 @@
 - 90d History JSON: https://eyeeh-data.titanhold.ca/v1/history-90d.json
 - Incidents JSON: https://eyeeh-data.titanhold.ca/v1/incidents.json
 - Catalog JSON: https://eyeeh-data.titanhold.ca/v1/catalog.json
+- Breaches & Cyber Advisories JSON: https://eyeeh-data.titanhold.ca/v1/breaches.json
 - Atom Feed: https://eyeeh-data.titanhold.ca/feed.xml
 - SVG Status Badges: https://eyeeh-data.titanhold.ca/badges/<slug>.svg
 - Repository: https://github.com/TitanHold/EyeEh

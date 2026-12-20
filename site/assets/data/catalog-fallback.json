@@ -1,5 +1,5 @@
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "services": [
     {
       "slug": "microsoft-365",
@@ -11,6 +11,7 @@
       "probe_endpoint": "https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration",
       "probe_type": "oidc_discovery",
       "probe_docs_url": "https://learn.microsoft.com/en-us/entra/identity-platform/v2-protocols-oidc",
+      "has_vendor_advisory_feed": false,
       "network": {
         "service_hosts": [
           "login.microsoftonline.com",
@@ -51,6 +52,7 @@
       "probe_endpoint": "https://management.azure.com/metadata/endpoints?api-version=2020-01-01",
       "probe_type": "api_health",
       "probe_docs_url": "https://learn.microsoft.com/en-us/rest/api/azure/",
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
           "management.azure.com"
@@ -94,6 +96,7 @@
       "probe_endpoint": "https://accounts.google.com/.well-known/openid-configuration",
       "probe_type": "oidc_discovery",
       "probe_docs_url": "https://developers.google.com/identity/openid-connect/openid-connect",
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
           "accounts.google.com"
@@ -133,6 +136,7 @@
       "probe_endpoint": "https://www.googleapis.com/discovery/v1/apis?name=compute&preferred=true",
       "probe_type": "api_health",
       "probe_docs_url": "https://developers.google.com/discovery/v1/reference/apis/list",
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
           "www.googleapis.com",
@@ -176,6 +180,7 @@
       "probe_endpoint": "https://dynamodb.ca-central-1.amazonaws.com/",
       "probe_type": "api_health",
       "probe_docs_url": "https://docs.aws.amazon.com/general/latest/gr/ddb.html",
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
           "dynamodb.ca-central-1.amazonaws.com",
@@ -220,6 +225,7 @@
       "probe_endpoint": "https://api.cloudflare.com/client/v4/ips",
       "probe_type": "api_health",
       "probe_docs_url": "https://developers.cloudflare.com/api/resources/ips/methods/list/",
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
           "api.cloudflare.com"
@@ -264,12 +270,14 @@
       "canadian_focus": "Core DevOps and CI/CD",
       "official_status_url": "https://www.githubstatus.com/",
       "adapter": "platform_probe",
-      "probe_endpoint": "https://api.github.com/zen",
-      "probe_type": "service_ping",
-      "probe_docs_url": "https://docs.github.com/en/rest/meta/meta",
+      "probe_endpoint": "https://token.actions.githubusercontent.com/.well-known/openid-configuration",
+      "probe_type": "oidc_discovery",
+      "probe_docs_url": "https://docs.github.com/en/actions/concepts/security/openid-connect",
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
-          "api.github.com"
+          "api.github.com",
+          "token.actions.githubusercontent.com"
         ],
         "asns": [
           {
@@ -281,7 +289,8 @@
         "ip_ranges_url": "https://api.github.com/meta",
         "ip_ranges_docs_url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-githubs-ip-addresses",
         "observed_prefixes": [
-          "140.82.114.0/24"
+          "140.82.114.0/24",
+          "140.82.113.0/24"
         ],
         "authoritative_ns": [
           "dns1.p08.nsone.net",
@@ -290,7 +299,8 @@
           "dns4.p08.nsone.net"
         ],
         "dns_cert_targets": [
-          "api.github.com"
+          "api.github.com",
+          "token.actions.githubusercontent.com"
         ],
         "bgp_monitor_ready": true
       },
@@ -306,6 +316,7 @@
       "probe_endpoint": "https://slack.com/api/api.test",
       "probe_type": "api_health",
       "probe_docs_url": "https://api.slack.com/methods/api.test",
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
           "slack.com"
@@ -345,6 +356,7 @@
       "probe_endpoint": "https://zoom.us/.well-known/openid-configuration",
       "probe_type": "oidc_discovery",
       "probe_docs_url": "https://developers.zoom.us/docs/integrations/oauth/",
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
           "zoom.us",
@@ -390,6 +402,7 @@
       "probe_endpoint": "https://auth.atlassian.com/.well-known/openid-configuration",
       "probe_type": "oidc_discovery",
       "probe_docs_url": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/",
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
           "auth.atlassian.com"
@@ -429,6 +442,7 @@
       "probe_endpoint": "https://my.1password.ca/api/v1/account",
       "probe_type": "api_auth_gateway",
       "probe_docs_url": "https://support.1password.com/regions/",
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
           "my.1password.ca"
@@ -471,6 +485,7 @@
       "probe_endpoint": "https://okta.okta.com/.well-known/openid-configuration",
       "probe_type": "oidc_discovery",
       "probe_docs_url": "https://developer.okta.com/docs/reference/api/oidc/",
+      "has_vendor_advisory_feed": false,
       "network": {
         "service_hosts": [
           "okta.okta.com"
@@ -515,6 +530,7 @@
       "probe_endpoint": "https://api.duosecurity.com/auth/v2/ping",
       "probe_type": "api_health",
       "probe_docs_url": "https://duo.com/docs/authapi#ping",
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
           "api.duosecurity.com"
@@ -554,6 +570,7 @@
       "probe_endpoint": "https://api.ui.com/v1/hosts",
       "probe_type": "api_auth_gateway",
       "probe_docs_url": "https://developer.ui.com/site-manager/v1.0.0/gettingstarted",
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
           "api.ui.com"
@@ -593,6 +610,7 @@
       "probe_endpoint": "https://global.quickconnect.to/Serv.php",
       "probe_type": "service_ping",
       "probe_docs_url": "https://kb.synology.com/en-ca/DSM/tutorial/What_network_ports_are_used_by_Synology_services",
+      "has_vendor_advisory_feed": false,
       "network": {
         "service_hosts": [
           "global.quickconnect.to"
@@ -632,6 +650,7 @@
       "probe_endpoint": "https://oauth.ring.com/oauth/token",
       "probe_type": "api_auth_gateway",
       "probe_docs_url": "https://ring.com/support",
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
           "oauth.ring.com"
@@ -671,6 +690,7 @@
       "probe_endpoint": "https://api.meraki.ca/api/v1/organizations",
       "probe_type": "api_auth_gateway",
       "probe_docs_url": "https://developer.cisco.com/meraki/api-v1/getting-started/",
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
           "api.meraki.ca"
@@ -710,6 +730,7 @@
       "probe_endpoint": "https://api.clover.com/v3/merchants",
       "probe_type": "api_auth_gateway",
       "probe_docs_url": "https://docs.clover.com/dev/reference/api-reference-overview",
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
           "api.clover.com"
@@ -749,6 +770,7 @@
       "probe_endpoint": "https://accounts.shopify.com/.well-known/openid-configuration",
       "probe_type": "oidc_discovery",
       "probe_docs_url": "https://shopify.dev/docs/api",
+      "has_vendor_advisory_feed": false,
       "network": {
         "service_hosts": [
           "accounts.shopify.com"
@@ -792,6 +814,7 @@
       "probe_endpoint": "https://connect.squareup.com/.well-known/openid-configuration",
       "probe_type": "oidc_discovery",
       "probe_docs_url": "https://developer.squareup.com/docs/oauth-api/overview",
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
           "connect.squareup.com"
@@ -838,6 +861,7 @@
       "probe_endpoint": "https://api.stripe.com/healthcheck",
       "probe_type": "api_health",
       "probe_docs_url": "https://docs.stripe.com/ips",
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
           "api.stripe.com"
@@ -877,6 +901,7 @@
       "probe_endpoint": "https://gateway.moneris.com/chkt/request/request.php",
       "probe_type": "api_auth_gateway",
       "probe_docs_url": "https://developer.moneris.com/Documentation/NA/E-Commerce%20Solutions/API/Purchase",
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
           "gateway.moneris.com"
@@ -916,6 +941,7 @@
       "probe_endpoint": "https://gateway.hub-verify.interac-id.ca/.well-known/openid-configuration",
       "probe_type": "oidc_discovery",
       "probe_docs_url": "https://developer.interac.ca/",
+      "has_vendor_advisory_feed": false,
       "network": {
         "service_hosts": [
           "gateway.hub-verify.interac-id.ca"
@@ -955,6 +981,7 @@
       "probe_endpoint": "https://developer.api.intuit.com/.well-known/openid_configuration",
       "probe_type": "oidc_discovery",
       "probe_docs_url": "https://developer.intuit.com/app/developer/qbo/docs/develop/authentication-and-authorization/openid-connect",
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
           "developer.api.intuit.com"
@@ -994,6 +1021,7 @@
       "probe_endpoint": "https://identity.xero.com/.well-known/openid-configuration",
       "probe_type": "oidc_discovery",
       "probe_docs_url": "https://developer.xero.com/documentation/guides/oauth2/overview/",
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
           "identity.xero.com"
@@ -1033,6 +1061,7 @@
       "probe_endpoint": "https://api.wagepoint.com/swagger.json",
       "probe_type": "api_health",
       "probe_docs_url": "https://api.wagepoint.com/",
+      "has_vendor_advisory_feed": false,
       "network": {
         "service_hosts": [
           "api.wagepoint.com"
@@ -1070,6 +1099,7 @@
       "probe_endpoint": "https://dfid.dayforcehcm.com/.well-known/openid-configuration",
       "probe_type": "oidc_discovery",
       "probe_docs_url": "https://developers.dayforce.com/",
+      "has_vendor_advisory_feed": false,
       "network": {
         "service_hosts": [
           "dfid.dayforcehcm.com"
@@ -1109,6 +1139,7 @@
       "probe_endpoint": null,
       "probe_type": null,
       "probe_docs_url": null,
+      "has_vendor_advisory_feed": false,
       "network": {
         "service_hosts": [
           "www.rogers.com",
@@ -1157,6 +1188,7 @@
       "probe_endpoint": "https://auth.bell.ca/.well-known/openid-configuration",
       "probe_type": "oidc_discovery",
       "probe_docs_url": "https://www.peeringdb.com/asn/577",
+      "has_vendor_advisory_feed": false,
       "network": {
         "service_hosts": [
           "auth.bell.ca"
@@ -1203,6 +1235,7 @@
       "probe_endpoint": "https://auth.telus.com/.well-known/openid-configuration",
       "probe_type": "oidc_discovery",
       "probe_docs_url": "https://www.peeringdb.com/asn/852",
+      "has_vendor_advisory_feed": false,
       "network": {
         "service_hosts": [
           "auth.telus.com"
@@ -1247,6 +1280,7 @@
       "probe_endpoint": "https://soa-gw.canadapost.ca/rs/ship/service",
       "probe_type": "api_auth_gateway",
       "probe_docs_url": "https://www.canadapost-postescanada.ca/info/mc/business/productsservices/developers/services/gettingstarted.jsf",
+      "has_vendor_advisory_feed": false,
       "network": {
         "service_hosts": [
           "soa-gw.canadapost.ca"
@@ -1286,6 +1320,7 @@
       "probe_endpoint": "https://api.purolator.com/",
       "probe_type": "api_auth_gateway",
       "probe_docs_url": "https://eshiponline.purolator.com/SHIPONLINE/Public/WebServices/ResourceCenter.aspx",
+      "has_vendor_advisory_feed": false,
       "network": {
         "service_hosts": [
           "api.purolator.com"
@@ -1325,6 +1360,7 @@
       "probe_endpoint": "https://ams-sga.cra-arc.gc.ca/",
       "probe_type": "auth_portal",
       "probe_docs_url": "https://www.canada.ca/en/revenue-agency/services/e-services/cra-login-services.html",
+      "has_vendor_advisory_feed": false,
       "network": {
         "service_hosts": [
           "ams-sga.cra-arc.gc.ca"

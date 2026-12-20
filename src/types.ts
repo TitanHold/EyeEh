@@ -34,6 +34,59 @@ export const PROBE_TYPES = [
 
 export type ProbeType = (typeof PROBE_TYPES)[number];
 
+export const ADVISORY_ADAPTER_KINDS = [
+  "statuspage_incidents",
+  "statuspage_status",
+  "rss_atom",
+  "slack_json",
+  "stripe_json",
+] as const;
+
+export type AdvisoryAdapterKind = (typeof ADVISORY_ADAPTER_KINDS)[number];
+
+export interface AdvisoryConfig {
+  readonly adapter: AdvisoryAdapterKind;
+  readonly url: string;
+}
+
+export const INCIDENT_SOURCES = [
+  "platform_probe",
+  "vendor_advisory",
+] as const;
+
+export type IncidentSource = (typeof INCIDENT_SOURCES)[number];
+
+export const AI_LAYERS = [
+  "DNS",
+  "BGP",
+  "Auth",
+  "API",
+  "Edge",
+  "Application",
+  "Unknown",
+] as const;
+
+export type AiLayer = (typeof AI_LAYERS)[number];
+
+export interface AiOutageAnalysis {
+  summary: string;
+  likely_layer: AiLayer;
+  canadian_smb_impact: string;
+  mitigations: string[];
+  model: string;
+  analyzed_at: string;
+  source_hash: string;
+}
+
+export const BREACH_SOURCES = [
+  "hibp",
+  "cccs",
+  "oipc_ab",
+] as const;
+
+export type BreachSourceKind = (typeof BREACH_SOURCES)[number];
+export type BreachSeverity = "low" | "medium" | "high" | "critical";
+
 export const ASN_ROLES = [
   "origin",
   "edge",
@@ -89,13 +142,14 @@ export interface ServiceConfig {
   readonly probe_type: ProbeType | null;
   readonly probe_docs_url: string | null;
   readonly probe_config: ProbeConfig | null;
+  readonly advisory_config: AdvisoryConfig | null;
   readonly network: ServiceNetworkMetadata;
   readonly region_filters: readonly string[];
   readonly notes: string;
 }
 
 export interface ServicesCatalog {
-  readonly schema_version: 3;
+  readonly schema_version: 4;
   readonly poll_cron: string;
   readonly shard_count: 3;
   readonly published_artifacts: readonly string[];
@@ -117,6 +171,9 @@ export interface NormalizedIncident {
   started_at_ms: number;
   updated_at_ms: number;
   resolved_at_ms: number | null;
+  source: IncidentSource;
+  ai_analysis_json?: string | null;
+  ai_analyzed_at_ms?: number | null;
 }
 
 export interface PollResult {
@@ -136,11 +193,6 @@ export interface PollResult {
   failed: boolean;
   consecutive_failures: number;
   backoff_until_ms: number;
-  /**
-   * True when `incidents` is an authoritative complete active list (healthy probe
-   * resolves any open EyeEh-observed incident). False when rate-limited, link_only,
-   * or during an active failure / transient blip.
-   */
   incidents_authoritative?: boolean;
 }
 
@@ -150,7 +202,7 @@ export interface AdapterPollOptions {
   fetchImpl?: FetchLike;
 }
 
-/* Exact D1 row contracts matching migrations/d1/0001_init.sql + 0002_probe_metrics.sql */
+/* Exact D1 row contracts matching migrations/d1/0001..0003 */
 
 export interface ServiceStateRow {
   slug: string;
@@ -182,6 +234,9 @@ export interface IncidentRow {
   started_at_ms: number;
   updated_at_ms: number;
   resolved_at_ms: number | null;
+  source: IncidentSource;
+  ai_analysis_json: string | null;
+  ai_analyzed_at_ms: number | null;
 }
 
 export interface StateTransitionRow {
@@ -232,7 +287,36 @@ export interface QuotaLedgerRow {
   d1_writes: number;
   r2_class_a: number;
   cron_runs: number;
+  ai_calls: number;
   updated_at_ms: number;
+}
+
+export interface BreachRow {
+  breach_id: string;
+  source: BreachSourceKind;
+  entity_name: string;
+  domain: string | null;
+  title: string;
+  summary: string;
+  breach_date: string | null;
+  reported_at_ms: number;
+  pwn_count: number | null;
+  data_classes_json: string;
+  sector: string;
+  severity: BreachSeverity;
+  reference_url: string;
+  attribution: string;
+  ai_summary: string | null;
+  updated_at_ms: number;
+}
+
+export interface FeedSyncStateRow {
+  feed_key: string;
+  etag: string | null;
+  last_modified: string | null;
+  content_sha256: string | null;
+  last_synced_at_ms: number;
+  last_status: number | null;
 }
 
 /* Minimal structural Cloudflare Workers binding interfaces (zero @cloudflare/workers-types dep) */
@@ -296,6 +380,10 @@ export interface R2LikeBucket {
   ): Promise<unknown>;
 }
 
+export interface AiLikeBinding {
+  run(model: string, inputs: Record<string, unknown>): Promise<unknown>;
+}
+
 export interface ScheduledEventController {
   scheduledTime: number;
   cron: string;
@@ -310,6 +398,7 @@ export interface ExecutionContextLike {
 export interface Env {
   EYEEH_DB: D1LikeDatabase;
   EYEEH_SNAPSHOTS: R2LikeBucket;
+  AI?: AiLikeBinding;
   PUBLIC_DATA_ORIGIN: string;
   PUBLIC_SITE_ORIGIN: string;
   SHARD_COUNT: string;
