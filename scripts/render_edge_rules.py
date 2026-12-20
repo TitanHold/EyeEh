@@ -5,8 +5,8 @@ Zero-dependency Python 3.10+ stdlib script enforcing EyeEh invariants E4 and E8:
 - Preserves live ceh_waf_5 verbatim at rules[4]
 - Preserves live intake.titanhold.ca / ops.titanhold.ca clauses in ceh_waf_1
 - Ensures allow_zaraz_post (/cdn-cgi/zaraz/) is absent from ceh_waf_1
-- Uses inline 40-path + GET/HEAD lock in ceh_waf_1, OR automatically falls back
-  to the 88-char GET/HEAD-only lock + Single Redirect 40-path allowlist when
+- Uses inline 44-path + GET/HEAD lock in ceh_waf_1, OR automatically falls back
+  to the 88-char GET/HEAD-only lock + Single Redirect 44-path allowlist when
   len(ceh_waf_1) >= 4096 or --force-redirect-fallback is passed
 - Appends data.eyeeh.ca to skip_hosts in ceh_waf_2..4
 - Adds ceh_rw_eyeeh_strip_qs (http_request_transform)
@@ -730,7 +730,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--force-redirect-fallback",
         action="store_true",
-        help="Force 88-char GET/HEAD-only ceh_waf_1 lock + Single Redirect 40-path allowlist.",
+        help="Force 88-char GET/HEAD-only ceh_waf_1 lock + Single Redirect 44-path allowlist.",
     )
     parser.add_argument(
         "--omit-cache-key",

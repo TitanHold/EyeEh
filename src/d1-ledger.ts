@@ -639,7 +639,7 @@ export async function pruneRetentionTick(
         `DELETE FROM network_events
          WHERE rowid IN (
            SELECT rowid FROM network_events
-           WHERE started_at_ms < ?1
+           WHERE ended_at_ms IS NOT NULL AND started_at_ms < ?1
            LIMIT ${RETENTION_DELETE_LIMIT}
          )`,
       )
@@ -1193,9 +1193,9 @@ export async function upsertNetworkIspStates(
         r.atlas_probes_connected,
         r.atlas_probes_disconnected,
         r.atlas_anchors,
-        r.last_ripestat_at_ms,
-        r.last_ioda_at_ms,
-        r.last_atlas_at_ms,
+        r.last_ripestat_at_ms === null ? null : Math.trunc(r.last_ripestat_at_ms),
+        r.last_ioda_at_ms === null ? null : Math.trunc(r.last_ioda_at_ms),
+        r.last_atlas_at_ms === null ? null : Math.trunc(r.last_atlas_at_ms),
         r.status,
         r.status_detail,
         Math.trunc(r.updated_at_ms),
@@ -1316,7 +1316,13 @@ export async function upsertNetworkEvents(
            score = excluded.score,
            ended_at_ms = excluded.ended_at_ms,
            reference_url = excluded.reference_url,
-           updated_at_ms = excluded.updated_at_ms`,
+           updated_at_ms = excluded.updated_at_ms
+         WHERE title IS NOT excluded.title
+            OR summary IS NOT excluded.summary
+            OR severity IS NOT excluded.severity
+            OR score IS NOT excluded.score
+            OR ended_at_ms IS NOT excluded.ended_at_ms
+            OR reference_url IS NOT excluded.reference_url`,
       )
       .bind(
         e.event_id,

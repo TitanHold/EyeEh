@@ -693,7 +693,7 @@ export function buildBreachesJson(input: BreachesJsonInput): Record<string, unkn
       severity: b.severity,
       verification: b.verification,
       is_canadian: isCanadian,
-      reference_url: b.reference_url,
+      reference_url: validatePublicHttpsUrl(b.reference_url) ?? "https://eyeeh.ca/breaches/",
       attribution: b.attribution,
       ai_summary: b.ai_summary,
     };
@@ -882,7 +882,11 @@ export function buildNetworkCaJson(input: NetworkCaJsonInput): Record<string, un
   });
 
   const eventsOut = [...events]
-    .sort((a, b) => b.started_at_ms - a.started_at_ms)
+    .sort((a, b) =>
+      b.started_at_ms !== a.started_at_ms
+        ? b.started_at_ms - a.started_at_ms
+        : a.event_id.localeCompare(b.event_id),
+    )
     .slice(0, 50)
     .map((e) => ({
       event_id: e.event_id,
@@ -901,7 +905,11 @@ export function buildNetworkCaJson(input: NetworkCaJsonInput): Record<string, un
     }));
 
   const countryStats = parseMetaJson<CaCountryStats>(metaByKey, "ca_country_stats");
-  const ixps = parseMetaJson<CaIxpEntry[]>(metaByKey, "ca_ixps") ?? [];
+  const rawIxps = parseMetaJson<CaIxpEntry[]>(metaByKey, "ca_ixps") ?? [];
+  const ixps = rawIxps.map((ix) => ({
+    ...ix,
+    website: ix.website ? validatePublicHttpsUrl(ix.website) : null,
+  }));
   const atlasSummary = parseMetaJson<AtlasCaSummary>(metaByKey, "atlas_ca_summary");
   const radarSummary = parseMetaJson<RadarCaSummary>(metaByKey, "radar_ca_summary") ?? {
     status: "token_required",
@@ -914,7 +922,7 @@ export function buildNetworkCaJson(input: NetworkCaJsonInput): Record<string, un
     outage_count_7d: null,
     hijack_events_7d: null,
     leak_events_7d: null,
-    note: "Live Radar API polling awaits an approved read-only Account:Radar token (invariant E2). Direct Radar dashboard links remain active.",
+    note: "Live Radar API polling is not yet enabled; direct Radar dashboard links remain active.",
   };
 
   const syncByKey = new Map<string, FeedSyncStateRow>(
@@ -927,6 +935,7 @@ export function buildNetworkCaJson(input: NetworkCaJsonInput): Record<string, un
     ["net_ripestat_ca", "RIPEstat Country Stats"],
     ["net_ripestat_asns", "RIPEstat ASN Overview"],
     ["net_peeringdb_ixps", "PeeringDB CA IXPs"],
+    ["net_radar_ca", "Cloudflare Radar CA (optional)"],
   ] as const;
 
   const summary = {

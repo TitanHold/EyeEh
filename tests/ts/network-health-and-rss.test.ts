@@ -61,11 +61,14 @@ describe("Open network health parsers (DoH, IODA, RIPE Atlas, RIPEstat, PeeringD
     // DNS wire response header: ID=0, flags=0x81a0 (QR=1, RD=1, AD=1, RCODE=0), QD=1, AN=4
     const wire = new Uint8Array([0, 0, 0x81, 0xa0, 0, 1, 0, 4, 0, 0, 0, 0]);
     const hdr = parseDnsWireHeader(wire);
-    assert.deepEqual(hdr, { rcode: 0, ad: true, answerCount: 4 });
+    assert.deepEqual(hdr, { rcode: 0, ad: true, truncated: false, answerCount: 4 });
     const wireRow = parseDohWireResponse(DNS_RESOLVER_PROBES[2], wire, 200, 62, now);
     assert.equal(wireRow.status, "operational");
     assert.equal(wireRow.dnssec_ad, 1);
     assert.equal(wireRow.answer_count, 4);
+    const truncWire = new Uint8Array([0, 0, 0x83, 0x80, 0, 1, 0, 2, 0, 0, 0, 0]);
+    assert.equal(parseDnsWireHeader(truncWire)?.truncated, true);
+    assert.equal(parseDohWireResponse(DNS_RESOLVER_PROBES[2], truncWire, 200, 50, now).status, "degraded");
     assert.equal(parseDnsWireHeader(new Uint8Array([0, 1, 2])), null);
   });
 
@@ -78,8 +81,9 @@ describe("Open network health parsers (DoH, IODA, RIPE Atlas, RIPEstat, PeeringD
         ],
       }),
     );
-    assert.deepEqual(sigMap.get(812), { latest: 98, baseline: 100 });
-    assert.deepEqual(sigMap.get(577), { latest: 60, baseline: 200 });
+    // Latest uses average of last 2 non-null buckets to damp single-bucket blips.
+    assert.deepEqual(sigMap.get(812), { latest: 99, baseline: 100 });
+    assert.deepEqual(sigMap.get(577), { latest: 130, baseline: 200 });
     assert.equal(
       deriveIspStatus({ announced: 1, ioda_bgp_latest: 98, ioda_bgp_baseline: 100, ris_peers_v4_seeing: 320, ris_peers_v4_total: 323 }).status,
       "operational",
@@ -167,13 +171,15 @@ describe("Open network health parsers (DoH, IODA, RIPE Atlas, RIPEstat, PeeringD
     const ixps = parsePeeringDbIxpsJson(
       JSON.stringify({
         data: [
-          { id: 1, name: "TorIX", city: "Toronto", net_count: 234, website: "http://www.torix.ca/" },
-          { id: 2, name: "Bad", city: "X", net_count: 5, website: "javascript:alert(1)" },
+          { id: 1, name: "TorIX", city: "Toronto", net_count: 234, website: "https://www.torix.ca/" },
+          { id: 2, name: "HttpOnly", city: "X", net_count: 10, website: "http://legacy.example/" },
+          { id: 3, name: "Bad", city: "X", net_count: 5, website: "javascript:alert(1)" },
         ],
       }),
     );
     assert.equal(ixps[0].website, "https://www.torix.ca/");
     assert.equal(ixps[1].website, null);
+    assert.equal(ixps[2].website, null);
   });
 
   it("handles optional Cloudflare Radar token_required gracefully and parses outage annotations", async () => {
@@ -237,11 +243,11 @@ describe("RSS 2.0 feeds & /v1/network-ca.json (E4, E7)", () => {
 
     const breach: BreachRow = {
       breach_id: "hibp:testca",
-      source: "ransomfeed",
+      source: "hibp",
       entity_name: "Acme Corp",
       domain: "acme.ca",
       title: "Acme Corp claimed",
-      summary: "Summary & details",
+      summary: "A".repeat(420),
       breach_date: "2026-12-19",
       reported_at_ms: now,
       pwn_count: null,
@@ -250,13 +256,14 @@ describe("RSS 2.0 feeds & /v1/network-ca.json (E4, E7)", () => {
       severity: "high",
       verification: "ransomware_claim",
       is_canadian: 1,
-      reference_url: "https://www.ransomfeed.it/",
-      attribution: "Ransomfeed",
+      reference_url: "https://haveibeenpwned.com/PwnedWebsites#Acme",
+      attribution: "Have I Been Pwned (CC BY 4.0)",
       ai_summary: null,
       updated_at_ms: now,
     };
     const breachRss = buildBreachesRssXml({ breaches: [breach] });
     assert.equal(breachRss.includes("[Unverified Claim]"), true);
+    assert.equal(breachRss.includes("Source: Have I Been Pwned (CC BY 4.0)"), true);
     assert.equal(breachRss.includes("CDATA"), false);
 
     const ev: NetworkEventRow = {

@@ -79,6 +79,42 @@ function validateRegistry(input: unknown): CanadianNetworksConfig {
   if (!Array.isArray(obj.dns_resolvers) || obj.dns_resolvers.length === 0) {
     throw new Error("canadian-networks.json must define dns_resolvers");
   }
+  const seenResolverKeys = new Set<string>();
+  for (const item of obj.dns_resolvers) {
+    if (typeof item !== "object" || item === null) {
+      throw new Error("Invalid dns_resolvers entry");
+    }
+    const r = item as Record<string, unknown>;
+    if (typeof r.key !== "string" || !r.key || seenResolverKeys.has(r.key)) {
+      throw new Error(`Invalid or duplicate resolver key: ${String(r.key)}`);
+    }
+    seenResolverKeys.add(r.key);
+    if (r.protocol !== "doh_json" && r.protocol !== "doh_wire") {
+      throw new Error(`Invalid resolver protocol for ${r.key}: ${String(r.protocol)}`);
+    }
+    if (!Array.isArray(r.allowed_hosts) || r.allowed_hosts.length === 0) {
+      throw new Error(`Resolver ${r.key} must define non-empty allowed_hosts`);
+    }
+    const hosts = r.allowed_hosts.filter((h): h is string => typeof h === "string" && h.length > 0);
+    if (hosts.length !== r.allowed_hosts.length) {
+      throw new Error(`Resolver ${r.key} contains invalid allowed_hosts entry`);
+    }
+    if (typeof r.endpoint_url !== "string" || !r.endpoint_url.startsWith("https://")) {
+      throw new Error(`Resolver ${r.key} endpoint_url must use https://`);
+    }
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(r.endpoint_url);
+    } catch {
+      throw new Error(`Resolver ${r.key} has invalid endpoint_url`);
+    }
+    if (parsedUrl.port !== "" && parsedUrl.port !== "443") {
+      throw new Error(`Resolver ${r.key} endpoint_url must use port 443`);
+    }
+    if (!hosts.map((h) => h.toLowerCase()).includes(parsedUrl.hostname.toLowerCase())) {
+      throw new Error(`Resolver ${r.key} host ${parsedUrl.hostname} not in allowed_hosts`);
+    }
+  }
   return input as CanadianNetworksConfig;
 }
 

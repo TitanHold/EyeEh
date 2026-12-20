@@ -47,7 +47,7 @@ function buildTokenRequiredSummary(): RadarCaSummary {
     outage_count_7d: null,
     hijack_events_7d: null,
     leak_events_7d: null,
-    note: "Live Radar API polling awaits an approved read-only Account:Radar token (invariant E2). Direct Radar dashboard links remain active.",
+    note: "Live Radar API polling is not yet enabled; direct Radar dashboard links remain active.",
   };
 }
 
@@ -134,7 +134,9 @@ export function parseRadarOutageEvents(result: Record<string, unknown>, nowMs: n
     if (!Number.isFinite(startMs) || startMs <= 0) continue;
     const endRaw = typeof item.endDate === "string" ? item.endDate : null;
     const endMs = endRaw && Number.isFinite(Date.parse(endRaw)) ? Math.trunc(Date.parse(endRaw)) : null;
-    const asns = Array.isArray(item.asns) ? item.asns.filter((a) => typeof a === "number") : [];
+    const asns = Array.isArray(item.asns)
+      ? item.asns.filter((a): a is number => typeof a === "number" && Number.isInteger(a) && a > 0)
+      : [];
     const outageObj = typeof item.outage === "object" && item.outage !== null
       ? (item.outage as Record<string, unknown>)
       : {};
@@ -181,34 +183,46 @@ export async function fetchRadarCaSummary(
   const events: NetworkEventRow[] = [];
   let outageCount: number | null = null;
   let hijackCount: number | null = null;
-  let leakCount: number | null = null;
   let dnssecPct: number | null = null;
   let noerrorPct: number | null = null;
   let nxdomainPct: number | null = null;
+  let succeededCount = 0;
 
-  try {
-    const [outagesRes, dnssecRes, rcodeRes, hijacksRes] = await Promise.all([
-      radarGetJson(`${RADAR_BASE}/annotations/outages?location=CA&dateRange=7d&limit=10&format=json`, token, fetchFn),
-      radarGetJson(`${RADAR_BASE}/dns/summary/dnssec?location=CA&dateRange=1d&format=json`, token, fetchFn),
-      radarGetJson(`${RADAR_BASE}/dns/summary/response_code?location=CA&dateRange=1d&format=json`, token, fetchFn),
-      radarGetJson(`${RADAR_BASE}/bgp/hijacks/events?involvedCountry=CA&dateRange=7d&minConfidence=4&per_page=10&format=json`, token, fetchFn),
-    ]);
+  const [outagesS, dnssecS, rcodeS, hijacksS] = await Promise.allSettled([
+    radarGetJson(`${RADAR_BASE}/annotations/outages?location=CA&dateRange=7d&limit=10&format=json`, token, fetchFn),
+    radarGetJson(`${RADAR_BASE}/dns/summary/dnssec?location=CA&dateRange=1d&format=json`, token, fetchFn),
+    radarGetJson(`${RADAR_BASE}/dns/summary/response_code?location=CA&dateRange=1d&format=json`, token, fetchFn),
+    radarGetJson(`${RADAR_BASE}/bgp/hijacks/events?involvedCountry=CA&dateRange=7d&minConfidence=5&sortBy=TIME&sortOrder=DESC&per_page=10&format=json`, token, fetchFn),
+  ]);
 
-    const parsedOutages = parseRadarOutageEvents(outagesRes, nowMs);
+  if (outagesS.status === "fulfilled") {
+    succeededCount += 1;
+    const parsedOutages = parseRadarOutageEvents(outagesS.value, nowMs);
     events.push(...parsedOutages);
     outageCount = parsedOutages.length;
+  }
 
-    const dnssecSummary = (dnssecRes.summary_0 ?? {}) as Record<string, unknown>;
-    dnssecPct = parsePct(dnssecSummary.INSECURE !== undefined && dnssecSummary.SECURE !== undefined
-      ? dnssecSummary.SECURE
-      : dnssecSummary.secure);
+  if (dnssecS.status === "fulfilled") {
+    succeededCount += 1;
+    const dnssecSummary = (dnssecS.value.summary_0 ?? {}) as Record<string, unknown>;
+    dnssecPct = parsePct(dnssecSummary.SECURE ?? dnssecSummary.secure);
+  }
 
-    const rcodeSummary = (rcodeRes.summary_0 ?? {}) as Record<string, unknown>;
+  if (rcodeS.status === "fulfilled") {
+    succeededCount += 1;
+    const rcodeSummary = (rcodeS.value.summary_0 ?? {}) as Record<string, unknown>;
     noerrorPct = parsePct(rcodeSummary.NOERROR ?? rcodeSummary.noerror);
     nxdomainPct = parsePct(rcodeSummary.NXDOMAIN ?? rcodeSummary.nxdomain);
+  }
 
-    const hijackList = Array.isArray(hijacksRes.events) ? hijacksRes.events : [];
-    hijackCount = hijackList.length;
+  if (hijacksS.status === "fulfilled") {
+    succeededCount += 1;
+    const hijackList = Array.isArray(hijacksS.value.events) ? hijacksS.value.events : [];
+    const resultInfo = (hijacksS.value.result_info ?? {}) as Record<string, unknown>;
+    hijackCount =
+      typeof resultInfo.total_count === "number" && Number.isFinite(resultInfo.total_count)
+        ? Math.trunc(resultInfo.total_count)
+        : hijackList.length;
     for (const raw of hijackList.slice(0, 5)) {
       if (typeof raw !== "object" || raw === null) continue;
       const h = raw as Record<string, unknown>;
@@ -226,33 +240,17 @@ export async function fetchRadarCaSummary(
         datasource: "radar_bgp_hijack",
         title: stripHtmlAndControl(`Possible BGP origin hijack (confidence ${conf}) involving AS${hijacker}`, MAX_TITLE_LEN),
         summary: stripHtmlAndControl("Cloudflare Radar BGP anomaly detection event involving Canadian routing.", MAX_SUMMARY_LEN),
-        severity: conf >= 8 ? "critical" : "high",
+        severity: conf >= 8 ? "critical" : conf >= 5 ? "high" : "medium",
         score: conf,
         started_at_ms: Math.trunc(startMs),
         ended_at_ms: null,
         reference_url: hijacker > 0 ? `https://radar.cloudflare.com/as${hijacker}` : "https://radar.cloudflare.com/ca",
-        updated_at_ms: nowMs,
+        updated_at_ms: Math.trunc(startMs),
       });
     }
+  }
 
-    leakCount = null;
-    return {
-      summary: {
-        status: "active",
-        license: "CC BY-NC 4.0",
-        dashboard_url: "https://radar.cloudflare.com/ca",
-        checked_at: new Date(nowMs).toISOString(),
-        dnssec_pct: dnssecPct,
-        dns_noerror_pct: noerrorPct,
-        dns_nxdomain_pct: nxdomainPct,
-        outage_count_7d: outageCount,
-        hijack_events_7d: hijackCount,
-        leak_events_7d: leakCount,
-        note: "Live Cloudflare Radar API data (CC BY-NC 4.0).",
-      },
-      events,
-    };
-  } catch (err) {
+  if (succeededCount === 0) {
     return {
       summary: {
         status: "error",
@@ -265,9 +263,29 @@ export async function fetchRadarCaSummary(
         outage_count_7d: null,
         hijack_events_7d: null,
         leak_events_7d: null,
-        note: stripHtmlAndControl(err instanceof Error ? err.message : "Radar API error", 120),
+        note: "All Cloudflare Radar API queries failed.",
       },
       events: [],
     };
   }
+
+  return {
+    summary: {
+      status: "active",
+      license: "CC BY-NC 4.0",
+      dashboard_url: "https://radar.cloudflare.com/ca",
+      checked_at: new Date(nowMs).toISOString(),
+      dnssec_pct: dnssecPct,
+      dns_noerror_pct: noerrorPct,
+      dns_nxdomain_pct: nxdomainPct,
+      outage_count_7d: outageCount,
+      hijack_events_7d: hijackCount,
+      leak_events_7d: null,
+      note:
+        succeededCount === 4
+          ? "Live Cloudflare Radar API data (CC BY-NC 4.0)."
+          : `Partial Cloudflare Radar API data (${succeededCount}/4 endpoints succeeded, CC BY-NC 4.0).`,
+    },
+    events,
+  };
 }

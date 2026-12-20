@@ -191,6 +191,20 @@ export async function fetchQuarantinedBytes(
       latencyMs,
     );
   }
+  const declaredLen = res.headers.get("content-length");
+  if (declaredLen !== null && DIGITS_ONLY_RE.test(declaredLen.trim())) {
+    const declaredBytes = Number(declaredLen.trim());
+    if (Number.isFinite(declaredBytes) && declaredBytes > maxBytes) {
+      await cancelBody(res);
+      throw new QuarantineError(
+        "RESPONSE_TOO_LARGE",
+        `Declared Content-Length ${declaredBytes} exceeds ${maxBytes} bytes`,
+        res.status,
+        null,
+        latencyMs,
+      );
+    }
+  }
   const { bytes, byteLength } = await readBoundedBytes(res, maxBytes, latencyMs);
   return { status: res.status, finalUrl: validatedUrl, bytes, contentType, byteLength, latencyMs };
 }

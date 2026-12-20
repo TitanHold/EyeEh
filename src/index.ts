@@ -363,7 +363,10 @@ export async function runPollTick(
     actualReads += syncRes.rowsRead;
     actualWrites += syncRes.rowsWritten;
     const syncMap = new Map(syncRes.rows.map((r) => [r.feed_key, r]));
-    const fetchedBreaches = await fetchDueCanadianBreachFeeds(syncMap, nowMs, fetchImpl, 4);
+    // Keep worst-case external subrequests comfortably under Workers Free 50/invocation
+    // (Shard 1 worst-case 28 + 2 feeds x 2 + 3 RansomLook details x 2 = 38/50).
+    const maxBreachBatch = minuteOfHour === 0 ? 2 : 3;
+    const fetchedBreaches = await fetchDueCanadianBreachFeeds(syncMap, nowMs, fetchImpl, maxBreachBatch);
     if (fetchedBreaches.breaches.length > 0) {
       const bUp = await upsertBreaches(env.EYEEH_DB, fetchedBreaches.breaches);
       actualReads += bUp.rowsRead;
@@ -419,16 +422,17 @@ export async function runPollTick(
     minuteOfHour !== 16 &&
     minuteOfHour !== 30 &&
     minuteOfHour !== 46;
-  const needNetworkPublish =
-    isNetworkWindow ||
-    !existingDigests.has(computeR2Key("/v1/network-ca.json")) ||
-    !existingDigests.has(computeR2Key("/network.xml"));
+  const hasNetworkDigests =
+    existingDigests.has(computeR2Key("/v1/network-ca.json")) &&
+    existingDigests.has(computeR2Key("/network.xml"));
+  let networkDidWork = !hasNetworkDigests;
+  let needNetworkPublish = !hasNetworkDigests;
   let networkIsps = [] as Awaited<ReturnType<typeof loadNetworkIspStates>>["rows"];
   let networkDns = [] as Awaited<ReturnType<typeof loadNetworkDnsStates>>["rows"];
   let networkEvents = [] as Awaited<ReturnType<typeof loadRecentNetworkEvents>>["rows"];
   let networkMeta = [] as Awaited<ReturnType<typeof loadNetworkMeta>>["rows"];
   let networkSyncRows: FeedSyncStateRow[] = feedSyncRows;
-  if (needNetworkPublish) {
+  if (isNetworkWindow || !hasNetworkDigests) {
     const netSyncRes = feedSyncRows.length > 0 ? { rows: feedSyncRows, rowsRead: 0, rowsWritten: 0 } : await loadFeedSyncStates(env.EYEEH_DB);
     actualReads += netSyncRes.rowsRead;
     actualWrites += netSyncRes.rowsWritten;
@@ -445,21 +449,26 @@ export async function runPollTick(
         const up = await upsertNetworkIspStates(env.EYEEH_DB, fetchedNet.ispUpdates);
         actualReads += up.rowsRead;
         actualWrites += up.rowsWritten;
+        for (const r of fetchedNet.ispUpdates) ispMap.set(r.asn, r);
+        networkDidWork = true;
       }
       if (fetchedNet.dnsUpdates.length > 0) {
         const up = await upsertNetworkDnsStates(env.EYEEH_DB, fetchedNet.dnsUpdates);
         actualReads += up.rowsRead;
         actualWrites += up.rowsWritten;
+        networkDidWork = true;
       }
       if (fetchedNet.eventUpdates.length > 0) {
         const up = await upsertNetworkEvents(env.EYEEH_DB, fetchedNet.eventUpdates);
         actualReads += up.rowsRead;
         actualWrites += up.rowsWritten;
+        networkDidWork = true;
       }
       if (fetchedNet.metaUpdates.length > 0) {
         const up = await upsertNetworkMeta(env.EYEEH_DB, fetchedNet.metaUpdates);
         actualReads += up.rowsRead;
         actualWrites += up.rowsWritten;
+        networkDidWork = true;
       }
       if (fetchedNet.syncUpdates.length > 0) {
         const up = await upsertFeedSyncStates(env.EYEEH_DB, fetchedNet.syncUpdates);
@@ -468,6 +477,7 @@ export async function runPollTick(
         for (const s of fetchedNet.syncUpdates) {
           netSyncMap.set(s.feed_key, s);
         }
+        networkDidWork = true;
       }
 
       // Optional Cloudflare Radar CA sync (runs hourly only when RADAR_API_TOKEN is provisioned and network batch was idle).
@@ -501,24 +511,27 @@ export async function runPollTick(
         actualReads += rsUp.rowsRead;
         actualWrites += rsUp.rowsWritten;
         netSyncMap.set("net_radar_ca", radarSyncRow);
+        networkDidWork = true;
       }
     }
 
-    networkSyncRows = [...netSyncMap.values()];
-    const [freshIsps, freshDns, freshEvents, freshMeta] = await Promise.all([
-      loadNetworkIspStates(env.EYEEH_DB),
-      loadNetworkDnsStates(env.EYEEH_DB),
-      loadRecentNetworkEvents(env.EYEEH_DB, 60),
-      loadNetworkMeta(env.EYEEH_DB),
-    ]);
-    for (const r of [freshIsps, freshDns, freshEvents, freshMeta]) {
-      actualReads += r.rowsRead;
-      actualWrites += r.rowsWritten;
+    if (networkDidWork) {
+      needNetworkPublish = true;
+      networkSyncRows = [...netSyncMap.values()];
+      networkIsps = [...ispMap.values()].sort((a, b) => a.asn - b.asn);
+      const [freshDns, freshEvents, freshMeta] = await Promise.all([
+        loadNetworkDnsStates(env.EYEEH_DB),
+        loadRecentNetworkEvents(env.EYEEH_DB, 60),
+        loadNetworkMeta(env.EYEEH_DB),
+      ]);
+      for (const r of [freshDns, freshEvents, freshMeta]) {
+        actualReads += r.rowsRead;
+        actualWrites += r.rowsWritten;
+      }
+      networkDns = freshDns.rows;
+      networkEvents = freshEvents.rows;
+      networkMeta = freshMeta.rows;
     }
-    networkIsps = freshIsps.rows;
-    networkDns = freshDns.rows;
-    networkEvents = freshEvents.rows;
-    networkMeta = freshMeta.rows;
   }
 
   const hourlyRes = await loadHourlyRollups24h(env.EYEEH_DB, nowMs - 24 * HOUR_MS);

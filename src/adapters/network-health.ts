@@ -214,6 +214,7 @@ export function deriveIspStatus(row: {
 export function parseDnsWireHeader(bytes: Uint8Array): {
   rcode: number;
   ad: boolean;
+  truncated: boolean;
   answerCount: number;
 } | null {
   if (bytes.byteLength < 12) return null;
@@ -222,8 +223,9 @@ export function parseDnsWireHeader(bytes: Uint8Array): {
   if (!isResponse) return null;
   const rcode = flags & 0x000f;
   const ad = (flags & 0x0020) !== 0;
+  const truncated = (flags & 0x0200) !== 0;
   const answerCount = (bytes[6] << 8) | bytes[7];
-  return { rcode, ad, answerCount };
+  return { rcode, ad, truncated, answerCount };
 }
 
 export function parseDohJsonResponse(
@@ -311,12 +313,14 @@ export function parseDohWireResponse(
       checked_at_ms: nowMs,
     };
   }
-  const ok = header.rcode === 0 && header.answerCount > 0;
-  const status: NetworkDnsStateRow["status"] = !ok
-    ? "major_outage"
-    : latencyMs > 1500
-      ? "degraded"
-      : "operational";
+  const ok = header.rcode === 0 && header.answerCount > 0 && !header.truncated;
+  const status: NetworkDnsStateRow["status"] = header.truncated
+    ? "degraded"
+    : !ok
+      ? "major_outage"
+      : latencyMs > 1500
+        ? "degraded"
+        : "operational";
   return {
     resolver_key: resolver.key,
     label: resolver.label,
@@ -331,9 +335,11 @@ export function parseDohWireResponse(
     dns_status: header.rcode,
     dnssec_ad: header.ad ? 1 : 0,
     answer_count: header.answerCount,
-    status_detail: ok
-      ? `NOERROR · ${header.answerCount} ${resolver.target_qtype} record(s)${header.ad ? " · DNSSEC AD" : ""} (${latencyMs}ms)`
-      : `DNS RCODE ${header.rcode} (${header.answerCount} answers)`,
+    status_detail: header.truncated
+      ? `Truncated DNS wire response (TC=1, ${header.answerCount} answers)`
+      : ok
+        ? `NOERROR · ${header.answerCount} ${resolver.target_qtype} record(s)${header.ad ? " · DNSSEC AD" : ""} (${latencyMs}ms)`
+        : `DNS RCODE ${header.rcode} (${header.answerCount} answers)`,
     checked_at_ms: nowMs,
   };
 }
@@ -359,7 +365,10 @@ export function parseIodaSignalsJson(
         out.set(asn, { latest: null, baseline: null });
         continue;
       }
-      const latest = values[values.length - 1];
+      // Use median of last 2 non-null buckets to damp single partially-populated IODA bucket blips.
+      const latest = values.length >= 2
+        ? (values[values.length - 1] + values[values.length - 2]) / 2
+        : values[values.length - 1];
       const baseline = computeMedian(values);
       out.set(asn, { latest, baseline });
     }
@@ -399,8 +408,11 @@ export function parseIodaEventsJson(jsonBody: string, nowMs: number): NetworkEve
         ? item.duration
         : null;
     const statusFlag = typeof item.status === "number" ? item.status : 0;
-    const endedAtMs =
+    const rawEndMs =
       durationSec !== null && statusFlag === 0 ? Math.trunc((startSec + durationSec) * 1000) : null;
+    // IODA aligns bucket edges up to +5m ahead; treat future/active ends as ongoing.
+    const endedAtMs = rawEndMs !== null && rawEndMs <= nowMs ? rawEndMs : null;
+    const deterministicUpdatedMs = endedAtMs ?? startedAtMs;
     const score =
       typeof item.score === "number" && Number.isFinite(item.score) ? Math.round(item.score * 100) / 100 : null;
     const method = stripHtmlAndControl(String(item.method ?? "anomaly"), 32);
@@ -431,7 +443,7 @@ export function parseIodaEventsJson(jsonBody: string, nowMs: number): NetworkEve
       started_at_ms: startedAtMs,
       ended_at_ms: endedAtMs,
       reference_url: refUrl,
-      updated_at_ms: nowMs,
+      updated_at_ms: deterministicUpdatedMs,
     });
     if (out.length >= 30) break;
   }
@@ -564,8 +576,7 @@ export function parsePeeringDbIxpsJson(jsonBody: string): CaIxpEntry[] {
     const rawSite = typeof obj.website === "string" ? obj.website.trim() : "";
     let safeSite: string | null = null;
     if (rawSite) {
-      const normalized = rawSite.startsWith("http://") ? rawSite.replace(/^http:\/\//i, "https://") : rawSite;
-      safeSite = validatePublicHttpsUrl(normalized);
+      safeSite = validatePublicHttpsUrl(rawSite);
     }
     out.push({ id, name, city, net_count: netCount, website: safeSite });
   }
@@ -635,10 +646,32 @@ export async function fetchDueCanadianNetworkHealth(
             accept: "application/dns-message",
             maxBytes: 16_384,
           });
-          lastStatus = res.status;
-          result.dnsUpdates.push(
-            parseDohWireResponse(resolver, res.bytes, res.status, res.latencyMs, nowMs),
-          );
+          if (!res.contentType.toLowerCase().includes("dns-message")) {
+            anyFail = true;
+            lastStatus = res.status;
+            result.dnsUpdates.push({
+              resolver_key: resolver.key,
+              label: resolver.label,
+              provider: resolver.provider,
+              endpoint_url: resolver.endpoint_url,
+              protocol: resolver.protocol,
+              target_qname: resolver.target_qname,
+              target_qtype: resolver.target_qtype,
+              status: "degraded",
+              latency_ms: res.latencyMs,
+              http_status: res.status,
+              dns_status: null,
+              dnssec_ad: null,
+              answer_count: null,
+              status_detail: `Unexpected DoH Content-Type (${stripHtmlAndControl(res.contentType || "none", 40)})`,
+              checked_at_ms: nowMs,
+            });
+          } else {
+            lastStatus = res.status;
+            result.dnsUpdates.push(
+              parseDohWireResponse(resolver, res.bytes, res.status, res.latencyMs, nowMs),
+            );
+          }
         } else {
           const res = await fetchQuarantined(resolver.endpoint_url, hosts, {
             fetchImpl,
@@ -674,7 +707,7 @@ export async function fetchDueCanadianNetworkHealth(
       }
     }
     if (anyFail) result.failedSources.push("net_doh_ca");
-    pushSync("net_doh_ca", lastStatus);
+    pushSync("net_doh_ca", anyFail && lastStatus >= 200 && lastStatus < 400 ? 207 : lastStatus);
     return result;
   }
 
@@ -694,18 +727,17 @@ export async function fetchDueCanadianNetworkHealth(
       const bgpRes = await fetchQuarantined(
         `https://api.ioda.inetintel.cc.gatech.edu/v2/signals/raw/asn/${asnCsv}?from=${fromSig}&until=${nowSec}&datasource=bgp`,
         IODA_HOSTS,
-        { fetchImpl, maxRedirects: 0, maxBytes: 131_072 },
+        { fetchImpl, maxRedirects: 0, maxBytes: 262_144 },
       );
       lastStatus = bgpRes.status;
       const bgpSignals = parseIodaSignalsJson(bgpRes.body);
       for (const n of CANADIAN_NETWORKS) {
         const sig = bgpSignals.get(n.asn);
+        if (!sig) continue;
         const row = updatedMap.get(n.asn) ?? getOrInitIsp(n.asn);
-        if (sig) {
-          row.ioda_bgp_latest = sig.latest;
-          row.ioda_bgp_baseline = sig.baseline;
-          row.last_ioda_at_ms = nowMs;
-        }
+        row.ioda_bgp_latest = sig.latest;
+        row.ioda_bgp_baseline = sig.baseline;
+        row.last_ioda_at_ms = nowMs;
         updatedMap.set(n.asn, row);
       }
     } catch (err) {
@@ -718,7 +750,7 @@ export async function fetchDueCanadianNetworkHealth(
       const pingRes = await fetchQuarantined(
         `https://api.ioda.inetintel.cc.gatech.edu/v2/signals/raw/asn/${asnCsv}?from=${fromSig}&until=${nowSec}&datasource=ping-slash24`,
         IODA_HOSTS,
-        { fetchImpl, maxRedirects: 0, maxBytes: 131_072 },
+        { fetchImpl, maxRedirects: 0, maxBytes: 262_144 },
       );
       const pingSignals = parseIodaSignalsJson(pingRes.body);
       for (const n of CANADIAN_NETWORKS) {
@@ -767,7 +799,7 @@ export async function fetchDueCanadianNetworkHealth(
     }
 
     if (anyFail) result.failedSources.push("net_ioda_ca");
-    pushSync("net_ioda_ca", lastStatus);
+    pushSync("net_ioda_ca", anyFail && lastStatus >= 200 && lastStatus < 400 ? 207 : lastStatus);
     return result;
   }
 
@@ -786,6 +818,7 @@ export async function fetchDueCanadianNetworkHealth(
       lastStatus = connRes.status;
       const conn = parseRipeAtlasProbesJson(connRes.body);
 
+      let discOk = false;
       let disc = { total: 0, anchors: 0, byAsn: new Map<number, { count: number; anchors: number }>() };
       try {
         result.fetchCount += 1;
@@ -795,6 +828,7 @@ export async function fetchDueCanadianNetworkHealth(
           { fetchImpl, maxRedirects: 0, maxBytes: 131_072 },
         );
         disc = parseRipeAtlasProbesJson(discRes.body);
+        discOk = true;
       } catch {
         anyFail = true;
       }
@@ -804,17 +838,17 @@ export async function fetchDueCanadianNetworkHealth(
         .map((asn) => ({
           asn,
           connected: conn.byAsn.get(asn)?.count ?? 0,
-          disconnected: disc.byAsn.get(asn)?.count ?? 0,
-          anchors: (conn.byAsn.get(asn)?.anchors ?? 0) + (disc.byAsn.get(asn)?.anchors ?? 0),
+          disconnected: discOk ? (disc.byAsn.get(asn)?.count ?? 0) : (existingIsps.get(asn)?.atlas_probes_disconnected ?? 0),
+          anchors: (conn.byAsn.get(asn)?.anchors ?? 0) + (discOk ? (disc.byAsn.get(asn)?.anchors ?? 0) : 0),
         }))
         .sort((a, b) => b.connected - a.connected)
         .slice(0, 15);
 
       const summary: AtlasCaSummary = {
         connected_total: conn.total,
-        disconnected_total: disc.total,
+        disconnected_total: discOk ? disc.total : 0,
         anchors_connected: conn.anchors,
-        anchors_disconnected: disc.anchors,
+        anchors_disconnected: discOk ? disc.anchors : 0,
         top_asns: topAsns,
       };
       result.metaUpdates.push({
@@ -828,8 +862,12 @@ export async function fetchDueCanadianNetworkHealth(
         const dEntry = disc.byAsn.get(n.asn);
         const row = getOrInitIsp(n.asn);
         row.atlas_probes_connected = cEntry?.count ?? 0;
-        row.atlas_probes_disconnected = dEntry?.count ?? 0;
-        row.atlas_anchors = (cEntry?.anchors ?? 0) + (dEntry?.anchors ?? 0);
+        if (discOk) {
+          row.atlas_probes_disconnected = dEntry?.count ?? 0;
+          row.atlas_anchors = (cEntry?.anchors ?? 0) + (dEntry?.anchors ?? 0);
+        } else {
+          row.atlas_anchors = Math.max(row.atlas_anchors ?? 0, cEntry?.anchors ?? 0);
+        }
         row.last_atlas_at_ms = nowMs;
         row.updated_at_ms = nowMs;
         result.ispUpdates.push(row);
@@ -840,7 +878,7 @@ export async function fetchDueCanadianNetworkHealth(
     }
 
     if (anyFail) result.failedSources.push("net_atlas_ca");
-    pushSync("net_atlas_ca", lastStatus);
+    pushSync("net_atlas_ca", anyFail && lastStatus >= 200 && lastStatus < 400 ? 207 : lastStatus);
     return result;
   }
 
@@ -931,6 +969,8 @@ export async function fetchDueCanadianNetworkHealth(
       } catch (err) {
         anyFail = true;
         lastStatus = errorStatus(err);
+        // Advance timestamp even on failure so one slow ASN never starves the queue or Radar.
+        row.last_ripestat_at_ms = nowMs;
       }
 
       // Enrich the oldest ASN in the batch with routing-status (best-effort; skips cleanly on timeout).
@@ -965,7 +1005,7 @@ export async function fetchDueCanadianNetworkHealth(
     }
 
     if (anyFail) result.failedSources.push("net_ripestat_asns");
-    pushSync("net_ripestat_asns", lastStatus);
+    pushSync("net_ripestat_asns", anyFail && lastStatus >= 200 && lastStatus < 400 ? 207 : lastStatus);
   }
 
   return result;

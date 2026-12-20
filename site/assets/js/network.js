@@ -17,12 +17,21 @@
   var FORBIDDEN_TAGS = { script: true, style: true, iframe: true, object: true, embed: true };
   var FORBIDDEN_ATTRS = { style: true, srcdoc: true, formaction: true, "xlink:href": true };
   var HREF_LIKE_ATTRS = { href: true, action: true, cite: true };
+  var SRC_ONLY_ATTRS = { src: true, poster: true, data: true };
+  var ALLOWED_SEVERITIES = { critical: true, high: true, medium: true, low: true };
 
   var TIER_LABELS = {
     national: { en: "National Backbone", fr: "Dorsale nationale" },
     regional: { en: "Regional Carrier", fr: "Opérateur régional" },
     independent: { en: "Independent ISP", fr: "FAI indépendant" },
     satellite_infra: { en: "Satellite & CA Infra", fr: "Satellite et infra CA" }
+  };
+
+  var SEVERITY_LABELS = {
+    critical: { en: "CRITICAL", fr: "CRITIQUE" },
+    high: { en: "HIGH", fr: "ÉLEVÉE" },
+    medium: { en: "MEDIUM", fr: "MOYENNE" },
+    low: { en: "LOW", fr: "FAIBLE" }
   };
 
   var STATUS_META = {
@@ -32,6 +41,10 @@
     major_outage: { key: "major_outage", en: "Major Outage", fr: "Panne majeure", cls: "status-pill--major_outage", glyph: "\u25A0" },
     unknown: { key: "unknown", en: "Pending", fr: "En attente", cls: "status-pill--unknown", glyph: "?" }
   };
+
+  function isFiniteNum(val) {
+    return typeof val === "number" && Number.isFinite(val);
+  }
 
   function isIpOrLocalHost(hostname) {
     var lower = String(hostname || "").toLowerCase();
@@ -71,12 +84,17 @@
   }
 
   function formatNumber(val, lang) {
-    if (typeof val !== "number" || !Number.isFinite(val)) return "\u2014";
+    if (!isFiniteNum(val)) return "\u2014";
     try {
       return val.toLocaleString(lang === "fr" ? "fr-CA" : "en-CA");
     } catch (_err) {
       return String(Math.round(val));
     }
+  }
+
+  function safeSeverity(raw) {
+    var lower = String(raw || "").toLowerCase();
+    return Object.prototype.hasOwnProperty.call(ALLOWED_SEVERITIES, lower) ? lower : "medium";
   }
 
   function appendChildren(doc, node, children) {
@@ -117,6 +135,10 @@
           var ok = SAFE_FRAGMENT_RE.test(s) ? s : safeHttpsUrl(s);
           if (!ok) throw new Error("Unsafe URL for " + key);
           node.setAttribute(key, ok);
+        } else if (Object.prototype.hasOwnProperty.call(SRC_ONLY_ATTRS, lowerKey)) {
+          var okSrc = safeHttpsUrl(String(value));
+          if (!okSrc) throw new Error("Unsafe URL for " + key);
+          node.setAttribute(key, okSrc);
         } else if (value === true) {
           node.setAttribute(key, "");
         } else {
@@ -187,6 +209,7 @@
 
   var state = {
     payload: null,
+    loadError: false,
     tier: "all",
     query: "",
     sortCol: "tier",
@@ -208,7 +231,17 @@
   }
   function tierLabel(key) {
     var entry = TIER_LABELS[key];
-    return entry ? t(entry.en, entry.fr) : key;
+    return entry ? t(entry.en, entry.fr) : String(key || "");
+  }
+  function extHintNode() {
+    return el("span", { class: "visually-hidden" }, t(" (opens in new tab)", " (s'ouvre dans un nouvel onglet)"));
+  }
+  function announce(msg) {
+    if (!refs.announcer || !msg) return;
+    refs.announcer.textContent = "";
+    window.setTimeout(function () {
+      refs.announcer.textContent = msg;
+    }, 30);
   }
 
   function readStorage(key) {
@@ -239,7 +272,13 @@
     }
   }
 
-  function applyTheme(choice) {
+  function isTypingTarget(target) {
+    if (!(target instanceof Element)) return false;
+    var tag = target.tagName.toLowerCase();
+    return tag === "input" || tag === "textarea" || tag === "select" || target.getAttribute("contenteditable") === "true";
+  }
+
+  function applyTheme(choice, announceChange) {
     state.theme = choice === "light" || choice === "dark" ? choice : "system";
     if (state.theme === "system") document.documentElement.removeAttribute("data-theme");
     else document.documentElement.setAttribute("data-theme", state.theme);
@@ -249,19 +288,30 @@
         refs.themeBtns[i].getAttribute("data-theme-choice") === state.theme ? "true" : "false"
       );
     }
+    if (announceChange) {
+      announce(t("Color theme set to " + state.theme + ".", "Thème réglé sur " + state.theme + "."));
+    }
   }
 
   var I18N = {
     skip_to_main: ["Skip to main content", "Aller au contenu principal"],
     tagline: ["Canadian Network & BGP Health", "Santé réseau et BGP du Canada"],
+    nav_primary: ["Primary", "Navigation principale"],
     nav_status: ["Service Status", "État des services"],
     nav_network: ["Network Health", "Santé réseau"],
     nav_breaches: ["Breaches & Advisories", "Fuites et avis"],
     nav_feeds: ["Feeds & Badges", "Flux et badges"],
+    lang_group: ["Language", "Langue"],
+    theme_group: ["Color theme", "Thème de couleur"],
+    tier_group: ["Filter by network tier", "Filtrer par catégorie de réseau"],
     theme_system: ["System", "Système"],
     theme_light: ["Light", "Clair"],
     theme_dark: ["Dark", "Sombre"],
     page_heading: ["Canadian Network & BGP Health", "Santé réseau et BGP du Canada"],
+    banner_loading: ["Loading Canadian ISP BGP, DNS/DNSSEC & probe telemetry", "Chargement de la télémétrie BGP, DNS/DNSSEC et des sondes"],
+    banner_detail: ["Open telemetry aggregated from RIPEstat, RIPE Atlas, Georgia Tech IODA, PeeringDB Canadian IXPs, and DoH DNSSEC probes (1.1.1.1, 8.8.8.8, CIRA Canadian Shield). Hurricane Electric (bgp.he.net) and Cloudflare Radar portals are linked directly.", "Télémétrie ouverte agrégée depuis RIPEstat, RIPE Atlas, IODA (Georgia Tech), PeeringDB et sondes DoH DNSSEC (1.1.1.1, 8.8.8.8, Bouclier canadien CIRA). Liens directs vers bgp.he.net et Cloudflare Radar."],
+    stale_default: ["Canadian network snapshot is unavailable or older than 2 hours.", "L'instantané réseau canadien est indisponible ou date de plus de 2 heures."],
+    kpi_heading: ["Canadian Network Summary", "Résumé réseau canadien"],
     kpi_asns: ["CA Announced ASNs", "ASN canadiens annoncés"],
     kpi_prefixes: ["CA Prefixes (v4 / v6)", "Préfixes CA (v4 / v6)"],
     kpi_atlas: ["RIPE Atlas CA Probes", "Sondes RIPE Atlas CA"],
@@ -277,7 +327,9 @@
     dns_heading: [".ca DNS & DNSSEC Resolver Health", "Santé des résolveurs DNS et DNSSEC .ca"],
     dns_note: ["Checked every 15 minutes via unauthenticated DoH (JSON + CIRA RFC 8484 wireformat).", "Vérifié toutes les 15 min via DoH sans authentification (JSON + format binaire RFC 8484 CIRA)."],
     radar_heading: ["Cloudflare Radar Canada Overview", "Aperçu Canada Cloudflare Radar"],
+    radar_loading: ["Loading Radar integration status\u2026", "Chargement de l'état Cloudflare Radar\u2026"],
     isp_heading: ["Canadian ISP & Backbone BGP Directory", "Répertoire BGP des FAI et dorsales du Canada"],
+    direct_feed_label: ["Feeds:", "Flux :"],
     tier_all: ["All", "Tous"],
     tier_national: ["National Backbones", "Dorsales nationales"],
     tier_regional: ["Regional Carriers", "Opérateurs régionaux"],
@@ -285,6 +337,7 @@
     tier_satellite_infra: ["Satellite & CA Infra", "Satellite et infra CA"],
     label_search: ["Search", "Recherche"],
     btn_refresh: ["Refresh", "Actualiser"],
+    loading_short: ["Loading networks\u2026", "Chargement des réseaux\u2026"],
     btn_export_csv: ["Export CSV", "Exporter CSV"],
     btn_export_json: ["Export JSON", "Exporter JSON"],
     events_heading: ["Recent Canadian Network & BGP Anomalies", "Anomalies réseau et BGP récentes (Canada)"],
@@ -292,12 +345,14 @@
     ixp_note: ["Refreshed daily from PeeringDB public API.", "Actualisé quotidiennement depuis l'API publique PeeringDB."],
     collectors_heading: ["Collector Health & Cadence", "État et cadence des collecteurs"],
     footer_last_update: ["Last network snapshot:", "Dernier instantané réseau :"],
+    footer_attribution: ["Attribution & Open Data:", "Attribution et données ouvertes :"],
     footer_privacy_label: ["Privacy:", "Confidentialité :"],
     footer_privacy_body: ["This dashboard uses cookieless Cloudflare Web Analytics. No tracking cookies or personal data are collected.", "Ce tableau de bord utilise Cloudflare Web Analytics sans témoins. Aucun témoin de suivi ni donnée personnelle n'est recueilli."]
   };
 
   function applyTranslations() {
     document.documentElement.lang = isFr() ? "fr-CA" : "en";
+    document.title = t("EyeEh — Canadian Network & BGP Health", "EyeEh — Santé réseau et BGP du Canada");
     for (var i = 0; i < refs.langBtns.length; i += 1) {
       refs.langBtns[i].setAttribute(
         "aria-pressed",
@@ -309,13 +364,47 @@
       var key = nodes[j].getAttribute("data-i18n");
       if (key && I18N[key]) nodes[j].textContent = t(I18N[key][0], I18N[key][1]);
     }
+    var ariaNodes = document.querySelectorAll("[data-i18n-aria]");
+    for (var a = 0; a < ariaNodes.length; a += 1) {
+      var aKey = ariaNodes[a].getAttribute("data-i18n-aria");
+      if (aKey && I18N[aKey]) ariaNodes[a].setAttribute("aria-label", t(I18N[aKey][0], I18N[aKey][1]));
+    }
     if (refs.searchInput) {
       refs.searchInput.setAttribute(
         "placeholder",
-        t("Filter by ISP, ASN (e.g. AS5769), region, or holder", "Filtrer par FAI, ASN (ex. AS5769), région ou titulaire")
+        t("ISP, ASN (AS5769), region, or holder", "FAI, ASN (AS5769), région ou titulaire")
       );
     }
-    if (state.payload) renderAll();
+    if (state.payload) {
+      renderAll();
+    } else if (state.loadError) {
+      renderInitializingState();
+    }
+    if (refs.pollStatus && !document.hidden) {
+      refs.pollStatus.textContent = t(
+        "Auto-refreshing every ~5m (pauses when tab is hidden).",
+        "Actualisation auto toutes les ~5 min (pause si l'onglet est masqué)."
+      );
+    } else if (refs.pollStatus) {
+      refs.pollStatus.textContent = t(
+        "Auto-refresh paused while tab is hidden.",
+        "Actualisation auto en pause lorsque l'onglet est masqué."
+      );
+    }
+  }
+
+  function renderInitializingState() {
+    refs.banner.setAttribute("data-tone", "unknown");
+    refs.bannerTitle.textContent = t(
+      "Canadian Network Snapshot Initializing",
+      "Instantané réseau canadien en cours d'initialisation"
+    );
+    refs.bannerDetail.textContent = t(
+      "data.eyeeh.ca/v1/network-ca.json is not yet published. Direct portal links to Cloudflare Radar, bgp.he.net, IODA, RIPE Atlas, and bgp.tools remain active below.",
+      "data.eyeeh.ca/v1/network-ca.json n'est pas encore publié. Les liens directs vers Radar, bgp.he.net, IODA, RIPE Atlas et bgp.tools restent actifs."
+    );
+    refs.staleBanner.hidden = false;
+    renderRadarPanel({ status: "token_required" });
   }
 
   function renderSummaryAndBanner(data) {
@@ -323,17 +412,21 @@
     var cs = data.country_stats || null;
     var atlas = data.atlas_summary || null;
 
-    refs.kpiAsns.textContent = cs && cs.asns_ris !== null ? formatNumber(cs.asns_ris, state.lang) : "\u2014";
-    refs.kpiPrefixes.textContent = cs && cs.v4_prefixes_ris !== null
+    refs.kpiAsns.textContent = cs && isFiniteNum(cs.asns_ris) ? formatNumber(cs.asns_ris, state.lang) : "\u2014";
+    refs.kpiPrefixes.textContent = cs && isFiniteNum(cs.v4_prefixes_ris)
       ? formatNumber(cs.v4_prefixes_ris, state.lang) + " / " + formatNumber(cs.v6_prefixes_ris, state.lang)
       : "\u2014";
-    refs.kpiAtlas.textContent = atlas
-      ? formatNumber(atlas.connected_total, state.lang) + " / " + formatNumber(atlas.connected_total + atlas.disconnected_total, state.lang)
-      : "\u2014";
-    refs.kpiDns.textContent = (typeof s.dns_healthy === "number" && typeof s.dns_total === "number")
+    if (atlas && isFiniteNum(atlas.connected_total)) {
+      var discTotal = isFiniteNum(atlas.disconnected_total) ? atlas.disconnected_total : 0;
+      refs.kpiAtlas.textContent =
+        formatNumber(atlas.connected_total, state.lang) + " / " + formatNumber(atlas.connected_total + discTotal, state.lang);
+    } else {
+      refs.kpiAtlas.textContent = "\u2014";
+    }
+    refs.kpiDns.textContent = (isFiniteNum(s.dns_healthy) && isFiniteNum(s.dns_total))
       ? s.dns_healthy + "/" + s.dns_total
       : "\u2014";
-    refs.kpiEvents.textContent = typeof s.recent_events === "number" ? String(s.recent_events) : "0";
+    refs.kpiEvents.textContent = isFiniteNum(s.recent_events) ? String(s.recent_events) : "0";
 
     var tone = "operational";
     var title = t("Canadian Network Telemetry Nominal", "Télémétrie réseau canadienne nominale");
@@ -363,8 +456,14 @@
 
     var genMs = Date.parse(String(data.generated_at || ""));
     var stale = !Number.isFinite(genMs) || (Date.now() - genMs) > STALE_THRESHOLD_MS;
-    refs.staleBanner.hidden = !stale || tone === "unknown";
-    refs.lastUpdated.textContent = formatTimestamp(data.generated_at);
+    refs.staleBanner.hidden = !stale;
+    if (Number.isFinite(genMs)) {
+      refs.lastUpdated.textContent = formatTimestamp(data.generated_at);
+      refs.lastUpdated.setAttribute("datetime", String(data.generated_at));
+    } else {
+      refs.lastUpdated.textContent = "\u2014";
+      refs.lastUpdated.removeAttribute("datetime");
+    }
   }
 
   function renderDnsGrid(resolvers) {
@@ -383,13 +482,13 @@
       if (r.dnssec_ad === true) {
         badges.push(el("span", { class: "net-chip latency-chip--fast" }, "DNSSEC AD"));
       }
-      if (typeof r.latency_ms === "number") {
+      if (isFiniteNum(r.latency_ms)) {
         badges.push(el("span", { class: "net-chip " + (r.latency_ms < 300 ? "latency-chip--fast" : r.latency_ms <= 800 ? "latency-chip--elevated" : "latency-chip--slow") }, r.latency_ms + "ms"));
       }
       refs.dnsGrid.appendChild(
         el("article", { class: "card dns-card" }, [
           el("div", { class: "service-card-head" }, [
-            el("h3", { class: "service-name" }, r.label),
+            el("h3", { class: "service-name" }, String(r.label || "")),
             el("span", { class: "status-pill " + meta.cls }, [
               el("span", { class: "status-dot", "aria-hidden": "true" }),
               t(meta.en, meta.fr)
@@ -406,45 +505,45 @@
   function renderRadarPanel(radar) {
     clearNode(refs.radarPanel);
     if (!radar || radar.status === "token_required") {
-      refs.radarPill.textContent = t("Link-only (Token pending)", "Lien direct (jeton en attente)");
+      refs.radarPill.textContent = t("Link-only", "Lien direct");
       refs.radarPanel.appendChild(
         el("p", { class: "incident-summary" }, t(
-          "Live Cloudflare Radar API ingestion activates automatically once an owner-approved read-only Account:Radar token is configured (invariant E2). In the meantime, EyeEh pulls live keyless Canadian BGP, outage, probe, IXP, and DNSSEC telemetry from RIPEstat, IODA, RIPE Atlas, PeeringDB, and DoH.",
-          "L'ingestion directe de l'API Cloudflare Radar s'activera automatiquement dès qu'un jeton Account:Radar en lecture seule approuvé sera configuré. En attendant, EyeEh publie les données en direct depuis RIPEstat, IODA, RIPE Atlas, PeeringDB et DoH."
+          "Live Cloudflare Radar API ingestion is optional and not yet enabled. In the meantime, EyeEh publishes live keyless Canadian BGP, outage, probe, IXP, and DNSSEC telemetry from RIPEstat, IODA, RIPE Atlas, PeeringDB, and DoH.",
+          "L'ingestion directe de l'API Cloudflare Radar est facultative et pas encore activée. En attendant, EyeEh publie les données en direct depuis RIPEstat, IODA, RIPE Atlas, PeeringDB et DoH."
         ))
       );
       refs.radarPanel.appendChild(
         el("div", { class: "service-card-actions" }, [
-          el("a", { class: "btn btn-small btn-secondary ext-link", href: "https://radar.cloudflare.com/ca", target: "_blank", rel: "noopener noreferrer" }, t("Open Radar Canada", "Ouvrir Radar Canada")),
-          el("a", { class: "btn btn-small btn-secondary ext-link", href: "https://radar.cloudflare.com/routing/bgp", target: "_blank", rel: "noopener noreferrer" }, t("Radar BGP Dashboard", "Tableau BGP Radar")),
-          el("a", { class: "btn btn-small btn-secondary ext-link", href: "https://radar.cloudflare.com/dns", target: "_blank", rel: "noopener noreferrer" }, t("Radar DNS Insights", "Aperçus DNS Radar"))
+          el("a", { class: "btn btn-small btn-secondary ext-link", href: "https://radar.cloudflare.com/ca", target: "_blank", rel: "noopener noreferrer" }, [t("Open Radar Canada", "Ouvrir Radar Canada"), extHintNode()]),
+          el("a", { class: "btn btn-small btn-secondary ext-link", href: "https://radar.cloudflare.com/routing/bgp", target: "_blank", rel: "noopener noreferrer" }, [t("Radar BGP Dashboard", "Tableau BGP Radar"), extHintNode()]),
+          el("a", { class: "btn btn-small btn-secondary ext-link", href: "https://radar.cloudflare.com/dns", target: "_blank", rel: "noopener noreferrer" }, [t("Radar DNS Insights", "Aperçus DNS Radar"), extHintNode()])
         ])
       );
       return;
     }
     if (radar.status === "error") {
       refs.radarPill.textContent = t("Error", "Erreur");
-      refs.radarPanel.appendChild(el("p", { class: "empty-state" }, radar.note || "Radar API unavailable."));
+      refs.radarPanel.appendChild(el("p", { class: "empty-state" }, String(radar.note || t("Radar API unavailable.", "API Radar indisponible."))));
       return;
     }
-    refs.radarPill.textContent = t("Live · CC BY-NC 4.0", "En direct · CC BY-NC 4.0");
+    refs.radarPill.textContent = t("Live \u00B7 CC BY-NC 4.0", "En direct \u00B7 CC BY-NC 4.0");
     refs.radarPanel.appendChild(
       el("div", { class: "kpi-strip" }, [
         el("div", { class: "kpi-card" }, [
           el("span", { class: "kpi-label" }, t("DNSSEC Share", "Part DNSSEC")),
-          el("span", { class: "kpi-value" }, radar.dnssec_pct !== null ? radar.dnssec_pct + "%" : "\u2014")
+          el("span", { class: "kpi-value" }, isFiniteNum(radar.dnssec_pct) ? radar.dnssec_pct + "%" : "\u2014")
         ]),
         el("div", { class: "kpi-card" }, [
           el("span", { class: "kpi-label" }, t("DNS NOERROR", "DNS NOERROR")),
-          el("span", { class: "kpi-value" }, radar.dns_noerror_pct !== null ? radar.dns_noerror_pct + "%" : "\u2014")
+          el("span", { class: "kpi-value" }, isFiniteNum(radar.dns_noerror_pct) ? radar.dns_noerror_pct + "%" : "\u2014")
         ]),
         el("div", { class: "kpi-card" }, [
           el("span", { class: "kpi-label" }, t("Outages (7d)", "Pannes (7 j)")),
-          el("span", { class: "kpi-value" }, radar.outage_count_7d !== null ? String(radar.outage_count_7d) : "\u2014")
+          el("span", { class: "kpi-value" }, isFiniteNum(radar.outage_count_7d) ? String(radar.outage_count_7d) : "\u2014")
         ]),
         el("div", { class: "kpi-card" }, [
           el("span", { class: "kpi-label" }, t("BGP Hijacks (7d)", "Détournements BGP (7 j)")),
-          el("span", { class: "kpi-value" }, radar.hijack_events_7d !== null ? String(radar.hijack_events_7d) : "\u2014")
+          el("span", { class: "kpi-value" }, isFiniteNum(radar.hijack_events_7d) ? String(radar.hijack_events_7d) : "\u2014")
         ])
       ])
     );
@@ -453,22 +552,24 @@
   function filteredNetworks() {
     var list = (state.payload && Array.isArray(state.payload.networks)) ? state.payload.networks : [];
     var q = state.query.trim().toLowerCase();
+    var tierOrder = { national: 0, regional: 1, independent: 2, satellite_infra: 3 };
     return list.filter(function (n) {
       if (state.tier !== "all" && n.tier !== state.tier) return false;
       if (q) {
-        var hay = ["AS" + n.asn, String(n.asn), n.name, n.holder || "", n.region, n.tier].join(" ").toLowerCase();
+        var hay = ["AS" + n.asn, String(n.asn), n.name || "", n.holder || "", n.region || "", n.tier || ""].join(" ").toLowerCase();
         if (hay.indexOf(q) === -1) return false;
       }
       return true;
     }).sort(function (a, b) {
       var dir = state.sortDir === "desc" ? -1 : 1;
-      if (state.sortCol === "asn") return (a.asn - b.asn) * dir;
-      if (state.sortCol === "name") return a.name.localeCompare(b.name) * dir;
+      if (state.sortCol === "asn") return ((a.asn || 0) - (b.asn || 0)) * dir;
+      if (state.sortCol === "name") return String(a.name || "").localeCompare(String(b.name || "")) * dir;
       if (state.sortCol === "atlas") return ((a.atlas_probes_connected || 0) - (b.atlas_probes_connected || 0)) * dir;
       if (state.sortCol === "ioda") return ((a.ioda_bgp_latest || 0) - (b.ioda_bgp_latest || 0)) * dir;
-      var tierOrder = { national: 0, regional: 1, independent: 2, satellite_infra: 3 };
-      var diff = (tierOrder[a.tier] ?? 9) - (tierOrder[b.tier] ?? 9);
-      return diff !== 0 ? diff * dir : a.asn - b.asn;
+      var ta = Object.prototype.hasOwnProperty.call(tierOrder, a.tier) ? tierOrder[a.tier] : 9;
+      var tb = Object.prototype.hasOwnProperty.call(tierOrder, b.tier) ? tierOrder[b.tier] : 9;
+      var diff = ta - tb;
+      return diff !== 0 ? diff * dir : (a.asn || 0) - (b.asn || 0);
     });
   }
 
@@ -510,19 +611,19 @@
 
     var bodyRows = rowsData.map(function (n) {
       var meta = statusMeta(n.status);
-      var iodaBgp = n.ioda_bgp_latest !== null ? formatNumber(Math.round(n.ioda_bgp_latest), state.lang) : "\u2014";
-      var iodaPing = n.ioda_ping_latest !== null ? formatNumber(Math.round(n.ioda_ping_latest), state.lang) : "\u2014";
-      var deltaStr = typeof n.ioda_bgp_delta_pct === "number"
+      var iodaBgp = isFiniteNum(n.ioda_bgp_latest) ? formatNumber(Math.round(n.ioda_bgp_latest), state.lang) : "\u2014";
+      var iodaPing = isFiniteNum(n.ioda_ping_latest) ? formatNumber(Math.round(n.ioda_ping_latest), state.lang) : "\u2014";
+      var deltaStr = isFiniteNum(n.ioda_bgp_delta_pct)
         ? " (" + (n.ioda_bgp_delta_pct > 0 ? "+" : "") + n.ioda_bgp_delta_pct + "%)"
         : "";
-      var prefixStr = (n.v4_prefixes_ris !== null || n.v6_prefixes_ris !== null)
+      var prefixStr = (isFiniteNum(n.v4_prefixes_ris) || isFiniteNum(n.v6_prefixes_ris))
         ? (formatNumber(n.v4_prefixes_ris, state.lang) + " v4 / " + formatNumber(n.v6_prefixes_ris, state.lang) + " v6")
         : (n.announced === true ? t("Announced", "Annoncé") : n.announced === false ? t("Not announced", "Non annoncé") : "\u2014");
-      var risStr = (n.ris_peers_v4_seeing !== null && n.ris_peers_v4_total !== null)
-        ? " · " + n.ris_peers_v4_seeing + "/" + n.ris_peers_v4_total + " peers"
+      var risStr = (isFiniteNum(n.ris_peers_v4_seeing) && isFiniteNum(n.ris_peers_v4_total))
+        ? " \u00B7 " + n.ris_peers_v4_seeing + "/" + n.ris_peers_v4_total + t(" peers", " pairs")
         : "";
-      var atlasStr = n.atlas_probes_connected !== null
-        ? n.atlas_probes_connected + " up" + (n.atlas_probes_disconnected ? " / " + n.atlas_probes_disconnected + " down" : "") + (n.atlas_anchors ? " · " + n.atlas_anchors + "A" : "")
+      var atlasStr = isFiniteNum(n.atlas_probes_connected)
+        ? n.atlas_probes_connected + t(" up", " actives") + (isFiniteNum(n.atlas_probes_disconnected) && n.atlas_probes_disconnected > 0 ? " / " + n.atlas_probes_disconnected + t(" down", " hors ligne") : "") + (isFiniteNum(n.atlas_anchors) && n.atlas_anchors > 0 ? " \u00B7 " + n.atlas_anchors + "A" : "")
         : "\u2014";
       var links = n.links || {};
       var toolLinks = [];
@@ -542,18 +643,22 @@
             target: "_blank",
             rel: "noopener noreferrer",
             class: "net-chip asn-link"
-          }, linkDefs[k][1]));
+          }, [
+            linkDefs[k][1],
+            el("span", { class: "visually-hidden" }, " AS" + n.asn),
+            extHintNode()
+          ]));
         }
       }
 
       return el("tr", null, [
         el("th", { scope: "row" }, [
-          el("div", null, n.name),
-          el("div", { class: "service-meta-line net-mono" }, "AS" + n.asn + (n.holder ? " · " + n.holder : ""))
+          el("div", null, String(n.name || ("AS" + n.asn))),
+          el("div", { class: "service-meta-line net-mono" }, "AS" + n.asn + (n.holder ? " \u00B7 " + n.holder : ""))
         ]),
         el("td", null, [
           el("div", null, tierLabel(n.tier)),
-          el("div", { class: "service-meta-line" }, n.region)
+          el("div", { class: "service-meta-line" }, String(n.region || ""))
         ]),
         el("td", null, el("span", { class: "status-pill " + meta.cls, title: n.status_detail || "" }, [
           el("span", { class: "status-dot", "aria-hidden": "true" }),
@@ -584,24 +689,30 @@
     }
     for (var i = 0; i < list.length; i += 1) {
       var e = list[i];
+      var sev = safeSeverity(e.severity);
+      var sevLabel = SEVERITY_LABELS[sev];
       var safeRef = safeHttpsUrl(e.reference_url);
       refs.eventsList.appendChild(
-        el("article", { class: "breach-card breach-card--" + (e.severity || "medium") }, [
+        el("article", { class: "breach-card breach-card--" + sev }, [
           el("div", { class: "incident-head" }, [
-            el("h3", { class: "incident-title" }, e.title),
+            el("h3", { class: "incident-title" }, String(e.title || "")),
             el("div", { class: "card-network-row" }, [
               el("span", { class: "source-pill" }, String(e.source || "").toUpperCase()),
-              el("span", { class: "sev-pill sev-pill--" + (e.severity || "medium") }, String(e.severity || "medium").toUpperCase())
+              el("span", { class: "sev-pill sev-pill--" + sev }, t(sevLabel.en, sevLabel.fr))
             ])
           ]),
           el("p", { class: "incident-meta" }, [
-            e.entity_name,
-            " · ",
+            String(e.entity_name || ""),
+            " \u00B7 ",
             formatTimestamp(e.started_at),
-            e.ended_at ? " \u2192 " + formatTimestamp(e.ended_at) : t(" · ongoing", " · en cours")
+            e.ended_at ? " \u2192 " + formatTimestamp(e.ended_at) : t(" \u00B7 ongoing", " \u00B7 en cours")
           ]),
-          el("p", { class: "incident-summary" }, e.summary),
-          safeRef ? el("p", { class: "incident-meta" }, el("a", { href: safeRef, target: "_blank", rel: "noopener noreferrer", class: "ext-link" }, t("Inspect telemetry source", "Consulter la source"))) : null
+          el("p", { class: "incident-summary" }, String(e.summary || "")),
+          safeRef ? el("p", { class: "incident-meta" }, el("a", { href: safeRef, target: "_blank", rel: "noopener noreferrer", class: "ext-link" }, [
+            t("Inspect telemetry source", "Consulter la source"),
+            el("span", { class: "visually-hidden" }, " (" + String(e.entity_name || "") + ")"),
+            extHintNode()
+          ])) : null
         ])
       );
     }
@@ -617,8 +728,8 @@
     var rows = list.map(function (ix) {
       var safeSite = safeHttpsUrl(ix.website);
       return el("tr", null, [
-        el("th", { scope: "row" }, safeSite ? el("a", { href: safeSite, target: "_blank", rel: "noopener noreferrer", class: "ext-link" }, ix.name) : ix.name),
-        el("td", null, ix.city || "\u2014"),
+        el("th", { scope: "row" }, safeSite ? el("a", { href: safeSite, target: "_blank", rel: "noopener noreferrer", class: "ext-link" }, [String(ix.name || ""), extHintNode()]) : String(ix.name || "")),
+        el("td", null, String(ix.city || "\u2014")),
         el("td", { class: "net-mono" }, formatNumber(ix.net_count, state.lang))
       ]);
     });
@@ -639,15 +750,22 @@
     var list = Array.isArray(collectors) ? collectors : [];
     for (var i = 0; i < list.length; i += 1) {
       var c = list[i];
-      var ok = c.last_status !== null && c.last_status >= 200 && c.last_status < 400;
-      var dotCls = c.last_status === null ? "health-dot" : (ok ? "health-dot health-dot--ok" : "health-dot health-dot--err");
+      var hasStatus = isFiniteNum(c.last_status);
+      var ok = hasStatus && c.last_status >= 200 && c.last_status < 300 && c.last_status !== 207;
+      var partial = hasStatus && c.last_status === 207;
+      var dotCls = !hasStatus
+        ? "health-dot"
+        : (ok ? "health-dot health-dot--ok" : (partial ? "health-dot health-dot--warn" : "health-dot health-dot--err"));
+      var statusLabelText = !hasStatus
+        ? t("Pending", "En attente")
+        : (partial ? t("Partial failure (HTTP 207)", "Échec partiel (HTTP 207)") : "HTTP " + c.last_status);
       refs.collectorsGrid.appendChild(
         el("div", { class: "health-item", role: "listitem" }, [
           el("div", null, [
-            el("div", null, c.name),
+            el("div", null, String(c.name || "")),
             el("div", { class: "service-meta-line" }, c.last_synced_at ? formatTimestamp(c.last_synced_at) : t("Pending", "En attente"))
           ]),
-          el("span", { class: dotCls, title: c.last_status !== null ? "HTTP " + c.last_status : "pending" })
+          el("span", { class: dotCls, title: statusLabelText, "aria-label": statusLabelText, role: "img" })
         ])
       );
     }
@@ -679,13 +797,16 @@
   function scheduleNextPoll() {
     if (state.pollTimer !== null) window.clearTimeout(state.pollTimer);
     if (document.hidden) {
-      refs.pollStatus.textContent = t("Auto-refresh paused while tab is hidden.", "Actualisation auto en pause.");
+      refs.pollStatus.textContent = t(
+        "Auto-refresh paused while tab is hidden.",
+        "Actualisation auto en pause lorsque l'onglet est masqué."
+      );
       return;
     }
     var wait = BASE_POLL_MS + Math.floor(Math.random() * POLL_JITTER_MS);
     refs.pollStatus.textContent = t(
       "Auto-refreshing every ~" + Math.round(wait / 60000) + "m (pauses when tab is hidden).",
-      "Actualisation auto toutes les ~" + Math.round(wait / 60000) + " min (pause si masqué)."
+      "Actualisation auto toutes les ~" + Math.round(wait / 60000) + " min (pause si l'onglet est masqué)."
     );
     state.pollTimer = window.setTimeout(function () { fetchData(false); }, wait);
   }
@@ -700,21 +821,23 @@
         return res.json();
       })
       .then(function (data) {
+        state.loadError = false;
         state.payload = data;
         renderAll();
+        if (manual) {
+          announce(t("Canadian network snapshot refreshed.", "Instantané réseau canadien actualisé."));
+        }
       })
       .catch(function () {
-        refs.banner.setAttribute("data-tone", "unknown");
-        refs.bannerTitle.textContent = t(
-          "Canadian Network Snapshot Initializing",
-          "Instantané réseau canadien en cours d'initialisation"
-        );
-        refs.bannerDetail.textContent = t(
-          "data.eyeeh.ca/v1/network-ca.json is not yet published. Direct portal links to Cloudflare Radar, bgp.he.net, IODA, RIPE Atlas, and bgp.tools remain active below.",
-          "data.eyeeh.ca/v1/network-ca.json n'est pas encore publié. Les liens directs vers Radar, bgp.he.net, IODA, RIPE Atlas et bgp.tools restent actifs."
-        );
-        refs.staleBanner.hidden = false;
-        renderRadarPanel({ status: "token_required" });
+        if (state.payload) {
+          refs.staleBanner.hidden = false;
+          if (manual) {
+            announce(t("Unable to refresh network snapshot; keeping previous data.", "Impossible d'actualiser l'instantané; conservation des données précédentes."));
+          }
+        } else {
+          state.loadError = true;
+          renderInitializingState();
+        }
       })
       .finally(function () {
         state.inFlight = false;
@@ -736,6 +859,7 @@
     refs.bannerTitle = getEl("net-banner-title");
     refs.bannerDetail = getEl("net-banner-detail");
     refs.staleBanner = getEl("net-stale-banner");
+    refs.announcer = getEl("announcer");
     refs.kpiAsns = getEl("kpi-ca-asns");
     refs.kpiPrefixes = getEl("kpi-ca-prefixes");
     refs.kpiAtlas = getEl("kpi-atlas-probes");
@@ -754,7 +878,7 @@
     refs.pollStatus = getEl("net-poll-status");
 
     state.lang = readStorage(LANG_STORAGE_KEY) === "fr" ? "fr" : "en";
-    applyTheme(readStorage(THEME_STORAGE_KEY) || "system");
+    applyTheme(readStorage(THEME_STORAGE_KEY) || "system", false);
     applyTranslations();
 
     for (var l = 0; l < refs.langBtns.length; l += 1) {
@@ -762,13 +886,14 @@
         state.lang = ev.currentTarget.getAttribute("data-lang-choice") === "fr" ? "fr" : "en";
         writeStorage(LANG_STORAGE_KEY, state.lang === "en" ? null : state.lang);
         applyTranslations();
+        announce(isFr() ? "Langue réglée sur français." : "Language set to English.");
       });
     }
     for (var th = 0; th < refs.themeBtns.length; th += 1) {
       refs.themeBtns[th].addEventListener("click", function (ev) {
         var c = ev.currentTarget.getAttribute("data-theme-choice");
         writeStorage(THEME_STORAGE_KEY, c === "system" ? null : c);
-        applyTheme(c);
+        applyTheme(c, true);
       });
     }
     for (var tb = 0; tb < refs.tierBtns.length; tb += 1) {
@@ -794,16 +919,26 @@
         state.sortDir = col === "ioda" || col === "atlas" ? "desc" : "asc";
       }
       renderIspTable();
+      announce(t("Sorted Canadian networks by " + col + " (" + state.sortDir + ").", "Réseaux triés par " + col + "."));
     });
     refs.refreshBtn.addEventListener("click", function () { fetchData(true); });
     refs.exportCsvBtn.addEventListener("click", function () {
       triggerDownload(buildNetworksCsv(filteredNetworks()), "eyeeh-canadian-networks.csv", "text/csv;charset=utf-8");
+      announce(t("Exported Canadian networks CSV.", "CSV des réseaux canadiens exporté."));
     });
     refs.exportJsonBtn.addEventListener("click", function () {
       triggerDownload(JSON.stringify(filteredNetworks(), null, 2) + "\n", "eyeeh-canadian-networks.json", "application/json;charset=utf-8");
+      announce(t("Exported Canadian networks JSON.", "JSON des réseaux canadiens exporté."));
     });
     document.addEventListener("keydown", function (ev) {
-      if (ev.key === "/" && document.activeElement !== refs.searchInput && !(ev.target instanceof HTMLInputElement)) {
+      if (ev.key === "Escape" && document.activeElement === refs.searchInput && refs.searchInput.value) {
+        refs.searchInput.value = "";
+        state.query = "";
+        renderIspTable();
+        return;
+      }
+      if (ev.ctrlKey || ev.metaKey || ev.altKey || isTypingTarget(ev.target)) return;
+      if (ev.key === "/") {
         ev.preventDefault();
         refs.searchInput.focus();
       }
@@ -812,6 +947,10 @@
       if (document.hidden && state.pollTimer !== null) {
         window.clearTimeout(state.pollTimer);
         state.pollTimer = null;
+        refs.pollStatus.textContent = t(
+          "Auto-refresh paused while tab is hidden.",
+          "Actualisation auto en pause lorsque l'onglet est masqué."
+        );
       } else if (!document.hidden) {
         scheduleNextPoll();
       }

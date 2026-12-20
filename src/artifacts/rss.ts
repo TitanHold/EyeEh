@@ -36,7 +36,10 @@ export interface RssItemSpec {
 }
 
 function toRfc822Utc(epochMs: number): string {
-  const safe = Number.isFinite(epochMs) && epochMs > 0 ? Math.trunc(epochMs) : STABLE_EMPTY_MS;
+  const safe =
+    Number.isFinite(epochMs) && epochMs > 0 && epochMs <= 8_640_000_000_000_000
+      ? Math.trunc(epochMs)
+      : STABLE_EMPTY_MS;
   return new Date(safe).toUTCString();
 }
 
@@ -156,13 +159,16 @@ export function buildBreachesRssXml(input: {
   const items: RssItemSpec[] = sorted.map((b) => {
     const safeUrl = validatePublicHttpsUrl(b.reference_url) ?? `${siteOrigin}/breaches/`;
     const prefix = b.verification === "ransomware_claim" ? "[Unverified Claim] " : "";
-    const descParts = [b.summary || b.title];
-    if (b.attribution) descParts.push(`Source: ${b.attribution}`);
+    const attrSuffix = b.attribution
+      ? ` Source: ${stripHtmlAndControl(b.attribution, 110)}`
+      : "";
+    const bodyBudget = Math.max(40, MAX_SUMMARY_LEN - attrSuffix.length);
+    const cleanBody = stripHtmlAndControl(b.summary || b.title, bodyBudget);
     return {
       guid: `tag:eyeeh.ca,2026:breach:${safeRfc4151IdSync(b.breach_id)}`,
       title: `${prefix}${b.title}`,
       link: safeUrl,
-      description: descParts.join(" "),
+      description: `${cleanBody}${attrSuffix}`,
       category: b.verification,
       pubDateMs: b.reported_at_ms,
     };

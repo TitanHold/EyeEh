@@ -124,7 +124,7 @@
     en: {
       doc_title: "EyeEh — Canadian Entity Breaches & Cyber Advisories",
       skip_to_main: "Skip to main content",
-      tagline: "Canadian Entity Breaches & Cyber Advisories",
+      tagline: "Canadian Breaches & Advisories",
       nav_primary: "Primary",
       nav_status: "Service Status",
       nav_network: "Network Health",
@@ -259,7 +259,7 @@
     fr: {
       doc_title: "EyeEh — Fuites de données canadiennes et avis cyber",
       skip_to_main: "Passer au contenu principal",
-      tagline: "Fuites de données canadiennes et avis cyber",
+      tagline: "Fuites et avis canadiens",
       nav_primary: "Navigation principale",
       nav_status: "État des services",
       nav_network: "Santé réseau",
@@ -1370,7 +1370,9 @@
     document.body.appendChild(anchor);
     anchor.click();
     document.body.removeChild(anchor);
-    window.URL.revokeObjectURL(url);
+    window.setTimeout(function () {
+      window.URL.revokeObjectURL(url);
+    }, 1000);
   }
 
   function exportCsv() {

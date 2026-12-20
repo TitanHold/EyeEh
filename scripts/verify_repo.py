@@ -556,6 +556,15 @@ def verify_d1_migration(repo_root: Path) -> None:
     for token in ("ransomware_live", "cisa_kev", "verification", "is_canadian"):
         if token not in mig4:
             raise AssertionError(f"Missing token {token!r} in 0004_breach_sources.sql")
+    mig5_path = repo_root / "migrations" / "d1" / "0005_leak_ransom_feeds.sql"
+    if not mig5_path.is_file():
+        raise AssertionError("Missing migrations/d1/0005_leak_ransom_feeds.sql")
+    mig5 = mig5_path.read_text(encoding="utf-8")
+    for token in ("ransomfeed", "xposedornot", "ransomlook_leaks"):
+        if token not in mig5:
+            raise AssertionError(
+                f"Missing token {token!r} in 0005_leak_ransom_feeds.sql"
+            )
     mig6_path = repo_root / "migrations" / "d1" / "0006_network_health.sql"
     if not mig6_path.is_file():
         raise AssertionError("Missing migrations/d1/0006_network_health.sql")
@@ -568,6 +577,50 @@ def verify_d1_migration(repo_root: Path) -> None:
     ):
         if token not in mig6:
             raise AssertionError(f"Missing token {token!r} in 0006_network_health.sql")
+
+
+def verify_canadian_networks_config(repo_root: Path) -> None:
+    cfg_path = repo_root / "config" / "canadian-networks.json"
+    if not cfg_path.is_file():
+        raise AssertionError("Missing config/canadian-networks.json")
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    if cfg.get("schema_version") != 1 or cfg.get("country") != "CA":
+        raise AssertionError(
+            "canadian-networks.json must have schema_version=1 and country=CA"
+        )
+    networks = cfg.get("networks")
+    if not isinstance(networks, list) or len(networks) < 15:
+        raise AssertionError("canadian-networks.json must define >= 15 networks")
+    seen_asns: set[int] = set()
+    seen_slugs: set[str] = set()
+    allowed_tiers = {"national", "regional", "independent", "satellite_infra"}
+    for entry in networks:
+        asn = entry.get("asn")
+        if (
+            not isinstance(asn, int)
+            or isinstance(asn, bool)
+            or asn <= 0
+            or asn in seen_asns
+        ):
+            raise AssertionError(
+                f"Invalid or duplicate ASN in canadian-networks.json: {asn!r}"
+            )
+        seen_asns.add(asn)
+        slug = entry.get("slug")
+        if not isinstance(slug, str) or not slug or slug in seen_slugs:
+            raise AssertionError(f"Invalid or duplicate slug for AS{asn}")
+        seen_slugs.add(slug)
+        if entry.get("tier") not in allowed_tiers:
+            raise AssertionError(f"Invalid tier for AS{asn}: {entry.get('tier')!r}")
+    resolvers = cfg.get("dns_resolvers")
+    if not isinstance(resolvers, list) or not resolvers:
+        raise AssertionError("canadian-networks.json must define dns_resolvers")
+    for r in resolvers:
+        _validate_https_url(
+            r["endpoint_url"], r["allowed_hosts"], f"dns_resolvers.{r['key']}"
+        )
+        if r.get("protocol") not in {"doh_json", "doh_wire"}:
+            raise AssertionError(f"Invalid DoH protocol for {r.get('key')!r}")
 
 
 def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
@@ -748,6 +801,7 @@ def scan_text_hygiene(
             path.name == "AGENTS.md"
             or path.name == "_headers"
             or "src" in rel_parts
+            or "site" in rel_parts
             or is_wiki_md
         ):
             if S_MAXAGE_RE.search(text):
@@ -766,6 +820,8 @@ def main(argv: list[str] | None = None) -> int:
 
     repo_root = args.repo_root.resolve()
     config, expr = verify_services_config(repo_root)
+    if (repo_root / "config" / "canadian-networks.json").is_file():
+        verify_canadian_networks_config(repo_root)
     verify_worker_configs(repo_root)
     verify_d1_migration(repo_root)
     verify_site(repo_root, services_config=config)

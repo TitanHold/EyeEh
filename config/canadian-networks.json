@@ -236,10 +236,10 @@
       "key": "cira_shield",
       "label": "CIRA Canadian Shield",
       "provider": "CIRA",
-      "endpoint_url": "https://private.canadianshield.cira.ca/dns-query?dns=AAABAAABAAAAAAAAAmNhAAACAAE",
+      "endpoint_url": "https://private.canadianshield.cira.ca/dns-query?dns=AAABIAABAAAAAAAAAmNhAAAwAAE",
       "protocol": "doh_wire",
       "target_qname": "ca",
-      "target_qtype": "NS",
+      "target_qtype": "DNSKEY",
       "allowed_hosts": ["private.canadianshield.cira.ca"]
     }
   ]

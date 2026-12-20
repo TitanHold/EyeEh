@@ -619,10 +619,11 @@
     var badgeUrl = DATA_ORIGIN + "/badges/" + safeSlug + ".svg";
     var label = typeof displayName === "string" && displayName.trim() ? displayName.trim() : safeSlug;
     var altText = label + " status";
+    var mdAlt = altText.replace(/([\\\[\]])/g, "\\$1");
     return {
       slug: safeSlug,
       badgeUrl: badgeUrl,
-      markdown: "[![" + altText + "](" + badgeUrl + ")](" + PUBLIC_SITE_URL + ")",
+      markdown: "[![" + mdAlt + "](" + badgeUrl + ")](" + PUBLIC_SITE_URL + ")",
       html: '<a href="' + PUBLIC_SITE_URL + '"><img src="' + badgeUrl + '" alt="' + escapeAttr(altText) + '"></a>'
     };
   }
@@ -892,6 +893,7 @@
     lastFetchAttemptMs: 0,
     inFlight: false,
     lastBannerSignature: "",
+    networkPulseData: null,
     selectedBadgeSlug: "cloudflare",
     openDetailSlug: null,
     pendingServiceSlug: parseServiceHash(window.location.hash)
@@ -1121,6 +1123,7 @@
     setText("nav-breaches", "Breaches & Advisories", "Fuites et avis");
     setText("network-pulse-title", "Canadian Network & BGP Pulse:", "Pouls réseau et BGP du Canada :");
     setText("network-pulse-link", "Explore Network Health \u2192", "Explorer la santé réseau \u2192");
+    renderNetworkPulse();
     setText("open-embed-btn", "Feeds & Badges", "Flux et badges");
     setText("page-title", "Service Status", "État des services");
     setText("advisory-jump-link", "Jump to advisories", "Voir les avis");
@@ -1284,6 +1287,16 @@
           dialog.returnValue = "";
           if (dialog === refs.incidentDialog) {
             state.openDetailSlug = null;
+            if (window.location.hash.indexOf("#service=") === 0) {
+              try {
+                window.history.replaceState(null, "", window.location.pathname + window.location.search);
+              } catch (_err) { /* ignore */ }
+            }
+          }
+          if (dialog === refs.embedDialog && window.location.hash === "#feeds") {
+            try {
+              window.history.replaceState(null, "", window.location.pathname + window.location.search);
+            } catch (_err) { /* ignore */ }
           }
         });
       })(dialogs[i]);
@@ -2331,7 +2344,6 @@
 
     var headerCells = cols.map(function (c) {
       var isActive = state.sortCol === c.key;
-      var arrow = isActive ? (state.sortDir === "asc" ? " \u25B2" : " \u25BC") : "";
       return el("th", {
         scope: "col",
         "aria-sort": isActive ? (state.sortDir === "asc" ? "ascending" : "descending") : "none"
@@ -2340,7 +2352,7 @@
           type: "button",
           class: "sort-btn",
           "data-sort-col": c.key
-        }, c.label + arrow)
+        }, c.label)
       ]);
     });
     headerCells.push(el("th", { scope: "col" }, t("Actions", "Actions")));
@@ -2964,7 +2976,9 @@
     renderModalResolvedSection(resolvedSection, slug);
     ensureIncidentsArchiveLoaded();
 
-    refs.incidentDialog.showModal();
+    if (!refs.incidentDialog.open) {
+      refs.incidentDialog.showModal();
+    }
   }
 
   function openEmbedDialog(preselectSlug) {
@@ -2979,7 +2993,9 @@
       updateBadgePreview(preselectSlug);
     }
     updateTableSnippets();
-    refs.embedDialog.showModal();
+    if (!refs.embedDialog.open) {
+      refs.embedDialog.showModal();
+    }
   }
 
   function applyCopyFeedback(btn) {
@@ -3482,15 +3498,32 @@
     });
 
     window.addEventListener("hashchange", function () {
-      state.filters = parseFilterHash(window.location.hash);
-      var hashPins = parsePinsHash(window.location.hash);
-      if (hashPins.length > 0) {
-        state.pinned = hashPins;
-        saveStoredPins();
+      if (window.location.hash === "#feeds") {
+        openEmbedDialog(state.selectedBadgeSlug);
+        return;
       }
       var svcSlug = parseServiceHash(window.location.hash);
       if (svcSlug && state.services.length > 0) {
         openServiceDetails(svcSlug);
+        return;
+      }
+      state.filters = parseFilterHash(window.location.hash);
+      var hashPins = parsePinsHash(window.location.hash);
+      if (hashPins.length > 0) {
+        var seen = {};
+        var merged = [];
+        for (var p = 0; p < state.pinned.length; p += 1) {
+          seen[state.pinned[p]] = true;
+          merged.push(state.pinned[p]);
+        }
+        for (var q = 0; q < hashPins.length; q += 1) {
+          if (!seen[hashPins[q]]) {
+            seen[hashPins[q]] = true;
+            merged.push(hashPins[q]);
+          }
+        }
+        state.pinned = merged;
+        saveStoredPins();
       }
       renderAll();
     });
@@ -3512,9 +3545,35 @@
     });
   }
 
-  function loadNetworkPulse() {
+  function renderNetworkPulse() {
     var summaryEl = getEl("network-pulse-summary");
-    if (!summaryEl || typeof window.fetch !== "function") {
+    if (!summaryEl) {
+      return;
+    }
+    var data = state.networkPulseData;
+    if (!data || typeof data !== "object" || !data.summary) {
+      summaryEl.textContent = t(
+        "26 Canadian ISP & backbone ASNs \u00B7 .ca DNS/DNSSEC \u00B7 RIPE Atlas \u00B7 IODA \u00B7 Cloudflare Radar",
+        "26 ASN FAI et dorsales canadiens \u00B7 DNS/DNSSEC .ca \u00B7 RIPE Atlas \u00B7 IODA \u00B7 Cloudflare Radar"
+      );
+      return;
+    }
+    var s = data.summary;
+    var parts = [
+      (s.networks_operational || 0) + "/" + (s.networks_total || 0) + t(" CA ASNs nominal", " ASN CA nominaux"),
+      (s.dns_healthy || 0) + "/" + (s.dns_total || 0) + t(" .ca DNS/DNSSEC OK", " DNS/DNSSEC .ca OK")
+    ];
+    if (data.atlas_summary && typeof data.atlas_summary.connected_total === "number") {
+      parts.push(data.atlas_summary.connected_total + t(" RIPE Atlas probes online", " sondes RIPE Atlas actives"));
+    }
+    if (typeof s.active_events === "number" && s.active_events > 0) {
+      parts.push(s.active_events + t(" active anomaly(ies)", " anomalie(s) active(s)"));
+    }
+    summaryEl.textContent = parts.join(" \u00B7 ");
+  }
+
+  function loadNetworkPulse() {
+    if (!getEl("network-pulse-summary") || typeof window.fetch !== "function") {
       return;
     }
     window.fetch(NETWORK_CA_URL, { method: "GET" })
@@ -3525,21 +3584,10 @@
         return res.json();
       })
       .then(function (data) {
-        if (!data || typeof data !== "object" || !data.summary) {
-          return;
+        if (data && typeof data === "object" && data.summary) {
+          state.networkPulseData = data;
+          renderNetworkPulse();
         }
-        var s = data.summary;
-        var parts = [
-          (s.networks_operational || 0) + "/" + (s.networks_total || 0) + t(" CA ASNs nominal", " ASN CA nominaux"),
-          (s.dns_healthy || 0) + "/" + (s.dns_total || 0) + t(" .ca DNS/DNSSEC OK", " DNS/DNSSEC .ca OK")
-        ];
-        if (data.atlas_summary && typeof data.atlas_summary.connected_total === "number") {
-          parts.push(data.atlas_summary.connected_total + t(" RIPE Atlas probes online", " sondes RIPE Atlas actives"));
-        }
-        if (typeof s.active_events === "number" && s.active_events > 0) {
-          parts.push(s.active_events + t(" active anomaly(ies)", " anomalie(s) active(s)"));
-        }
-        summaryEl.textContent = parts.join(" \u00B7 ");
       })
       .catch(function () {
         /* Keep static fallback copy if /v1/network-ca.json is not yet deployed. */
