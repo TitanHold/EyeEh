@@ -8,7 +8,11 @@
     "/v1/incidents.json",
     "/v1/catalog.json",
     "/feed.xml",
-    "/v1/breaches.json"
+    "/rss.xml",
+    "/v1/breaches.json",
+    "/breaches.xml",
+    "/v1/network-ca.json",
+    "/network.xml"
   ],
   "link_only_policy": "official_link_only services are never probed; they render as 'See vendor' with network/BGP metadata and link to the official vendor portal.",
   "services": [

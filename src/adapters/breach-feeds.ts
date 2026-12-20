@@ -36,7 +36,7 @@ import type {
 } from "../types.ts";
 
 export const MAX_BREACH_FEEDS_PER_TICK = 4;
-const MAX_RANSOMLOOK_DETAILS_PER_SYNC = 6;
+const MAX_RANSOMLOOK_DETAILS_PER_SYNC = 3;
 
 export const BREACH_SOURCES = [
   {

@@ -31,9 +31,21 @@ def _populate_valid_site(root: Path, config: dict) -> None:
                 '<!DOCTYPE html><html lang="en"><head></head><body><h1>Breaches</h1>'
                 '<script src="/assets/js/breaches.js?v=5" defer></script></body></html>\n',
             )
+        elif rel == "network/index.html":
+            _write_utf8_lf(
+                target,
+                '<!DOCTYPE html><html lang="en"><head></head><body><h1>Network</h1>'
+                '<script src="/assets/js/network.js?v=1" defer></script></body></html>\n',
+            )
         elif rel == "404.html":
-            _write_utf8_lf(target, "<!DOCTYPE html><html><body>Not Found</body></html>\n")
-        elif rel in ("assets/js/eyeeh.js", "assets/js/breaches.js"):
+            _write_utf8_lf(
+                target, "<!DOCTYPE html><html><body>Not Found</body></html>\n"
+            )
+        elif rel in (
+            "assets/js/eyeeh.js",
+            "assets/js/breaches.js",
+            "assets/js/network.js",
+        ):
             _write_utf8_lf(target, '"use strict";\n')
         elif rel == "assets/data/catalog-fallback.json":
             public_services = [
@@ -46,19 +58,28 @@ def _populate_valid_site(root: Path, config: dict) -> None:
             ]
             _write_utf8_lf(
                 target,
-                json.dumps({"schema_version": 4, "services": public_services}, indent=2) + "\n",
+                json.dumps({"schema_version": 4, "services": public_services}, indent=2)
+                + "\n",
             )
         else:
             _write_utf8_lf(target, "ok\n")
 
 
 def _populate_valid_wiki(wiki_root: Path, config: dict) -> None:
-    body_lines = [f"Line {idx}: reference specification content." for idx in range(1, 105)]
+    body_lines = [
+        f"Line {idx}: reference specification content." for idx in range(1, 105)
+    ]
     deep_text = "# Page\n\n" + "\n".join(body_lines) + "\n"
     for name in verify_repo.REQUIRED_WIKI_FILES:
         if name == "Canadian-Service-Catalog.md":
             slug_lines = [f"- `{svc['slug']}`" for svc in config["services"]]
-            content = "# Catalog\n\n" + "\n".join(slug_lines) + "\n" + "\n".join(body_lines) + "\n"
+            content = (
+                "# Catalog\n\n"
+                + "\n".join(slug_lines)
+                + "\n"
+                + "\n".join(body_lines)
+                + "\n"
+            )
         elif name in verify_repo.DEEP_WIKI_PAGES:
             content = deep_text
         else:
@@ -126,22 +147,37 @@ class TestRepoInvariants(unittest.TestCase):
             root = Path(tmp)
             _populate_valid_site(root, config)
             # Quoted unsafe sink outside site/ (e.g. tests/ts/frontend-xss.test.ts) is allowed.
-            _write_utf8_lf(root / "tests" / "ts" / "frontend-xss.test.ts", 'const s = "inner" + "HTML";\n')
+            _write_utf8_lf(
+                root / "tests" / "ts" / "frontend-xss.test.ts",
+                'const s = "inner" + "HTML";\n',
+            )
             verify_repo.verify_site(root, services_config=config)
 
         bad_index_cases = [
-            ('<script>alert(1)</script>', "inline or extra"),
+            ("<script>alert(1)</script>", "inline or extra"),
             ('<script src="/assets/js/eyeeh.js"></script>', "inline or extra"),
-            ('<script src="/assets/js/eyeeh.js" defer></script><script src="/other.js" defer></script>', "inline or extra"),
-            ('<div style="color:red"></div><script src="/assets/js/eyeeh.js" defer></script>', "Inline style"),
-            ('<button onclick="x()">Hi</button><script src="/assets/js/eyeeh.js" defer></script>', "Inline event"),
+            (
+                '<script src="/assets/js/eyeeh.js" defer></script><script src="/other.js" defer></script>',
+                "inline or extra",
+            ),
+            (
+                '<div style="color:red"></div><script src="/assets/js/eyeeh.js" defer></script>',
+                "Inline style",
+            ),
+            (
+                '<button onclick="x()">Hi</button><script src="/assets/js/eyeeh.js" defer></script>',
+                "Inline event",
+            ),
         ]
         for body, msg in bad_index_cases:
             with self.subTest(body=body):
                 with tempfile.TemporaryDirectory() as tmp:
                     root = Path(tmp)
                     _populate_valid_site(root, config)
-                    _write_utf8_lf(root / "site" / "index.html", f"<!DOCTYPE html><html><body>{body}</body></html>\n")
+                    _write_utf8_lf(
+                        root / "site" / "index.html",
+                        f"<!DOCTYPE html><html><body>{body}</body></html>\n",
+                    )
                     with self.assertRaises(AssertionError) as ctx:
                         verify_repo.verify_site(root, services_config=config)
                     self.assertIn(msg, str(ctx.exception))
@@ -157,14 +193,19 @@ class TestRepoInvariants(unittest.TestCase):
                 with tempfile.TemporaryDirectory() as tmp:
                     root = Path(tmp)
                     _populate_valid_site(root, config)
-                    _write_utf8_lf(root / "site" / "assets" / "js" / "eyeeh.js", f"{sink_expr}\n")
+                    _write_utf8_lf(
+                        root / "site" / "assets" / "js" / "eyeeh.js", f"{sink_expr}\n"
+                    )
                     with self.assertRaises(AssertionError):
                         verify_repo.verify_site(root, services_config=config)
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             _populate_valid_site(root, config)
-            _write_utf8_lf(root / "site" / "404.html", '<html><body><script src="/x.js"></script></body></html>\n')
+            _write_utf8_lf(
+                root / "site" / "404.html",
+                '<html><body><script src="/x.js"></script></body></html>\n',
+            )
             with self.assertRaises(AssertionError):
                 verify_repo.verify_site(root, services_config=config)
 
@@ -228,7 +269,9 @@ class TestRepoInvariants(unittest.TestCase):
             wiki_root = Path(tmp) / "wiki"
             _populate_valid_wiki(wiki_root, config)
             catalog = wiki_root / "Canadian-Service-Catalog.md"
-            text = catalog.read_text(encoding="utf-8").replace("- `ring`\n", "- monitoring\n")
+            text = catalog.read_text(encoding="utf-8").replace(
+                "- `ring`\n", "- monitoring\n"
+            )
             _write_utf8_lf(catalog, text)
             with self.assertRaises(AssertionError) as ctx:
                 verify_repo.verify_wiki_completeness(wiki_root, config)
@@ -245,24 +288,29 @@ class TestRepoInvariants(unittest.TestCase):
                     self.assertIn("Stale reference", str(ctx.exception))
 
     def test_scan_text_hygiene_unescaped_currency(self) -> None:
-        valid_md = "\n".join(
-            [
-                "Free tier is \\$0/month with a `\\$1` alert and `$0.36`/M overage.",
-                "Multi-tick code span ``costs $4.50 `` stays ignored.",
-                "Non-currency tokens $HOME, ${VAR}, and $$ remain valid.",
-                "```bash",
-                "BUDGET=$5",
-                "```",
-                "~~~text",
-                "LIMIT=$10",
-                "~~~",
-            ]
-        ) + "\n"
+        valid_md = (
+            "\n".join(
+                [
+                    "Free tier is \\$0/month with a `\\$1` alert and `$0.36`/M overage.",
+                    "Multi-tick code span ``costs $4.50 `` stays ignored.",
+                    "Non-currency tokens $HOME, ${VAR}, and $$ remain valid.",
+                    "```bash",
+                    "BUDGET=$5",
+                    "```",
+                    "~~~text",
+                    "LIMIT=$10",
+                    "~~~",
+                ]
+            )
+            + "\n"
+        )
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             _write_utf8_lf(root / "ok.md", valid_md)
             _write_utf8_lf(root / "code.txt", "Not markdown: $5\n")
-            self.assertEqual(verify_repo.scan_text_hygiene(root, skip_wiki_dir=False), 2)
+            self.assertEqual(
+                verify_repo.scan_text_hygiene(root, skip_wiki_dir=False), 2
+            )
 
         invalid_cases = [
             "Bare prose $0/month fails.\n",
@@ -286,8 +334,12 @@ class TestRepoInvariants(unittest.TestCase):
             root = Path(tmp)
             _write_utf8_lf(root / "wrangler.deploy.jsonc", f'{{"id": "{fake_uuid}"}}\n')
             _write_utf8_lf(root / "ok.txt", "clean\n")
-            self.assertEqual(verify_repo.scan_text_hygiene(root, skip_wiki_dir=False), 1)
-            _write_utf8_lf(root / "sub" / "wrangler.deploy.jsonc", f'{{"id": "{fake_uuid}"}}\n')
+            self.assertEqual(
+                verify_repo.scan_text_hygiene(root, skip_wiki_dir=False), 1
+            )
+            _write_utf8_lf(
+                root / "sub" / "wrangler.deploy.jsonc", f'{{"id": "{fake_uuid}"}}\n'
+            )
             with self.assertRaises(AssertionError) as ctx:
                 verify_repo.scan_text_hygiene(root, skip_wiki_dir=False)
             self.assertIn("Raw UUID", str(ctx.exception))
@@ -306,7 +358,9 @@ class TestRepoInvariants(unittest.TestCase):
             )
             _write_utf8_lf(root / ".gitignore", "wrangler.deploy.jsonc\n")
             _write_utf8_lf(root / "wrangler.deploy.jsonc", "{}\n")
-            init = subprocess.run(["git", "init", str(root)], capture_output=True, text=True, check=False)
+            init = subprocess.run(
+                ["git", "init", str(root)], capture_output=True, text=True, check=False
+            )
             self.assertEqual(init.returncode, 0, init.stderr)
             verify_repo.verify_worker_configs(root)
             add = subprocess.run(
@@ -327,7 +381,9 @@ class TestRepoInvariants(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             _write_utf8_lf(root / "hashes.txt", f"{fake_sha1}\n{fake_sha256}\n")
-            self.assertEqual(verify_repo.scan_text_hygiene(root, skip_wiki_dir=False), 1)
+            self.assertEqual(
+                verify_repo.scan_text_hygiene(root, skip_wiki_dir=False), 1
+            )
             _write_utf8_lf(root / "id.txt", f"account={fake_hex32}\n")
             with self.assertRaises(AssertionError) as ctx:
                 verify_repo.scan_text_hygiene(root, skip_wiki_dir=False)
@@ -337,13 +393,32 @@ class TestRepoInvariants(unittest.TestCase):
         forbidden = "s-maxage" + "=60"
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            _write_utf8_lf(root / "ok.md", "Never emit `s-maxage` with stale-while-revalidate.\n")
-            self.assertEqual(verify_repo.scan_text_hygiene(root, skip_wiki_dir=False, is_wiki_root=True), 1)
+            _write_utf8_lf(
+                root / "ok.md", "Never emit `s-maxage` with stale-while-revalidate.\n"
+            )
+            self.assertEqual(
+                verify_repo.scan_text_hygiene(
+                    root, skip_wiki_dir=False, is_wiki_root=True
+                ),
+                1,
+            )
             cases = [
-                (root / "AGENTS.md", f"Cache-Control: public, {forbidden}, max-age=60\n", False),
-                (root / "src" / "worker.ts", f'const cc = "public, {forbidden}";\n', False),
+                (
+                    root / "AGENTS.md",
+                    f"Cache-Control: public, {forbidden}, max-age=60\n",
+                    False,
+                ),
+                (
+                    root / "src" / "worker.ts",
+                    f'const cc = "public, {forbidden}";\n',
+                    False,
+                ),
                 (root / "Page.md", f"Example: public, max-age=60, {forbidden}\n", True),
-                (root / ".wiki-work" / "Page.md", f"Example: public, {forbidden}, stale-while-revalidate=300\n", False),
+                (
+                    root / ".wiki-work" / "Page.md",
+                    f"Example: public, {forbidden}, stale-while-revalidate=300\n",
+                    False,
+                ),
             ]
             for target, content, wiki_flag in cases:
                 with self.subTest(target=str(target.relative_to(root))):
@@ -360,8 +435,12 @@ class TestRepoInvariants(unittest.TestCase):
                         self.assertIn("s-maxage", str(ctx.exception))
 
     def test_validate_https_url_rejects_ports_and_credentials(self) -> None:
-        verify_repo._validate_https_url("https://status.example.com/api", ["status.example.com"], "ok")
-        verify_repo._validate_https_url("https://status.example.com:443/api", ["status.example.com"], "ok443")
+        verify_repo._validate_https_url(
+            "https://status.example.com/api", ["status.example.com"], "ok"
+        )
+        verify_repo._validate_https_url(
+            "https://status.example.com:443/api", ["status.example.com"], "ok443"
+        )
         bad_urls = [
             "https://status.example.com:8443/api",
             "https://status.example.com:80/api",

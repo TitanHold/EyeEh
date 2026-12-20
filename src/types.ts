@@ -346,6 +346,90 @@ export interface FeedSyncStateRow {
   last_status: number | null;
 }
 
+/* Canadian Network Health D1 row contracts matching migrations/d1/0006_network_health.sql */
+
+export type NetworkHealthStatus =
+  | "operational"
+  | "degraded"
+  | "partial_outage"
+  | "major_outage"
+  | "unknown";
+
+export type NetworkEventSource = "ioda" | "radar" | "ripestat" | "dns";
+export type NetworkEventEntityType = "country" | "asn" | "resolver";
+
+export interface NetworkIspStateRow {
+  asn: number;
+  slug: string;
+  name: string;
+  tier: "national" | "regional" | "independent" | "satellite_infra";
+  region: string;
+  announced: number | null;
+  holder: string | null;
+  v4_prefixes_ris: number | null;
+  v6_prefixes_ris: number | null;
+  v4_ips: number | null;
+  v6_48s: number | null;
+  ris_peers_v4_seeing: number | null;
+  ris_peers_v4_total: number | null;
+  ris_peers_v6_seeing: number | null;
+  ris_peers_v6_total: number | null;
+  observed_neighbours: number | null;
+  ioda_bgp_latest: number | null;
+  ioda_bgp_baseline: number | null;
+  ioda_ping_latest: number | null;
+  atlas_probes_connected: number | null;
+  atlas_probes_disconnected: number | null;
+  atlas_anchors: number | null;
+  last_ripestat_at_ms: number | null;
+  last_ioda_at_ms: number | null;
+  last_atlas_at_ms: number | null;
+  status: NetworkHealthStatus;
+  status_detail: string;
+  updated_at_ms: number;
+}
+
+export interface NetworkDnsStateRow {
+  resolver_key: string;
+  label: string;
+  provider: string;
+  endpoint_url: string;
+  protocol: "doh_json" | "doh_wire";
+  target_qname: string;
+  target_qtype: string;
+  status: Exclude<NetworkHealthStatus, "partial_outage">;
+  latency_ms: number | null;
+  http_status: number | null;
+  dns_status: number | null;
+  dnssec_ad: number | null;
+  answer_count: number | null;
+  status_detail: string;
+  checked_at_ms: number;
+}
+
+export interface NetworkEventRow {
+  event_id: string;
+  source: NetworkEventSource;
+  entity_type: NetworkEventEntityType;
+  entity_code: string;
+  entity_name: string;
+  datasource: string;
+  title: string;
+  summary: string;
+  severity: BreachSeverity;
+  score: number | null;
+  started_at_ms: number;
+  ended_at_ms: number | null;
+  reference_url: string;
+  updated_at_ms: number;
+}
+
+export interface NetworkMetaRow {
+  meta_key: string;
+  payload_json: string;
+  updated_at_ms: number;
+}
+
 /* Minimal structural Cloudflare Workers binding interfaces (zero @cloudflare/workers-types dep) */
 
 export interface D1Meta {
@@ -426,6 +510,7 @@ export interface Env {
   EYEEH_DB: D1LikeDatabase;
   EYEEH_SNAPSHOTS: R2LikeBucket;
   AI?: AiLikeBinding;
+  RADAR_API_TOKEN?: string;
   PUBLIC_DATA_ORIGIN: string;
   PUBLIC_SITE_ORIGIN: string;
   SHARD_COUNT: string;

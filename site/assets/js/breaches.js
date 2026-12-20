@@ -124,10 +124,12 @@
     en: {
       doc_title: "EyeEh — Canadian Entity Breaches & Cyber Advisories",
       skip_to_main: "Skip to main content",
-      tagline: "Canadian Entity Breaches & Cyber Advisories",
+      tagline: "Canadian Breaches & Advisories",
       nav_primary: "Primary",
       nav_status: "Service Status",
+      nav_network: "Network Health",
       nav_breaches: "Breaches & Advisories",
+      nav_feeds: "Feeds & Badges",
       lang_group: "Language",
       theme_group: "Color theme",
       theme_system: "System",
@@ -206,7 +208,7 @@
       health_last_sync: "Last sync: {age}",
       health_no_sync: "Last sync: unknown",
       feed_heading: "Recent Entries",
-      direct_feed_label: "Direct JSON feed:",
+      direct_feed_label: "Direct feeds:",
       pagination_label: "Pagination",
       page_prev: "Previous",
       page_next: "Next",
@@ -257,10 +259,12 @@
     fr: {
       doc_title: "EyeEh — Fuites de données canadiennes et avis cyber",
       skip_to_main: "Passer au contenu principal",
-      tagline: "Fuites de données canadiennes et avis cyber",
+      tagline: "Fuites et avis canadiens",
       nav_primary: "Navigation principale",
       nav_status: "État des services",
+      nav_network: "Santé réseau",
       nav_breaches: "Fuites et avis",
+      nav_feeds: "Flux et badges",
       lang_group: "Langue",
       theme_group: "Thème de couleur",
       theme_system: "Système",
@@ -339,7 +343,7 @@
       health_last_sync: "Dernière synchro : {age}",
       health_no_sync: "Dernière synchro : inconnue",
       feed_heading: "Entrées récentes",
-      direct_feed_label: "Flux JSON direct :",
+      direct_feed_label: "Flux directs :",
       pagination_label: "Pagination",
       page_prev: "Précédent",
       page_next: "Suivant",
@@ -1366,7 +1370,9 @@
     document.body.appendChild(anchor);
     anchor.click();
     document.body.removeChild(anchor);
-    window.URL.revokeObjectURL(url);
+    window.setTimeout(function () {
+      window.URL.revokeObjectURL(url);
+    }, 1000);
   }
 
   function exportCsv() {

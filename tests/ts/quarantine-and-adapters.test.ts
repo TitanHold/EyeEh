@@ -111,8 +111,12 @@ function mustService(slug: string): ServiceConfig {
 describe("catalog invariants (Schema v4)", () => {
   it("loads 33 services across 3 shards of 11 with direct platform probes and network metadata", () => {
     assert.equal(CATALOG.schema_version, 4);
-    assert.equal(CATALOG.published_artifacts.length, 7);
+    assert.equal(CATALOG.published_artifacts.length, 11);
     assert.ok(CATALOG.published_artifacts.includes("/v1/breaches.json"));
+    assert.ok(CATALOG.published_artifacts.includes("/rss.xml"));
+    assert.ok(CATALOG.published_artifacts.includes("/breaches.xml"));
+    assert.ok(CATALOG.published_artifacts.includes("/v1/network-ca.json"));
+    assert.ok(CATALOG.published_artifacts.includes("/network.xml"));
     assert.equal(SERVICES.length, 33);
     assert.equal(getShardServices(0).length, 11);
     assert.equal(getShardServices(1).length, 11);
