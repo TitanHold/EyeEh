@@ -71,7 +71,7 @@ class TestRepoInvariants(unittest.TestCase):
         config, expr = verify_repo.verify_services_config(REPO_ROOT)
         self.assertEqual(len(config["services"]), 33)
         self.assertLess(len(expr), 1500)
-        self.assertIn("eyeeh-data.titanhold.ca", expr)
+        self.assertIn("data.eyeeh.ca", expr)
         self.assertIn("/badges/microsoft-365.svg", expr)
 
     def test_worker_configs_routeless(self) -> None:

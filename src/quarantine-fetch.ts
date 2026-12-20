@@ -6,7 +6,7 @@
 import { sha256Hex, validateHttpsUrl } from "./sanitize.ts";
 import type { FetchLike } from "./types.ts";
 
-export const USER_AGENT = "EyeEh-StatusMonitor/1.0 (+https://eyeeh.titanhold.ca)";
+export const USER_AGENT = "EyeEh-StatusMonitor/1.0 (+https://eyeeh.ca)";
 export const MAX_RESPONSE_BYTES = 524_288;
 export const MAX_LARGE_CATALOG_BYTES = 3_145_728;
 export const FETCH_TIMEOUT_MS = 4_000;

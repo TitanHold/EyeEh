@@ -2,4 +2,4 @@ Contact: mailto:security@titanhold.ca
 Contact: https://github.com/TitanHold/EyeEh/security/advisories/new
 Expires: 2027-12-19T00:00:00.000Z
 Preferred-Languages: en
-Canonical: https://eyeeh.titanhold.ca/.well-known/security.txt
+Canonical: https://eyeeh.ca/.well-known/security.txt

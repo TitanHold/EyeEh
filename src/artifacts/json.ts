@@ -172,7 +172,7 @@ function toPublicIncident(
 ): PublicIncident {
   const regions = parseJsonStringArray(inc.regions_json);
   const caImpacted = svc ? deriveCaImpacted(svc.region_filters, regions) : true;
-  const fallbackUrl = svc?.official_status_url ?? "https://eyeeh.titanhold.ca/";
+  const fallbackUrl = svc?.official_status_url ?? "https://eyeeh.ca/";
   const vendorUrl = svc
     ? (validateHttpsUrl(inc.vendor_url, svc.allowed_hosts) ?? fallbackUrl)
     : fallbackUrl;

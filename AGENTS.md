@@ -3,9 +3,9 @@
 Every contributor, maintainer, and automated agent working on **EyeEh** (`https://github.com/TitanHold/EyeEh`) MUST uphold these 12 invariants without exception:
 
 1. **`E1` — Zero-Worker Hot Read Plane:**
-   - `eyeeh.titanhold.ca` is served from pure-static Cloudflare Pages project `eyeeh` (`site/`), with **zero** `_worker.js` and **zero** `functions/` directories.
-   - `eyeeh.pages.dev` issues a `301` redirect to `https://eyeeh.titanhold.ca/`.
-   - `eyeeh-data.titanhold.ca` is an R2 Custom Domain on bucket `eyeeh-snapshots` with `r2.dev` disabled, `minTLS: "1.3"`, and Smart Tiered Cache ON.
+   - `eyeeh.ca` is served from pure-static Cloudflare Pages project `eyeeh` (`site/`), with **zero** `_worker.js` and **zero** `functions/` directories.
+   - `eyeeh.pages.dev` issues a `301` redirect to `https://eyeeh.ca/`.
+   - `data.eyeeh.ca` is an R2 Custom Domain on bucket `eyeeh-snapshots` with `r2.dev` disabled, `minTLS: "1.3"`, and Smart Tiered Cache ON.
    - Public traffic triggers **0** Worker invocations. Note: R2 custom domains serve HTTP/1.1 and HTTP/2 only.
 
 2. **`E2` — Route-less Single-Cron Poller:**
@@ -20,7 +20,7 @@ Every contributor, maintainer, and automated agent working on **EyeEh** (`https:
    - **Zero** Cloudflare Workflows (to avoid the `3,000` steps/day Free-tier cap).
 
 4. **`E4` — Edge Cache-Busting, RFC 9111 `Cache-Control` & Random-Path `404` R2 Class B Shield:**
-   - `http_request_transform` strips query strings on `eyeeh-data.titanhold.ca`.
+   - `http_request_transform` strips query strings on `data.eyeeh.ca`.
    - Cache Rule sets `cache: true`, Ignore Query String, and `edge_ttl.mode: "respect_origin"` (never `override_origin`, which enforces a 2-hour floor on Free plans).
    - **Never** include `s-maxage` alongside `stale-while-revalidate` (per RFC 9111 §4.2.4, `s-maxage` disables `stale-while-revalidate`):
      - `/v1/status.json` & `/feed.xml`: `"public, max-age=60, stale-while-revalidate=300, stale-if-error=86400"`
@@ -36,7 +36,7 @@ Every contributor, maintainer, and automated agent working on **EyeEh** (`https:
 6. **`E6` — Strict Upstream Fetch & Parser Quarantine:**
    - Static HTTPS port-443 vendor allowlist; no IP literals, RFC 1918, link-local, or ULA addresses.
    - `redirect: "manual"` with at most 1 allowlisted HTTPS hop.
-   - `<= 512 KB` streaming byte cap, zero auth/cookie headers, `User-Agent: EyeEh-StatusMonitor/1.0 (+https://eyeeh.titanhold.ca)`.
+   - `<= 512 KB` streaming byte cap, zero auth/cookie headers, `User-Agent: EyeEh-StatusMonitor/1.0 (+https://eyeeh.ca)`.
    - `429` / `Retry-After` exponential backoff (`6m -> 18m -> 60m`).
    - Linear non-DTD XML token parser capped at 20 entries per feed.
 
@@ -47,10 +47,10 @@ Every contributor, maintainer, and automated agent working on **EyeEh** (`https:
    - Atom `<summary type="text">` only (no raw `CDATA`).
    - Dashboard UI loads only `<script src="/assets/js/eyeeh.js" defer></script>` (zero inline scripts, styles, or event handlers) and uses `textContent` / `createElement` exclusively — zero `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, or `eval`.
 
-8. **`E8` — `titanhold.ca` Edge Coexistence & `ceh_*` Preservation:**
+8. **`E8` — `eyeeh.ca` Edge Hardening & `ceh_*` Preservation:**
    - Never add a 6th WAF rule or run bare `apply_hardening.py` / `build_blocklist.py`.
-   - Use scoped single-zone `cloudflare-edge-hardening` config + live backup to `~/backups/` + `guard_entrypoint_put` + `cf rulesets entrypoint replace --validate-only`, preserving `ceh_waf_5` (`agy-ssh.titanhold.ca`), `intake.titanhold.ca`, `ops.titanhold.ca`, `mta-sts.titanhold.ca`, and `ceh_cfg_1..2`.
-   - Add `eyeeh-data.titanhold.ca` `GET`/`HEAD` + 39-path lock to `ceh_waf_1`, `skip_hosts` to `ceh_waf_2..4`, and `ceh_hdr_2` ordered after `ceh_hdr_1` setting `Cross-Origin-Resource-Policy: cross-origin`, `Access-Control-Allow-Origin: *`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`, and `Referrer-Policy: no-referrer`.
+   - Use scoped `cloudflare-edge-hardening` `zones/eyeeh.ca.d/` config + live backup to `~/backups/` + `cf rulesets entrypoint replace --validate-only`, preserving `ceh_waf_1..4`, `ceh_hdr_1..2`, `ceh_cfg_1` (`disable_rum: true`), `ceh_rw_eyeeh_strip_qs`, `ceh_cache_eyeeh_data`, `ceh_redir_www_to_root`, and `ceh_rl_1`.
+   - Add `data.eyeeh.ca` `GET`/`HEAD` + 40-path lock to `ceh_waf_1`, `skip_hosts` to `ceh_waf_2..4`, and `ceh_hdr_2` ordered after `ceh_hdr_1` setting `Cross-Origin-Resource-Policy: cross-origin`, `Access-Control-Allow-Origin: *`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`, and `Referrer-Policy: no-referrer`.
 
 9. **`E9` — RUM & Frontend Poll Hygiene:**
    - Preserve `ceh_cfg_1` `disable_rum: true`.

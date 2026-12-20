@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  var BREACHES_URL = "https://eyeeh-data.titanhold.ca/v1/breaches.json";
+  var BREACHES_URL = "https://data.eyeeh.ca/v1/breaches.json";
   var THEME_STORAGE_KEY = "eyeeh-theme";
   var LANG_STORAGE_KEY = "eyeeh-lang";
   var STALE_THRESHOLD_MS = 6 * 60 * 60 * 1000;

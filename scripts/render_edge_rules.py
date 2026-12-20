@@ -8,7 +8,7 @@ Zero-dependency Python 3.10+ stdlib script enforcing EyeEh invariants E4 and E8:
 - Uses inline 40-path + GET/HEAD lock in ceh_waf_1, OR automatically falls back
   to the 88-char GET/HEAD-only lock + Single Redirect 40-path allowlist when
   len(ceh_waf_1) >= 4096 or --force-redirect-fallback is passed
-- Appends eyeeh-data.titanhold.ca to skip_hosts in ceh_waf_2..4
+- Appends data.eyeeh.ca to skip_hosts in ceh_waf_2..4
 - Adds ceh_rw_eyeeh_strip_qs (http_request_transform)
 - Adds ceh_cache_eyeeh_data (http_request_cache_settings, respect_origin)
 - Adds ceh_hdr_2 strictly after ceh_hdr_1 (http_response_headers_transform)
@@ -32,8 +32,8 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 from verify_repo import build_ceh_waf_1_expression  # noqa: E402
 
-DATA_HOST = "eyeeh-data.titanhold.ca"
-SITE_HOST = "eyeeh.titanhold.ca"
+DATA_HOST = "data.eyeeh.ca"
+SITE_HOST = "eyeeh.ca"
 PAGES_DEV_HOST = "eyeeh.pages.dev"
 NOT_FOUND_REDIRECT_URL = f"https://{SITE_HOST}/404"
 WAF_EXPR_LIMIT = 4096
@@ -378,7 +378,7 @@ def build_redirect_allowlist_rule(services_cfg: dict[str, Any]) -> dict[str, Any
                 "preserve_query_string": False,
             }
         },
-        "description": "Redirect unknown eyeeh-data.titanhold.ca paths to EyeEh 404 page",
+        "description": "Redirect unknown data.eyeeh.ca paths to EyeEh 404 page",
         "enabled": True,
         "expression": expr,
     }
@@ -520,12 +520,12 @@ def render_edge_rules(
     _assert_refs_preserved(PHASE_FIREWALL, live_fw, composed_fw_rules)
     _assert_expr_len(PHASE_FIREWALL, composed_fw_rules)
 
-    # 2. http_request_transform (strip query strings on eyeeh-data.titanhold.ca)
+    # 2. http_request_transform (strip query strings on data.eyeeh.ca)
     rw_rule: dict[str, Any] = {
         "ref": "ceh_rw_eyeeh_strip_qs",
         "action": "rewrite",
         "action_parameters": {"uri": {"query": {"value": ""}}},
-        "description": "Strip query strings on eyeeh-data.titanhold.ca to prevent R2 cache busting",
+        "description": "Strip query strings on data.eyeeh.ca to prevent R2 cache busting",
         "enabled": True,
         "expression": f'(http.host eq "{DATA_HOST}")',
     }
@@ -552,7 +552,7 @@ def render_edge_rules(
         "ref": "ceh_cache_eyeeh_data",
         "action": "set_cache_settings",
         "action_parameters": cache_params,
-        "description": "Cache eyeeh-data.titanhold.ca respecting origin RFC 9111 Cache-Control",
+        "description": "Cache data.eyeeh.ca respecting origin RFC 9111 Cache-Control",
         "enabled": True,
         "expression": f'(http.host eq "{DATA_HOST}")',
     }
@@ -587,7 +587,7 @@ def render_edge_rules(
                 "Referrer-Policy": {"operation": "set", "value": "no-referrer"},
             }
         },
-        "description": "Set cross-origin and sandbox security response headers on eyeeh-data.titanhold.ca",
+        "description": "Set cross-origin and sandbox security response headers on data.eyeeh.ca",
         "enabled": True,
         "expression": f'(http.host eq "{DATA_HOST}")',
     }
