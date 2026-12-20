@@ -606,7 +606,11 @@
   }
 
   function sanitizeMdCell(text) {
-    return String(text || "").replace(/\|/g, "\\|").replace(/\r?\n/g, " ").trim();
+    return String(text || "")
+      .replace(/\\/g, "\\\\")
+      .replace(/\|/g, "\\|")
+      .replace(/\r?\n/g, " ")
+      .trim();
   }
 
   function buildBadgeSnippets(slug, displayName) {
