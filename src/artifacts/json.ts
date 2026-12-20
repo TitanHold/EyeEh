@@ -536,8 +536,32 @@ export function buildIncidentsJson(input: IncidentsJsonInput): Record<string, un
   };
 }
 
+const BREACH_DEDUP_PRIORITY: Readonly<Record<string, number>> = {
+  hibp: 3,
+  xposedornot: 2,
+  ransomlook_leaks: 1,
+  ransomfeed: 2,
+  ransomware_live: 1,
+};
+
+function normalizeEntityKey(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+(inc|ltd|corp|corporation|llc|llp|group|co|company)$/i, "")
+    .replace(/\s+/g, "");
+}
+
+function normalizeDomainKey(raw: string | null | undefined): string {
+  if (!raw) return "";
+  return raw.trim().toLowerCase().replace(/^www\./, "").replace(/\/.*$/, "");
+}
+
 /**
  * Builds public Canadian entity breaches & cyber advisories feed (/v1/breaches.json).
+ * Deduplicates overlapping incidents across sources while recording corroborated_by.
  * Includes mandatory CC BY 4.0 attribution for Have I Been Pwned.
  */
 export function buildBreachesJson(input: BreachesJsonInput): Record<string, unknown> {
@@ -553,21 +577,94 @@ export function buildBreachesJson(input: BreachesJsonInput): Record<string, unkn
         ? new Date(maxUpdatedMs).toISOString()
         : STABLE_EMPTY_ISO;
 
+  // First pass: merge overlapping entries across sources, tracking corroborated_by.
+  interface MergedBreach {
+    row: BreachRow;
+    corroboratedBy: Set<string>;
+  }
+  const mergedList: MergedBreach[] = [];
+  const keyToMerged = new Map<string, MergedBreach>();
+  const domainOnlyToMerged = new Map<string, MergedBreach>();
+
+  const isBreachOrLeakSource = (s: string): boolean =>
+    s === "hibp" || s === "xposedornot" || s === "ransomlook_leaks";
+
+  const sortOrder = [...breaches].sort((a, b) => {
+    const pa = BREACH_DEDUP_PRIORITY[a.source] ?? 0;
+    const pb = BREACH_DEDUP_PRIORITY[b.source] ?? 0;
+    if (pb !== pa) return pb - pa;
+    return b.reported_at_ms - a.reported_at_ms;
+  });
+
+  for (const b of sortOrder) {
+    const isoDate = new Date(b.reported_at_ms).toISOString();
+    const dateStr = b.breach_date || isoDate.slice(0, 10);
+    let dedupKey: string | null = null;
+    const domKey = normalizeDomainKey(b.domain);
+
+    if (b.verification === "ransomware_claim") {
+      const entityKey = normalizeEntityKey(b.entity_name);
+      if (entityKey) {
+        dedupKey = `rc:${entityKey}:${dateStr.slice(0, 7)}`;
+      }
+    } else if (isBreachOrLeakSource(b.source) && domKey) {
+      if (b.source === "ransomlook_leaks" && b.breach_date === null) {
+        const existingByDomain = domainOnlyToMerged.get(domKey);
+        if (existingByDomain) {
+          if (existingByDomain.row.source !== b.source) {
+            existingByDomain.corroboratedBy.add(b.source);
+          }
+          if (!existingByDomain.row.ai_summary && b.ai_summary) {
+            existingByDomain.row = { ...existingByDomain.row, ai_summary: b.ai_summary };
+          }
+          continue;
+        }
+      } else {
+        dedupKey = `bd:${domKey}:${dateStr.slice(0, 4)}`;
+      }
+    }
+
+    if (dedupKey && keyToMerged.has(dedupKey)) {
+      const existing = keyToMerged.get(dedupKey)!;
+      if (existing.row.source !== b.source) {
+        existing.corroboratedBy.add(b.source);
+      }
+      if (!existing.row.ai_summary && b.ai_summary) {
+        existing.row = { ...existing.row, ai_summary: b.ai_summary };
+      }
+      continue;
+    }
+
+    const entry: MergedBreach = { row: b, corroboratedBy: new Set<string>() };
+    mergedList.push(entry);
+    if (dedupKey) {
+      keyToMerged.set(dedupKey, entry);
+    }
+    if (isBreachOrLeakSource(b.source) && domKey && !domainOnlyToMerged.has(domKey)) {
+      domainOnlyToMerged.set(domKey, entry);
+    }
+  }
+
+  mergedList.sort((a, b) => b.row.reported_at_ms - a.row.reported_at_ms);
+
   let canadianTotal = 0;
   let confirmedBreaches = 0;
+  let dataLeaks = 0;
   let ransomwareClaims = 0;
   let cyberAdvisories = 0;
   let exploitedCves = 0;
-  const out = breaches.map((b) => {
+  const out = mergedList.map(({ row: b, corroboratedBy }) => {
     const isCanadian = Boolean(b.is_canadian);
     if (isCanadian) canadianTotal += 1;
     if (b.verification === "confirmed_breach") confirmedBreaches += 1;
+    else if (b.verification === "data_leak") dataLeaks += 1;
     else if (b.verification === "ransomware_claim") ransomwareClaims += 1;
     else if (b.verification === "exploited_cve") exploitedCves += 1;
     else cyberAdvisories += 1;
     return {
       breach_id: b.breach_id,
       source: b.source,
+      corroborated_by: [...corroboratedBy].sort(),
       entity_name: b.entity_name,
       domain: b.domain,
       title: b.title,
@@ -590,7 +687,7 @@ export function buildBreachesJson(input: BreachesJsonInput): Record<string, unkn
     schema_version: 4,
     generated_at: generatedAt,
     attribution_notice:
-      "Breach and advisory data includes Have I Been Pwned (https://haveibeenpwned.com, CC BY 4.0), Ransomware.live (unverified threat-actor claims), DataBreaches.net, BleepingComputer, The Record, Canadian Centre for Cyber Security (cyber.gc.ca), OIPC Alberta (oipc.ab.ca), and CISA KEV (cisa.gov).",
+      "Breach, leak, and advisory data includes Have I Been Pwned (https://haveibeenpwned.com, CC BY 4.0), XposedOrNot (xposedornot.com), Ransomfeed (ransomfeed.it, unverified threat-actor claims), Ransomware.live (unverified threat-actor claims), CIRCL RansomLook (ransomlook.io), DataBreaches.net, The Record, Canadian Centre for Cyber Security (cyber.gc.ca), OIPC Alberta (oipc.ab.ca), and CISA KEV (cisa.gov).",
     sources: BREACH_SOURCES.map((s) => ({
       key: s.key,
       source: s.source,
@@ -602,6 +699,7 @@ export function buildBreachesJson(input: BreachesJsonInput): Record<string, unkn
       total: out.length,
       canadian_total: canadianTotal,
       confirmed_breaches: confirmedBreaches,
+      data_leaks: dataLeaks,
       ransomware_claims: ransomwareClaims,
       cyber_advisories: cyberAdvisories,
       exploited_cves: exploitedCves,

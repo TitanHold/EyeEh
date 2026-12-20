@@ -1036,9 +1036,9 @@ export async function upsertBreaches(
 
 export async function loadRecentBreaches(
   db: D1LikeDatabase,
-  limit = 150,
+  limit = 250,
 ): Promise<D1RowsResult<BreachRow>> {
-  const safeLimit = Math.max(1, Math.min(200, Math.trunc(limit)));
+  const safeLimit = Math.max(1, Math.min(300, Math.trunc(limit)));
   const res = await db
     .prepare(
       `SELECT breach_id, source, entity_name, domain, title, summary,

@@ -2,15 +2,18 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  applyRansomLookLeakDetail,
   fetchDueCanadianBreachFeeds,
-  parseBleepingComputerRss,
   parseCccsRss,
   parseCisaKevJson,
   parseDataBreachesRss,
   parseHibpCanadianBreaches,
   parseOipcAbRss,
+  parseRansomLookLeaksList,
+  parseRansomfeedCanadaJson,
   parseRansomwareLiveRss,
   parseTheRecordRss,
+  parseXposedOrNotCanadianBreaches,
 } from "../../src/adapters/breach-feeds.ts";
 import { pollVendorAdvisory } from "../../src/adapters/vendor-advisories.ts";
 import { AI_MODEL, analyzeIncidentWithAi, sanitizeAiOutageAnalysis } from "../../src/ai-analyzer.ts";
@@ -201,6 +204,7 @@ describe("Canadian entity breaches & cyber advisories (Schema v4)", () => {
         total: number;
         canadian_total: number;
         confirmed_breaches: number;
+        data_leaks: number;
         ransomware_claims: number;
         cyber_advisories: number;
         exploited_cves: number;
@@ -212,15 +216,16 @@ describe("Canadian entity breaches & cyber advisories (Schema v4)", () => {
       total: 3,
       canadian_total: 3,
       confirmed_breaches: 1,
+      data_leaks: 0,
       ransomware_claims: 0,
       cyber_advisories: 2,
       exploited_cves: 0,
     });
   });
 
-  it("parses Ransomware.live (Canada), DataBreaches.net, BleepingComputer, The Record, CISA KEV, and caps feeds per tick", async () => {
+  it("parses Ransomfeed, XposedOrNot, RansomLook leaks, deduplicates with corroborated_by, and records HTTP error status", async () => {
     const rliveXml = `<?xml version="1.0"?><rss><channel>
-      <item><title>LockTest has just published a new victim : Example Maple Corp</title><description>[AI generated] Toronto, Ontario, Canada retailer.</description><link>https://www.ransomware.live/id/1</link><pubDate>Sun, 20 Dec 2026 02:00:00 GMT</pubDate></item>
+      <item><title>wallstreet has just published a new victim : Théâtre français de Toronto</title><description>[AI generated] Toronto, Ontario, Canada theatre.</description><link>https://www.ransomware.live/id/1</link><pubDate>Fri, 18 Dec 2026 11:05:28 GMT</pubDate></item>
       <item><title>LockTest has just published a new victim : NonTarget GmbH</title><description>Berlin Germany manufacturing firm.</description><link>https://www.ransomware.live/id/2</link><pubDate>Sun, 20 Dec 2026 02:00:00 GMT</pubDate></item>
     </channel></rss>`;
     const rlive = parseRansomwareLiveRss(rliveXml, NOW_MS);
@@ -229,17 +234,149 @@ describe("Canadian entity breaches & cyber advisories (Schema v4)", () => {
     assert.equal(rlive[0].is_canadian, 1);
     assert.equal(rlive[0].summary.startsWith("[AI generated]"), false);
 
+    const rfeedJson = JSON.stringify([
+      {
+        id: 40910,
+        date: "2026-12-18 22:18:32",
+        victim: "Théâtre français de Toronto",
+        gang: "wallstreet",
+        country: "Canada",
+        website: "https://www.theatrefrancais.com/fr",
+        description: "Victim posted on leak site.",
+        city: "Toronto",
+        region: "Ontario",
+        work_sector: "Culture",
+        fortibleed_leak: true,
+      },
+      {
+        id: 40911,
+        date: "2026-12-16 19:15:26",
+        victim: "Company #403",
+        gang: "n0n",
+        country: "Canada",
+      },
+    ]);
+    const rfeed = parseRansomfeedCanadaJson(rfeedJson, NOW_MS);
+    assert.equal(rfeed.length, 1);
+    assert.equal(rfeed[0].verification, "ransomware_claim");
+    assert.equal(rfeed[0].domain, "theatrefrancais.com");
+    assert.equal(rfeed[0].is_canadian, 1);
+    assert.equal(
+      rfeed[0].reference_url,
+      "https://www.ransomfeed.it/index.php?page=post_details&id_post=40910",
+    );
+    assert.deepEqual(JSON.parse(rfeed[0].data_classes_json), ["FortiBleed Leak"]);
+
+    const xonJson = JSON.stringify({
+      exposedBreaches: [
+        {
+          breachID: "GolfCanada",
+          domain: "golfcanada.ca",
+          breachedDate: "2026-05-01",
+          addedDate: "2026-08-22",
+          exposedRecords: 572068,
+          exposedData: "Email addresses; Names; Passwords",
+          industry: "Sports",
+          exposureDescription: "Canadian golf association breach.",
+        },
+        {
+          breachID: "ForeignCorp",
+          domain: "foreign.example",
+          breachedDate: "2026-05-01",
+          exposureDescription: "Global unrelated incident.",
+        },
+      ],
+    });
+    const xon = parseXposedOrNotCanadianBreaches(xonJson, NOW_MS);
+    assert.equal(xon.length, 1);
+    assert.equal(xon[0].source, "xposedornot");
+    assert.equal(xon[0].pwn_count, 572068);
+    assert.equal(xon[0].reference_url, "https://xposedornot.com/xposed");
+
+    const rlookListJson = JSON.stringify([
+      { id: 3141, name: "verified.cash" },
+      { id: 4559, name: "canadagoose.com" },
+      { id: 4350, name: "realtor.ca" },
+    ]);
+    const rlookCandidates = parseRansomLookLeaksList(rlookListJson, NOW_MS);
+    assert.equal(rlookCandidates.length, 2);
+    assert.equal(rlookCandidates.some((c) => c.row.entity_name === "verified.cash"), false);
+    const enriched = applyRansomLookLeakDetail(
+      rlookCandidates[0].row,
+      JSON.stringify({
+        size: "329.74 M",
+        records: "712,549",
+        columns: ["email_address", "fullname"],
+        indexed: "2026-03-23",
+        meta: "Indexed leak archive.",
+      }),
+      NOW_MS,
+    );
+    assert.equal(enriched.pwn_count, 712549);
+    assert.equal(enriched.breach_date, "2026-03-23");
+    assert.equal(enriched.verification, "data_leak");
+
+    // Cross-source deduplication + Bell 2014 vs 2017 preservation.
+    const hibpDup = parseHibpCanadianBreaches(
+      JSON.stringify([
+        {
+          Name: "GolfCanada",
+          Title: "Golf Canada",
+          Domain: "golfcanada.ca",
+          BreachDate: "2026-05-14",
+          AddedDate: "2026-08-22T00:00:00Z",
+          PwnCount: 568972,
+          Description: "Golf Canada breach.",
+          DataClasses: ["Email addresses"],
+        },
+        {
+          Name: "Bell2017",
+          Title: "Bell (2017)",
+          Domain: "bell.ca",
+          BreachDate: "2017-05-15",
+          AddedDate: "2017-05-16T00:00:00Z",
+          PwnCount: 2231256,
+          Description: "Bell Canada 2017.",
+          DataClasses: ["Email addresses"],
+        },
+        {
+          Name: "Bell",
+          Title: "Bell (2014)",
+          Domain: "bell.ca",
+          BreachDate: "2014-02-01",
+          AddedDate: "2014-02-01T00:00:00Z",
+          PwnCount: 20902,
+          Description: "Bell Canada 2014.",
+          DataClasses: ["Email addresses"],
+        },
+      ]),
+      NOW_MS,
+    );
+    const dedupDoc = buildBreachesJson({
+      breaches: [...rfeed, ...rlive, ...hibpDup, ...xon, enriched],
+      generatedAtMs: NOW_MS,
+    }) as {
+      counts: Record<string, number>;
+      breaches: Array<{ source: string; entity_name: string; corroborated_by: string[] }>;
+    };
+    assert.equal(dedupDoc.counts.ransomware_claims, 1);
+    assert.equal(dedupDoc.counts.confirmed_breaches, 3); // Golf Canada merged + Bell 2017 + Bell 2014
+    assert.equal(dedupDoc.counts.data_leaks, 1); // Canada Goose
+    const mergedGolf = dedupDoc.breaches.find((b) => b.entity_name === "Golf Canada");
+    assert.ok(mergedGolf);
+    assert.equal(mergedGolf.source, "hibp");
+    assert.deepEqual(mergedGolf.corroborated_by, ["xposedornot"]);
+    const mergedTheatre = dedupDoc.breaches.find((b) => b.entity_name === "Théâtre français de Toronto");
+    assert.ok(mergedTheatre);
+    assert.equal(mergedTheatre.source, "ransomfeed");
+    assert.deepEqual(mergedTheatre.corroborated_by, ["ransomware_live"]);
+
     const dbXml = `<?xml version="1.0"?><rss><channel>
       <item><title>About 350,000 Albertans may be affected by cyberattack</title><description>Province says investigation ongoing.</description><link>https://databreaches.net/2026/12/19/ab/</link><pubDate>Sat, 19 Dec 2026 20:38:37 +0000</pubDate></item>
     </channel></rss>`;
     const dbs = parseDataBreachesRss(dbXml, NOW_MS);
     assert.equal(dbs.length, 1);
     assert.equal(dbs[0].is_canadian, 1);
-
-    const bcXml = `<?xml version="1.0"?><rss><channel>
-      <item><title>Major ransomware breach hits health network</title><description>Millions exposed.</description><link>https://www.bleepingcomputer.com/news/1</link><pubDate>Sun, 20 Dec 2026 03:00:00 GMT</pubDate></item>
-    </channel></rss>`;
-    assert.equal(parseBleepingComputerRss(bcXml, NOW_MS).length, 1);
 
     const trXml = `<?xml version="1.0"?><rss><channel>
       <item><title>Canadian firm reports cyberattack and data theft</title><description>Investigation active.</description><link>https://therecord.media/1</link><pubDate>Sun, 20 Dec 2026 03:00:00 GMT</pubDate></item>
@@ -270,9 +407,11 @@ describe("Canadian entity breaches & cyber advisories (Schema v4)", () => {
     const syncRes = await fetchDueCanadianBreachFeeds(
       new Map(),
       NOW_MS,
-      async () => new Response('{"vulnerabilities":[]}', { status: 200, headers: { "content-type": "application/json" } }),
+      async () => new Response("Forbidden", { status: 403 }),
       4,
     );
     assert.equal(syncRes.fetchedFeeds.length, 4);
+    assert.equal(syncRes.failedFeeds.length, 4);
+    assert.equal(syncRes.syncUpdates[0].last_status, 403);
   });
 });
