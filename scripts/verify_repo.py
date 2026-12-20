@@ -7,6 +7,7 @@ import argparse
 import ipaddress
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import urlparse
@@ -42,17 +43,116 @@ REQUIRED_SITE_FILES = {
     ".well-known/security.txt",
 }
 
+REQUIRED_WIKI_FILES = (
+    "Home.md",
+    "Architecture-and-Quota-Design.md",
+    "UI-and-Data-Contracts.md",
+    "Security-and-Edge-Hardening.md",
+    "Canadian-Service-Catalog.md",
+    "Implementation-Roadmap-and-Runbook.md",
+    "Architecture-Decision-Records-and-Audits.md",
+    "_Sidebar.md",
+    "_Footer.md",
+)
+
+DEEP_WIKI_PAGES = (
+    "Architecture-and-Quota-Design.md",
+    "UI-and-Data-Contracts.md",
+    "Security-and-Edge-Hardening.md",
+    "Canadian-Service-Catalog.md",
+    "Implementation-Roadmap-and-Runbook.md",
+    "Architecture-Decision-Records-and-Audits.md",
+)
+
+ALLOWED_ADAPTERS = {"statuspage_v2", "rss_atom", "custom_json", "official_link_only"}
+MAX_EXTERNAL_FETCHES_PER_SHARD = 24
+MIN_DEEP_WIKI_LINES = 100
+
 BINARY_EXTENSIONS = {".png", ".ico", ".jpg", ".jpeg", ".gif", ".webp", ".woff2", ".pdf"}
 SKIP_DIRS = {".git", "__pycache__", "node_modules", ".wrangler", ".cf", "dist", "output"}
+SKIP_ROOT_FILES = {"wrangler.deploy.jsonc"}
 
 FORBIDDEN_PHONE_1 = "416" + "-" + "276" + "-" + "2021"
 FORBIDDEN_PHONE_2 = "416" + "276" + "2021"
 FORBIDDEN_TITLE_RE = re.compile(r"\b" + "eng" + "ineer" + r"\w*", re.IGNORECASE)
+STALE_TERM_1 = "official_link_and_" + "reachability"
+STALE_TERM_2 = "azurecomcdn." + "azureedge.net"
+STALE_TERMS = (STALE_TERM_1, STALE_TERM_2)
 UUID_RE = re.compile(
     r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b",
     re.IGNORECASE,
 )
-S_MAXAGE_RE = re.compile(r"max-age=\d+,\s*s-maxage=\d+", re.IGNORECASE)
+HEX32_RE = re.compile(r"\b[0-9a-f]{32}\b", re.IGNORECASE)
+S_MAXAGE_RE = re.compile(r"\bs-maxage=\d+", re.IGNORECASE)
+
+
+def _count_preceding_backslashes(line: str, index: int) -> int:
+    count = 0
+    pos = index - 1
+    while pos >= 0 and line[pos] == "\\":
+        count += 1
+        pos -= 1
+    return count
+
+
+def find_unescaped_currency(text: str) -> list[tuple[int, str]]:
+    """Return (1-based line, snippet) pairs for unescaped $<digit> outside Markdown code."""
+    hits: list[tuple[int, str]] = []
+    fence_char: str | None = None
+    fence_len = 0
+    inline_tick_len = 0
+
+    for line_no, line in enumerate(text.splitlines(), start=1):
+        stripped = line.lstrip(" ")
+        leading_spaces = len(line) - len(stripped)
+
+        if fence_char is not None:
+            if leading_spaces <= 3:
+                marker_len = len(stripped) - len(stripped.lstrip(fence_char))
+                if marker_len >= fence_len and stripped[marker_len:].strip() == "":
+                    fence_char = None
+                    fence_len = 0
+            continue
+
+        if leading_spaces <= 3 and stripped:
+            first = stripped[0]
+            if first in ("`", "~"):
+                marker_len = len(stripped) - len(stripped.lstrip(first))
+                if marker_len >= 3 and (first == "~" or "`" not in stripped[marker_len:]):
+                    fence_char = first
+                    fence_len = marker_len
+                    inline_tick_len = 0
+                    continue
+
+        if stripped.strip() == "":
+            inline_tick_len = 0
+            continue
+
+        i = 0
+        n = len(line)
+        while i < n:
+            ch = line[i]
+            if ch == "`":
+                j = i
+                while j < n and line[j] == "`":
+                    j += 1
+                run_len = j - i
+                if inline_tick_len == 0:
+                    if _count_preceding_backslashes(line, i) % 2 == 0:
+                        inline_tick_len = run_len
+                elif run_len == inline_tick_len:
+                    inline_tick_len = 0
+                i = j
+                continue
+
+            if inline_tick_len == 0 and ch == "$" and i + 1 < n and line[i + 1].isdigit():
+                if _count_preceding_backslashes(line, i) % 2 == 0:
+                    start = max(0, i - 10)
+                    end = min(n, i + 12)
+                    hits.append((line_no, line[start:end].strip()))
+            i += 1
+
+    return hits
 
 
 def build_ceh_waf_1_expression(config: dict) -> str:
@@ -75,6 +175,14 @@ def _validate_https_url(url: str, allowed_hosts: list[str], label: str) -> None:
     parsed = urlparse(url)
     if parsed.scheme != "https":
         raise AssertionError(f"{label} must use https://, got {url!r}")
+    if parsed.username is not None or parsed.password is not None:
+        raise AssertionError(f"{label} must not contain URL credentials: {url!r}")
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise AssertionError(f"{label} has invalid port: {url!r}") from exc
+    if port not in (None, 443):
+        raise AssertionError(f"{label} must use port 443, got {port!r} in {url!r}")
     host = (parsed.hostname or "").lower()
     if not host:
         raise AssertionError(f"{label} missing hostname: {url!r}")
@@ -94,8 +202,8 @@ def verify_services_config(repo_root: Path) -> tuple[dict, str]:
         raise AssertionError("Missing config/services.json")
     config = json.loads(config_path.read_text(encoding="utf-8"))
 
-    if config.get("schema_version") != 1:
-        raise AssertionError(f"Expected schema_version == 1, got {config.get('schema_version')!r}")
+    if config.get("schema_version") != 2:
+        raise AssertionError(f"Expected schema_version == 2, got {config.get('schema_version')!r}")
 
     services = config.get("services", [])
     if len(services) != 33:
@@ -110,18 +218,40 @@ def verify_services_config(repo_root: Path) -> tuple[dict, str]:
         raise AssertionError(f"Missing required vendor slugs: {sorted(missing_required)}")
 
     shard_counts = {0: 0, 1: 0, 2: 0}
+    shard_fetches = {0: 0, 1: 0, 2: 0}
     for svc in services:
+        slug = svc["slug"]
         shard = svc.get("shard")
         if shard not in shard_counts:
-            raise AssertionError(f"Invalid shard {shard!r} for {svc['slug']}")
+            raise AssertionError(f"Invalid shard {shard!r} for {slug}")
         shard_counts[shard] += 1
+        adapter = svc.get("adapter")
+        if adapter not in ALLOWED_ADAPTERS:
+            raise AssertionError(f"Unknown adapter {adapter!r} for {slug}")
         allowed_hosts = svc.get("allowed_hosts", [])
-        _validate_https_url(svc["official_status_url"], allowed_hosts, f"{svc['slug']}.official_status_url")
-        if svc.get("feed_url"):
-            _validate_https_url(svc["feed_url"], allowed_hosts, f"{svc['slug']}.feed_url")
+        _validate_https_url(svc["official_status_url"], allowed_hosts, f"{slug}.official_status_url")
+        feed_url = svc.get("feed_url")
+        incidents_url = svc.get("incidents_url")
+        if adapter == "official_link_only":
+            if feed_url or incidents_url:
+                raise AssertionError(f"{slug} is official_link_only and must not define feed_url/incidents_url")
+        elif not feed_url:
+            raise AssertionError(f"{slug} uses {adapter} but has no feed_url")
+        if feed_url:
+            _validate_https_url(feed_url, allowed_hosts, f"{slug}.feed_url")
+            shard_fetches[shard] += 1
+        if incidents_url:
+            _validate_https_url(incidents_url, allowed_hosts, f"{slug}.incidents_url")
+            shard_fetches[shard] += 1
 
     if shard_counts != {0: 11, 1: 11, 2: 11}:
         raise AssertionError(f"Expected shard counts {{0: 11, 1: 11, 2: 11}}, got {shard_counts}")
+    for shard, fetches in shard_fetches.items():
+        # Each fetch may follow at most one allowlisted redirect hop (E6), so budget 2 subrequests per fetch.
+        if fetches * 2 > MAX_EXTERNAL_FETCHES_PER_SHARD:
+            raise AssertionError(
+                f"Shard {shard} worst-case subrequests {fetches * 2} exceed {MAX_EXTERNAL_FETCHES_PER_SHARD}"
+            )
 
     expr = build_ceh_waf_1_expression(config)
     if len(expr) >= 1500:
@@ -157,6 +287,27 @@ def verify_worker_configs(repo_root: Path) -> None:
     if "domains:" in cf_text or "routes:" in cf_text:
         raise AssertionError("cloudflare.config.ts must not define domains or routes")
 
+    gitignore_path = repo_root / ".gitignore"
+    if not gitignore_path.is_file():
+        raise AssertionError("Missing .gitignore")
+    ignored = {line.strip() for line in gitignore_path.read_text(encoding="utf-8").splitlines()}
+    for local_file in SKIP_ROOT_FILES:
+        if local_file not in ignored:
+            raise AssertionError(f".gitignore must exclude local deploy overlay {local_file}")
+        if (repo_root / ".git").exists():
+            proc = subprocess.run(
+                ["git", "-C", str(repo_root), "ls-files", "--", local_file],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if proc.returncode != 0:
+                raise AssertionError(f"git ls-files failed for {local_file}: {proc.stderr.strip()}")
+            if proc.stdout.strip():
+                raise AssertionError(
+                    f"Local deploy overlay {local_file} must not be tracked in Git"
+                )
+
 
 def verify_d1_migration(repo_root: Path) -> None:
     sql_path = repo_root / "migrations" / "d1" / "0001_init.sql"
@@ -189,13 +340,50 @@ def verify_site(repo_root: Path) -> None:
                 raise AssertionError(f"Unsafe DOM sink found in {path}")
 
 
-def scan_text_hygiene(root: Path, skip_wiki_dir: bool = True) -> int:
+def verify_wiki_completeness(wiki_root: Path, services_config: dict) -> None:
+    """Verify wiki page presence, minimum technical page depth, and full slug coverage."""
+    if not wiki_root.is_dir():
+        raise AssertionError(f"Wiki directory not found: {wiki_root}")
+
+    missing_files = [name for name in REQUIRED_WIKI_FILES if not (wiki_root / name).is_file()]
+    if missing_files:
+        raise AssertionError(f"Missing required wiki files: {missing_files}")
+
+    for page in DEEP_WIKI_PAGES:
+        page_path = wiki_root / page
+        line_count = len(page_path.read_text(encoding="utf-8").splitlines())
+        if line_count < MIN_DEEP_WIKI_LINES:
+            raise AssertionError(
+                f"Wiki page {page} has {line_count} lines; expected >= {MIN_DEEP_WIKI_LINES}"
+            )
+
+    catalog_path = wiki_root / "Canadian-Service-Catalog.md"
+    catalog_text = catalog_path.read_text(encoding="utf-8")
+    missing_slugs: list[str] = []
+    for svc in services_config.get("services", []):
+        slug = svc["slug"]
+        pattern = re.compile(rf"(?<![a-z0-9-]){re.escape(slug)}(?![a-z0-9-])")
+        if not pattern.search(catalog_text):
+            missing_slugs.append(slug)
+    if missing_slugs:
+        raise AssertionError(
+            f"Service slugs missing from Canadian-Service-Catalog.md: {missing_slugs}"
+        )
+
+
+def scan_text_hygiene(
+    root: Path,
+    skip_wiki_dir: bool = True,
+    is_wiki_root: bool = False,
+) -> int:
     checked = 0
     for path in root.rglob("*"):
         if not path.is_file():
             continue
         rel_parts = path.relative_to(root).parts
         if any(part in SKIP_DIRS for part in rel_parts):
+            continue
+        if len(rel_parts) == 1 and rel_parts[0] in SKIP_ROOT_FILES:
             continue
         if skip_wiki_dir and ".wiki-work" in rel_parts:
             continue
@@ -214,9 +402,22 @@ def scan_text_hygiene(root: Path, skip_wiki_dir: bool = True) -> int:
             raise AssertionError(f"Forbidden title match found in {path}")
         if UUID_RE.search(text):
             raise AssertionError(f"Raw UUID found in {path}")
-        if path.name == "AGENTS.md" or "src" in rel_parts:
+        if HEX32_RE.search(text):
+            raise AssertionError(f"Raw 32-hex identifier found in {path}")
+        for stale in STALE_TERMS:
+            if stale in text:
+                raise AssertionError(f"Stale reference {stale!r} found in {path}")
+        if path.suffix.lower() == ".md":
+            currency_hits = find_unescaped_currency(text)
+            if currency_hits:
+                line_no, snippet = currency_hits[0]
+                raise AssertionError(
+                    f"Unescaped currency found in {path}:{line_no}: {snippet!r}"
+                )
+        is_wiki_md = path.suffix.lower() == ".md" and (is_wiki_root or ".wiki-work" in rel_parts)
+        if path.name == "AGENTS.md" or "src" in rel_parts or is_wiki_md:
             if S_MAXAGE_RE.search(text):
-                raise AssertionError(f"RFC 9111 s-maxage paired with max-age found in {path}")
+                raise AssertionError(f"RFC 9111 s-maxage directive found in {path}")
         checked += 1
     return checked
 
@@ -228,7 +429,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     repo_root = args.repo_root.resolve()
-    _, expr = verify_services_config(repo_root)
+    config, expr = verify_services_config(repo_root)
     verify_worker_configs(repo_root)
     verify_d1_migration(repo_root)
     verify_site(repo_root)
@@ -237,9 +438,8 @@ def main(argv: list[str] | None = None) -> int:
     wiki_files = 0
     if args.check_wiki is not None:
         wiki_root = args.check_wiki.resolve()
-        if not wiki_root.is_dir():
-            raise AssertionError(f"Wiki directory not found: {wiki_root}")
-        wiki_files = scan_text_hygiene(wiki_root, skip_wiki_dir=False)
+        verify_wiki_completeness(wiki_root, config)
+        wiki_files = scan_text_hygiene(wiki_root, skip_wiki_dir=False, is_wiki_root=True)
 
     print(
         f"verify_repo OK: 33 services (11/11/11 shards), ceh_waf_1={len(expr)} chars, "

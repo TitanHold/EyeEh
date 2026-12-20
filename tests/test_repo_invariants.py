@@ -1,9 +1,31 @@
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
 from scripts import verify_repo
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _write_utf8_lf(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+
+
+def _populate_valid_wiki(wiki_root: Path, config: dict) -> None:
+    body_lines = [f"Line {idx}: reference specification content." for idx in range(1, 105)]
+    deep_text = "# Page\n\n" + "\n".join(body_lines) + "\n"
+    for name in verify_repo.REQUIRED_WIKI_FILES:
+        if name == "Canadian-Service-Catalog.md":
+            slug_lines = [f"- `{svc['slug']}`" for svc in config["services"]]
+            content = "# Catalog\n\n" + "\n".join(slug_lines) + "\n" + "\n".join(body_lines) + "\n"
+        elif name in verify_repo.DEEP_WIKI_PAGES:
+            content = deep_text
+        else:
+            content = f"# {name}\n\nNavigation.\n"
+        _write_utf8_lf(wiki_root / name, content)
 
 
 class TestRepoInvariants(unittest.TestCase):
@@ -17,6 +39,21 @@ class TestRepoInvariants(unittest.TestCase):
     def test_worker_configs_routeless(self) -> None:
         verify_repo.verify_worker_configs(REPO_ROOT)
 
+    def test_catalog_adapters_and_shard_budget(self) -> None:
+        config, _ = verify_repo.verify_services_config(REPO_ROOT)
+        per_shard = {0: 0, 1: 0, 2: 0}
+        for svc in config["services"]:
+            self.assertIn(svc["adapter"], verify_repo.ALLOWED_ADAPTERS)
+            if svc["adapter"] == "official_link_only":
+                self.assertIsNone(svc["feed_url"])
+                self.assertIsNone(svc["incidents_url"])
+            if svc["feed_url"]:
+                self.assertNotIn("summary.json", svc["feed_url"])
+                self.assertFalse(svc["feed_url"].endswith("/incidents.json"))
+            per_shard[svc["shard"]] += bool(svc["feed_url"]) + bool(svc["incidents_url"])
+        for fetches in per_shard.values():
+            self.assertLessEqual(fetches * 2, verify_repo.MAX_EXTERNAL_FETCHES_PER_SHARD)
+
     def test_d1_migration_tables_and_limits(self) -> None:
         verify_repo.verify_d1_migration(REPO_ROOT)
 
@@ -26,6 +63,187 @@ class TestRepoInvariants(unittest.TestCase):
     def test_text_hygiene_repo(self) -> None:
         checked = verify_repo.scan_text_hygiene(REPO_ROOT, skip_wiki_dir=True)
         self.assertGreater(checked, 10)
+
+    def test_wiki_completeness_valid(self) -> None:
+        config, _ = verify_repo.verify_services_config(REPO_ROOT)
+        with tempfile.TemporaryDirectory() as tmp:
+            wiki_root = Path(tmp) / "wiki"
+            _populate_valid_wiki(wiki_root, config)
+            verify_repo.verify_wiki_completeness(wiki_root, config)
+
+    def test_wiki_completeness_missing_file(self) -> None:
+        config, _ = verify_repo.verify_services_config(REPO_ROOT)
+        with tempfile.TemporaryDirectory() as tmp:
+            wiki_root = Path(tmp) / "wiki"
+            _populate_valid_wiki(wiki_root, config)
+            (wiki_root / "UI-and-Data-Contracts.md").unlink()
+            with self.assertRaises(AssertionError) as ctx:
+                verify_repo.verify_wiki_completeness(wiki_root, config)
+            self.assertIn("UI-and-Data-Contracts.md", str(ctx.exception))
+
+    def test_wiki_completeness_short_deep_page(self) -> None:
+        config, _ = verify_repo.verify_services_config(REPO_ROOT)
+        with tempfile.TemporaryDirectory() as tmp:
+            wiki_root = Path(tmp) / "wiki"
+            _populate_valid_wiki(wiki_root, config)
+            short_lines = "\n".join(f"Line {i}" for i in range(1, 100)) + "\n"
+            _write_utf8_lf(wiki_root / "Security-and-Edge-Hardening.md", short_lines)
+            with self.assertRaises(AssertionError) as ctx:
+                verify_repo.verify_wiki_completeness(wiki_root, config)
+            self.assertIn("Security-and-Edge-Hardening.md", str(ctx.exception))
+
+    def test_wiki_completeness_missing_slug_boundary(self) -> None:
+        config, _ = verify_repo.verify_services_config(REPO_ROOT)
+        with tempfile.TemporaryDirectory() as tmp:
+            wiki_root = Path(tmp) / "wiki"
+            _populate_valid_wiki(wiki_root, config)
+            catalog = wiki_root / "Canadian-Service-Catalog.md"
+            text = catalog.read_text(encoding="utf-8").replace("- `ring`\n", "- monitoring\n")
+            _write_utf8_lf(catalog, text)
+            with self.assertRaises(AssertionError) as ctx:
+                verify_repo.verify_wiki_completeness(wiki_root, config)
+            self.assertIn("ring", str(ctx.exception))
+
+    def test_scan_text_hygiene_rejects_stale_terms(self) -> None:
+        for stale in (verify_repo.STALE_TERM_1, verify_repo.STALE_TERM_2):
+            with self.subTest(stale=stale):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    _write_utf8_lf(root / "notes.md", f"Deprecated term: {stale}\n")
+                    with self.assertRaises(AssertionError) as ctx:
+                        verify_repo.scan_text_hygiene(root, skip_wiki_dir=False)
+                    self.assertIn("Stale reference", str(ctx.exception))
+
+    def test_scan_text_hygiene_unescaped_currency(self) -> None:
+        valid_md = "\n".join(
+            [
+                "Free tier is \\$0/month with a `\\$1` alert and `$0.36`/M overage.",
+                "Multi-tick code span ``costs $4.50 `` stays ignored.",
+                "Non-currency tokens $HOME, ${VAR}, and $$ remain valid.",
+                "```bash",
+                "BUDGET=$5",
+                "```",
+                "~~~text",
+                "LIMIT=$10",
+                "~~~",
+            ]
+        ) + "\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_utf8_lf(root / "ok.md", valid_md)
+            _write_utf8_lf(root / "code.txt", "Not markdown: $5\n")
+            self.assertEqual(verify_repo.scan_text_hygiene(root, skip_wiki_dir=False), 2)
+
+        invalid_cases = [
+            "Bare prose $0/month fails.\n",
+            "| Cost | $1 alert |\n",
+            "Even backslash before dollar \\\\$5 fails.\n",
+            "Escaped backtick \\`$5\\` fails.\n",
+            "Line 1 ok\nLine 2 has \\$1 and $20.\n",
+        ]
+        for sample in invalid_cases:
+            with self.subTest(sample=sample.strip()):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    _write_utf8_lf(root / "bad.md", sample)
+                    with self.assertRaises(AssertionError) as ctx:
+                        verify_repo.scan_text_hygiene(root, skip_wiki_dir=False)
+                    self.assertIn("Unescaped currency", str(ctx.exception))
+
+    def test_scan_text_hygiene_skips_root_deploy_overlay_only(self) -> None:
+        fake_uuid = "11111111" + "-2222-3333-4444-" + "555555555555"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_utf8_lf(root / "wrangler.deploy.jsonc", f'{{"id": "{fake_uuid}"}}\n')
+            _write_utf8_lf(root / "ok.txt", "clean\n")
+            self.assertEqual(verify_repo.scan_text_hygiene(root, skip_wiki_dir=False), 1)
+            _write_utf8_lf(root / "sub" / "wrangler.deploy.jsonc", f'{{"id": "{fake_uuid}"}}\n')
+            with self.assertRaises(AssertionError) as ctx:
+                verify_repo.scan_text_hygiene(root, skip_wiki_dir=False)
+            self.assertIn("Raw UUID", str(ctx.exception))
+
+    def test_verify_worker_configs_rejects_tracked_deploy_overlay(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_utf8_lf(
+                root / "wrangler.jsonc",
+                '{"workers_dev": false, "preview_urls": false, "triggers": {"crons": ["*/2 * * * *"]}, '
+                '"d1_databases": [{"database_id": "<D1_DATABASE_ID>"}]}\n',
+            )
+            _write_utf8_lf(
+                root / "cloudflare.config.ts",
+                "export default { workersDev: false, previewUrls: false };\n",
+            )
+            _write_utf8_lf(root / ".gitignore", "wrangler.deploy.jsonc\n")
+            _write_utf8_lf(root / "wrangler.deploy.jsonc", "{}\n")
+            init = subprocess.run(["git", "init", str(root)], capture_output=True, text=True, check=False)
+            self.assertEqual(init.returncode, 0, init.stderr)
+            verify_repo.verify_worker_configs(root)
+            add = subprocess.run(
+                ["git", "-C", str(root), "add", "-f", "--", "wrangler.deploy.jsonc"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(add.returncode, 0, add.stderr)
+            with self.assertRaises(AssertionError) as ctx:
+                verify_repo.verify_worker_configs(root)
+            self.assertIn("must not be tracked in Git", str(ctx.exception))
+
+    def test_scan_text_hygiene_rejects_hex32_and_allows_longer_hashes(self) -> None:
+        fake_hex32 = "a1b2c3d4" + "e5f60718" + "90abcdef" + "12345678"
+        fake_sha1 = fake_hex32 + "12345678"
+        fake_sha256 = fake_hex32 + fake_hex32
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_utf8_lf(root / "hashes.txt", f"{fake_sha1}\n{fake_sha256}\n")
+            self.assertEqual(verify_repo.scan_text_hygiene(root, skip_wiki_dir=False), 1)
+            _write_utf8_lf(root / "id.txt", f"account={fake_hex32}\n")
+            with self.assertRaises(AssertionError) as ctx:
+                verify_repo.scan_text_hygiene(root, skip_wiki_dir=False)
+            self.assertIn("32-hex", str(ctx.exception))
+
+    def test_scan_text_hygiene_rejects_s_maxage_directive(self) -> None:
+        forbidden = "s-maxage" + "=60"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_utf8_lf(root / "ok.md", "Never emit `s-maxage` with stale-while-revalidate.\n")
+            self.assertEqual(verify_repo.scan_text_hygiene(root, skip_wiki_dir=False, is_wiki_root=True), 1)
+            cases = [
+                (root / "AGENTS.md", f"Cache-Control: public, {forbidden}, max-age=60\n", False),
+                (root / "src" / "worker.ts", f'const cc = "public, {forbidden}";\n', False),
+                (root / "Page.md", f"Example: public, max-age=60, {forbidden}\n", True),
+                (root / ".wiki-work" / "Page.md", f"Example: public, {forbidden}, stale-while-revalidate=300\n", False),
+            ]
+            for target, content, wiki_flag in cases:
+                with self.subTest(target=str(target.relative_to(root))):
+                    with tempfile.TemporaryDirectory() as case_tmp:
+                        case_root = Path(case_tmp)
+                        rel = target.relative_to(root)
+                        _write_utf8_lf(case_root / rel, content)
+                        with self.assertRaises(AssertionError) as ctx:
+                            verify_repo.scan_text_hygiene(
+                                case_root,
+                                skip_wiki_dir=False,
+                                is_wiki_root=wiki_flag,
+                            )
+                        self.assertIn("s-maxage", str(ctx.exception))
+
+    def test_validate_https_url_rejects_ports_and_credentials(self) -> None:
+        verify_repo._validate_https_url("https://status.example.com/api", ["status.example.com"], "ok")
+        verify_repo._validate_https_url("https://status.example.com:443/api", ["status.example.com"], "ok443")
+        bad_urls = [
+            "https://status.example.com:8443/api",
+            "https://status.example.com:80/api",
+            "https://user:pass@status.example.com/api",
+            "https://user@status.example.com/api",
+            "https://:pass@status.example.com/api",
+            "https://status.example.com:abc/api",
+        ]
+        for url in bad_urls:
+            with self.subTest(url=url):
+                with self.assertRaises(AssertionError):
+                    verify_repo._validate_https_url(url, ["status.example.com"], "bad")
 
 
 if __name__ == "__main__":
