@@ -98,9 +98,19 @@ export type BreachVerificationKind =
   | "confirmed_breach"
   | "data_leak"
   | "ransomware_claim"
+  | "news_report"
   | "regulator_notice"
   | "cyber_advisory"
   | "exploited_cve";
+
+export interface FeedHealthEntry {
+  key: string;
+  source: string;
+  name: string;
+  last_synced_at: string | null;
+  last_status: number | null;
+  entry_count: number;
+}
 
 export const ASN_ROLES = [
   "origin",

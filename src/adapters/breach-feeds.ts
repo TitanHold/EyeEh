@@ -179,6 +179,29 @@ function normalizeBareHostname(raw: unknown): string | null {
   return null;
 }
 
+const NON_CANADIAN_FP_DOMAINS: ReadonlySet<string> = new Set([
+  "goosecreek.com",
+  "givesendgo.com",
+  "eyeem.com",
+  "pipingrock.com",
+  "blackberryfans.org",
+]);
+
+const INCIDENTAL_CA_MENTION_RE =
+  /\b(?:sold|shipped|ships|shipping|deliver(?:s|ed|ing)?|available|marketed)\s+(?:in|to)\s+canada\b|\bcanadian\s+donors?\b/gi;
+
+function isTruthyFlag(val: unknown): boolean {
+  return (
+    val === true ||
+    val === 1 ||
+    (typeof val === "string" && ["1", "true", "yes"].includes(val.trim().toLowerCase()))
+  );
+}
+
+function isExcludedFalsePositiveDomain(domain: string | null | undefined): boolean {
+  return domain !== null && domain !== undefined && NON_CANADIAN_FP_DOMAINS.has(domain);
+}
+
 function isCanadianDomain(raw: string | null | undefined): boolean {
   if (!raw) return false;
   const host = normalizeBareHostname(raw);
@@ -288,10 +311,12 @@ export function parseHibpCanadianBreaches(jsonBody: string, nowMs: number): Brea
     if (obj.IsFabricated === true || obj.IsSpamList === true) continue;
     const name = String(obj.Name ?? "").trim();
     if (!name) continue;
-    const domain = String(obj.Domain ?? "").trim().toLowerCase();
+    const domainNorm = normalizeBareHostname(obj.Domain);
+    if (isExcludedFalsePositiveDomain(domainNorm)) continue;
     const title = String(obj.Title ?? name);
     const desc = String(obj.Description ?? "");
-    const isCanadian = isCanadianDomain(domain) || CANADIAN_ENTITY_RE.test(`${name} ${title} ${desc}`);
+    const cleanedDesc = desc.replace(INCIDENTAL_CA_MENTION_RE, " ");
+    const isCanadian = isCanadianDomain(domainNorm) || CANADIAN_ENTITY_RE.test(`${name} ${title} ${cleanedDesc}`);
     if (!isCanadian) continue;
     const sortMs = parseDateMs(obj.AddedDate ?? obj.BreachDate, 0);
     matched.push({ item: obj, sortMs });
@@ -382,7 +407,7 @@ export function parseRansomfeedCanadaJson(jsonBody: string, nowMs: number): Brea
       stripHtmlAndControl(summaryParts.join(" "), MAX_SUMMARY_LEN) ||
       `Unverified ransomware leak-site claim targeting Canadian organization attributed to ${gang}.`;
     const severity: BreachSeverity = CRITICAL_SECTOR_RE.test(workSectorRaw) ? "critical" : "high";
-    const fortibleed = Boolean(item.fortibleed_leak);
+    const fortibleed = isTruthyFlag(item.fortibleed_leak);
 
     out.push({
       breach_id: `rfeed:${safeRfc4151IdSync(idKey)}`,
@@ -559,11 +584,13 @@ export function parseXposedOrNotCanadianBreaches(jsonBody: string, nowMs: number
     const breachId = String(obj.breachID ?? "").trim();
     if (!breachId) continue;
     const domain = normalizeBareHostname(obj.domain);
+    if (isExcludedFalsePositiveDomain(domain)) continue;
     const desc = String(obj.exposureDescription ?? "");
+    const cleanedDesc = desc.replace(INCIDENTAL_CA_MENTION_RE, " ");
     const industry = String(obj.industry ?? "");
     const isCa =
       isCanadianDomain(domain) ||
-      isCanadianText(`${breachId} ${domain ?? ""} ${desc} ${industry}`);
+      isCanadianText(`${breachId} ${domain ?? ""} ${cleanedDesc} ${industry}`);
     if (!isCa) continue;
     const sortMs = parseDateMs(obj.addedDate ?? obj.breachedDate, 0);
     matched.push({ item: obj, sortMs });
@@ -653,7 +680,7 @@ function parseNewsBreachRss(
       data_classes_json: "[]",
       sector: canadian ? "Canadian Breach Reporting" : "Global Breach Reporting",
       severity,
-      verification: "confirmed_breach",
+      verification: "news_report",
       is_canadian: canadian ? 1 : 0,
       reference_url: refUrl,
       attribution: src.name,

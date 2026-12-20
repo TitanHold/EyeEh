@@ -150,9 +150,53 @@ function isStrippedControlCodePoint(cp: number): boolean {
   return false;
 }
 
+const TRAILING_PUNCT_RE = /[\s,.;:!?\u2014\u2013\-([{'""\u201c\u2018]+$/;
+const DANGLING_WORD_RE =
+  /\s+(?:or|and|the|of|to|in|for|with|on|at|by|as|a|an|that|from|is|are|was|were)$/i;
+
+function truncateAtWordBoundary(out: string, maxLen: number): string {
+  const endedOnSpace = out.length > 0 && out[out.length - 1] === " ";
+  let cut: string;
+  if (endedOnSpace) {
+    cut = out.trimEnd();
+  } else {
+    const lastSpace = out.lastIndexOf(" ");
+    if (lastSpace <= 0 || out.length - lastSpace > 25) {
+      return out.trim();
+    }
+    cut = out.slice(0, lastSpace);
+  }
+
+  for (let i = 0; i < 4; i += 1) {
+    const strippedPunct = cut.replace(TRAILING_PUNCT_RE, "");
+    if (strippedPunct.length > 0) {
+      cut = strippedPunct;
+    }
+    if (DANGLING_WORD_RE.test(cut)) {
+      const strippedWord = cut.replace(DANGLING_WORD_RE, "");
+      if (strippedWord.trim().length > 0) {
+        cut = strippedWord;
+        continue;
+      }
+    }
+    break;
+  }
+
+  while (cut.length + 1 > maxLen) {
+    const prevSpace = cut.lastIndexOf(" ");
+    if (prevSpace <= 0) {
+      return out.trim();
+    }
+    cut = cut.slice(0, prevSpace).replace(TRAILING_PUNCT_RE, "");
+  }
+
+  return cut.length > 0 ? `${cut}\u2026` : out.trim();
+}
+
 function normalizeAndTruncate(text: string, maxLen: number): string {
   let out = "";
   let prevSpace = true;
+  let truncated = false;
 
   for (let i = 0; i < text.length; i += 1) {
     const cp = text.codePointAt(i);
@@ -175,12 +219,16 @@ function normalizeAndTruncate(text: string, maxLen: number): string {
     }
     const ch = String.fromCodePoint(cp);
     if (out.length + ch.length > maxLen) {
+      truncated = true;
       break;
     }
     out += ch;
     prevSpace = false;
   }
 
+  if (truncated) {
+    return truncateAtWordBoundary(out, maxLen);
+  }
   return out.trim();
 }
 

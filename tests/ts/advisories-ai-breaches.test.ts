@@ -15,11 +15,25 @@ import {
   parseTheRecordRss,
   parseXposedOrNotCanadianBreaches,
 } from "../../src/adapters/breach-feeds.ts";
+import { pollPlatformProbe } from "../../src/adapters/platform-probe.ts";
 import { pollVendorAdvisory } from "../../src/adapters/vendor-advisories.ts";
-import { AI_MODEL, analyzeIncidentWithAi, sanitizeAiOutageAnalysis } from "../../src/ai-analyzer.ts";
+import {
+  AI_MODEL,
+  analyzeBreachWithAi,
+  analyzeIncidentWithAi,
+  sanitizeAiOutageAnalysis,
+} from "../../src/ai-analyzer.ts";
 import { buildBreachesJson } from "../../src/artifacts/json.ts";
 import { SERVICES_BY_SLUG } from "../../src/catalog.ts";
-import type { IncidentRow, ServiceConfig } from "../../src/types.ts";
+import { QuarantineError } from "../../src/quarantine-fetch.ts";
+import { stripHtmlAndControl } from "../../src/sanitize.ts";
+import type {
+  FeedHealthEntry,
+  FeedSyncStateRow,
+  IncidentRow,
+  ServiceConfig,
+  ServiceStateRow,
+} from "../../src/types.ts";
 
 const NOW_MS = Date.parse("2026-12-20T05:00:00Z");
 
@@ -242,6 +256,7 @@ describe("Canadian entity breaches & cyber advisories (Schema v4)", () => {
         confirmed_breaches: number;
         data_leaks: number;
         ransomware_claims: number;
+        news_reports: number;
         cyber_advisories: number;
         exploited_cves: number;
       };
@@ -254,6 +269,7 @@ describe("Canadian entity breaches & cyber advisories (Schema v4)", () => {
       confirmed_breaches: 1,
       data_leaks: 0,
       ransomware_claims: 0,
+      news_reports: 0,
       cyber_advisories: 2,
       exploited_cves: 0,
     });
@@ -413,6 +429,7 @@ describe("Canadian entity breaches & cyber advisories (Schema v4)", () => {
     const dbs = parseDataBreachesRss(dbXml, NOW_MS);
     assert.equal(dbs.length, 1);
     assert.equal(dbs[0].is_canadian, 1);
+    assert.equal(dbs[0].verification, "news_report");
 
     const trXml = `<?xml version="1.0"?><rss><channel>
       <item><title>Canadian firm reports cyberattack and data theft</title><description>Investigation active.</description><link>https://therecord.media/1</link><pubDate>Sun, 20 Dec 2026 03:00:00 GMT</pubDate></item>
@@ -420,6 +437,7 @@ describe("Canadian entity breaches & cyber advisories (Schema v4)", () => {
     const tr = parseTheRecordRss(trXml, NOW_MS);
     assert.equal(tr.length, 1);
     assert.equal(tr[0].is_canadian, 1);
+    assert.equal(tr[0].verification, "news_report");
 
     const kevJson = JSON.stringify({
       vulnerabilities: [
@@ -449,5 +467,258 @@ describe("Canadian entity breaches & cyber advisories (Schema v4)", () => {
     assert.equal(syncRes.fetchedFeeds.length, 4);
     assert.equal(syncRes.failedFeeds.length, 4);
     assert.equal(syncRes.syncUpdates[0].last_status, 403);
+  });
+
+  it("handles strict fortibleed_leak truthiness flags without tagging '0' or 'false'", () => {
+    const cases: Array<{ value: unknown; expected: string[] }> = [
+      { value: "0", expected: [] },
+      { value: "false", expected: [] },
+      { value: 0, expected: [] },
+      { value: false, expected: [] },
+      { value: null, expected: [] },
+      { value: true, expected: ["FortiBleed Leak"] },
+      { value: 1, expected: ["FortiBleed Leak"] },
+      { value: "1", expected: ["FortiBleed Leak"] },
+      { value: "true", expected: ["FortiBleed Leak"] },
+      { value: "yes", expected: ["FortiBleed Leak"] },
+    ];
+    const rows = parseRansomfeedCanadaJson(
+      JSON.stringify(
+        cases.map((c, idx) => ({
+          id: 50000 + idx,
+          date: "2026-12-19 12:00:00",
+          victim: `Test Org ${idx}`,
+          gang: "testgang",
+          country: "Canada",
+          fortibleed_leak: c.value,
+        })),
+      ),
+      NOW_MS,
+    );
+    assert.equal(rows.length, cases.length);
+    for (let i = 0; i < cases.length; i += 1) {
+      assert.deepEqual(
+        JSON.parse(rows[i].data_classes_json),
+        cases[i].expected,
+        `Unexpected fortibleed result for ${JSON.stringify(cases[i].value)}`,
+      );
+    }
+  });
+
+  it("tracks news_reports count and feed_health per source with sync state", () => {
+    const dbXml = `<?xml version="1.0"?><rss><channel>
+      <item><title>Canadian firm data breach update</title><description>Details pending.</description><link>https://databreaches.net/2026/12/20/update/</link><pubDate>Sun, 20 Dec 2026 04:00:00 GMT</pubDate></item>
+    </channel></rss>`;
+    const trXml = `<?xml version="1.0"?><rss><channel>
+      <item><title>Global retailer ransomware attack</title><description>Disrupted stores.</description><link>https://therecord.media/2</link><pubDate>Sun, 20 Dec 2026 03:30:00 GMT</pubDate></item>
+    </channel></rss>`;
+    const dbs = parseDataBreachesRss(dbXml, NOW_MS);
+    const tr = parseTheRecordRss(trXml, NOW_MS);
+
+    const syncStates: FeedSyncStateRow[] = [
+      {
+        feed_key: "databreaches",
+        etag: '"etag-1"',
+        last_modified: null,
+        content_sha256: null,
+        last_synced_at_ms: NOW_MS - 60_000,
+        last_status: 200,
+      },
+      {
+        feed_key: "therecord",
+        etag: null,
+        last_modified: null,
+        content_sha256: null,
+        last_synced_at_ms: NOW_MS - 120_000,
+        last_status: 503,
+      },
+    ];
+
+    const doc = buildBreachesJson({
+      breaches: [...dbs, ...tr],
+      generatedAtMs: NOW_MS,
+      feedSyncStates: syncStates,
+    }) as {
+      counts: Record<string, number>;
+      feed_health: FeedHealthEntry[];
+    };
+    assert.equal(doc.counts.news_reports, 2);
+    assert.equal(doc.counts.confirmed_breaches, 0);
+    assert.equal(doc.feed_health.length, 10);
+    const dbHealth = doc.feed_health.find((h) => h.key === "databreaches");
+    assert.ok(dbHealth);
+    assert.equal(dbHealth.source, "databreaches");
+    assert.equal(dbHealth.entry_count, 1);
+    assert.equal(dbHealth.last_status, 200);
+    assert.equal(dbHealth.last_synced_at, new Date(NOW_MS - 60_000).toISOString());
+    const trHealth = doc.feed_health.find((h) => h.key === "therecord");
+    assert.ok(trHealth);
+    assert.equal(trHealth.entry_count, 1);
+    assert.equal(trHealth.last_status, 503);
+    const hibpHealth = doc.feed_health.find((h) => h.key === "hibp_ca");
+    assert.ok(hibpHealth);
+    assert.equal(hibpHealth.entry_count, 0);
+    assert.equal(hibpHealth.last_status, null);
+    assert.equal(hibpHealth.last_synced_at, null);
+  });
+
+  it("excludes known non-Canadian false-positive domains and incidental mentions in HIBP and XposedOrNot", () => {
+    const hibpJson = JSON.stringify([
+      { Name: "GooseCreek", Title: "Goose Creek", Domain: "goosecreek.com", Description: "Candle retailer selling to Canada.", DataClasses: ["Emails"], PwnCount: 1000 },
+      { Name: "GiveSendGo", Title: "GiveSendGo", Domain: "www.givesendgo.com", Description: "Exposed Canadian donor records.", DataClasses: ["Emails"], PwnCount: 1000 },
+      { Name: "EyeEm", Title: "EyeEm", Domain: "eyeem.com", Description: "Photo platform with Canada users.", DataClasses: ["Emails"], PwnCount: 1000 },
+      { Name: "PipingRock", Title: "PipingRock", Domain: "pipingrock.com", Description: "Supplements shipped to Canada.", DataClasses: ["Emails"], PwnCount: 1000 },
+      { Name: "BlackBerryFans", Title: "BlackBerry Fans", Domain: "blackberryfans.org", Description: "Forum for BlackBerry fans.", DataClasses: ["Emails"], PwnCount: 1000 },
+      { Name: "ForeignDonorSite", Title: "Foreign Site", Domain: "foreign-charity.example", Description: "Included Canadian donors in export.", DataClasses: ["Emails"], PwnCount: 1000 },
+      { Name: "ForeignRetail", Title: "Foreign Retail", Domain: "foreign-retail.example", Description: "Goods sold to Canada customers.", DataClasses: ["Emails"], PwnCount: 1000 },
+      { Name: "CanadaLife", Title: "Canada Life", Domain: "canadalife.com", Description: "Insurance provider.", DataClasses: ["Emails"], PwnCount: 50000 },
+      { Name: "Wattpad", Title: "Wattpad", Domain: "wattpad.com", Description: "Storytelling platform.", DataClasses: ["Emails"], PwnCount: 270000000 },
+      { Name: "OCS", Title: "Ontario Cannabis Store", Domain: "ocs.ca", Description: "Provincial retailer.", DataClasses: ["Emails"], PwnCount: 5000 },
+    ]);
+    const hibp = parseHibpCanadianBreaches(hibpJson, NOW_MS);
+    assert.deepEqual(
+      hibp.map((b) => b.domain).sort(),
+      ["canadalife.com", "ocs.ca", "wattpad.com"],
+    );
+
+    const xonJson = JSON.stringify({
+      exposedBreaches: [
+        { breachID: "GiveSendGo", domain: "givesendgo.com", exposureDescription: "Canadian donor records leaked." },
+        { breachID: "GooseCreek", domain: "goosecreek.com", exposureDescription: "Sold to Canada shoppers." },
+        { breachID: "CanadaGoose", domain: "canadagoose.com", exposureDescription: "Winter apparel retailer." },
+      ],
+    });
+    const xon = parseXposedOrNotCanadianBreaches(xonJson, NOW_MS);
+    assert.deepEqual(
+      xon.map((b) => b.domain),
+      ["canadagoose.com"],
+    );
+  });
+
+  it("truncates cleanly on word boundary with ellipsis and trims dangling connector words", () => {
+    const sample =
+      "Exposed emails, phone numbers, addresses, and passwords or other sensitive customer details from the backup archive";
+    const cutDangling = stripHtmlAndControl(sample, 58);
+    assert.ok(cutDangling.endsWith("\u2026"));
+    assert.ok(cutDangling.length <= 58);
+    assert.equal(/\bor\u2026$/i.test(cutDangling), false);
+
+    const cutMidWord = stripHtmlAndControl(
+      "Attackers leaked customer records from database server yesterday",
+      52,
+    );
+    assert.equal(cutMidWord, "Attackers leaked customer records from database\u2026");
+    assert.ok(cutMidWord.length <= 52);
+
+    const untouched = stripHtmlAndControl("Short clean summary", 100);
+    assert.equal(untouched, "Short clean summary");
+  });
+
+  it("treats bgp_as_overview third-party RIPEstat fetch errors as unknown without opening major_outage incidents", async () => {
+    const rogers = mustService("rogers");
+    const prevDegraded: ServiceStateRow = {
+      slug: "rogers",
+      shard: 0,
+      status: "degraded",
+      status_detail: "Prior check",
+      region_summary_json: "{}",
+      etag: null,
+      last_modified: null,
+      content_sha256: null,
+      last_checked_at_ms: NOW_MS - 360_000,
+      last_changed_at_ms: NOW_MS - 360_000,
+      consecutive_failures: 3,
+      backoff_until_ms: 0,
+      last_latency_ms: null,
+      last_http_status: null,
+    };
+
+    const timeoutRes = await pollPlatformProbe(rogers, {
+      prevState: prevDegraded,
+      nowMs: NOW_MS,
+      fetchImpl: async () => {
+        throw new QuarantineError("TIMEOUT", "Request timed out after 4000ms", undefined, null, 4000);
+      },
+    });
+    assert.equal(timeoutRes.status, "unknown");
+    assert.equal(timeoutRes.failed, true);
+    assert.equal(timeoutRes.incidents_authoritative, false);
+    assert.equal(timeoutRes.incidents.length, 0);
+    assert.match(timeoutRes.status_detail, /RIPEstat telemetry timeout \(AS812 route status unverified\)/);
+    assert.equal(timeoutRes.status_detail.includes("direct platform probe failing"), false);
+
+    const http503Res = await pollPlatformProbe(rogers, {
+      prevState: prevDegraded,
+      nowMs: NOW_MS,
+      fetchImpl: async () => new Response("Service Unavailable", { status: 503 }),
+    });
+    assert.equal(http503Res.status, "unknown");
+    assert.equal(http503Res.incidents.length, 0);
+    assert.match(http503Res.status_detail, /RIPEstat telemetry HTTP 503/);
+
+    const rlRes = await pollPlatformProbe(rogers, {
+      prevState: prevDegraded,
+      nowMs: NOW_MS,
+      fetchImpl: async () =>
+        new Response("Too Many Requests", { status: 429, headers: { "retry-after": "600" } }),
+    });
+    assert.equal(rlRes.status, "unknown");
+    assert.equal(rlRes.incidents.length, 0);
+    assert.equal(rlRes.backoff_until_ms, NOW_MS + 60 * 60_000);
+    assert.match(rlRes.status_detail, /429/);
+
+    const rlFreshRes = await pollPlatformProbe(rogers, {
+      prevState: { ...prevDegraded, consecutive_failures: 0 },
+      nowMs: NOW_MS,
+      fetchImpl: async () =>
+        new Response("Too Many Requests", { status: 429, headers: { "retry-after": "600" } }),
+    });
+    assert.equal(rlFreshRes.status, "unknown");
+    assert.equal(rlFreshRes.backoff_until_ms, NOW_MS + 600_000);
+
+    const netRes = await pollPlatformProbe(rogers, {
+      prevState: prevDegraded,
+      nowMs: NOW_MS,
+      fetchImpl: async () => {
+        throw new Error("ECONNRESET");
+      },
+    });
+    assert.equal(netRes.status, "unknown");
+    assert.equal(netRes.incidents.length, 0);
+    assert.match(netRes.status_detail, /unreachable/);
+  });
+
+  it("frames ransomware_claim AI prompts as unverified claims without generic password boilerplate", async () => {
+    let capturedSystem = "";
+    let capturedUser = "";
+    const rfeed = parseRansomfeedCanadaJson(
+      JSON.stringify([
+        {
+          id: 90001,
+          date: "2026-12-19 10:00:00",
+          victim: "Sample Corp",
+          gang: "testlock",
+          country: "Canada",
+        },
+      ]),
+      NOW_MS,
+    );
+    const out = await analyzeBreachWithAi(
+      {
+        run: async (_model, inputs) => {
+          const msgs = inputs.messages as Array<{ role: string; content: string }>;
+          capturedSystem = msgs[0].content;
+          capturedUser = msgs[1].content;
+          return {
+            response: "Monitor official notices as this threat-actor claim remains unverified.",
+          };
+        },
+      },
+      rfeed[0],
+    );
+    assert.ok(out);
+    assert.match(capturedSystem, /unverified threat-actor claim/i);
+    assert.match(capturedSystem, /change all passwords/i);
+    assert.match(capturedUser, /Verification: ransomware_claim/);
   });
 });

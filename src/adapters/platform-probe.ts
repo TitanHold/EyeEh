@@ -29,6 +29,7 @@ interface TargetProbeOutcome {
   label: string;
   host: string;
   ok: boolean;
+  errorCode: string | null;
   rateLimited: boolean;
   retryAfter: string | null;
   httpStatus: number | null;
@@ -45,11 +46,31 @@ function getHostname(url: string): string {
   }
 }
 
-function formatErrorReason(err: unknown): { reason: string; status: number | null; rateLimited: boolean; retryAfter: string | null; latencyMs: number | null } {
+function extractAsnLabel(url: string): string {
+  const match = url.match(/[?&]resource=(AS\d+)/i);
+  return match ? match[1].toUpperCase() : "BGP";
+}
+
+function isThirdPartyTelemetryError(outcome: TargetProbeOutcome): boolean {
+  return (
+    !outcome.ok &&
+    (outcome.rateLimited || outcome.httpStatus === null || outcome.httpStatus >= 500)
+  );
+}
+
+function formatErrorReason(err: unknown): {
+  reason: string;
+  errorCode: string | null;
+  status: number | null;
+  rateLimited: boolean;
+  retryAfter: string | null;
+  latencyMs: number | null;
+} {
   if (err instanceof QuarantineError) {
     const rateLimited = err.code === "RATE_LIMITED" || err.status === 429;
     return {
       reason: stripHtmlAndControl(err.message, 120) || err.code,
+      errorCode: err.code,
       status: err.status ?? null,
       rateLimited,
       retryAfter: err.retryAfter,
@@ -59,6 +80,7 @@ function formatErrorReason(err: unknown): { reason: string; status: number | nul
   const msg = err instanceof Error ? err.message : "Probe request failed";
   return {
     reason: stripHtmlAndControl(msg, 120) || "Probe request failed",
+    errorCode: null,
     status: null,
     rateLimited: false,
     retryAfter: null,
@@ -89,6 +111,7 @@ async function probeSingleTarget(
           label,
           host,
           ok: false,
+          errorCode: null,
           rateLimited: false,
           retryAfter: null,
           httpStatus: res.status,
@@ -104,6 +127,7 @@ async function probeSingleTarget(
         label,
         host,
         ok: false,
+        errorCode: null,
         rateLimited: false,
         retryAfter: null,
         httpStatus: res.status,
@@ -118,6 +142,7 @@ async function probeSingleTarget(
         label,
         host,
         ok: false,
+        errorCode: null,
         rateLimited: false,
         retryAfter: null,
         httpStatus: res.status,
@@ -131,6 +156,7 @@ async function probeSingleTarget(
       label,
       host,
       ok: true,
+      errorCode: null,
       rateLimited: false,
       retryAfter: null,
       httpStatus: res.status,
@@ -144,6 +170,7 @@ async function probeSingleTarget(
       label,
       host,
       ok: false,
+      errorCode: info.errorCode,
       rateLimited: info.rateLimited,
       retryAfter: info.retryAfter,
       httpStatus: info.status,
@@ -223,6 +250,58 @@ export async function pollPlatformProbe(
   const rateLimitedOutcome = outcomes.find((o) => o.rateLimited);
   const healthyCount = outcomes.filter((o) => o.ok).length;
   const failedOutcomes = outcomes.filter((o) => !o.ok);
+
+  // Third-party BGP telemetry fetch errors (timeout/429/5xx/network) never indicate a vendor outage.
+  if (
+    service.probe_type === "bgp_as_overview" &&
+    healthyCount === 0 &&
+    failedOutcomes.length > 0 &&
+    failedOutcomes.every(isThirdPartyTelemetryError)
+  ) {
+    const firstFail = failedOutcomes[0];
+    const asnLabel = extractAsnLabel(config.url);
+    const isTimeout =
+      firstFail.errorCode === "TIMEOUT" || /timeout|abort/i.test(firstFail.reason);
+    const telemetryRegionSummary: Record<string, string> = {};
+    for (const o of outcomes) {
+      telemetryRegionSummary[o.label] = `telemetry unavailable: ${o.reason}`;
+    }
+
+    let detail: string;
+    let consecutiveFailures = 0;
+    let backoffUntilMs = 0;
+    if (firstFail.rateLimited) {
+      consecutiveFailures = (prevState?.consecutive_failures ?? 0) + 1;
+      backoffUntilMs = computeBackoffMs(consecutiveFailures, firstFail.retryAfter, nowMs);
+      detail = `RIPEstat telemetry rate-limited (HTTP 429; ${asnLabel} route status unverified)`;
+    } else if (isTimeout) {
+      detail = `RIPEstat telemetry timeout (${asnLabel} route status unverified)`;
+    } else if (firstFail.httpStatus !== null && firstFail.httpStatus >= 500) {
+      detail = `RIPEstat telemetry HTTP ${firstFail.httpStatus} (${asnLabel} route status unverified)`;
+    } else {
+      detail = `RIPEstat telemetry unreachable (${asnLabel} route status unverified)`;
+    }
+
+    return {
+      slug: service.slug,
+      shard: service.shard,
+      status: "unknown",
+      status_detail: stripHtmlAndControl(detail, MAX_TITLE_LEN),
+      region_summary: telemetryRegionSummary,
+      incidents: [],
+      etag: null,
+      last_modified: null,
+      content_sha256: null,
+      checked_at_ms: nowMs,
+      latency_ms: firstFail.latencyMs,
+      http_status: firstFail.httpStatus,
+      not_modified: false,
+      failed: true,
+      consecutive_failures: consecutiveFailures,
+      backoff_until_ms: backoffUntilMs,
+      incidents_authoritative: false,
+    };
+  }
 
   // Never treat 429 rate limits as outages (E10); back off and preserve prior status.
   if (rateLimitedOutcome && healthyCount === 0) {
