@@ -66,6 +66,24 @@ describe("dual-signal vendor advisories (Schema v4)", () => {
     assert.equal(res.authoritative, false);
     assert.equal(res.incidents.length, 0);
   });
+
+  it("drops RESOLVED, stale, and non-Canadian RSS/Atom advisories while keeping active ca-central-1", async () => {
+    const aws = mustService("aws");
+    const rssXml = `<?xml version="1.0"?><rss><channel>
+      <item><guid>res-1</guid><title>RESOLVED: Storage issue in ca-central-1</title><description>Fixed</description><link>https://status.aws.amazon.com/1</link><pubDate>Sun, 20 Dec 2026 04:00:00 GMT</pubDate></item>
+      <item><guid>uae-1</guid><title>Service disruption in me-central-1</title><description>UAE only</description><link>https://status.aws.amazon.com/2</link><pubDate>Sun, 20 Dec 2026 04:00:00 GMT</pubDate></item>
+      <item><guid>old-1</guid><title>Service disruption in ca-central-1</title><description>Old</description><link>https://status.aws.amazon.com/3</link><pubDate>Mon, 01 Dec 2026 04:00:00 GMT</pubDate></item>
+      <item><guid>ca-1</guid><title>Service disruption: elevated errors in ca-central-1</title><description>Montreal API errors</description><link>https://status.aws.amazon.com/4</link><pubDate>Sun, 20 Dec 2026 04:30:00 GMT</pubDate></item>
+    </channel></rss>`;
+    const res = await pollVendorAdvisory(aws, {
+      nowMs: NOW_MS,
+      fetchImpl: async () => new Response(rssXml, { status: 200, headers: { "content-type": "application/rss+xml" } }),
+    });
+    assert.equal(res.failed, false);
+    assert.equal(res.incidents.length, 1);
+    assert.match(res.incidents[0].title, /ca-central-1/);
+    assert.equal(res.incidents[0].source, "vendor_advisory");
+  });
 });
 
 describe("Cloudflare Workers AI outage analyzer (Schema v4)", () => {

@@ -149,20 +149,24 @@ function parseStatuspageStatus(service: ServiceConfig, body: string, nowMs: numb
   ];
 }
 
+const RSS_RESOLVED_RE = /^(?:\[?resolved\]?\s*:?|service is operating normally)/i;
+const RSS_GLOBAL_OR_CA_RE = /\b(canada|canadian|global|all regions|worldwide)\b/i;
+
 function parseRssAtomAdvisories(service: ServiceConfig, body: string, nowMs: number): NormalizedIncident[] {
   const feed = parseFeedXml(body);
   const cutoff = nowMs - RSS_LOOKBACK_WINDOW_MS;
   const out: NormalizedIncident[] = [];
   for (const entry of feed.entries) {
-    const updatedMs = parseTimestampMs(entry.publishedAt, 0);
-    if (updatedMs > 0 && updatedMs < cutoff) continue;
+    const updatedMs = parseTimestampMs(entry.updated, 0);
+    if (updatedMs === 0 || updatedMs < cutoff) continue;
     const title = stripHtmlAndControl(entry.title, MAX_TITLE_LEN);
-    if (!title) continue;
+    if (!title || RSS_RESOLVED_RE.test(title)) continue;
     const summary = stripHtmlAndControl(entry.summary, MAX_SUMMARY_LEN);
     const regions = extractRegionsFromText(service.region_filters, `${title} ${summary}`);
-    const caImpacted = deriveCaImpacted(service.region_filters, regions);
-    if (!caImpacted) continue;
-    const rawId = entry.id || `${title}-${entry.publishedAt}`;
+    if (service.region_filters.length > 0 && regions.length === 0 && !RSS_GLOBAL_OR_CA_RE.test(`${title} ${summary}`)) {
+      continue;
+    }
+    const rawId = entry.id || `${title}-${entry.updated}`;
     const { vendorId, incidentId } = makeIncidentId(service.slug, rawId);
     const vendorUrl = validateHttpsUrl(entry.link, service.allowed_hosts) ?? service.official_status_url;
     const impact: IncidentImpact = /outage|disruption|unavailable/i.test(title)
@@ -181,8 +185,8 @@ function parseRssAtomAdvisories(service: ServiceConfig, body: string, nowMs: num
       vendor_url: vendorUrl,
       regions,
       ca_impacted: true,
-      started_at_ms: updatedMs > 0 ? updatedMs : nowMs,
-      updated_at_ms: updatedMs > 0 ? updatedMs : nowMs,
+      started_at_ms: updatedMs,
+      updated_at_ms: updatedMs,
       resolved_at_ms: null,
       source: "vendor_advisory",
     });

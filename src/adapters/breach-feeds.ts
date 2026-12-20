@@ -83,7 +83,7 @@ export function parseCccsRss(xml: string, nowMs: number): BreachRow[] {
     const summary = stripHtmlAndControl(entry.summary, MAX_SUMMARY_LEN);
     const id = `cccs:${safeRfc4151IdSync(entry.id || title)}`;
     const refUrl = validateHttpsUrl(entry.link, src.allowed_hosts) ?? src.homepage;
-    const ts = parseDateMs(entry.publishedAt, nowMs);
+    const ts = parseDateMs(entry.updated, nowMs);
     const severity: BreachSeverity = /critical|active exploitation|alert/i.test(title)
       ? "high"
       : "medium";
@@ -119,7 +119,7 @@ export function parseOipcAbRss(xml: string, nowMs: number): BreachRow[] {
     if (!title || !OIPC_BREACH_RE.test(`${title} ${summary}`)) continue;
     const id = `oipc_ab:${safeRfc4151IdSync(entry.id || title)}`;
     const refUrl = validateHttpsUrl(entry.link, src.allowed_hosts) ?? src.homepage;
-    const ts = parseDateMs(entry.publishedAt, nowMs);
+    const ts = parseDateMs(entry.updated, nowMs);
     out.push({
       breach_id: id,
       source: "oipc_ab",
