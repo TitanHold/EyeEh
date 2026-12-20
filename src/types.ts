@@ -30,6 +30,7 @@ export const PROBE_TYPES = [
   "api_auth_gateway",
   "service_ping",
   "auth_portal",
+  "bgp_as_overview",
 ] as const;
 
 export type ProbeType = (typeof PROBE_TYPES)[number];

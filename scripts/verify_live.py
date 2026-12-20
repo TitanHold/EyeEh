@@ -75,7 +75,7 @@ def build_probe_matrix(
             method="GET",
             url=f"{data}/v1/status.json",
             user_agent=DEFAULT_UA,
-            expected="HTTP 200 JSON (schema_version=4, 33 services, network.asns present, >=30 platform_probe), RFC 9111 Cache-Control (max-age=60, stale-while-revalidate=300, stale-if-error=86400, no s-maxage), CORS/CORP/CSP/nosniff/Referrer-Policy",
+            expected="HTTP 200 JSON (schema_version=4, 33 services, network.asns present, 33/33 platform_probe), RFC 9111 Cache-Control (max-age=60, stale-while-revalidate=300, stale-if-error=86400, no s-maxage), CORS/CORP/CSP/nosniff/Referrer-Policy",
         ),
         ProbeSpec(
             name="status_json_get_2_hit",
@@ -272,8 +272,11 @@ def _evaluate_probe(
             if len(svcs) != 33:
                 errs.append(f"services count={len(svcs)} != 33")
             probed = sum(1 for s in svcs if s.get("adapter") == "platform_probe" and s.get("probe_endpoint"))
-            if probed < 30:
-                errs.append(f"platform_probe count={probed} < 30")
+            if probed < 33:
+                errs.append(f"platform_probe count={probed} < 33")
+            link_only = sum(1 for s in svcs if s.get("status") == "link_only")
+            if link_only != 0:
+                errs.append(f"link_only count={link_only} != 0")
             missing_asn = [s.get("slug") for s in svcs if not ((s.get("network") or {}).get("asns"))]
             if missing_asn:
                 errs.append(f"services missing network.asns: {missing_asn}")

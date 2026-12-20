@@ -150,6 +150,8 @@ function parseStatuspageStatus(service: ServiceConfig, body: string, nowMs: numb
 }
 
 const RSS_RESOLVED_RE = /^(?:\[?resolved\]?\s*:?|service is operating normally)/i;
+const RSS_HEALTHY_PLACEHOLDER_RE =
+  /this site is updated when service issues are|everything is up and running|no active incidents|all services are operating normally/i;
 const RSS_GLOBAL_OR_CA_RE = /\b(canada|canadian|global|all regions|worldwide)\b/i;
 
 function parseRssAtomAdvisories(service: ServiceConfig, body: string, nowMs: number): NormalizedIncident[] {
@@ -162,6 +164,7 @@ function parseRssAtomAdvisories(service: ServiceConfig, body: string, nowMs: num
     const title = stripHtmlAndControl(entry.title, MAX_TITLE_LEN);
     if (!title || RSS_RESOLVED_RE.test(title)) continue;
     const summary = stripHtmlAndControl(entry.summary, MAX_SUMMARY_LEN);
+    if (RSS_HEALTHY_PLACEHOLDER_RE.test(`${title} ${summary}`)) continue;
     const regions = extractRegionsFromText(service.region_filters, `${title} ${summary}`);
     if (service.region_filters.length > 0 && regions.length === 0 && !RSS_GLOBAL_OR_CA_RE.test(`${title} ${summary}`)) {
       continue;

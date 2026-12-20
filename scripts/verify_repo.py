@@ -93,7 +93,7 @@ ALLOWED_ADVISORY_ADAPTERS = {
     "slack_json",
     "stripe_json",
 }
-ALLOWED_PROBE_TYPES = {"oidc_discovery", "api_health", "api_auth_gateway", "service_ping", "auth_portal"}
+ALLOWED_PROBE_TYPES = {"oidc_discovery", "api_health", "api_auth_gateway", "service_ping", "auth_portal", "bgp_as_overview"}
 ALLOWED_ASN_ROLES = {"origin", "edge", "backbone", "dns", "byoip_origin"}
 STATUS_PAGE_HOST_SUBSTRINGS = (
     "statuspage.io",

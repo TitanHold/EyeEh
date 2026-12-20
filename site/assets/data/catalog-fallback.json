@@ -1,5 +1,16 @@
 {
   "schema_version": 4,
+  "generated_at": "2026-12-19T00:00:00.000Z",
+  "published_artifacts": [
+    "/v1/status.json",
+    "/v1/history-24h.json",
+    "/v1/history-90d.json",
+    "/v1/incidents.json",
+    "/v1/catalog.json",
+    "/feed.xml",
+    "/v1/breaches.json"
+  ],
+  "link_only_policy": "official_link_only services are never probed; they render as 'See vendor' with network/BGP metadata and link to the official vendor portal.",
   "services": [
     {
       "slug": "microsoft-365",
@@ -11,7 +22,7 @@
       "probe_endpoint": "https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration",
       "probe_type": "oidc_discovery",
       "probe_docs_url": "https://learn.microsoft.com/en-us/entra/identity-platform/v2-protocols-oidc",
-      "has_vendor_advisory_feed": false,
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
           "login.microsoftonline.com",
@@ -485,7 +496,7 @@
       "probe_endpoint": "https://okta.okta.com/.well-known/openid-configuration",
       "probe_type": "oidc_discovery",
       "probe_docs_url": "https://developer.okta.com/docs/reference/api/oidc/",
-      "has_vendor_advisory_feed": false,
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
           "okta.okta.com"
@@ -770,7 +781,7 @@
       "probe_endpoint": "https://accounts.shopify.com/.well-known/openid-configuration",
       "probe_type": "oidc_discovery",
       "probe_docs_url": "https://shopify.dev/docs/api",
-      "has_vendor_advisory_feed": false,
+      "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
           "accounts.shopify.com"
@@ -1135,10 +1146,10 @@
       "category": "Canadian Telecom & ISP Backbones",
       "canadian_focus": "Major national Canadian telecom and business ISP",
       "official_status_url": "https://www.rogers.com/support/outage",
-      "adapter": "official_link_only",
-      "probe_endpoint": null,
-      "probe_type": null,
-      "probe_docs_url": null,
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://stat.ripe.net/data/as-overview/data.json?resource=AS812",
+      "probe_type": "bgp_as_overview",
+      "probe_docs_url": "https://stat.ripe.net/docs/02.data-api/as-overview.html",
       "has_vendor_advisory_feed": false,
       "network": {
         "service_hosts": [
@@ -1149,6 +1160,16 @@
           {
             "asn": 812,
             "holder": "Rogers Communications Canada Inc.",
+            "role": "backbone"
+          },
+          {
+            "asn": 6327,
+            "holder": "Shaw Communications (Rogers West)",
+            "role": "backbone"
+          },
+          {
+            "asn": 3602,
+            "holder": "Rogers Wireless Inc.",
             "role": "backbone"
           },
           {
@@ -1315,7 +1336,7 @@
       "display_name": "Purolator",
       "category": "Canadian Shipping, Logistics & Gov Portals",
       "canadian_focus": "Major Canadian courier",
-      "official_status_url": "https://www.purolator.com/en/support/service-alerts",
+      "official_status_url": "https://www.purolator.com/en/resources-support/service-alerts-updates",
       "adapter": "platform_probe",
       "probe_endpoint": "https://api.purolator.com/",
       "probe_type": "api_auth_gateway",

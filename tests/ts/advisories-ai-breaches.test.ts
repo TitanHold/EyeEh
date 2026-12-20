@@ -93,6 +93,42 @@ describe("dual-signal vendor advisories (Schema v4)", () => {
     assert.match(res.incidents[0].title, /ca-central-1/);
     assert.equal(res.incidents[0].source, "vendor_advisory");
   });
+
+  it("ignores Microsoft 365 healthy placeholder RSS item and parses Shopify Statuspage v2 unresolved incidents", async () => {
+    const m365 = mustService("microsoft-365");
+    const m365Xml = `<?xml version="1.0"?><rss><channel>
+      <item><guid>55b5ed48</guid><title>Microsoft Admin Center</title><description>This site is updated when service issues are affecting Microsoft 365.</description><link>https://status.cloud.microsoft/</link><pubDate>Sun, 20 Dec 2026 04:45:00 GMT</pubDate></item>
+    </channel></rss>`;
+    const m365Res = await pollVendorAdvisory(m365, {
+      nowMs: NOW_MS,
+      fetchImpl: async () => new Response(m365Xml, { status: 200, headers: { "content-type": "application/rss+xml" } }),
+    });
+    assert.equal(m365Res.failed, false);
+    assert.equal(m365Res.incidents.length, 0);
+
+    const shopify = mustService("shopify");
+    const shopifyJson = JSON.stringify({
+      incidents: [
+        {
+          id: "shp-1",
+          name: "POS checkout latency",
+          impact: "minor",
+          status: "investigating",
+          shortlink: "https://www.shopifystatus.com/incidents/shp-1",
+          created_at: "2026-12-20T04:00:00Z",
+          updated_at: "2026-12-20T04:30:00Z",
+          incident_updates: [{ body: "Investigating elevated latency." }],
+        },
+      ],
+    });
+    const shopRes = await pollVendorAdvisory(shopify, {
+      nowMs: NOW_MS,
+      fetchImpl: async () => new Response(shopifyJson, { status: 200, headers: { "content-type": "application/json" } }),
+    });
+    assert.equal(shopRes.failed, false);
+    assert.equal(shopRes.incidents.length, 1);
+    assert.equal(shopRes.incidents[0].source, "vendor_advisory");
+  });
 });
 
 describe("Cloudflare Workers AI outage analyzer (Schema v4)", () => {

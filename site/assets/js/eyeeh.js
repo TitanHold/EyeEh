@@ -686,7 +686,17 @@
     api_health: "API Health Endpoint",
     api_auth_gateway: "Auth-Gated API Gateway",
     service_ping: "Service Ping",
-    auth_portal: "Auth Portal"
+    auth_portal: "Auth Portal",
+    bgp_as_overview: "BGP Route"
+  };
+
+  var PROBE_TYPE_SHORT_LABELS = {
+    oidc_discovery: "OIDC",
+    api_health: "API Health",
+    api_auth_gateway: "API Gateway",
+    service_ping: "Service Ping",
+    auth_portal: "Auth Portal",
+    bgp_as_overview: "BGP Route"
   };
 
   function safeHostname(url) {
@@ -954,7 +964,9 @@
       bannerDetail = "Live status snapshot is not yet reachable. Use each card's official vendor link to check current status.";
     } else if (tone === "operational") {
       bannerTitle = "All Monitored Canadian Business Services Operational";
-      bannerDetail = opCount + " polled services operational, " + linkOnlyCount + " link-only portals listed directly.";
+      bannerDetail = linkOnlyCount === 0
+        ? "All " + opCount + " Canadian business services actively monitored via direct platform probes & BGP route telemetry."
+        : opCount + " polled services operational, " + linkOnlyCount + " link-only portals listed directly.";
     } else if (tone === "degraded") {
       bannerTitle = "Minor Service Degradation Detected";
       bannerDetail = impactedCount + " service(s) experiencing degraded performance. Review affected cards below.";
@@ -1130,6 +1142,9 @@
       metaText = "Link-only (BGP/network metadata tracked) — never probed.";
     } else if (svc.last_checked_at) {
       var parts = [];
+      if (svc.probe_type && PROBE_TYPE_SHORT_LABELS[svc.probe_type]) {
+        parts.push(PROBE_TYPE_SHORT_LABELS[svc.probe_type]);
+      }
       var probeHost = safeHostname(svc.probe_endpoint);
       if (probeHost) {
         parts.push(probeHost);

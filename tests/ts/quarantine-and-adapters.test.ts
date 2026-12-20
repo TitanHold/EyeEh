@@ -119,9 +119,12 @@ describe("catalog invariants (Schema v4)", () => {
     assert.equal(getShardServices(2).length, 11);
     const probed = SERVICES.filter((s) => s.adapter === "platform_probe");
     const linkOnly = SERVICES.filter((s) => s.adapter === "official_link_only");
-    assert.equal(probed.length, 32);
-    assert.equal(linkOnly.length, 1);
-    assert.equal(linkOnly[0].slug, "rogers");
+    assert.equal(probed.length, 33);
+    assert.equal(linkOnly.length, 0);
+    const rogers = SERVICES_BY_SLUG.get("rogers");
+    assert.ok(rogers);
+    assert.equal(rogers.probe_type, "bgp_as_overview");
+    assert.equal(rogers.advisory_config, null);
     for (const svc of SERVICES) {
       assert.ok(svc.network.asns.length >= 1, `${svc.slug} missing ASNs`);
       assert.ok(svc.network.observed_prefixes.length >= 1, `${svc.slug} missing prefixes`);
@@ -331,10 +334,17 @@ describe("quarantine-fetch security & resource guards", () => {
 });
 
 describe("platform-probe adapter (direct API/OIDC/gateway probing)", () => {
-  it("never calls fetch for official_link_only services (rogers AS812)", async () => {
+  it("never calls fetch for synthetic official_link_only services", async () => {
     let calls = 0;
     const rogers = mustService("rogers");
-    const res = await pollPlatformProbe(rogers, {
+    const syntheticLinkOnly: ServiceConfig = {
+      ...rogers,
+      adapter: "official_link_only",
+      probe_endpoint: null,
+      probe_type: null,
+      probe_config: null,
+    };
+    const res = await pollPlatformProbe(syntheticLinkOnly, {
       nowMs: NOW_MS,
       fetchImpl: async () => {
         calls += 1;
@@ -346,6 +356,30 @@ describe("platform-probe adapter (direct API/OIDC/gateway probing)", () => {
     assert.equal(res.checked_at_ms, 0);
     assert.equal(res.latency_ms, null);
     assert.equal(res.http_status, null);
+  });
+
+  it("monitors rogers AS812 + AS6327 via dual-ASN RIPEstat BGP route-announcement probe", async () => {
+    const rogers = mustService("rogers");
+    const okRes = await pollPlatformProbe(rogers, {
+      nowMs: NOW_MS,
+      fetchImpl: async () =>
+        new Response('{"status":"ok","data":{"announced":true,"resource":"812"}}', {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+    });
+    assert.equal(okRes.status, "operational");
+    assert.equal(okRes.http_status, 200);
+
+    const failRes = await pollPlatformProbe(rogers, {
+      nowMs: NOW_MS,
+      fetchImpl: async () =>
+        new Response('{"status":"ok","data":{"announced":false,"resource":"812"}}', {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+    });
+    assert.notEqual(failRes.status, "operational");
   });
 
   it("passes structured vendor 200/401/403 JSON/XML responses and rejects generic CDN WAF HTML 403", async () => {
