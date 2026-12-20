@@ -474,6 +474,80 @@ class TestRenderEdgeRules(unittest.TestCase):
         self.assertIn("coexist_agy_ssh_waf5", names)
         self.assertEqual(verify_live.main(["--dry-run"]), 0)
 
+    def test_v15_preserved_hosts_and_patterns_enforced(self) -> None:
+        v15_expr = (
+            '((not http.request.method in {"GET" "HEAD"} '
+            'and not (http.request.method eq "POST" and http.request.uri.path eq "/cdn-cgi/rum") '
+            'and not (http.host eq "intake.titanhold.ca" and http.request.method eq "OPTIONS") '
+            'and not (http.host eq "ops.titanhold.ca" and ((http.request.method eq "POST" and http.request.uri.path eq "/oauth/authorize"))) '
+            'and not (http.host eq "mcp-gemini.titanhold.ca" and http.request.method eq "POST") '
+            'and not (http.host eq "mcp-eng.titanhold.ca" and http.request.method in {"POST" "DELETE" "OPTIONS"})) '
+            'or starts_with(lower(http.request.uri.path), "/scripts/") '
+            'or (starts_with(http.host, "mta-sts.") and http.request.uri.path ne "/.well-known/mta-sts.txt") '
+            'or lower(http.request.uri.path) contains "/.env." '
+            'or lower(http.request.uri.path) contains "wlwmanifest.xml")'
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bdir = root / "backups"
+            odir = root / "out"
+            bundle_path = root / "waf_rules_bundle.json"
+            backups = _base_backups()
+            backups["http_request_firewall_custom"]["result"]["rules"][0]["expression"] = v15_expr
+            _populate_backups(bdir, backups)
+
+            # Passes when bundle preserves all v15 hosts and patterns.
+            bundle_ok = _base_bundle()
+            bundle_ok["zones"]["titanhold.ca"][0]["expression"] = v15_expr
+            _write_json(bundle_path, bundle_ok)
+            summary = render_edge_rules.render_edge_rules(
+                services_path=SERVICES_PATH,
+                backups_dir=bdir,
+                bundle_path=bundle_path,
+                output_dir=odir,
+                force_redirect_fallback=True,
+            )
+            self.assertEqual(summary["mode"], "redirect_fallback")
+
+            # Dropping /.env., wlwmanifest.xml, mcp-gemini.titanhold.ca, or mcp-eng.titanhold.ca fails.
+            for dropped in (
+                'lower(http.request.uri.path) contains "/.env."',
+                'lower(http.request.uri.path) contains "wlwmanifest.xml"',
+                'mcp-gemini.titanhold.ca',
+                'mcp-eng.titanhold.ca',
+            ):
+                with self.subTest(dropped=dropped):
+                    bad_expr = v15_expr.replace(dropped, "dropped-token.invalid")
+                    if "invalid" not in bad_expr:
+                        self.fail(f"Failed to mutate {dropped}")
+                    bundle_bad = _base_bundle()
+                    bundle_bad["zones"]["titanhold.ca"][0]["expression"] = bad_expr
+                    _write_json(bundle_path, bundle_bad)
+                    if dropped.startswith("lower("):
+                        # Pattern tokens absent from the bundle must raise ValueError.
+                        with self.assertRaises(ValueError) as ctx:
+                            render_edge_rules.render_edge_rules(
+                                services_path=SERVICES_PATH,
+                                backups_dir=bdir,
+                                bundle_path=bundle_path,
+                                output_dir=odir,
+                                force_redirect_fallback=True,
+                            )
+                        self.assertIn("was not preserved", str(ctx.exception))
+                    else:
+                        # Preserved hosts dropped from the bundle are re-injected from the live backup.
+                        render_edge_rules.render_edge_rules(
+                            services_path=SERVICES_PATH,
+                            backups_dir=bdir,
+                            bundle_path=bundle_path,
+                            output_dir=odir,
+                            force_redirect_fallback=True,
+                        )
+                        fw = json.loads(
+                            (odir / "titanhold-http_request_firewall_custom-entrypoint.json").read_text("utf-8")
+                        )
+                        self.assertIn(dropped, fw["rules"][0]["expression"])
+
 
 if __name__ == "__main__":
     unittest.main()

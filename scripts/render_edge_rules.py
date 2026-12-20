@@ -41,7 +41,19 @@ WAF_EXPR_LIMIT = 4096
 GET_HEAD_ONLY_LOCK = (
     f'(http.host eq "{DATA_HOST}" and not (http.request.method in {{"GET" "HEAD"}}))'
 )
-PRESERVED_WAF1_HOSTS = ("intake.titanhold.ca", "ops.titanhold.ca")
+PRESERVED_WAF1_HOSTS = (
+    "intake.titanhold.ca",
+    "ops.titanhold.ca",
+    "mcp-gemini.titanhold.ca",
+    "mcp-eng.titanhold.ca",
+    "mta-sts.",
+)
+PRESERVED_WAF1_PATTERNS = (
+    "/oauth/authorize",
+    "/.env.",
+    "wlwmanifest.xml",
+    "/scripts/",
+)
 ZARAZ_CLAUSE = 'starts_with(http.request.uri.path, "/cdn-cgi/zaraz/")'
 READ_ONLY_RULE_KEYS = frozenset({"id", "version", "last_updated", "categories"})
 
@@ -480,6 +492,9 @@ def render_edge_rules(
     for host in PRESERVED_WAF1_HOSTS:
         if host in backup_waf1_expr and host not in composed_waf1_expr:
             raise ValueError(f"Live ceh_waf_1 clause for {host} was not preserved")
+    for pattern in PRESERVED_WAF1_PATTERNS:
+        if pattern in backup_waf1_expr and pattern not in composed_waf1_expr:
+            raise ValueError(f"Live ceh_waf_1 pattern {pattern!r} was not preserved")
 
     base_waf1["expression"] = composed_waf1_expr
 
