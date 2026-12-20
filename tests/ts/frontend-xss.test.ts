@@ -215,7 +215,9 @@ describe("EyeEh pure-static frontend security & invariants", () => {
     assert.equal(/<script\b/i.test(notFoundHtml), false, "404.html must contain zero script tags");
 
     const sitemapXml = readFileSync(SITEMAP_PATH, "utf8");
-    assert.ok(sitemapXml.includes("https://eyeeh.ca/"));
+    const locMatches = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    assert.ok(locMatches.includes("https://eyeeh.ca/"));
+    assert.ok(locMatches.includes("https://eyeeh.ca/breaches/"));
   });
 
   it("enforces Modern Web Guidance native dialog, dark mode, and strict CSP headers", () => {
