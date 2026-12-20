@@ -231,6 +231,7 @@ class TestRenderEdgeRules(unittest.TestCase):
             self.assertEqual(cache["rules"][0]["ref"], "ceh_cache_eyeeh_data")
             self.assertTrue(cache["rules"][0]["action_parameters"]["cache"])
             self.assertEqual(cache["rules"][0]["action_parameters"]["edge_ttl"]["mode"], "respect_origin")
+            self.assertEqual(cache["rules"][0]["action_parameters"]["browser_ttl"]["mode"], "respect_origin")
             self.assertTrue(
                 cache["rules"][0]["action_parameters"]["cache_key"]["custom_key"]["query_string"]["exclude"]["all"]
             )

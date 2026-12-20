@@ -537,6 +537,7 @@ def render_edge_rules(
     cache_params: dict[str, Any] = {
         "cache": True,
         "edge_ttl": {"mode": "respect_origin"},
+        "browser_ttl": {"mode": "respect_origin"},
     }
     if not omit_cache_key:
         # Ignore all query strings in cache key alongside http_request_transform stripping.
@@ -558,6 +559,8 @@ def render_edge_rules(
     composed_cache = _upsert_rule_by_ref(backups[PHASE_CACHE], cache_rule)
     if cache_rule["action_parameters"]["edge_ttl"]["mode"] != "respect_origin":
         raise ValueError("edge_ttl.mode must be 'respect_origin'")
+    if cache_rule["action_parameters"]["browser_ttl"]["mode"] != "respect_origin":
+        raise ValueError("browser_ttl.mode must be 'respect_origin'")
     _assert_refs_preserved(PHASE_CACHE, backups[PHASE_CACHE], composed_cache)
     _assert_expr_len(PHASE_CACHE, composed_cache)
 
