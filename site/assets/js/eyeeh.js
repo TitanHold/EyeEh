@@ -547,6 +547,7 @@
     breaches: [],
     breachFilter: "all",
     breachesLoaded: false,
+    breachesError: false,
     generatedAt: null,
     globalStatus: "unknown",
     caImpactedCount: 0,
@@ -1289,6 +1290,10 @@
       refs.breachesList.appendChild(el("p", { class: "empty-state" }, "Loading Canadian entity breaches and cyber advisories\u2026"));
       return;
     }
+    if (state.breachesError) {
+      refs.breachesList.appendChild(el("p", { class: "empty-state" }, "Breaches and advisories feed is temporarily unreachable. Use the official source links above."));
+      return;
+    }
     var visible = state.breaches.filter(function (b) {
       if (state.breachFilter === "breaches") {
         return b.source === "hibp";
@@ -1350,11 +1355,13 @@
       })
       .then(function (data) {
         state.breaches = data && Array.isArray(data.breaches) ? data.breaches : [];
+        state.breachesError = false;
         state.breachesLoaded = true;
         renderBreaches();
       })
       .catch(function () {
         state.breaches = [];
+        state.breachesError = true;
         state.breachesLoaded = true;
         renderBreaches();
       });
@@ -1941,6 +1948,7 @@
     setupDialogs();
     bindEvents();
     syncFilterControls();
+    renderBreaches();
     fetchSnapshot(false);
     fetchBreaches();
   }

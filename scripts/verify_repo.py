@@ -47,6 +47,9 @@ REQUIRED_SITE_FILES = {
 }
 
 ALLOWED_INDEX_SCRIPT_TAG = '<script src="/assets/js/eyeeh.js" defer></script>'
+ALLOWED_INDEX_SCRIPT_TAG_RE = re.compile(
+    r'^<script src="/assets/js/eyeeh\.js(?:\?v=\d+)?" defer></script>$'
+)
 CATALOG_INTERNAL_FIELDS = frozenset(
     {"shard", "allowed_hosts", "probe_config", "advisory_config", "notes"}
 )
@@ -463,12 +466,13 @@ def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
         if path == site_dir / "index.html":
             blocks = SCRIPT_TAG_BLOCK_RE.findall(text)
             if (
-                blocks != [ALLOWED_INDEX_SCRIPT_TAG]
+                len(blocks) != 1
+                or not ALLOWED_INDEX_SCRIPT_TAG_RE.match(blocks[0])
                 or lower.count("<script") != 1
                 or lower.count("</script") != 1
             ):
                 raise AssertionError(
-                    f"{path} must contain only {ALLOWED_INDEX_SCRIPT_TAG} (no inline or extra <script>)"
+                    f"{path} must contain only {ALLOWED_INDEX_SCRIPT_TAG} (or ?v=<n>, no inline or extra <script>)"
                 )
         elif "<script" in lower:
             raise AssertionError(f"Inline/external <script> not allowed in {path}")

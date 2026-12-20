@@ -205,9 +205,9 @@ describe("EyeEh pure-static frontend security & invariants", () => {
     const indexHtml = readFileSync(INDEX_PATH, "utf8");
     const indexScripts = [...indexHtml.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi)];
     assert.equal(indexScripts.length, 1, "index.html must include exactly one script tag");
-    assert.equal(
+    assert.match(
       indexScripts[0][0],
-      '<script src="/assets/js/eyeeh.js" defer></script>',
+      /^<script src="\/assets\/js\/eyeeh\.js(?:\?v=\d+)?" defer><\/script>$/,
       "index.html script tag must be exact external deferred eyeeh.js",
     );
 
