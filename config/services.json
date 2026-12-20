@@ -612,8 +612,8 @@
         "expect_status": [
           401
         ],
-        "expect_content_type": "json",
-        "expect_body_contains": "{",
+        "expect_content_type": "text/plain",
+        "expect_body_contains": "{}",
         "degraded_latency_ms": 2500
       },
       "network": {
