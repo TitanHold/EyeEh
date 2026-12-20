@@ -16,7 +16,7 @@ Every contributor, maintainer, and automated agent working on **EyeEh** (`https:
    - `33` services are partitioned across `3` deterministic shards of `11` services per tick (`6`-minute full cycle).
    - Max `4` concurrent outbound fetches (of Cloudflare's `6` simultaneous connection limit), each with `AbortSignal.timeout(4000)`.
    - Mandatory `await res.body?.cancel()` on unused, `304`, non-`200`, or oversized response bodies.
-   - Each shard performs `<= 12` external fetches (`<= 24` subrequests including one redirect hop each); prefer the smallest official endpoint (Statuspage `status.json` + `incidents/unresolved.json`, never `summary.json`; Google Atom feeds, never full-history `incidents.json`) so parsing stays inside the `10 ms` Free CPU limit.
+   - Each shard performs `<= 12` external fetches (`<= 24` subrequests including one redirect hop each); probe lightweight documented platform/API/OIDC/gateway endpoints directly with `<= 128 KB` streaming body caps so parsing stays inside the `10 ms` Free CPU limit.
    - **Zero** Cloudflare Workflows (to avoid the `3,000` steps/day Free-tier cap).
 
 4. **`E4` — Edge Cache-Busting, RFC 9111 `Cache-Control` & Random-Path `404` R2 Class B Shield:**
@@ -58,7 +58,7 @@ Every contributor, maintainer, and automated agent working on **EyeEh** (`https:
    - Auto-refresh `>= 60s` with jitter + `document.hidden` pause; simple `GET` only with zero CORS preflights.
 
 10. **`E10` — IP, Trademark, ToS & Contact Policy:**
-    - Official feeds or honest `official_link_only` entries only (link-only services are never probed and never shown as an outage; bot-blocked or `404` responses are not outages); zero Downdetector scraping; no redistributed vendor logos; explicit non-affiliation disclaimer.
+   - Direct `platform_probe` endpoints only (never externally hosted status pages or bare marketing homepages), retaining `official_status_url` as visitor links. Any `401`/`403` liveness probe MUST verify structured vendor `Content-Type` or body markers so generic CDN WAF HTML `403`s fail cleanly. Honest `official_link_only` entries (e.g. `rogers` `AS812`) are never probed and never shown as outages; `429` rate limits back off and are not outages; zero Downdetector scraping; no redistributed vendor logos; explicit non-affiliation disclaimer.
     - Public contact: `+1 (437) 332-1211` (Telegram `TitanHoldCA` / Signal) and `security@titanhold.ca` only.
 
 11. **`E11` — Zero Raw IDs, SHA-256 Git & Supply-Chain Hygiene:**

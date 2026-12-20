@@ -518,7 +518,7 @@ describe("EyeEh pure-static frontend security & invariants", () => {
       services: Array<Record<string, unknown>>;
     };
 
-    assert.equal(fallback.schema_version, 2);
+    assert.equal(fallback.schema_version, 3);
     assert.equal(fallback.services.length, 33);
     assert.equal(fallback.services.length, servicesCfg.services.length);
 
@@ -527,7 +527,11 @@ describe("EyeEh pure-static frontend security & invariants", () => {
       "canadian_focus",
       "category",
       "display_name",
+      "network",
       "official_status_url",
+      "probe_docs_url",
+      "probe_endpoint",
+      "probe_type",
       "region_filters",
       "slug",
     ];
@@ -535,6 +539,7 @@ describe("EyeEh pure-static frontend security & invariants", () => {
       "feed_url",
       "incidents_url",
       "wave1_probe_required",
+      "probe_config",
       "notes",
       "shard",
       "allowed_hosts",

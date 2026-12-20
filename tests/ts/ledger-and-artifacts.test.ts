@@ -226,7 +226,7 @@ class MockD1Database implements D1LikeDatabase {
           slug,
           shard,
           status: "link_only",
-          status_detail: "See official status page",
+          status_detail: "See official vendor portal",
           region_summary_json: "{}",
           etag: null,
           last_modified: null,
@@ -235,6 +235,8 @@ class MockD1Database implements D1LikeDatabase {
           last_changed_at_ms: 0,
           consecutive_failures: 0,
           backoff_until_ms: 0,
+          last_latency_ms: null,
+          last_http_status: null,
         });
         return { results: [], success: true, meta: { rows_read: 0, rows_written: 1, changes: 1 } };
       }
@@ -255,6 +257,8 @@ class MockD1Database implements D1LikeDatabase {
         lastChangedAtMs,
         consecutiveFailures,
         backoffUntilMs,
+        lastLatencyMs,
+        lastHttpStatus,
       ] = params as [
         string,
         number,
@@ -268,6 +272,8 @@ class MockD1Database implements D1LikeDatabase {
         number,
         number,
         number,
+        number | null,
+        number | null,
       ];
       this.serviceState.set(slug, {
         slug,
@@ -282,6 +288,8 @@ class MockD1Database implements D1LikeDatabase {
         last_changed_at_ms: lastChangedAtMs,
         consecutive_failures: consecutiveFailures,
         backoff_until_ms: backoffUntilMs,
+        last_latency_ms: lastLatencyMs ?? null,
+        last_http_status: lastHttpStatus ?? null,
       });
       return { results: [], success: true, meta: { rows_read: 0, rows_written: 1, changes: 1 } };
     }
@@ -683,49 +691,34 @@ class MockR2Bucket implements R2LikeBucket {
 }
 
 function makeFakeFetch(requestedUrls: string[]) {
+  const byUrl = new Map<string, { status: number; ct: string; body: string }>();
+  for (const svc of SERVICES) {
+    if (!svc.probe_config) {
+      continue;
+    }
+    const pc = svc.probe_config;
+    const status = pc.expect_status[0];
+    const ct = pc.expect_content_type
+      ? (pc.expect_content_type.includes("/") ? pc.expect_content_type : `application/${pc.expect_content_type}`)
+      : "text/plain";
+    const body = pc.expect_body_contains
+      ? `ok ${pc.expect_body_contains}`
+      : "ok";
+    byUrl.set(pc.url, { status, ct, body });
+    if (pc.secondary_url) {
+      byUrl.set(pc.secondary_url, { status, ct, body });
+    }
+  }
   return async (input: string, _init?: RequestInit): Promise<Response> => {
     requestedUrls.push(input);
-    const url = new URL(input);
-    const host = url.hostname.toLowerCase();
-
-    if (input.endsWith("/api/v2/status.json")) {
-      return new Response(
-        JSON.stringify({ status: { indicator: "none", description: "All Systems Operational" } }),
-        { status: 200, headers: { "Content-Type": "application/json" } },
-      );
-    }
-    if (input.endsWith("/api/v2/incidents/unresolved.json")) {
-      return new Response(JSON.stringify({ incidents: [] }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
+    const match = byUrl.get(input);
+    if (match) {
+      return new Response(match.body, {
+        status: match.status,
+        headers: { "Content-Type": match.ct },
       });
     }
-    if (host === "slack-status.com") {
-      return new Response(JSON.stringify({ status: "ok", active_incidents: [] }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-    if (host === "status.stripe.com") {
-      return new Response(
-        JSON.stringify({
-          largestatus: "up",
-          message: "All Stripe services operational",
-          statuses: { api: "up", checkout: "up" },
-        }),
-        { status: 200, headers: { "Content-Type": "application/json" } },
-      );
-    }
-    if (input.endsWith(".atom")) {
-      return new Response(
-        '<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom"></feed>',
-        { status: 200, headers: { "Content-Type": "application/atom+xml" } },
-      );
-    }
-    return new Response('<?xml version="1.0" encoding="utf-8"?><rss><channel></channel></rss>', {
-      status: 200,
-      headers: { "Content-Type": "application/rss+xml" },
-    });
+    return new Response("not found", { status: 404, headers: { "Content-Type": "text/plain" } });
   };
 }
 
@@ -809,6 +802,8 @@ describe("persistShardResults, refreshDailyRollups, and pruneRetentionTick", () 
       last_modified: null,
       content_sha256: "a".repeat(64),
       checked_at_ms: checkedAtMs,
+      latency_ms: 42,
+      http_status: 200,
       not_modified: false,
       failed: false,
       consecutive_failures: 0,
@@ -846,11 +841,13 @@ describe("persistShardResults, refreshDailyRollups, and pruneRetentionTick", () 
     await persistShardResults(
       db,
       new Map(db.serviceState),
-      [{ ...baseResult("link_only", t2), slug: "microsoft-365" }],
+      [{ ...baseResult("link_only", t2), slug: "rogers" }],
       t2,
     );
-    assert.equal(db.serviceState.get("microsoft-365")?.last_checked_at_ms, 0);
-    assert.equal(db.serviceState.get("microsoft-365")?.last_changed_at_ms, 0);
+    assert.equal(db.serviceState.get("rogers")?.last_checked_at_ms, 0);
+    assert.equal(db.serviceState.get("rogers")?.last_changed_at_ms, 0);
+    assert.equal(db.serviceState.get("rogers")?.last_latency_ms, null);
+    assert.equal(db.serviceState.get("rogers")?.last_http_status, null);
 
     // Daily rollup refresh is idempotent across retries (zero double-counting).
     const day = toUtcDay(t0);
@@ -973,6 +970,8 @@ describe("persistShardResults, refreshDailyRollups, and pruneRetentionTick", () 
       last_modified: null,
       content_sha256: "b".repeat(64),
       checked_at_ms: t0,
+      latency_ms: 35,
+      http_status: 200,
       not_modified: false,
       failed: false,
       consecutive_failures: 0,
@@ -1074,90 +1073,6 @@ describe("persistShardResults, refreshDailyRollups, and pruneRetentionTick", () 
     );
     assert.equal(db.incidents.get("github:inc-keep")?.resolved_at_ms, tClear);
     assert.equal(db.incidents.get("github:inc-keep")?.status, "resolved");
-
-    // rss_atom (aws): degraded keeps <24h absent incident open, closes >24h aged incident; operational closes absent open incidents.
-    const oldAwsMs = t0 - 25 * HOUR_MS;
-    await persistShardResults(
-      db,
-      new Map(db.serviceState),
-      [
-        makePoll({
-          slug: "aws",
-          shard: 1,
-          incidents_authoritative: undefined,
-          incidents: [
-            {
-              incident_id: "aws:old",
-              slug: "aws",
-              vendor_incident_id: "old",
-              title: "Old AWS",
-              summary: "",
-              impact: "degraded",
-              status: "investigating",
-              vendor_url: "https://health.aws.amazon.com/health/status",
-              regions: ["ca-central-1"],
-              ca_impacted: true,
-              started_at_ms: oldAwsMs,
-              updated_at_ms: oldAwsMs,
-              resolved_at_ms: null,
-            },
-            {
-              incident_id: "aws:recent",
-              slug: "aws",
-              vendor_incident_id: "recent",
-              title: "Recent AWS",
-              summary: "",
-              impact: "degraded",
-              status: "investigating",
-              vendor_url: "https://health.aws.amazon.com/health/status",
-              regions: ["ca-central-1"],
-              ca_impacted: true,
-              started_at_ms: t0 - HOUR_MS,
-              updated_at_ms: t0 - HOUR_MS,
-              resolved_at_ms: null,
-            },
-          ],
-        }),
-      ],
-      t0,
-    );
-    const tAwsDeg = t0 + 120_000;
-    await persistShardResults(
-      db,
-      new Map(db.serviceState),
-      [
-        makePoll({
-          slug: "aws",
-          shard: 1,
-          status: "degraded",
-          checked_at_ms: tAwsDeg,
-          incidents_authoritative: undefined,
-          incidents: [],
-        }),
-      ],
-      tAwsDeg,
-    );
-    assert.equal(db.incidents.get("aws:old")?.resolved_at_ms, tAwsDeg);
-    assert.equal(db.incidents.get("aws:recent")?.resolved_at_ms, null);
-
-    const tAwsOp = tAwsDeg + 120_000;
-    await persistShardResults(
-      db,
-      new Map(db.serviceState),
-      [
-        makePoll({
-          slug: "aws",
-          shard: 1,
-          status: "operational",
-          checked_at_ms: tAwsOp,
-          incidents_authoritative: undefined,
-          incidents: [],
-        }),
-      ],
-      tAwsOp,
-    );
-    assert.equal(db.incidents.get("aws:recent")?.resolved_at_ms, tAwsOp);
-    assert.equal(db.incidents.get("aws:recent")?.status, "resolved");
   });
 });
 
@@ -1223,21 +1138,22 @@ describe("JSON, Atom, and SVG artifact generators (E7, E10)", () => {
     assert.equal(pubCatalog.services.length, 33);
     for (const svc of pubCatalog.services) {
       assert.equal("wave1_probe_required" in svc, false);
-      assert.equal("feed_url" in svc, false);
-      assert.equal("incidents_url" in svc, false);
+      assert.equal("probe_config" in svc, false);
+      assert.equal("allowed_hosts" in svc, false);
       assert.equal("notes" in svc, false);
       assert.equal("shard" in svc, false);
+      assert.ok(svc.network, "Expected network metadata in public catalog");
     }
 
     const now = Date.parse("2026-12-19T12:00:00.000Z");
     const states = new Map<string, ServiceStateRow>([
       [
-        "microsoft-365",
+        "rogers",
         {
-          slug: "microsoft-365",
+          slug: "rogers",
           shard: 0,
           status: "link_only",
-          status_detail: "See official status page",
+          status_detail: "See official vendor portal",
           region_summary_json: "{}",
           etag: null,
           last_modified: null,
@@ -1246,6 +1162,8 @@ describe("JSON, Atom, and SVG artifact generators (E7, E10)", () => {
           last_changed_at_ms: 0,
           consecutive_failures: 0,
           backoff_until_ms: 0,
+          last_latency_ms: null,
+          last_http_status: null,
         },
       ],
       [
@@ -1254,7 +1172,7 @@ describe("JSON, Atom, and SVG artifact generators (E7, E10)", () => {
           slug: "github",
           shard: 0,
           status: "operational",
-          status_detail: "All Systems Operational",
+          status_detail: "Direct probe OK (HTTP 200, 42ms)",
           region_summary_json: "{}",
           etag: null,
           last_modified: null,
@@ -1263,6 +1181,8 @@ describe("JSON, Atom, and SVG artifact generators (E7, E10)", () => {
           last_changed_at_ms: now - HOUR_MS,
           consecutive_failures: 0,
           backoff_until_ms: 0,
+          last_latency_ms: 42,
+          last_http_status: 200,
         },
       ],
     ]);
@@ -1315,19 +1235,22 @@ describe("JSON, Atom, and SVG artifact generators (E7, E10)", () => {
       ca_impacted_count: number;
       services: Array<Record<string, unknown>>;
     };
-    assert.equal(statusDoc.schema_version, 2);
+    assert.equal(statusDoc.schema_version, 3);
     assert.equal(statusDoc.ca_impacted_count, 1);
 
-    const m365 = statusDoc.services.find((s) => s.slug === "microsoft-365")!;
-    assert.equal(m365.status, "link_only");
-    assert.equal(m365.last_checked_at, null);
-    assert.equal(m365.last_changed_at, null);
-    assert.equal(m365.uptime_24h_pct, null);
-    assert.equal((m365.bars_24h as unknown[]).length, 24);
+    const rogers = statusDoc.services.find((s) => s.slug === "rogers")!;
+    assert.equal(rogers.status, "link_only");
+    assert.equal(rogers.last_checked_at, null);
+    assert.equal(rogers.last_changed_at, null);
+    assert.equal(rogers.uptime_24h_pct, null);
+    assert.equal(rogers.latency_ms, null);
+    assert.equal((rogers.bars_24h as unknown[]).length, 24);
 
     const gh = statusDoc.services.find((s) => s.slug === "github")!;
     assert.equal(gh.last_checked_at, new Date(now).toISOString());
     assert.equal(gh.uptime_24h_pct, 100);
+    assert.equal(gh.latency_ms, 42);
+    assert.equal(gh.http_status, 200);
     assert.equal((gh.bars_24h as unknown[]).length, 24);
   });
 
@@ -1375,9 +1298,9 @@ describe("JSON, Atom, and SVG artifact generators (E7, E10)", () => {
     assert.equal(degradedSvg.includes("#eab308"), true);
     assert.equal(degradedSvg.includes("#0f172a"), true);
 
-    const m365 = SERVICES_BY_SLUG.get("microsoft-365")!;
+    const rogers = SERVICES_BY_SLUG.get("rogers")!;
     // Even if passed major_outage, official_link_only always renders "See vendor" on #334155.
-    const linkOnlySvg = buildBadgeSvg(m365, "major_outage");
+    const linkOnlySvg = buildBadgeSvg(rogers, "major_outage");
     assert.equal(linkOnlySvg.includes(STATUS_LABELS.link_only), true);
     assert.equal(linkOnlySvg.includes("See vendor"), true);
     assert.equal(linkOnlySvg.includes("#334155"), true);
@@ -1443,13 +1366,13 @@ describe("route-less Worker fetch() and 3-shard runPollTick() (E2, E4, E5, E10)"
       assert.equal(linkOnlyHosts.has(host), false, `Must never probe link_only host ${host}`);
     }
 
-    // All 33 services exist in service_state (13 official_link_only with 0 sentinel, 20 polled operational).
+    // All 33 services exist in service_state (1 official_link_only with 0 sentinel, 32 probed operational).
     const expectedLinkOnly = SERVICES.filter((svc) => svc.adapter === "official_link_only").length;
     const expectedPolled = SERVICES.length - expectedLinkOnly;
     const allStates = await loadAllServiceStates(db);
     assert.equal(allStates.rows.length, 33);
-    assert.equal(expectedLinkOnly, 13);
-    assert.equal(expectedPolled, 20);
+    assert.equal(expectedLinkOnly, 1);
+    assert.equal(expectedPolled, 32);
     assert.equal(allStates.rows.filter((r) => r.status === "link_only").length, expectedLinkOnly);
     assert.equal(allStates.rows.filter((r) => r.status === "operational").length, expectedPolled);
     for (const row of allStates.rows.filter((r) => r.status === "link_only")) {

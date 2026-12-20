@@ -18,5 +18,5 @@
 
 ## Notes
 
-- Status data is aggregated exclusively from official vendor feeds. Services marked `official_link_only` link directly to the vendor's official status portal and are never probed or reported as outages.
+- Status data comes from direct, unauthenticated probes of publicly documented platform/API/OIDC endpoints (not externally hosted status pages or marketing homepages), paired with ASN, BGP prefix, and authoritative DNS metadata. Official vendor status links are retained for visitors. Services marked `official_link_only` are never probed or reported as outages.
 - EyeEh is an independent status aggregator operated by TitanHold and is not affiliated with any monitored vendor.

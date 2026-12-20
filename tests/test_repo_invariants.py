@@ -40,7 +40,7 @@ def _populate_valid_site(root: Path, config: dict) -> None:
             ]
             _write_utf8_lf(
                 target,
-                json.dumps({"schema_version": 2, "services": public_services}, indent=2) + "\n",
+                json.dumps({"schema_version": 3, "services": public_services}, indent=2) + "\n",
             )
         else:
             _write_utf8_lf(target, "ok\n")
@@ -77,14 +77,33 @@ class TestRepoInvariants(unittest.TestCase):
         for svc in config["services"]:
             self.assertIn(svc["adapter"], verify_repo.ALLOWED_ADAPTERS)
             if svc["adapter"] == "official_link_only":
-                self.assertIsNone(svc["feed_url"])
-                self.assertIsNone(svc["incidents_url"])
-            if svc["feed_url"]:
-                self.assertNotIn("summary.json", svc["feed_url"])
-                self.assertFalse(svc["feed_url"].endswith("/incidents.json"))
-            per_shard[svc["shard"]] += bool(svc["feed_url"]) + bool(svc["incidents_url"])
+                self.assertIsNone(svc["probe_config"])
+                self.assertIsNone(svc["probe_endpoint"])
+            else:
+                pc = svc["probe_config"]
+                self.assertIsNotNone(pc)
+                self.assertEqual(svc["probe_endpoint"], pc["url"])
+                per_shard[svc["shard"]] += 1 + (1 if pc.get("secondary_url") else 0)
         for fetches in per_shard.values():
             self.assertLessEqual(fetches * 2, verify_repo.MAX_EXTERNAL_FETCHES_PER_SHARD)
+
+    def test_verify_services_rejects_status_page_and_unchecked_403(self) -> None:
+        with self.assertRaises(AssertionError) as ctx:
+            verify_repo._validate_probe_url(
+                "https://status.example.com/api",
+                "https://other.example.com/",
+                ["status.example.com"],
+                "bad",
+            )
+        self.assertIn("status-page", str(ctx.exception))
+        with self.assertRaises(AssertionError) as ctx2:
+            verify_repo._validate_probe_url(
+                "https://www.example.com/",
+                "https://status.example.com/",
+                ["www.example.com"],
+                "bad",
+            )
+        self.assertIn("homepage", str(ctx2.exception))
 
     def test_d1_migration_tables_and_limits(self) -> None:
         verify_repo.verify_d1_migration(REPO_ROOT)
@@ -146,11 +165,11 @@ class TestRepoInvariants(unittest.TestCase):
             _populate_valid_site(root, config)
             fb_path = root / "site" / "assets" / "data" / "catalog-fallback.json"
             fb = json.loads(fb_path.read_text(encoding="utf-8"))
-            fb["services"][0]["feed_url"] = "https://example.com/feed"
+            fb["services"][0]["probe_config"] = {"url": "https://example.com/api"}
             _write_utf8_lf(fb_path, json.dumps(fb) + "\n")
             with self.assertRaises(AssertionError) as ctx:
                 verify_repo.verify_site(root, services_config=config)
-            self.assertIn("feed_url", str(ctx.exception))
+            self.assertIn("probe_config", str(ctx.exception))
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

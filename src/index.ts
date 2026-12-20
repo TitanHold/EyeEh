@@ -8,9 +8,7 @@
  * - E5: coalesced D1 writes, delta-gated R2 puts, shared-account quota_ledger circuit breaker
  */
 
-import { pollCustomJson } from "./adapters/custom-json.ts";
-import { pollRssAtom } from "./adapters/rss-atom.ts";
-import { pollStatuspage } from "./adapters/statuspage.ts";
+import { pollPlatformProbe } from "./adapters/platform-probe.ts";
 import { buildAtomFeedXml } from "./artifacts/atom.ts";
 import {
   CACHE_CONTROL_FAST,
@@ -89,28 +87,27 @@ function pollByAdapter(
 ): Promise<PollResult> {
   const opts = { prevState: prevState ?? null, nowMs, fetchImpl };
   switch (service.adapter) {
-    case "statuspage_v2":
-      return pollStatuspage(service, opts);
-    case "rss_atom":
-      return pollRssAtom(service, opts);
-    case "custom_json":
-      return pollCustomJson(service, opts);
+    case "platform_probe":
+      return pollPlatformProbe(service, opts);
     case "official_link_only":
       return Promise.resolve({
         slug: service.slug,
         shard: service.shard,
         status: "link_only",
-        status_detail: "See official status page",
+        status_detail: "See official vendor portal (BGP/network metadata tracked)",
         region_summary: {},
         incidents: [],
         etag: null,
         last_modified: null,
         content_sha256: null,
         checked_at_ms: 0,
+        latency_ms: null,
+        http_status: null,
         not_modified: false,
         failed: false,
         consecutive_failures: 0,
         backoff_until_ms: 0,
+        incidents_authoritative: false,
       });
   }
 }
@@ -136,6 +133,8 @@ function toUpdatedStateRow(prev: ServiceStateRow | undefined, result: PollResult
     last_changed_at_ms: lastChangedAtMs,
     consecutive_failures: Math.max(0, Math.trunc(result.consecutive_failures)),
     backoff_until_ms: Math.max(0, Math.trunc(result.backoff_until_ms)),
+    last_latency_ms: isLinkOnly ? null : result.latency_ms,
+    last_http_status: isLinkOnly ? null : result.http_status,
   };
 }
 
@@ -208,7 +207,7 @@ export async function runPollTick(
         slug: svc.slug,
         shard: svc.shard,
         status: "link_only",
-        status_detail: "See official status page",
+        status_detail: "See official vendor portal",
         region_summary_json: "{}",
         etag: null,
         last_modified: null,
@@ -217,6 +216,8 @@ export async function runPollTick(
         last_changed_at_ms: 0,
         consecutive_failures: 0,
         backoff_until_ms: 0,
+        last_latency_ms: null,
+        last_http_status: null,
       });
     }
   }

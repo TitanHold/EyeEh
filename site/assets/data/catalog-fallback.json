@@ -1,13 +1,5 @@
 {
-  "schema_version": 2,
-  "published_artifacts": [
-    "/v1/status.json",
-    "/v1/history-24h.json",
-    "/v1/history-90d.json",
-    "/v1/incidents.json",
-    "/v1/catalog.json",
-    "/feed.xml"
-  ],
+  "schema_version": 3,
   "services": [
     {
       "slug": "microsoft-365",
@@ -15,7 +7,38 @@
       "category": "Productivity, Cloud & Identity",
       "canadian_focus": "Primary SMB email/Teams/Office suite across Canada",
       "official_status_url": "https://status.cloud.microsoft/",
-      "adapter": "official_link_only",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration",
+      "probe_type": "oidc_discovery",
+      "probe_docs_url": "https://learn.microsoft.com/en-us/entra/identity-platform/v2-protocols-oidc",
+      "network": {
+        "service_hosts": [
+          "login.microsoftonline.com",
+          "graph.microsoft.com"
+        ],
+        "asns": [
+          {
+            "asn": 8075,
+            "holder": "Microsoft Corporation",
+            "role": "origin"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": "https://learn.microsoft.com/en-us/microsoft-365/enterprise/urls-and-ip-address-ranges",
+        "observed_prefixes": [
+          "20.184.0.0/13"
+        ],
+        "authoritative_ns": [
+          "ns1-38.azure-dns.com",
+          "ns2-38.azure-dns.net",
+          "ns3-38.azure-dns.org",
+          "ns4-38.azure-dns.info"
+        ],
+        "dns_cert_targets": [
+          "login.microsoftonline.com"
+        ],
+        "bgp_monitor_ready": true
+      },
       "region_filters": []
     },
     {
@@ -24,7 +47,37 @@
       "category": "Productivity, Cloud & Identity",
       "canadian_focus": "Canada Central (Toronto), Canada East (Quebec City)",
       "official_status_url": "https://azure.status.microsoft/en-us/status",
-      "adapter": "rss_atom",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://management.azure.com/metadata/endpoints?api-version=2020-01-01",
+      "probe_type": "api_health",
+      "probe_docs_url": "https://learn.microsoft.com/en-us/rest/api/azure/",
+      "network": {
+        "service_hosts": [
+          "management.azure.com"
+        ],
+        "asns": [
+          {
+            "asn": 8075,
+            "holder": "Microsoft Corporation",
+            "role": "origin"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": "https://www.microsoft.com/en-us/download/details.aspx?id=56519",
+        "observed_prefixes": [
+          "4.144.0.0/12"
+        ],
+        "authoritative_ns": [
+          "ns1-39.azure-dns.com",
+          "ns2-39.azure-dns.net",
+          "ns3-39.azure-dns.org",
+          "ns4-39.azure-dns.info"
+        ],
+        "dns_cert_targets": [
+          "management.azure.com"
+        ],
+        "bgp_monitor_ready": true
+      },
       "region_filters": [
         "Canada Central",
         "Canada East",
@@ -37,7 +90,37 @@
       "category": "Productivity, Cloud & Identity",
       "canadian_focus": "Core SMB Gmail/Drive/Meet alternative",
       "official_status_url": "https://www.google.com/appsstatus/dashboard/",
-      "adapter": "rss_atom",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://accounts.google.com/.well-known/openid-configuration",
+      "probe_type": "oidc_discovery",
+      "probe_docs_url": "https://developers.google.com/identity/openid-connect/openid-connect",
+      "network": {
+        "service_hosts": [
+          "accounts.google.com"
+        ],
+        "asns": [
+          {
+            "asn": 15169,
+            "holder": "Google LLC",
+            "role": "origin"
+          }
+        ],
+        "ip_ranges_url": "https://www.gstatic.com/ipranges/goog.json",
+        "ip_ranges_docs_url": "https://support.google.com/a/answer/10026322",
+        "observed_prefixes": [
+          "74.125.197.0/24"
+        ],
+        "authoritative_ns": [
+          "ns1.google.com",
+          "ns2.google.com",
+          "ns3.google.com",
+          "ns4.google.com"
+        ],
+        "dns_cert_targets": [
+          "accounts.google.com"
+        ],
+        "bgp_monitor_ready": true
+      },
       "region_filters": []
     },
     {
@@ -46,7 +129,38 @@
       "category": "Productivity, Cloud & Identity",
       "canadian_focus": "northamerica-northeast1 (Montreal), northamerica-northeast2 (Toronto)",
       "official_status_url": "https://status.cloud.google.com/",
-      "adapter": "rss_atom",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://www.googleapis.com/discovery/v1/apis?name=compute&preferred=true",
+      "probe_type": "api_health",
+      "probe_docs_url": "https://developers.google.com/discovery/v1/reference/apis/list",
+      "network": {
+        "service_hosts": [
+          "www.googleapis.com",
+          "storage.googleapis.com"
+        ],
+        "asns": [
+          {
+            "asn": 15169,
+            "holder": "Google LLC",
+            "role": "origin"
+          }
+        ],
+        "ip_ranges_url": "https://www.gstatic.com/ipranges/cloud.json",
+        "ip_ranges_docs_url": "https://cloud.google.com/vpc/docs/configure-private-google-access#ip-addr-defaults",
+        "observed_prefixes": [
+          "172.217.115.0/24"
+        ],
+        "authoritative_ns": [
+          "ns1.google.com",
+          "ns2.google.com",
+          "ns3.google.com",
+          "ns4.google.com"
+        ],
+        "dns_cert_targets": [
+          "www.googleapis.com"
+        ],
+        "bgp_monitor_ready": true
+      },
       "region_filters": [
         "northamerica-northeast1",
         "northamerica-northeast2"
@@ -58,7 +172,39 @@
       "category": "Productivity, Cloud & Identity",
       "canadian_focus": "ca-central-1 (Montreal), ca-west-1 (Calgary)",
       "official_status_url": "https://health.aws.amazon.com/health/status",
-      "adapter": "rss_atom",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://dynamodb.ca-central-1.amazonaws.com/",
+      "probe_type": "api_health",
+      "probe_docs_url": "https://docs.aws.amazon.com/general/latest/gr/ddb.html",
+      "network": {
+        "service_hosts": [
+          "dynamodb.ca-central-1.amazonaws.com",
+          "dynamodb.ca-west-1.amazonaws.com"
+        ],
+        "asns": [
+          {
+            "asn": 16509,
+            "holder": "Amazon.com, Inc.",
+            "role": "origin"
+          }
+        ],
+        "ip_ranges_url": "https://ip-ranges.amazonaws.com/ip-ranges.json",
+        "ip_ranges_docs_url": "https://docs.aws.amazon.com/vpc/latest/userguide/aws-ip-ranges.html",
+        "observed_prefixes": [
+          "35.71.119.0/24"
+        ],
+        "authoritative_ns": [
+          "ns-27.awsdns-03.com",
+          "ns-967.awsdns-56.net",
+          "ns-1321.awsdns-37.org",
+          "ns-1670.awsdns-16.co.uk"
+        ],
+        "dns_cert_targets": [
+          "dynamodb.ca-central-1.amazonaws.com",
+          "dynamodb.ca-west-1.amazonaws.com"
+        ],
+        "bgp_monitor_ready": true
+      },
       "region_filters": [
         "ca-central-1",
         "ca-west-1"
@@ -70,7 +216,37 @@
       "category": "Productivity, Cloud & Identity",
       "canadian_focus": "Edge/DNS/Zero Trust; CA colos YYZ, YUL, YVR, YYC, YOW, YWG, YHZ",
       "official_status_url": "https://www.cloudflarestatus.com/",
-      "adapter": "statuspage_v2",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://api.cloudflare.com/client/v4/ips",
+      "probe_type": "api_health",
+      "probe_docs_url": "https://developers.cloudflare.com/api/resources/ips/methods/list/",
+      "network": {
+        "service_hosts": [
+          "api.cloudflare.com"
+        ],
+        "asns": [
+          {
+            "asn": 13335,
+            "holder": "Cloudflare, Inc.",
+            "role": "origin"
+          }
+        ],
+        "ip_ranges_url": "https://www.cloudflare.com/ips-v4",
+        "ip_ranges_docs_url": "https://www.cloudflare.com/ips/",
+        "observed_prefixes": [
+          "104.19.192.0/20"
+        ],
+        "authoritative_ns": [
+          "ns3.cloudflare.com",
+          "ns4.cloudflare.com",
+          "ns5.cloudflare.com",
+          "ns6.cloudflare.com"
+        ],
+        "dns_cert_targets": [
+          "api.cloudflare.com"
+        ],
+        "bgp_monitor_ready": true
+      },
       "region_filters": [
         "YYZ",
         "YUL",
@@ -87,7 +263,37 @@
       "category": "Productivity, Cloud & Identity",
       "canadian_focus": "Core DevOps and CI/CD",
       "official_status_url": "https://www.githubstatus.com/",
-      "adapter": "statuspage_v2",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://api.github.com/zen",
+      "probe_type": "service_ping",
+      "probe_docs_url": "https://docs.github.com/en/rest/meta/meta",
+      "network": {
+        "service_hosts": [
+          "api.github.com"
+        ],
+        "asns": [
+          {
+            "asn": 36459,
+            "holder": "GitHub, Inc.",
+            "role": "origin"
+          }
+        ],
+        "ip_ranges_url": "https://api.github.com/meta",
+        "ip_ranges_docs_url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-githubs-ip-addresses",
+        "observed_prefixes": [
+          "140.82.114.0/24"
+        ],
+        "authoritative_ns": [
+          "dns1.p08.nsone.net",
+          "dns2.p08.nsone.net",
+          "dns3.p08.nsone.net",
+          "dns4.p08.nsone.net"
+        ],
+        "dns_cert_targets": [
+          "api.github.com"
+        ],
+        "bgp_monitor_ready": true
+      },
       "region_filters": []
     },
     {
@@ -96,7 +302,37 @@
       "category": "Productivity, Cloud & Identity",
       "canadian_focus": "SMB and IT team messaging",
       "official_status_url": "https://slack-status.com/",
-      "adapter": "custom_json",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://slack.com/api/api.test",
+      "probe_type": "api_health",
+      "probe_docs_url": "https://api.slack.com/methods/api.test",
+      "network": {
+        "service_hosts": [
+          "slack.com"
+        ],
+        "asns": [
+          {
+            "asn": 16509,
+            "holder": "Amazon.com, Inc.",
+            "role": "edge"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": "https://slack.com/help/articles/360035635174-Manage-connection-issues-with-Slack",
+        "observed_prefixes": [
+          "13.227.246.0/24"
+        ],
+        "authoritative_ns": [
+          "ns-166.awsdns-20.com",
+          "ns-606.awsdns-11.net",
+          "ns-1493.awsdns-58.org",
+          "ns-1901.awsdns-45.co.uk"
+        ],
+        "dns_cert_targets": [
+          "slack.com"
+        ],
+        "bgp_monitor_ready": false
+      },
       "region_filters": []
     },
     {
@@ -105,7 +341,43 @@
       "category": "Productivity, Cloud & Identity",
       "canadian_focus": "Video conferencing and phone",
       "official_status_url": "https://www.zoomstatus.com/",
-      "adapter": "statuspage_v2",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://zoom.us/.well-known/openid-configuration",
+      "probe_type": "oidc_discovery",
+      "probe_docs_url": "https://developers.zoom.us/docs/integrations/oauth/",
+      "network": {
+        "service_hosts": [
+          "zoom.us",
+          "api.zoom.us"
+        ],
+        "asns": [
+          {
+            "asn": 209242,
+            "holder": "Cloudflare, Inc.",
+            "role": "edge"
+          },
+          {
+            "asn": 30103,
+            "holder": "Zoom Video Communications, Inc",
+            "role": "origin"
+          }
+        ],
+        "ip_ranges_url": "https://assets.zoom.us/docs/ipranges/ZoomMeetings.txt",
+        "ip_ranges_docs_url": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060548",
+        "observed_prefixes": [
+          "170.114.52.0/24"
+        ],
+        "authoritative_ns": [
+          "ns-387.awsdns-48.com",
+          "ns-888.awsdns-47.net",
+          "ns-1137.awsdns-14.org",
+          "ns-1772.awsdns-29.co.uk"
+        ],
+        "dns_cert_targets": [
+          "zoom.us"
+        ],
+        "bgp_monitor_ready": true
+      },
       "region_filters": []
     },
     {
@@ -114,7 +386,37 @@
       "category": "Productivity, Cloud & Identity",
       "canadian_focus": "Jira, Confluence, and Bitbucket",
       "official_status_url": "https://status.atlassian.com/",
-      "adapter": "statuspage_v2",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://auth.atlassian.com/.well-known/openid-configuration",
+      "probe_type": "oidc_discovery",
+      "probe_docs_url": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/",
+      "network": {
+        "service_hosts": [
+          "auth.atlassian.com"
+        ],
+        "asns": [
+          {
+            "asn": 16509,
+            "holder": "Amazon.com, Inc.",
+            "role": "edge"
+          }
+        ],
+        "ip_ranges_url": "https://ip-ranges.atlassian.com/",
+        "ip_ranges_docs_url": "https://support.atlassian.com/organization-administration/docs/ip-addresses-and-domains-for-atlassian-cloud-products/",
+        "observed_prefixes": [
+          "13.227.180.0/24"
+        ],
+        "authoritative_ns": [
+          "ns-112.awsdns-14.com",
+          "ns-595.awsdns-10.net",
+          "ns-1388.awsdns-45.org",
+          "ns-2018.awsdns-60.co.uk"
+        ],
+        "dns_cert_targets": [
+          "auth.atlassian.com"
+        ],
+        "bgp_monitor_ready": true
+      },
       "region_filters": []
     },
     {
@@ -123,7 +425,37 @@
       "category": "Productivity, Cloud & Identity",
       "canadian_focus": "Canadian-founded password manager (1password.ca region)",
       "official_status_url": "https://status.1password.com/",
-      "adapter": "statuspage_v2",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://my.1password.ca/api/v1/account",
+      "probe_type": "api_auth_gateway",
+      "probe_docs_url": "https://support.1password.com/regions/",
+      "network": {
+        "service_hosts": [
+          "my.1password.ca"
+        ],
+        "asns": [
+          {
+            "asn": 16509,
+            "holder": "Amazon.com, Inc.",
+            "role": "origin"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": "https://support.1password.com/ports-domains/",
+        "observed_prefixes": [
+          "3.96.0.0/15"
+        ],
+        "authoritative_ns": [
+          "ns-401.awsdns-50.com",
+          "ns-652.awsdns-17.net",
+          "ns-1458.awsdns-54.org",
+          "ns-1926.awsdns-48.co.uk"
+        ],
+        "dns_cert_targets": [
+          "my.1password.ca"
+        ],
+        "bgp_monitor_ready": false
+      },
       "region_filters": [
         "1password.ca",
         "Canada"
@@ -135,7 +467,42 @@
       "category": "Productivity, Cloud & Identity",
       "canadian_focus": "SSO and identity provider (Workforce and Auth0)",
       "official_status_url": "https://status.okta.com/",
-      "adapter": "official_link_only",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://okta.okta.com/.well-known/openid-configuration",
+      "probe_type": "oidc_discovery",
+      "probe_docs_url": "https://developer.okta.com/docs/reference/api/oidc/",
+      "network": {
+        "service_hosts": [
+          "okta.okta.com"
+        ],
+        "asns": [
+          {
+            "asn": 16509,
+            "holder": "Amazon.com, Inc.",
+            "role": "edge"
+          },
+          {
+            "asn": 19745,
+            "holder": "Okta, Inc.",
+            "role": "origin"
+          }
+        ],
+        "ip_ranges_url": "https://s3.amazonaws.com/okta-ip-ranges/ip_ranges.json",
+        "ip_ranges_docs_url": "https://help.okta.com/en-us/content/topics/security/ip-address-allow-listing.htm",
+        "observed_prefixes": [
+          "13.248.160.0/20"
+        ],
+        "authoritative_ns": [
+          "ns-285.awsdns-35.com",
+          "ns-684.awsdns-21.net",
+          "ns-1459.awsdns-54.org",
+          "ns-1563.awsdns-03.co.uk"
+        ],
+        "dns_cert_targets": [
+          "okta.okta.com"
+        ],
+        "bgp_monitor_ready": true
+      },
       "region_filters": []
     },
     {
@@ -144,7 +511,37 @@
       "category": "Productivity, Cloud & Identity",
       "canadian_focus": "MFA and Zero Trust access",
       "official_status_url": "https://status.duo.com/",
-      "adapter": "statuspage_v2",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://api.duosecurity.com/auth/v2/ping",
+      "probe_type": "api_health",
+      "probe_docs_url": "https://duo.com/docs/authapi#ping",
+      "network": {
+        "service_hosts": [
+          "api.duosecurity.com"
+        ],
+        "asns": [
+          {
+            "asn": 16509,
+            "holder": "Amazon.com, Inc.",
+            "role": "origin"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": "https://help.duo.com/s/article/1337",
+        "observed_prefixes": [
+          "54.241.160.0/19"
+        ],
+        "authoritative_ns": [
+          "ns-272.awsdns-34.com",
+          "ns-896.awsdns-48.net",
+          "ns-1271.awsdns-30.org",
+          "ns-1600.awsdns-08.co.uk"
+        ],
+        "dns_cert_targets": [
+          "api.duosecurity.com"
+        ],
+        "bgp_monitor_ready": false
+      },
       "region_filters": []
     },
     {
@@ -153,7 +550,37 @@
       "category": "Network, Storage & Physical Security",
       "canadian_focus": "Dominant SMB Wi-Fi, routing, and camera cloud controller",
       "official_status_url": "https://status.ui.com/",
-      "adapter": "statuspage_v2",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://api.ui.com/v1/hosts",
+      "probe_type": "api_auth_gateway",
+      "probe_docs_url": "https://developer.ui.com/site-manager/v1.0.0/gettingstarted",
+      "network": {
+        "service_hosts": [
+          "api.ui.com"
+        ],
+        "asns": [
+          {
+            "asn": 16509,
+            "holder": "Amazon.com, Inc.",
+            "role": "origin"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": "https://help.ui.com/hc/en-us/articles/218506997",
+        "observed_prefixes": [
+          "44.224.0.0/11"
+        ],
+        "authoritative_ns": [
+          "ns-277.awsdns-34.com",
+          "ns-656.awsdns-18.net",
+          "ns-1469.awsdns-55.org",
+          "ns-1849.awsdns-39.co.uk"
+        ],
+        "dns_cert_targets": [
+          "api.ui.com"
+        ],
+        "bgp_monitor_ready": false
+      },
       "region_filters": []
     },
     {
@@ -162,7 +589,37 @@
       "category": "Network, Storage & Physical Security",
       "canadian_focus": "C2, QuickConnect, and Active Insight cloud backup/NAS",
       "official_status_url": "https://www.synology.com/en-ca/support/synology_service",
-      "adapter": "official_link_only",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://global.quickconnect.to/Serv.php",
+      "probe_type": "service_ping",
+      "probe_docs_url": "https://kb.synology.com/en-ca/DSM/tutorial/What_network_ports_are_used_by_Synology_services",
+      "network": {
+        "service_hosts": [
+          "global.quickconnect.to"
+        ],
+        "asns": [
+          {
+            "asn": 16509,
+            "holder": "Amazon.com, Inc.",
+            "role": "origin"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": "https://kb.synology.com/en-ca/DSM/tutorial/What_network_ports_are_used_by_Synology_services",
+        "observed_prefixes": [
+          "184.32.0.0/14"
+        ],
+        "authoritative_ns": [
+          "ns-55.awsdns-06.com",
+          "ns-597.awsdns-10.net",
+          "ns-1412.awsdns-48.org",
+          "ns-1987.awsdns-56.co.uk"
+        ],
+        "dns_cert_targets": [
+          "global.quickconnect.to"
+        ],
+        "bgp_monitor_ready": false
+      },
       "region_filters": []
     },
     {
@@ -171,7 +628,37 @@
       "category": "Network, Storage & Physical Security",
       "canadian_focus": "SMB and residential alarm and video security",
       "official_status_url": "https://status.ring.com/",
-      "adapter": "statuspage_v2",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://oauth.ring.com/oauth/token",
+      "probe_type": "api_auth_gateway",
+      "probe_docs_url": "https://ring.com/support",
+      "network": {
+        "service_hosts": [
+          "oauth.ring.com"
+        ],
+        "asns": [
+          {
+            "asn": 13335,
+            "holder": "Cloudflare, Inc.",
+            "role": "edge"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": null,
+        "observed_prefixes": [
+          "104.19.240.0/20"
+        ],
+        "authoritative_ns": [
+          "ns-385.awsdns-48.com",
+          "ns-844.awsdns-41.net",
+          "ns-1163.awsdns-17.org",
+          "ns-1599.awsdns-07.co.uk"
+        ],
+        "dns_cert_targets": [
+          "oauth.ring.com"
+        ],
+        "bgp_monitor_ready": false
+      },
       "region_filters": []
     },
     {
@@ -180,7 +667,37 @@
       "category": "Network, Storage & Physical Security",
       "canadian_focus": "Cloud-managed SMB/enterprise networking",
       "official_status_url": "https://status.meraki.net/",
-      "adapter": "statuspage_v2",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://api.meraki.ca/api/v1/organizations",
+      "probe_type": "api_auth_gateway",
+      "probe_docs_url": "https://developer.cisco.com/meraki/api-v1/getting-started/",
+      "network": {
+        "service_hosts": [
+          "api.meraki.ca"
+        ],
+        "asns": [
+          {
+            "asn": 395831,
+            "holder": "Meraki LLC",
+            "role": "origin"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": "https://documentation.meraki.com/General_Administration/Other_Topics/Upstream_Firewall_Rules_for_Cloud_Connectivity",
+        "observed_prefixes": [
+          "209.206.51.0/24"
+        ],
+        "authoritative_ns": [
+          "ns-89.awsdns-11.com",
+          "ns-745.awsdns-29.net",
+          "ns-1077.awsdns-06.org",
+          "ns-1866.awsdns-41.co.uk"
+        ],
+        "dns_cert_targets": [
+          "api.meraki.ca"
+        ],
+        "bgp_monitor_ready": true
+      },
       "region_filters": []
     },
     {
@@ -189,7 +706,37 @@
       "category": "Canadian POS, Payments & E-Commerce",
       "canadian_focus": "Widely used Canadian retail and hospitality POS (Fiserv)",
       "official_status_url": "https://status.clover.com/",
-      "adapter": "statuspage_v2",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://api.clover.com/v3/merchants",
+      "probe_type": "api_auth_gateway",
+      "probe_docs_url": "https://docs.clover.com/dev/reference/api-reference-overview",
+      "network": {
+        "service_hosts": [
+          "api.clover.com"
+        ],
+        "asns": [
+          {
+            "asn": 396982,
+            "holder": "Google LLC",
+            "role": "byoip_origin"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": "https://docs.clover.com/dev/docs/allowlisting-clover-domains",
+        "observed_prefixes": [
+          "166.73.4.0/23"
+        ],
+        "authoritative_ns": [
+          "dns1.p07.nsone.net",
+          "dns2.p07.nsone.net",
+          "ns1.p201.dns.oraclecloud.net",
+          "ns2.p201.dns.oraclecloud.net"
+        ],
+        "dns_cert_targets": [
+          "api.clover.com"
+        ],
+        "bgp_monitor_ready": false
+      },
       "region_filters": []
     },
     {
@@ -198,7 +745,41 @@
       "category": "Canadian POS, Payments & E-Commerce",
       "canadian_focus": "Canadian HQ (Ottawa) e-commerce and POS",
       "official_status_url": "https://www.shopifystatus.com/",
-      "adapter": "official_link_only",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://accounts.shopify.com/.well-known/openid-configuration",
+      "probe_type": "oidc_discovery",
+      "probe_docs_url": "https://shopify.dev/docs/api",
+      "network": {
+        "service_hosts": [
+          "accounts.shopify.com"
+        ],
+        "asns": [
+          {
+            "asn": 396982,
+            "holder": "Google LLC",
+            "role": "edge"
+          },
+          {
+            "asn": 62679,
+            "holder": "Shopify, Inc.",
+            "role": "origin"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": "https://help.shopify.com/en/manual/domains/add-a-domain/connecting-domains/connect-domain-manual",
+        "observed_prefixes": [
+          "34.128.128.0/17"
+        ],
+        "authoritative_ns": [
+          "gold.foundationdns.com",
+          "gold.foundationdns.net",
+          "gold.foundationdns.org"
+        ],
+        "dns_cert_targets": [
+          "accounts.shopify.com"
+        ],
+        "bgp_monitor_ready": true
+      },
       "region_filters": []
     },
     {
@@ -207,7 +788,42 @@
       "category": "Canadian POS, Payments & E-Commerce",
       "canadian_focus": "Canadian SMB card payments and POS",
       "official_status_url": "https://www.issquareup.com/canada",
-      "adapter": "statuspage_v2",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://connect.squareup.com/.well-known/openid-configuration",
+      "probe_type": "oidc_discovery",
+      "probe_docs_url": "https://developer.squareup.com/docs/oauth-api/overview",
+      "network": {
+        "service_hosts": [
+          "connect.squareup.com"
+        ],
+        "asns": [
+          {
+            "asn": 13335,
+            "holder": "Cloudflare, Inc.",
+            "role": "edge"
+          },
+          {
+            "asn": 15211,
+            "holder": "Square, Inc.",
+            "role": "origin"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": "https://developer.squareup.com/docs/build-basics/general-considerations/allowlist",
+        "observed_prefixes": [
+          "172.66.0.0/22"
+        ],
+        "authoritative_ns": [
+          "ns-311.awsdns-38.com",
+          "ns-810.awsdns-37.net",
+          "ns-1248.awsdns-28.org",
+          "ns-1816.awsdns-35.co.uk"
+        ],
+        "dns_cert_targets": [
+          "connect.squareup.com"
+        ],
+        "bgp_monitor_ready": true
+      },
       "region_filters": [
         "Canada"
       ]
@@ -218,7 +834,37 @@
       "category": "Canadian POS, Payments & E-Commerce",
       "canadian_focus": "Online payments and billing",
       "official_status_url": "https://status.stripe.com/",
-      "adapter": "custom_json",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://api.stripe.com/healthcheck",
+      "probe_type": "api_health",
+      "probe_docs_url": "https://docs.stripe.com/ips",
+      "network": {
+        "service_hosts": [
+          "api.stripe.com"
+        ],
+        "asns": [
+          {
+            "asn": 16509,
+            "holder": "Amazon.com, Inc.",
+            "role": "byoip_origin"
+          }
+        ],
+        "ip_ranges_url": "https://stripe.com/files/ips/ips_api.json",
+        "ip_ranges_docs_url": "https://docs.stripe.com/ips",
+        "observed_prefixes": [
+          "198.202.176.0/24"
+        ],
+        "authoritative_ns": [
+          "ns-423.awsdns-52.com",
+          "ns-705.awsdns-24.net",
+          "ns-1087.awsdns-07.org",
+          "ns-1882.awsdns-43.co.uk"
+        ],
+        "dns_cert_targets": [
+          "api.stripe.com"
+        ],
+        "bgp_monitor_ready": true
+      },
       "region_filters": []
     },
     {
@@ -227,7 +873,37 @@
       "category": "Canadian POS, Payments & E-Commerce",
       "canadian_focus": "Largest Canadian payment processor (RBC/BMO JV)",
       "official_status_url": "https://status.moneris.com/",
-      "adapter": "statuspage_v2",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://gateway.moneris.com/chkt/request/request.php",
+      "probe_type": "api_auth_gateway",
+      "probe_docs_url": "https://developer.moneris.com/Documentation/NA/E-Commerce%20Solutions/API/Purchase",
+      "network": {
+        "service_hosts": [
+          "gateway.moneris.com"
+        ],
+        "asns": [
+          {
+            "asn": 62881,
+            "holder": "Moneris Solutions Corporation",
+            "role": "origin"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": "https://developer.moneris.com/",
+        "observed_prefixes": [
+          "23.249.200.0/23"
+        ],
+        "authoritative_ns": [
+          "a1-28.akam.net",
+          "a11-65.akam.net",
+          "a12-65.akam.net",
+          "a16-65.akam.net"
+        ],
+        "dns_cert_targets": [
+          "gateway.moneris.com"
+        ],
+        "bgp_monitor_ready": true
+      },
       "region_filters": []
     },
     {
@@ -236,7 +912,37 @@
       "category": "Canadian POS, Payments & E-Commerce",
       "canadian_focus": "Core Canadian e-Transfer and Debit payment rail",
       "official_status_url": "https://www.interac.ca/en/",
-      "adapter": "official_link_only",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://gateway.hub-verify.interac-id.ca/.well-known/openid-configuration",
+      "probe_type": "oidc_discovery",
+      "probe_docs_url": "https://developer.interac.ca/",
+      "network": {
+        "service_hosts": [
+          "gateway.hub-verify.interac-id.ca"
+        ],
+        "asns": [
+          {
+            "asn": 16509,
+            "holder": "Amazon.com, Inc.",
+            "role": "origin"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": null,
+        "observed_prefixes": [
+          "16.52.0.0/16"
+        ],
+        "authoritative_ns": [
+          "ns1-08.azure-dns.com",
+          "ns2-08.azure-dns.net",
+          "ns3-08.azure-dns.org",
+          "ns4-08.azure-dns.info"
+        ],
+        "dns_cert_targets": [
+          "gateway.hub-verify.interac-id.ca"
+        ],
+        "bgp_monitor_ready": false
+      },
       "region_filters": []
     },
     {
@@ -245,7 +951,37 @@
       "category": "Canadian Accounting, Payroll & HR",
       "canadian_focus": "Dominant Canadian SMB cloud accounting platform",
       "official_status_url": "https://status.developer.intuit.com/",
-      "adapter": "statuspage_v2",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://developer.api.intuit.com/.well-known/openid_configuration",
+      "probe_type": "oidc_discovery",
+      "probe_docs_url": "https://developer.intuit.com/app/developer/qbo/docs/develop/authentication-and-authorization/openid-connect",
+      "network": {
+        "service_hosts": [
+          "developer.api.intuit.com"
+        ],
+        "asns": [
+          {
+            "asn": 16509,
+            "holder": "Amazon.com, Inc.",
+            "role": "edge"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": "https://developer.intuit.com/",
+        "observed_prefixes": [
+          "32.188.0.0/14"
+        ],
+        "authoritative_ns": [
+          "a1-182.akam.net",
+          "a11-64.akam.net",
+          "a18-64.akam.net",
+          "a24-67.akam.net"
+        ],
+        "dns_cert_targets": [
+          "developer.api.intuit.com"
+        ],
+        "bgp_monitor_ready": false
+      },
       "region_filters": []
     },
     {
@@ -254,7 +990,37 @@
       "category": "Canadian Accounting, Payroll & HR",
       "canadian_focus": "Major Canadian SMB cloud accounting platform",
       "official_status_url": "https://status.xero.com/",
-      "adapter": "statuspage_v2",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://identity.xero.com/.well-known/openid-configuration",
+      "probe_type": "oidc_discovery",
+      "probe_docs_url": "https://developer.xero.com/documentation/guides/oauth2/overview/",
+      "network": {
+        "service_hosts": [
+          "identity.xero.com"
+        ],
+        "asns": [
+          {
+            "asn": 20940,
+            "holder": "Akamai International B.V.",
+            "role": "edge"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": "https://developer.xero.com/",
+        "observed_prefixes": [
+          "23.222.17.0/24"
+        ],
+        "authoritative_ns": [
+          "ns-90.awsdns-11.com",
+          "ns-983.awsdns-58.net",
+          "ns-1391.awsdns-45.org",
+          "ns-1911.awsdns-46.co.uk"
+        ],
+        "dns_cert_targets": [
+          "identity.xero.com"
+        ],
+        "bgp_monitor_ready": false
+      },
       "region_filters": []
     },
     {
@@ -263,7 +1029,35 @@
       "category": "Canadian Accounting, Payroll & HR",
       "canadian_focus": "Canadian-focused SMB payroll",
       "official_status_url": "https://trust.wagepoint.com/",
-      "adapter": "official_link_only",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://api.wagepoint.com/swagger.json",
+      "probe_type": "api_health",
+      "probe_docs_url": "https://api.wagepoint.com/",
+      "network": {
+        "service_hosts": [
+          "api.wagepoint.com"
+        ],
+        "asns": [
+          {
+            "asn": 8075,
+            "holder": "Microsoft Corporation",
+            "role": "origin"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": null,
+        "observed_prefixes": [
+          "150.171.0.0/16"
+        ],
+        "authoritative_ns": [
+          "maria.ns.cloudflare.com",
+          "plato.ns.cloudflare.com"
+        ],
+        "dns_cert_targets": [
+          "api.wagepoint.com"
+        ],
+        "bgp_monitor_ready": false
+      },
       "region_filters": []
     },
     {
@@ -272,7 +1066,37 @@
       "category": "Canadian Accounting, Payroll & HR",
       "canadian_focus": "Major Canadian payroll and HCM provider (formerly Ceridian)",
       "official_status_url": "https://www.dayforce.com/",
-      "adapter": "official_link_only",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://dfid.dayforcehcm.com/.well-known/openid-configuration",
+      "probe_type": "oidc_discovery",
+      "probe_docs_url": "https://developers.dayforce.com/",
+      "network": {
+        "service_hosts": [
+          "dfid.dayforcehcm.com"
+        ],
+        "asns": [
+          {
+            "asn": 21787,
+            "holder": "Ceridian Employer Services (Dayforce)",
+            "role": "origin"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": null,
+        "observed_prefixes": [
+          "170.153.144.0/24"
+        ],
+        "authoritative_ns": [
+          "ns1-06.azure-dns.com",
+          "ns2-06.azure-dns.net",
+          "ns3-06.azure-dns.org",
+          "ns4-06.azure-dns.info"
+        ],
+        "dns_cert_targets": [
+          "dfid.dayforcehcm.com"
+        ],
+        "bgp_monitor_ready": true
+      },
       "region_filters": []
     },
     {
@@ -282,6 +1106,45 @@
       "canadian_focus": "Major national Canadian telecom and business ISP",
       "official_status_url": "https://www.rogers.com/support/outage",
       "adapter": "official_link_only",
+      "probe_endpoint": null,
+      "probe_type": null,
+      "probe_docs_url": null,
+      "network": {
+        "service_hosts": [
+          "www.rogers.com",
+          "ciam.rogers.com"
+        ],
+        "asns": [
+          {
+            "asn": 812,
+            "holder": "Rogers Communications Canada Inc.",
+            "role": "backbone"
+          },
+          {
+            "asn": 21342,
+            "holder": "Akamai Technologies, Inc.",
+            "role": "dns"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": "https://www.peeringdb.com/asn/812",
+        "observed_prefixes": [
+          "69.88.60.0/24",
+          "173.34.94.0/23",
+          "199.235.61.0/24"
+        ],
+        "authoritative_ns": [
+          "ns-a1.rogers.com",
+          "ns-a3.rogers.com",
+          "ns-a6.rogers.com",
+          "ns-a8.rogers.com"
+        ],
+        "dns_cert_targets": [
+          "ciam.rogers.com",
+          "www.rogers.com"
+        ],
+        "bgp_monitor_ready": true
+      },
       "region_filters": []
     },
     {
@@ -290,7 +1153,44 @@
       "category": "Canadian Telecom & ISP Backbones",
       "canadian_focus": "Major national Canadian telecom and business ISP",
       "official_status_url": "https://support.bell.ca/outage-check",
-      "adapter": "official_link_only",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://auth.bell.ca/.well-known/openid-configuration",
+      "probe_type": "oidc_discovery",
+      "probe_docs_url": "https://www.peeringdb.com/asn/577",
+      "network": {
+        "service_hosts": [
+          "auth.bell.ca"
+        ],
+        "asns": [
+          {
+            "asn": 577,
+            "holder": "Bell Canada",
+            "role": "origin"
+          },
+          {
+            "asn": 855,
+            "holder": "Bell Canada",
+            "role": "backbone"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": "https://www.peeringdb.com/asn/577",
+        "observed_prefixes": [
+          "184.150.84.0/23",
+          "47.55.249.0/24",
+          "204.101.0.0/16"
+        ],
+        "authoritative_ns": [
+          "mtl02vnszs07.srvr.bell.ca",
+          "mtl02vnszs08.srvr.bell.ca",
+          "tor63vnszp07.srvr.bell.ca",
+          "tor63vnszp08.srvr.bell.ca"
+        ],
+        "dns_cert_targets": [
+          "auth.bell.ca"
+        ],
+        "bgp_monitor_ready": true
+      },
       "region_filters": []
     },
     {
@@ -299,7 +1199,42 @@
       "category": "Canadian Telecom & ISP Backbones",
       "canadian_focus": "Major national Canadian telecom and business ISP",
       "official_status_url": "https://www.telus.com/en/support/article/telus-service-status",
-      "adapter": "official_link_only",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://auth.telus.com/.well-known/openid-configuration",
+      "probe_type": "oidc_discovery",
+      "probe_docs_url": "https://www.peeringdb.com/asn/852",
+      "network": {
+        "service_hosts": [
+          "auth.telus.com"
+        ],
+        "asns": [
+          {
+            "asn": 13335,
+            "holder": "Cloudflare, Inc.",
+            "role": "edge"
+          },
+          {
+            "asn": 852,
+            "holder": "TELUS Communications Inc.",
+            "role": "backbone"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": "https://www.peeringdb.com/asn/852",
+        "observed_prefixes": [
+          "104.18.40.0/24",
+          "207.194.224.0/22",
+          "142.35.129.0/24"
+        ],
+        "authoritative_ns": [
+          "dns40.telus.ca",
+          "dns40.telus.com"
+        ],
+        "dns_cert_targets": [
+          "auth.telus.com"
+        ],
+        "bgp_monitor_ready": true
+      },
       "region_filters": []
     },
     {
@@ -308,7 +1243,37 @@
       "category": "Canadian Shipping, Logistics & Gov Portals",
       "canadian_focus": "National postal and parcel carrier",
       "official_status_url": "https://www.canadapost-postescanada.ca/cpc/en/our-company/news-and-media/service-alerts.page",
-      "adapter": "official_link_only",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://soa-gw.canadapost.ca/rs/ship/service",
+      "probe_type": "api_auth_gateway",
+      "probe_docs_url": "https://www.canadapost-postescanada.ca/info/mc/business/productsservices/developers/services/gettingstarted.jsf",
+      "network": {
+        "service_hosts": [
+          "soa-gw.canadapost.ca"
+        ],
+        "asns": [
+          {
+            "asn": 16509,
+            "holder": "Amazon.com, Inc.",
+            "role": "edge"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": null,
+        "observed_prefixes": [
+          "65.8.64.0/21"
+        ],
+        "authoritative_ns": [
+          "ns-453.awsdns-56.com",
+          "ns-546.awsdns-04.net",
+          "ns-1230.awsdns-25.org",
+          "ns-1674.awsdns-17.co.uk"
+        ],
+        "dns_cert_targets": [
+          "soa-gw.canadapost.ca"
+        ],
+        "bgp_monitor_ready": false
+      },
       "region_filters": []
     },
     {
@@ -317,7 +1282,37 @@
       "category": "Canadian Shipping, Logistics & Gov Portals",
       "canadian_focus": "Major Canadian courier",
       "official_status_url": "https://www.purolator.com/en/support/service-alerts",
-      "adapter": "official_link_only",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://api.purolator.com/",
+      "probe_type": "api_auth_gateway",
+      "probe_docs_url": "https://eshiponline.purolator.com/SHIPONLINE/Public/WebServices/ResourceCenter.aspx",
+      "network": {
+        "service_hosts": [
+          "api.purolator.com"
+        ],
+        "asns": [
+          {
+            "asn": 16509,
+            "holder": "Amazon.com, Inc.",
+            "role": "edge"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": null,
+        "observed_prefixes": [
+          "3.164.92.0/22"
+        ],
+        "authoritative_ns": [
+          "ns-99.awsdns-12.com",
+          "ns-667.awsdns-19.net",
+          "ns-1213.awsdns-23.org",
+          "ns-1934.awsdns-49.co.uk"
+        ],
+        "dns_cert_targets": [
+          "api.purolator.com"
+        ],
+        "bgp_monitor_ready": false
+      },
       "region_filters": []
     },
     {
@@ -326,7 +1321,37 @@
       "category": "Canadian Shipping, Logistics & Gov Portals",
       "canadian_focus": "Federal tax and business filing portals (GC)",
       "official_status_url": "https://www.canada.ca/en/revenue-agency/services/e-services/cra-login-services.html",
-      "adapter": "official_link_only",
+      "adapter": "platform_probe",
+      "probe_endpoint": "https://ams-sga.cra-arc.gc.ca/",
+      "probe_type": "auth_portal",
+      "probe_docs_url": "https://www.canada.ca/en/revenue-agency/services/e-services/cra-login-services.html",
+      "network": {
+        "service_hosts": [
+          "ams-sga.cra-arc.gc.ca"
+        ],
+        "asns": [
+          {
+            "asn": 2675,
+            "holder": "Shared Services Canada",
+            "role": "origin"
+          }
+        ],
+        "ip_ranges_url": null,
+        "ip_ranges_docs_url": "https://www.peeringdb.com/asn/2675",
+        "observed_prefixes": [
+          "198.103.206.0/24"
+        ],
+        "authoritative_ns": [
+          "ns1.d-zone.ca",
+          "ns2.d-zone.ca",
+          "ns10.ent.global.gc.ca",
+          "ns11.ent.global.gc.ca"
+        ],
+        "dns_cert_targets": [
+          "ams-sga.cra-arc.gc.ca"
+        ],
+        "bgp_monitor_ready": true
+      },
       "region_filters": []
     }
   ]

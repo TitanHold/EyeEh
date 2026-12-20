@@ -4,7 +4,8 @@
  */
 
 import rawCatalog from "../config/services.json" with { type: "json" };
-import { ADAPTER_KINDS } from "./types.ts";
+import { ADAPTER_KINDS, ASN_ROLES, PROBE_TYPES } from "./types.ts";
+import { validateHttpsUrl } from "./sanitize.ts";
 import type {
   AdapterKind,
   CanonicalStatus,
@@ -13,15 +14,93 @@ import type {
   ShardIndex,
 } from "./types.ts";
 
-const EXPECTED_SCHEMA_VERSION = 2;
+const EXPECTED_SCHEMA_VERSION = 3;
 const EXPECTED_SERVICE_COUNT = 33;
 const EXPECTED_SHARD_COUNT = 3;
 const EXPECTED_PER_SHARD = 11;
 
 const ADAPTER_SET: ReadonlySet<string> = new Set<string>(ADAPTER_KINDS);
+const PROBE_TYPE_SET: ReadonlySet<string> = new Set<string>(PROBE_TYPES);
+const ASN_ROLE_SET: ReadonlySet<string> = new Set<string>(ASN_ROLES);
+
+const STATUS_PAGE_HOST_SUBSTRINGS = [
+  "statuspage.io",
+  "status.io",
+  "cloudflarestatus.com",
+  "githubstatus.com",
+  "slack-status.com",
+  "statusgator",
+  "instatus",
+  "betterstack",
+  "zoomstatus.com",
+  "shopifystatus.com",
+  "issquareup.com",
+] as const;
 
 function isShardIndex(value: unknown): value is ShardIndex {
   return value === 0 || value === 1 || value === 2;
+}
+
+function isStatusPageHost(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  if (lower.startsWith("status.")) {
+    return true;
+  }
+  return STATUS_PAGE_HOST_SUBSTRINGS.some((needle) => lower.includes(needle));
+}
+
+function validateProbeUrl(url: unknown, allowedHosts: readonly string[], label: string): void {
+  if (typeof url !== "string" || url.length === 0) {
+    throw new Error(`${label} must be a non-empty HTTPS URL string`);
+  }
+  const validated = validateHttpsUrl(url, allowedHosts);
+  if (validated === null) {
+    throw new Error(`${label} rejected by HTTPS allowlist: ${url}`);
+  }
+  const parsed = new URL(validated);
+  if (isStatusPageHost(parsed.hostname)) {
+    throw new Error(`${label} must not target a status-page host: ${parsed.hostname}`);
+  }
+}
+
+function validateNetworkMetadata(slug: string, network: unknown): void {
+  if (typeof network !== "object" || network === null) {
+    throw new Error(`Service ${slug} missing network metadata object`);
+  }
+  const net = network as Record<string, unknown>;
+  if (!Array.isArray(net.service_hosts) || net.service_hosts.length === 0) {
+    throw new Error(`Service ${slug} network.service_hosts must be non-empty array`);
+  }
+  if (!Array.isArray(net.asns) || net.asns.length === 0) {
+    throw new Error(`Service ${slug} network.asns must be non-empty array`);
+  }
+  for (const asnItem of net.asns) {
+    if (typeof asnItem !== "object" || asnItem === null) {
+      throw new Error(`Service ${slug} has invalid ASN entry`);
+    }
+    const a = asnItem as Record<string, unknown>;
+    if (typeof a.asn !== "number" || !Number.isInteger(a.asn) || a.asn <= 0) {
+      throw new Error(`Service ${slug} has invalid ASN number: ${String(a.asn)}`);
+    }
+    if (typeof a.holder !== "string" || a.holder.length === 0) {
+      throw new Error(`Service ${slug} AS${String(a.asn)} missing holder`);
+    }
+    if (typeof a.role !== "string" || !ASN_ROLE_SET.has(a.role)) {
+      throw new Error(`Service ${slug} AS${String(a.asn)} invalid role: ${String(a.role)}`);
+    }
+  }
+  if (!Array.isArray(net.observed_prefixes) || net.observed_prefixes.length === 0) {
+    throw new Error(`Service ${slug} network.observed_prefixes must be non-empty`);
+  }
+  if (!Array.isArray(net.authoritative_ns) || net.authoritative_ns.length === 0) {
+    throw new Error(`Service ${slug} network.authoritative_ns must be non-empty`);
+  }
+  if (!Array.isArray(net.dns_cert_targets) || net.dns_cert_targets.length === 0) {
+    throw new Error(`Service ${slug} network.dns_cert_targets must be non-empty`);
+  }
+  if (typeof net.bgp_monitor_ready !== "boolean") {
+    throw new Error(`Service ${slug} network.bgp_monitor_ready must be boolean`);
+  }
 }
 
 function validateCatalog(input: unknown): ServicesCatalog {
@@ -69,14 +148,46 @@ function validateCatalog(input: unknown): ServicesCatalog {
     if (typeof svc.adapter !== "string" || !ADAPTER_SET.has(svc.adapter)) {
       throw new Error(`Invalid adapter for ${slug}: ${String(svc.adapter)}`);
     }
+    const allowedHosts = Array.isArray(svc.allowed_hosts)
+      ? svc.allowed_hosts.filter((h): h is string => typeof h === "string")
+      : [];
     const adapter = svc.adapter as AdapterKind;
+
     if (adapter === "official_link_only") {
-      if (svc.feed_url !== null || svc.incidents_url !== null) {
-        throw new Error(`official_link_only service ${slug} must have null feed/incidents URLs`);
+      if (svc.probe_config !== null || svc.probe_endpoint !== null || svc.probe_type !== null) {
+        throw new Error(`official_link_only service ${slug} must have null probe fields`);
       }
-    } else if (typeof svc.feed_url !== "string" || svc.feed_url.length === 0) {
-      throw new Error(`Polled service ${slug} missing feed_url`);
+    } else {
+      if (typeof svc.probe_type !== "string" || !PROBE_TYPE_SET.has(svc.probe_type)) {
+        throw new Error(`Service ${slug} has invalid probe_type: ${String(svc.probe_type)}`);
+      }
+      if (typeof svc.probe_config !== "object" || svc.probe_config === null) {
+        throw new Error(`platform_probe service ${slug} missing probe_config`);
+      }
+      const cfg = svc.probe_config as Record<string, unknown>;
+      validateProbeUrl(cfg.url, allowedHosts, `${slug}.probe_config.url`);
+      if (svc.probe_endpoint !== cfg.url) {
+        throw new Error(`Service ${slug} probe_endpoint must match probe_config.url`);
+      }
+      if (cfg.secondary_url !== undefined) {
+        validateProbeUrl(cfg.secondary_url, allowedHosts, `${slug}.probe_config.secondary_url`);
+      }
+      if (!Array.isArray(cfg.expect_status) || cfg.expect_status.length === 0) {
+        throw new Error(`Service ${slug} probe_config.expect_status must be non-empty`);
+      }
+      const expectsAuth = cfg.expect_status.some((st) => st === 401 || st === 403);
+      if (
+        expectsAuth &&
+        typeof cfg.expect_content_type !== "string" &&
+        typeof cfg.expect_body_contains !== "string"
+      ) {
+        throw new Error(
+          `Service ${slug} accepting 401/403 must declare expect_content_type or expect_body_contains`,
+        );
+      }
     }
+
+    validateNetworkMetadata(slug, svc.network);
   }
 
   if (

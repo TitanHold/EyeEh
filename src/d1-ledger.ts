@@ -4,7 +4,6 @@
  * Enforces invariant E5 (zero raw per-poll rows; d1_reads <= 500k, d1_writes <= 25k, r2_class_a <= 5k).
  */
 
-import { SERVICES_BY_SLUG } from "./catalog.ts";
 import type {
   ArtifactDigestRow,
   CanonicalStatus,
@@ -35,7 +34,6 @@ const DAILY_RETENTION_DAYS = 95;
 const INCIDENT_RETENTION_MS = 90 * DAY_MS;
 const TRANSITION_RETENTION_MS = 90 * DAY_MS;
 const LEDGER_RETENTION_DAYS = 90;
-const RSS_LOOKBACK_WINDOW_MS = 24 * HOUR_MS;
 const MAX_NOT_IN_PARAMS = 80;
 
 export interface QuotaReservationResult {
@@ -254,8 +252,9 @@ export async function seedMissingServices(
           `INSERT OR IGNORE INTO service_state (
              slug, shard, status, status_detail, region_summary_json,
              etag, last_modified, content_sha256,
-             last_checked_at_ms, last_changed_at_ms, consecutive_failures, backoff_until_ms
-           ) VALUES (?1, ?2, 'link_only', 'See official status page', '{}', NULL, NULL, NULL, 0, 0, 0, 0)`,
+             last_checked_at_ms, last_changed_at_ms, consecutive_failures, backoff_until_ms,
+             last_latency_ms, last_http_status
+           ) VALUES (?1, ?2, 'link_only', 'See official vendor portal', '{}', NULL, NULL, NULL, 0, 0, 0, 0, NULL, NULL)`,
         )
         .bind(svc.slug, svc.shard),
     );
@@ -292,14 +291,22 @@ export async function persistShardResults(
         : lastCheckedAtMs;
     const regionSummaryJson = JSON.stringify(result.region_summary);
 
+    const lastLatencyMs = isLinkOnly || result.latency_ms === null || !Number.isFinite(result.latency_ms)
+      ? null
+      : Math.max(0, Math.trunc(result.latency_ms));
+    const lastHttpStatus = isLinkOnly || result.http_status === null || !Number.isFinite(result.http_status)
+      ? null
+      : Math.trunc(result.http_status);
+
     statements.push(
       db
         .prepare(
           `INSERT INTO service_state (
              slug, shard, status, status_detail, region_summary_json,
              etag, last_modified, content_sha256,
-             last_checked_at_ms, last_changed_at_ms, consecutive_failures, backoff_until_ms
-           ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+             last_checked_at_ms, last_changed_at_ms, consecutive_failures, backoff_until_ms,
+             last_latency_ms, last_http_status
+           ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
            ON CONFLICT(slug) DO UPDATE SET
              shard = excluded.shard,
              status = excluded.status,
@@ -311,7 +318,9 @@ export async function persistShardResults(
              last_checked_at_ms = excluded.last_checked_at_ms,
              last_changed_at_ms = excluded.last_changed_at_ms,
              consecutive_failures = excluded.consecutive_failures,
-             backoff_until_ms = excluded.backoff_until_ms`,
+             backoff_until_ms = excluded.backoff_until_ms,
+             last_latency_ms = excluded.last_latency_ms,
+             last_http_status = excluded.last_http_status`,
         )
         .bind(
           result.slug,
@@ -326,6 +335,8 @@ export async function persistShardResults(
           lastChangedAtMs,
           Math.max(0, Math.trunc(result.consecutive_failures)),
           Math.max(0, Math.trunc(result.backoff_until_ms)),
+          lastLatencyMs,
+          lastHttpStatus,
         ),
     );
 
@@ -449,8 +460,6 @@ export async function persistShardResults(
         !result.failed &&
         result.incidents_authoritative !== false
       ) {
-        const svc = SERVICES_BY_SLUG.get(result.slug);
-        const isRssAtom = svc?.adapter === "rss_atom";
         const presentIds = result.incidents
           .map((inc) => inc.incident_id)
           .slice(0, MAX_NOT_IN_PARAMS);
@@ -461,11 +470,6 @@ export async function persistShardResults(
         const params: unknown[] = [lastCheckedAtMs, result.slug];
         let nextParam = 3;
 
-        if (isRssAtom && result.status !== "operational") {
-          conditions.push(`updated_at_ms < ?${nextParam}`);
-          params.push(lastCheckedAtMs - RSS_LOOKBACK_WINDOW_MS);
-          nextParam += 1;
-        }
         if (presentIds.length > 0) {
           const placeholders = presentIds.map((_, idx) => `?${nextParam + idx}`).join(", ");
           conditions.push(`incident_id NOT IN (${placeholders})`);
@@ -668,7 +672,8 @@ export async function loadAllServiceStates(
     .prepare(
       `SELECT slug, shard, status, status_detail, region_summary_json,
               etag, last_modified, content_sha256,
-              last_checked_at_ms, last_changed_at_ms, consecutive_failures, backoff_until_ms
+              last_checked_at_ms, last_changed_at_ms, consecutive_failures, backoff_until_ms,
+              last_latency_ms, last_http_status
        FROM service_state
        ORDER BY slug ASC`,
     )

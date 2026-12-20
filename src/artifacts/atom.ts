@@ -71,7 +71,7 @@ export function buildAtomFeedXml(input: AtomFeedInput): string {
     '<feed xmlns="http://www.w3.org/2005/Atom">',
     "  <id>tag:eyeeh.titanhold.ca,2026:feed</id>",
     "  <title>EyeEh — Canadian Business Service Status</title>",
-    "  <subtitle>Official vendor status incidents affecting Canadian business operations.</subtitle>",
+    "  <subtitle>Direct platform availability incidents affecting Canadian business operations.</subtitle>",
     `  <updated>${escapeXml(feedUpdatedIso)}</updated>`,
     `  <link rel="self" type="application/atom+xml" href="${escapeXml(`${dataOrigin}/feed.xml`)}"/>`,
     `  <link rel="alternate" type="text/html" href="${escapeXml(`${siteOrigin}/`)}"/>`,
