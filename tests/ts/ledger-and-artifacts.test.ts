@@ -1,0 +1,1558 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import { buildAtomFeedXml } from "../../src/artifacts/atom.ts";
+import {
+  CACHE_CONTROL_FAST,
+  CACHE_CONTROL_SLOW,
+  buildCatalogJson,
+  buildIncidentsJson,
+  buildStatusJson,
+} from "../../src/artifacts/json.ts";
+import { buildBadgeSvg } from "../../src/artifacts/svg.ts";
+import { CATALOG, SERVICES, SERVICES_BY_SLUG, STATUS_COLORS, STATUS_LABELS } from "../../src/catalog.ts";
+import {
+  D1_BATCH_MAX_STATEMENTS,
+  QUOTA_LIMITS,
+  RETENTION_DELETE_LIMIT,
+  adjustQuotaDelta,
+  loadAllServiceStates,
+  loadArtifactDigests,
+  persistShardResults,
+  pruneRetentionTick,
+  refreshDailyRollups,
+  reserveQuota,
+  toHourBucketMs,
+  toUtcDay,
+  upsertArtifactDigests,
+} from "../../src/d1-ledger.ts";
+import worker, { computeR2Key, runPollTick } from "../../src/index.ts";
+import { publishArtifactsDelta } from "../../src/r2-publisher.ts";
+import type {
+  ArtifactDigestRow,
+  D1LikeDatabase,
+  D1LikePreparedStatement,
+  D1Result,
+  DailyRollupRow,
+  Env,
+  HourlyRollupRow,
+  IncidentRow,
+  PollResult,
+  QuotaLedgerRow,
+  R2LikeBucket,
+  R2PutOptions,
+  ServiceStateRow,
+  StateTransitionRow,
+} from "../../src/types.ts";
+
+const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
+
+function statusRank(status: string): number {
+  switch (status) {
+    case "major_outage":
+      return 6;
+    case "partial_outage":
+      return 5;
+    case "degraded":
+      return 4;
+    case "maintenance":
+      return 3;
+    case "unknown":
+      return 2;
+    case "operational":
+      return 1;
+    default:
+      return 0;
+  }
+}
+
+function rankToStatus(rank: number): HourlyRollupRow["worst_status"] {
+  switch (rank) {
+    case 6:
+      return "major_outage";
+    case 5:
+      return "partial_outage";
+    case 4:
+      return "degraded";
+    case 3:
+      return "maintenance";
+    case 2:
+      return "unknown";
+    case 1:
+      return "operational";
+    default:
+      return "unknown";
+  }
+}
+
+/**
+ * Faithful in-memory D1 mock enforcing SQLite CHECK bounds, silent 0-row
+ * ON CONFLICT ... DO UPDATE ... WHERE rejection, LIMIT 250 retention deletes,
+ * and accurate meta.rows_read / meta.rows_written / meta.changes reporting.
+ */
+class MockD1Database implements D1LikeDatabase {
+  readonly serviceState = new Map<string, ServiceStateRow>();
+  readonly incidents = new Map<string, IncidentRow>();
+  readonly transitions: StateTransitionRow[] = [];
+  readonly hourlyRollups = new Map<string, HourlyRollupRow>();
+  readonly dailyRollups = new Map<string, DailyRollupRow>();
+  readonly artifactDigests = new Map<string, ArtifactDigestRow>();
+  readonly quotaLedger = new Map<string, QuotaLedgerRow>();
+  readonly batchSizes: number[] = [];
+  private nextTransitionId = 1;
+
+  prepare(query: string): D1LikePreparedStatement {
+    let bound: unknown[] = [];
+    const self = this;
+    const stmt: D1LikePreparedStatement = {
+      bind(...values: unknown[]) {
+        bound = values;
+        return stmt;
+      },
+      async first<T = Record<string, unknown>>(colName?: string): Promise<T | null> {
+        const res = await self.execute(query, bound);
+        const row = res.results[0] as Record<string, unknown> | undefined;
+        if (!row) {
+          return null;
+        }
+        return (colName !== undefined ? row[colName] : row) as T;
+      },
+      async all<T = Record<string, unknown>>(): Promise<D1Result<T>> {
+        return (await self.execute(query, bound)) as D1Result<T>;
+      },
+      async run<T = Record<string, unknown>>(): Promise<D1Result<T>> {
+        return (await self.execute(query, bound)) as D1Result<T>;
+      },
+    };
+    return stmt;
+  }
+
+  async batch<T = Record<string, unknown>>(
+    statements: D1LikePreparedStatement[],
+  ): Promise<D1Result<T>[]> {
+    this.batchSizes.push(statements.length);
+    const out: D1Result<T>[] = [];
+    for (const stmt of statements) {
+      out.push(await stmt.run<T>());
+    }
+    return out;
+  }
+
+  private async execute(query: string, params: unknown[]): Promise<D1Result<Record<string, unknown>>> {
+    const sql = query.replace(/\s+/g, " ").trim();
+
+    if (sql.startsWith("INSERT INTO quota_ledger")) {
+      const [utcDay, estReads, estWrites, estR2A, nowMs] = params as [
+        string,
+        number,
+        number,
+        number,
+        number,
+      ];
+      const existing = this.quotaLedger.get(utcDay);
+      if (!existing) {
+        if (
+          estReads < 0 ||
+          estReads > QUOTA_LIMITS.D1_READS ||
+          estWrites < 0 ||
+          estWrites > QUOTA_LIMITS.D1_WRITES ||
+          estR2A < 0 ||
+          estR2A > QUOTA_LIMITS.R2_CLASS_A
+        ) {
+          throw new Error("CHECK constraint failed: quota_ledger");
+        }
+        this.quotaLedger.set(utcDay, {
+          utc_day: utcDay,
+          d1_reads: estReads,
+          d1_writes: estWrites,
+          r2_class_a: estR2A,
+          cron_runs: 1,
+          updated_at_ms: nowMs,
+        });
+        return {
+          results: [],
+          success: true,
+          meta: { rows_read: 0, rows_written: 1, changes: 1 },
+        };
+      }
+      if (
+        existing.d1_reads + estReads <= QUOTA_LIMITS.D1_READS &&
+        existing.d1_writes + estWrites <= QUOTA_LIMITS.D1_WRITES &&
+        existing.r2_class_a + estR2A <= QUOTA_LIMITS.R2_CLASS_A
+      ) {
+        existing.d1_reads += estReads;
+        existing.d1_writes += estWrites;
+        existing.r2_class_a += estR2A;
+        existing.cron_runs += 1;
+        existing.updated_at_ms = nowMs;
+        return {
+          results: [],
+          success: true,
+          meta: { rows_read: 1, rows_written: 1, changes: 1 },
+        };
+      }
+      // Silent 0-row skip matching SQLite ON CONFLICT ... DO UPDATE ... WHERE.
+      return {
+        results: [],
+        success: true,
+        meta: { rows_read: 1, rows_written: 0, changes: 0 },
+      };
+    }
+
+    if (sql.startsWith("UPDATE quota_ledger")) {
+      const [utcDay, dReads, dWrites, dR2A, nowMs] = params as [
+        string,
+        number,
+        number,
+        number,
+        number,
+      ];
+      const existing = this.quotaLedger.get(utcDay);
+      if (!existing) {
+        return { results: [], success: true, meta: { rows_read: 1, rows_written: 0, changes: 0 } };
+      }
+      existing.d1_reads = Math.min(QUOTA_LIMITS.D1_READS, Math.max(0, existing.d1_reads + dReads));
+      existing.d1_writes = Math.min(QUOTA_LIMITS.D1_WRITES, Math.max(0, existing.d1_writes + dWrites));
+      existing.r2_class_a = Math.min(QUOTA_LIMITS.R2_CLASS_A, Math.max(0, existing.r2_class_a + dR2A));
+      existing.updated_at_ms = nowMs;
+      return { results: [], success: true, meta: { rows_read: 1, rows_written: 1, changes: 1 } };
+    }
+
+    if (sql.startsWith("INSERT OR IGNORE INTO service_state")) {
+      const [slug, shard] = params as [string, number];
+      if (!this.serviceState.has(slug)) {
+        this.serviceState.set(slug, {
+          slug,
+          shard,
+          status: "link_only",
+          status_detail: "See official status page",
+          region_summary_json: "{}",
+          etag: null,
+          last_modified: null,
+          content_sha256: null,
+          last_checked_at_ms: 0,
+          last_changed_at_ms: 0,
+          consecutive_failures: 0,
+          backoff_until_ms: 0,
+        });
+        return { results: [], success: true, meta: { rows_read: 0, rows_written: 1, changes: 1 } };
+      }
+      return { results: [], success: true, meta: { rows_read: 1, rows_written: 0, changes: 0 } };
+    }
+
+    if (sql.startsWith("INSERT INTO service_state")) {
+      const [
+        slug,
+        shard,
+        status,
+        statusDetail,
+        regionSummaryJson,
+        etag,
+        lastModified,
+        contentSha256,
+        lastCheckedAtMs,
+        lastChangedAtMs,
+        consecutiveFailures,
+        backoffUntilMs,
+      ] = params as [
+        string,
+        number,
+        ServiceStateRow["status"],
+        string,
+        string,
+        string | null,
+        string | null,
+        string | null,
+        number,
+        number,
+        number,
+        number,
+      ];
+      this.serviceState.set(slug, {
+        slug,
+        shard,
+        status,
+        status_detail: statusDetail,
+        region_summary_json: regionSummaryJson,
+        etag,
+        last_modified: lastModified,
+        content_sha256: contentSha256,
+        last_checked_at_ms: lastCheckedAtMs,
+        last_changed_at_ms: lastChangedAtMs,
+        consecutive_failures: consecutiveFailures,
+        backoff_until_ms: backoffUntilMs,
+      });
+      return { results: [], success: true, meta: { rows_read: 0, rows_written: 1, changes: 1 } };
+    }
+
+    if (sql.startsWith("INSERT INTO state_transitions")) {
+      const [slug, fromStatus, toStatus, observedAtMs, incidentId] = params as [
+        string,
+        StateTransitionRow["from_status"],
+        StateTransitionRow["to_status"],
+        number,
+        string | null,
+      ];
+      this.transitions.push({
+        id: this.nextTransitionId,
+        slug,
+        from_status: fromStatus,
+        to_status: toStatus,
+        observed_at_ms: observedAtMs,
+        incident_id: incidentId,
+      });
+      this.nextTransitionId += 1;
+      return { results: [], success: true, meta: { rows_read: 0, rows_written: 1, changes: 1 } };
+    }
+
+    if (sql.startsWith("INSERT INTO incidents")) {
+      const [
+        incidentId,
+        slug,
+        vendorIncidentId,
+        title,
+        summary,
+        impact,
+        status,
+        vendorUrl,
+        regionsJson,
+        startedAtMs,
+        updatedAtMs,
+        resolvedAtMs,
+      ] = params as [
+        string,
+        string,
+        string,
+        string,
+        string,
+        IncidentRow["impact"],
+        string,
+        string,
+        string,
+        number,
+        number,
+        number | null,
+      ];
+      const existing = this.incidents.get(incidentId);
+      if (!existing) {
+        this.incidents.set(incidentId, {
+          incident_id: incidentId,
+          slug,
+          vendor_incident_id: vendorIncidentId,
+          title,
+          summary,
+          impact,
+          status,
+          vendor_url: vendorUrl,
+          regions_json: regionsJson,
+          started_at_ms: startedAtMs,
+          updated_at_ms: updatedAtMs,
+          resolved_at_ms: resolvedAtMs,
+        });
+      } else {
+        existing.title = title;
+        existing.summary = summary;
+        existing.impact = impact;
+        existing.status = status;
+        existing.vendor_url = vendorUrl;
+        existing.regions_json = regionsJson;
+        existing.started_at_ms = Math.min(existing.started_at_ms, startedAtMs);
+        existing.updated_at_ms = Math.max(existing.updated_at_ms, updatedAtMs);
+        existing.resolved_at_ms = resolvedAtMs;
+      }
+      return { results: [], success: true, meta: { rows_read: 0, rows_written: 1, changes: 1 } };
+    }
+
+    if (sql.startsWith("UPDATE incidents")) {
+      const resolvedAtMs = params[0] as number;
+      const slug = params[1] as string;
+      let cursor = 2;
+      let olderThanMs: number | null = null;
+      if (sql.includes("updated_at_ms < ?")) {
+        olderThanMs = params[cursor] as number;
+        cursor += 1;
+      }
+      const excludedIds = new Set<string>();
+      if (sql.includes("incident_id NOT IN (")) {
+        for (let i = cursor; i < params.length; i += 1) {
+          excludedIds.add(params[i] as string);
+        }
+      }
+      let readCount = 0;
+      let changedCount = 0;
+      for (const row of this.incidents.values()) {
+        if (row.resolved_at_ms !== null || row.slug !== slug) {
+          continue;
+        }
+        readCount += 1;
+        if (olderThanMs !== null && !(row.updated_at_ms < olderThanMs)) {
+          continue;
+        }
+        if (excludedIds.has(row.incident_id)) {
+          continue;
+        }
+        row.resolved_at_ms = resolvedAtMs;
+        row.updated_at_ms = Math.max(row.updated_at_ms, resolvedAtMs);
+        row.status = "resolved";
+        changedCount += 1;
+      }
+      return {
+        results: [],
+        success: true,
+        meta: { rows_read: readCount, rows_written: changedCount, changes: changedCount },
+      };
+    }
+
+    if (sql.startsWith("INSERT INTO hourly_rollups")) {
+      const [slug, hourBucketMs, op, deg, out, maint, unk, worstStatus] = params as [
+        string,
+        number,
+        number,
+        number,
+        number,
+        number,
+        number,
+        HourlyRollupRow["worst_status"],
+      ];
+      const key = `${slug}::${hourBucketMs}`;
+      const existing = this.hourlyRollups.get(key);
+      if (!existing) {
+        this.hourlyRollups.set(key, {
+          slug,
+          hour_bucket_ms: hourBucketMs,
+          checks_total: 1,
+          checks_operational: op,
+          checks_degraded: deg,
+          checks_outage: out,
+          checks_maintenance: maint,
+          checks_unknown: unk,
+          worst_status: worstStatus,
+        });
+      } else {
+        existing.checks_total += 1;
+        existing.checks_operational += op;
+        existing.checks_degraded += deg;
+        existing.checks_outage += out;
+        existing.checks_maintenance += maint;
+        existing.checks_unknown += unk;
+        if (statusRank(worstStatus) > statusRank(existing.worst_status)) {
+          existing.worst_status = worstStatus;
+        }
+      }
+      return { results: [], success: true, meta: { rows_read: 0, rows_written: 1, changes: 1 } };
+    }
+
+    if (sql.startsWith("INSERT INTO daily_rollups")) {
+      const [utcDay, dayStartMs, dayEndMs] = params as [string, number, number];
+      const agg = new Map<string, DailyRollupRow>();
+      let readCount = 0;
+      for (const row of this.hourlyRollups.values()) {
+        if (row.hour_bucket_ms >= dayStartMs && row.hour_bucket_ms < dayEndMs) {
+          readCount += 1;
+          const prev = agg.get(row.slug);
+          if (!prev) {
+            agg.set(row.slug, {
+              slug: row.slug,
+              utc_day: utcDay,
+              checks_total: row.checks_total,
+              checks_operational: row.checks_operational,
+              checks_degraded: row.checks_degraded,
+              checks_outage: row.checks_outage,
+              checks_maintenance: row.checks_maintenance,
+              checks_unknown: row.checks_unknown,
+              worst_status: row.worst_status,
+            });
+          } else {
+            prev.checks_total += row.checks_total;
+            prev.checks_operational += row.checks_operational;
+            prev.checks_degraded += row.checks_degraded;
+            prev.checks_outage += row.checks_outage;
+            prev.checks_maintenance += row.checks_maintenance;
+            prev.checks_unknown += row.checks_unknown;
+            prev.worst_status = rankToStatus(
+              Math.max(statusRank(prev.worst_status), statusRank(row.worst_status)),
+            );
+          }
+        }
+      }
+      for (const row of agg.values()) {
+        this.dailyRollups.set(`${row.slug}::${utcDay}`, row);
+      }
+      return {
+        results: [],
+        success: true,
+        meta: { rows_read: readCount, rows_written: agg.size, changes: agg.size },
+      };
+    }
+
+    if (sql.startsWith("INSERT INTO artifact_digests")) {
+      const [artifactKey, contentSha256, cacheControl, contentType, byteLength, publishedAtMs] =
+        params as [string, string, string, string, number, number];
+      this.artifactDigests.set(artifactKey, {
+        artifact_key: artifactKey,
+        content_sha256: contentSha256,
+        cache_control: cacheControl,
+        content_type: contentType,
+        byte_length: byteLength,
+        published_at_ms: publishedAtMs,
+      });
+      return { results: [], success: true, meta: { rows_read: 0, rows_written: 1, changes: 1 } };
+    }
+
+    if (sql.startsWith("DELETE FROM hourly_rollups")) {
+      const cutoff = params[0] as number;
+      const toDelete: string[] = [];
+      for (const [k, row] of this.hourlyRollups.entries()) {
+        if (row.hour_bucket_ms < cutoff) {
+          toDelete.push(k);
+          if (toDelete.length >= RETENTION_DELETE_LIMIT) {
+            break;
+          }
+        }
+      }
+      for (const k of toDelete) {
+        this.hourlyRollups.delete(k);
+      }
+      return {
+        results: [],
+        success: true,
+        meta: { rows_read: toDelete.length, rows_written: toDelete.length, changes: toDelete.length },
+      };
+    }
+
+    if (sql.startsWith("DELETE FROM daily_rollups")) {
+      const cutoff = params[0] as string;
+      const toDelete: string[] = [];
+      for (const [k, row] of this.dailyRollups.entries()) {
+        if (row.utc_day < cutoff) {
+          toDelete.push(k);
+          if (toDelete.length >= RETENTION_DELETE_LIMIT) {
+            break;
+          }
+        }
+      }
+      for (const k of toDelete) {
+        this.dailyRollups.delete(k);
+      }
+      return {
+        results: [],
+        success: true,
+        meta: { rows_read: toDelete.length, rows_written: toDelete.length, changes: toDelete.length },
+      };
+    }
+
+    if (sql.startsWith("DELETE FROM incidents")) {
+      const cutoff = params[0] as number;
+      const toDelete: string[] = [];
+      for (const [k, row] of this.incidents.entries()) {
+        if (row.resolved_at_ms !== null && row.resolved_at_ms < cutoff) {
+          toDelete.push(k);
+          if (toDelete.length >= RETENTION_DELETE_LIMIT) {
+            break;
+          }
+        }
+      }
+      for (const k of toDelete) {
+        this.incidents.delete(k);
+      }
+      return {
+        results: [],
+        success: true,
+        meta: { rows_read: toDelete.length, rows_written: toDelete.length, changes: toDelete.length },
+      };
+    }
+
+    if (sql.startsWith("DELETE FROM state_transitions")) {
+      const cutoff = params[0] as number;
+      let removed = 0;
+      for (let i = this.transitions.length - 1; i >= 0 && removed < RETENTION_DELETE_LIMIT; i -= 1) {
+        if (this.transitions[i].observed_at_ms < cutoff) {
+          this.transitions.splice(i, 1);
+          removed += 1;
+        }
+      }
+      return {
+        results: [],
+        success: true,
+        meta: { rows_read: removed, rows_written: removed, changes: removed },
+      };
+    }
+
+    if (sql.startsWith("DELETE FROM quota_ledger")) {
+      const cutoff = params[0] as string;
+      const toDelete: string[] = [];
+      for (const [k, row] of this.quotaLedger.entries()) {
+        if (row.utc_day < cutoff) {
+          toDelete.push(k);
+          if (toDelete.length >= RETENTION_DELETE_LIMIT) {
+            break;
+          }
+        }
+      }
+      for (const k of toDelete) {
+        this.quotaLedger.delete(k);
+      }
+      return {
+        results: [],
+        success: true,
+        meta: { rows_read: toDelete.length, rows_written: toDelete.length, changes: toDelete.length },
+      };
+    }
+
+    if (sql.includes("FROM service_state")) {
+      const rows = [...this.serviceState.values()].sort((a, b) => a.slug.localeCompare(b.slug));
+      return {
+        results: rows as unknown as Record<string, unknown>[],
+        success: true,
+        meta: { rows_read: rows.length, rows_written: 0 },
+      };
+    }
+
+    if (sql.includes("FROM incidents")) {
+      const [sinceMs, limit] = params as [number, number];
+      const rows = [...this.incidents.values()]
+        .filter((row) => row.resolved_at_ms === null || row.updated_at_ms >= sinceMs)
+        .sort((a, b) => b.updated_at_ms - a.updated_at_ms)
+        .slice(0, limit);
+      return {
+        results: rows as unknown as Record<string, unknown>[],
+        success: true,
+        meta: { rows_read: rows.length, rows_written: 0 },
+      };
+    }
+
+    if (sql.includes("FROM hourly_rollups")) {
+      const sinceMs = params[0] as number;
+      const rows = [...this.hourlyRollups.values()]
+        .filter((row) => row.hour_bucket_ms >= sinceMs)
+        .sort((a, b) => a.hour_bucket_ms - b.hour_bucket_ms);
+      return {
+        results: rows as unknown as Record<string, unknown>[],
+        success: true,
+        meta: { rows_read: rows.length, rows_written: 0 },
+      };
+    }
+
+    if (sql.includes("FROM daily_rollups")) {
+      const sinceUtcDay = params[0] as string;
+      const rows = [...this.dailyRollups.values()]
+        .filter((row) => row.utc_day >= sinceUtcDay)
+        .sort((a, b) => a.utc_day.localeCompare(b.utc_day));
+      return {
+        results: rows as unknown as Record<string, unknown>[],
+        success: true,
+        meta: { rows_read: rows.length, rows_written: 0 },
+      };
+    }
+
+    if (sql.includes("FROM artifact_digests")) {
+      const rows = [...this.artifactDigests.values()];
+      return {
+        results: rows as unknown as Record<string, unknown>[],
+        success: true,
+        meta: { rows_read: rows.length, rows_written: 0 },
+      };
+    }
+
+    throw new Error(`Unhandled SQL in MockD1Database: ${sql}`);
+  }
+}
+
+interface StoredR2Object {
+  body: string;
+  options?: R2PutOptions;
+}
+
+class MockR2Bucket implements R2LikeBucket {
+  readonly objects = new Map<string, StoredR2Object>();
+  readonly putLog: string[] = [];
+
+  async put(
+    key: string,
+    value: string | ArrayBuffer | ArrayBufferView | ReadableStream<Uint8Array> | null,
+    options?: R2PutOptions,
+  ): Promise<unknown> {
+    if (typeof value !== "string") {
+      throw new Error("MockR2Bucket expects string artifact bodies");
+    }
+    this.putLog.push(key);
+    this.objects.set(key, { body: value, options });
+    return { key };
+  }
+}
+
+function makeFakeFetch(requestedUrls: string[]) {
+  return async (input: string, _init?: RequestInit): Promise<Response> => {
+    requestedUrls.push(input);
+    const url = new URL(input);
+    const host = url.hostname.toLowerCase();
+
+    if (input.endsWith("/api/v2/status.json")) {
+      return new Response(
+        JSON.stringify({ status: { indicator: "none", description: "All Systems Operational" } }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    if (input.endsWith("/api/v2/incidents/unresolved.json")) {
+      return new Response(JSON.stringify({ incidents: [] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (host === "slack-status.com") {
+      return new Response(JSON.stringify({ status: "ok", active_incidents: [] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (host === "status.stripe.com") {
+      return new Response(
+        JSON.stringify({
+          largestatus: "up",
+          message: "All Stripe services operational",
+          statuses: { api: "up", checkout: "up" },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    if (input.endsWith(".atom")) {
+      return new Response(
+        '<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom"></feed>',
+        { status: 200, headers: { "Content-Type": "application/atom+xml" } },
+      );
+    }
+    return new Response('<?xml version="1.0" encoding="utf-8"?><rss><channel></channel></rss>', {
+      status: 200,
+      headers: { "Content-Type": "application/rss+xml" },
+    });
+  };
+}
+
+describe("quota_ledger circuit breaker (E5)", () => {
+  it("trips at 25,001 writes, 500,001 reads, and 5,001 R2 Class A puts with silent 0-row rejection", async () => {
+    const db = new MockD1Database();
+    const day = "2026-12-19";
+    const now = Date.parse("2026-12-19T12:00:00.000Z");
+
+    // Fresh-day single overshoots fail cleanly without throwing CHECK errors.
+    assert.equal((await reserveQuota(db, day, 500_001, 1, 1, now)).allowed, false);
+    assert.equal((await reserveQuota(db, day, 1, 25_001, 1, now)).allowed, false);
+    assert.equal((await reserveQuota(db, day, 1, 1, 5_001, now)).allowed, false);
+
+    // Reserve exact caps.
+    const okWrites = await reserveQuota(db, "2026-12-18", 10, 25_000, 10, now);
+    assert.equal(okWrites.allowed, true);
+    const tripWrites = await reserveQuota(db, "2026-12-18", 0, 1, 0, now);
+    assert.equal(tripWrites.allowed, false);
+    assert.equal(tripWrites.rowsWritten, 0);
+
+    const okReads = await reserveQuota(db, "2026-12-17", 500_000, 10, 10, now);
+    assert.equal(okReads.allowed, true);
+    const tripReads = await reserveQuota(db, "2026-12-17", 1, 0, 0, now);
+    assert.equal(tripReads.allowed, false);
+    assert.equal(tripReads.rowsWritten, 0);
+
+    const okR2 = await reserveQuota(db, "2026-12-16", 10, 10, 5_000, now);
+    assert.equal(okR2.allowed, true);
+    const tripR2 = await reserveQuota(db, "2026-12-16", 0, 0, 1, now);
+    assert.equal(tripR2.allowed, false);
+    assert.equal(tripR2.rowsWritten, 0);
+
+    // adjustQuotaDelta clamps to [0, limit].
+    await adjustQuotaDelta(db, "2026-12-16", -999, 999_999, -999_999, now);
+    const adjusted = db.quotaLedger.get("2026-12-16");
+    assert.ok(adjusted);
+    assert.equal(adjusted.d1_reads, 0);
+    assert.equal(adjusted.d1_writes, QUOTA_LIMITS.D1_WRITES);
+    assert.equal(adjusted.r2_class_a, 0);
+  });
+
+  it("short-circuits runPollTick when quota_ledger is exhausted", async () => {
+    const db = new MockD1Database();
+    const r2 = new MockR2Bucket();
+    const now = Date.parse("2026-12-19T12:04:00.000Z");
+    const day = toUtcDay(now);
+    await reserveQuota(db, day, 100, 25_000, 10, now);
+
+    const fetched: string[] = [];
+    const env: Env = {
+      EYEEH_DB: db,
+      EYEEH_SNAPSHOTS: r2,
+      PUBLIC_DATA_ORIGIN: "https://eyeeh-data.titanhold.ca",
+      PUBLIC_SITE_ORIGIN: "https://eyeeh.titanhold.ca",
+      SHARD_COUNT: "3",
+    };
+    const summary = await runPollTick(env, now, makeFakeFetch(fetched));
+    assert.equal(summary.skipped, true);
+    assert.equal(summary.reason, "quota_exceeded");
+    assert.equal(fetched.length, 0);
+    assert.equal(r2.putLog.length, 0);
+  });
+});
+
+describe("persistShardResults, refreshDailyRollups, and pruneRetentionTick", () => {
+  it("preserves last_changed_at_ms when unchanged, logs transitions only on change, and batches <= 50", async () => {
+    const db = new MockD1Database();
+    const t0 = Date.parse("2026-12-19T10:00:00.000Z");
+    const t1 = t0 + 120_000;
+    const t2 = t1 + 120_000;
+
+    const baseResult = (status: PollResult["status"], checkedAtMs: number): PollResult => ({
+      slug: "github",
+      shard: 0,
+      status,
+      status_detail: "Status update",
+      region_summary: {},
+      incidents: [],
+      etag: '"v1"',
+      last_modified: null,
+      content_sha256: "a".repeat(64),
+      checked_at_ms: checkedAtMs,
+      not_modified: false,
+      failed: false,
+      consecutive_failures: 0,
+      backoff_until_ms: 0,
+    });
+
+    await persistShardResults(db, new Map(), [baseResult("operational", t0)], t0);
+    assert.equal(db.transitions.length, 0);
+    assert.equal(db.serviceState.get("github")?.last_changed_at_ms, t0);
+
+    // Same status preserves last_changed_at_ms and inserts no transition.
+    await persistShardResults(
+      db,
+      new Map(db.serviceState),
+      [baseResult("operational", t1)],
+      t1,
+    );
+    assert.equal(db.transitions.length, 0);
+    assert.equal(db.serviceState.get("github")?.last_checked_at_ms, t1);
+    assert.equal(db.serviceState.get("github")?.last_changed_at_ms, t0);
+
+    // Status change updates last_changed_at_ms and inserts one transition.
+    await persistShardResults(
+      db,
+      new Map(db.serviceState),
+      [baseResult("degraded", t2)],
+      t2,
+    );
+    assert.equal(db.transitions.length, 1);
+    assert.equal(db.transitions[0].from_status, "operational");
+    assert.equal(db.transitions[0].to_status, "degraded");
+    assert.equal(db.serviceState.get("github")?.last_changed_at_ms, t2);
+
+    // link_only forces 0 sentinels.
+    await persistShardResults(
+      db,
+      new Map(db.serviceState),
+      [{ ...baseResult("link_only", t2), slug: "microsoft-365" }],
+      t2,
+    );
+    assert.equal(db.serviceState.get("microsoft-365")?.last_checked_at_ms, 0);
+    assert.equal(db.serviceState.get("microsoft-365")?.last_changed_at_ms, 0);
+
+    // Daily rollup refresh is idempotent across retries (zero double-counting).
+    const day = toUtcDay(t0);
+    await refreshDailyRollups(db, day, t2);
+    const first = { ...db.dailyRollups.get(`github::${day}`)! };
+    await refreshDailyRollups(db, day, t2);
+    const second = db.dailyRollups.get(`github::${day}`)!;
+    assert.deepEqual(second, first);
+    assert.equal(second.checks_total, 3);
+    assert.equal(second.checks_operational, 2);
+    assert.equal(second.checks_degraded, 1);
+    assert.equal(second.worst_status, "degraded");
+
+    // Batch chunking stays <= 50 even with 60 results (120 statements).
+    const many: PollResult[] = [];
+    for (let i = 0; i < 60; i += 1) {
+      many.push({ ...baseResult("operational", t2), slug: `svc-${i}` });
+    }
+    await persistShardResults(db, new Map(), many, t2);
+    assert.ok(db.batchSizes.every((size) => size <= D1_BATCH_MAX_STATEMENTS));
+  });
+
+  it("drains retention at LIMIT 250 per table and spares unresolved incidents", async () => {
+    const db = new MockD1Database();
+    const now = Date.parse("2026-12-19T12:00:00.000Z");
+    const oldHourly = now - 31 * DAY_MS;
+    const oldIncident = now - 91 * DAY_MS;
+    const oldDay = toUtcDay(now - 96 * DAY_MS);
+
+    for (let i = 0; i < 270; i += 1) {
+      db.hourlyRollups.set(`s-${i}::${oldHourly}`, {
+        slug: `s-${i}`,
+        hour_bucket_ms: oldHourly,
+        checks_total: 1,
+        checks_operational: 1,
+        checks_degraded: 0,
+        checks_outage: 0,
+        checks_maintenance: 0,
+        checks_unknown: 0,
+        worst_status: "operational",
+      });
+      db.dailyRollups.set(`s-${i}::${oldDay}`, {
+        slug: `s-${i}`,
+        utc_day: oldDay,
+        checks_total: 1,
+        checks_operational: 1,
+        checks_degraded: 0,
+        checks_outage: 0,
+        checks_maintenance: 0,
+        checks_unknown: 0,
+        worst_status: "operational",
+      });
+      db.incidents.set(`inc-${i}`, {
+        incident_id: `inc-${i}`,
+        slug: "github",
+        vendor_incident_id: `${i}`,
+        title: "Old resolved",
+        summary: "",
+        impact: "degraded",
+        status: "resolved",
+        vendor_url: "https://www.githubstatus.com/",
+        regions_json: "[]",
+        started_at_ms: oldIncident,
+        updated_at_ms: oldIncident,
+        resolved_at_ms: oldIncident,
+      });
+      db.transitions.push({
+        id: i + 1,
+        slug: "github",
+        from_status: "operational",
+        to_status: "degraded",
+        observed_at_ms: oldIncident,
+        incident_id: null,
+      });
+    }
+    db.incidents.set("inc-active", {
+      incident_id: "inc-active",
+      slug: "github",
+      vendor_incident_id: "active",
+      title: "Still active",
+      summary: "",
+      impact: "degraded",
+      status: "investigating",
+      vendor_url: "https://www.githubstatus.com/",
+      regions_json: "[]",
+      started_at_ms: oldIncident,
+      updated_at_ms: oldIncident,
+      resolved_at_ms: null,
+    });
+    db.quotaLedger.set(oldDay, {
+      utc_day: oldDay,
+      d1_reads: 10,
+      d1_writes: 10,
+      r2_class_a: 1,
+      cron_runs: 1,
+      updated_at_ms: oldIncident,
+    });
+
+    const tick1 = await pruneRetentionTick(db, now);
+    assert.equal(db.hourlyRollups.size, 20);
+    assert.equal(db.dailyRollups.size, 20);
+    assert.equal(db.incidents.size, 21); // 20 resolved + 1 active
+    assert.equal(db.transitions.length, 20);
+    assert.equal(db.quotaLedger.size, 0);
+    assert.equal(tick1.deleted, 250 * 4 + 1);
+    assert.equal(db.incidents.has("inc-active"), true);
+  });
+
+  it("B1: auto-resolves absent open incidents on clean authoritative polls and preserves them on 304/failure/non-authoritative", async () => {
+    const db = new MockD1Database();
+    const t0 = Date.parse("2026-12-19T12:00:00.000Z");
+    const makePoll = (overrides: Partial<PollResult> = {}): PollResult => ({
+      slug: "github",
+      shard: 0,
+      status: "degraded",
+      status_detail: "Degraded",
+      region_summary: {},
+      incidents: [],
+      etag: '"v1"',
+      last_modified: null,
+      content_sha256: "b".repeat(64),
+      checked_at_ms: t0,
+      not_modified: false,
+      failed: false,
+      consecutive_failures: 0,
+      backoff_until_ms: 0,
+      incidents_authoritative: true,
+      ...overrides,
+    });
+
+    // Seed two active GitHub incidents.
+    await persistShardResults(
+      db,
+      new Map(),
+      [
+        makePoll({
+          incidents: [
+            {
+              incident_id: "github:inc-keep",
+              slug: "github",
+              vendor_incident_id: "inc-keep",
+              title: "Keep open",
+              summary: "",
+              impact: "degraded",
+              status: "investigating",
+              vendor_url: "https://www.githubstatus.com/",
+              regions: [],
+              ca_impacted: true,
+              started_at_ms: t0,
+              updated_at_ms: t0,
+              resolved_at_ms: null,
+            },
+            {
+              incident_id: "github:inc-close",
+              slug: "github",
+              vendor_incident_id: "inc-close",
+              title: "Will resolve",
+              summary: "",
+              impact: "degraded",
+              status: "investigating",
+              vendor_url: "https://www.githubstatus.com/",
+              regions: [],
+              ca_impacted: true,
+              started_at_ms: t0,
+              updated_at_ms: t0,
+              resolved_at_ms: null,
+            },
+          ],
+        }),
+      ],
+      t0,
+    );
+
+    // 304, failed, and incidents_authoritative=false must all preserve open incidents.
+    await persistShardResults(db, new Map(db.serviceState), [makePoll({ not_modified: true, checked_at_ms: t0 + 120_000 })], t0 + 120_000);
+    await persistShardResults(db, new Map(db.serviceState), [makePoll({ failed: true, checked_at_ms: t0 + 240_000 })], t0 + 240_000);
+    await persistShardResults(db, new Map(db.serviceState), [makePoll({ incidents_authoritative: false, checked_at_ms: t0 + 360_000 })], t0 + 360_000);
+    assert.equal(db.incidents.get("github:inc-keep")?.resolved_at_ms, null);
+    assert.equal(db.incidents.get("github:inc-close")?.resolved_at_ms, null);
+
+    // Authoritative poll listing only inc-keep closes inc-close and spares inc-keep.
+    const tResolve = t0 + 480_000;
+    await persistShardResults(
+      db,
+      new Map(db.serviceState),
+      [
+        makePoll({
+          checked_at_ms: tResolve,
+          incidents: [
+            {
+              incident_id: "github:inc-keep",
+              slug: "github",
+              vendor_incident_id: "inc-keep",
+              title: "Keep open",
+              summary: "",
+              impact: "degraded",
+              status: "monitoring",
+              vendor_url: "https://www.githubstatus.com/",
+              regions: [],
+              ca_impacted: true,
+              started_at_ms: t0,
+              updated_at_ms: tResolve,
+              resolved_at_ms: null,
+            },
+          ],
+        }),
+      ],
+      tResolve,
+    );
+    assert.equal(db.incidents.get("github:inc-keep")?.resolved_at_ms, null);
+    assert.equal(db.incidents.get("github:inc-close")?.resolved_at_ms, tResolve);
+    assert.equal(db.incidents.get("github:inc-close")?.status, "resolved");
+
+    // Empty authoritative poll closes inc-keep too.
+    const tClear = tResolve + 120_000;
+    await persistShardResults(
+      db,
+      new Map(db.serviceState),
+      [makePoll({ status: "operational", checked_at_ms: tClear, incidents: [] })],
+      tClear,
+    );
+    assert.equal(db.incidents.get("github:inc-keep")?.resolved_at_ms, tClear);
+    assert.equal(db.incidents.get("github:inc-keep")?.status, "resolved");
+
+    // rss_atom (aws): degraded keeps <24h absent incident open, closes >24h aged incident; operational closes absent open incidents.
+    const oldAwsMs = t0 - 25 * HOUR_MS;
+    await persistShardResults(
+      db,
+      new Map(db.serviceState),
+      [
+        makePoll({
+          slug: "aws",
+          shard: 1,
+          incidents_authoritative: undefined,
+          incidents: [
+            {
+              incident_id: "aws:old",
+              slug: "aws",
+              vendor_incident_id: "old",
+              title: "Old AWS",
+              summary: "",
+              impact: "degraded",
+              status: "investigating",
+              vendor_url: "https://health.aws.amazon.com/health/status",
+              regions: ["ca-central-1"],
+              ca_impacted: true,
+              started_at_ms: oldAwsMs,
+              updated_at_ms: oldAwsMs,
+              resolved_at_ms: null,
+            },
+            {
+              incident_id: "aws:recent",
+              slug: "aws",
+              vendor_incident_id: "recent",
+              title: "Recent AWS",
+              summary: "",
+              impact: "degraded",
+              status: "investigating",
+              vendor_url: "https://health.aws.amazon.com/health/status",
+              regions: ["ca-central-1"],
+              ca_impacted: true,
+              started_at_ms: t0 - HOUR_MS,
+              updated_at_ms: t0 - HOUR_MS,
+              resolved_at_ms: null,
+            },
+          ],
+        }),
+      ],
+      t0,
+    );
+    const tAwsDeg = t0 + 120_000;
+    await persistShardResults(
+      db,
+      new Map(db.serviceState),
+      [
+        makePoll({
+          slug: "aws",
+          shard: 1,
+          status: "degraded",
+          checked_at_ms: tAwsDeg,
+          incidents_authoritative: undefined,
+          incidents: [],
+        }),
+      ],
+      tAwsDeg,
+    );
+    assert.equal(db.incidents.get("aws:old")?.resolved_at_ms, tAwsDeg);
+    assert.equal(db.incidents.get("aws:recent")?.resolved_at_ms, null);
+
+    const tAwsOp = tAwsDeg + 120_000;
+    await persistShardResults(
+      db,
+      new Map(db.serviceState),
+      [
+        makePoll({
+          slug: "aws",
+          shard: 1,
+          status: "operational",
+          checked_at_ms: tAwsOp,
+          incidents_authoritative: undefined,
+          incidents: [],
+        }),
+      ],
+      tAwsOp,
+    );
+    assert.equal(db.incidents.get("aws:recent")?.resolved_at_ms, tAwsOp);
+    assert.equal(db.incidents.get("aws:recent")?.status, "resolved");
+  });
+});
+
+describe("R2 delta gate and RFC 9111 Cache-Control (E4, E5)", () => {
+  it("performs 0 puts on unchanged bytes, re-puts on header/body changes, and never uses s-maxage or list()", async () => {
+    assert.equal(
+      CACHE_CONTROL_FAST,
+      "public, max-age=60, stale-while-revalidate=300, stale-if-error=86400",
+    );
+    assert.equal(
+      CACHE_CONTROL_SLOW,
+      "public, max-age=300, stale-while-revalidate=900, stale-if-error=86400",
+    );
+    assert.equal(/s-maxage/i.test(CACHE_CONTROL_FAST), false);
+    assert.equal(/s-maxage/i.test(CACHE_CONTROL_SLOW), false);
+
+    const bucket = new MockR2Bucket();
+    assert.equal("list" in bucket, false);
+
+    const items = [
+      {
+        key: "/v1/catalog.json",
+        body: '{"ok":true}',
+        contentType: "application/json; charset=utf-8",
+        cacheControl: CACHE_CONTROL_SLOW,
+      },
+      {
+        key: "/feed.xml",
+        body: "<feed/>",
+        contentType: "application/atom+xml; charset=utf-8",
+        cacheControl: CACHE_CONTROL_FAST,
+      },
+    ];
+
+    const first = await publishArtifactsDelta(bucket, new Map(), items, 1000);
+    assert.deepEqual(first.uploaded, ["v1/catalog.json", "feed.xml"]);
+    assert.equal(first.r2ClassA, 2);
+
+    const digests = new Map(first.updatedDigests.map((d) => [d.artifact_key, d]));
+    const second = await publishArtifactsDelta(bucket, digests, items, 2000);
+    assert.equal(second.uploaded.length, 0);
+    assert.equal(second.skipped.length, 2);
+    assert.equal(second.r2ClassA, 0);
+    assert.equal(bucket.putLog.length, 2);
+
+    const third = await publishArtifactsDelta(
+      bucket,
+      digests,
+      [items[0], { ...items[1], body: "<feed><entry/></feed>" }],
+      3000,
+    );
+    assert.deepEqual(third.uploaded, ["feed.xml"]);
+    assert.deepEqual(third.skipped, ["v1/catalog.json"]);
+    assert.equal(third.r2ClassA, 1);
+  });
+});
+
+describe("JSON, Atom, and SVG artifact generators (E7, E10)", () => {
+  it("builds public catalog without internal fields, null sentinels for link_only, and caps incidents at 200", () => {
+    const pubCatalog = buildCatalogJson({ catalog: CATALOG }) as {
+      services: Array<Record<string, unknown>>;
+    };
+    assert.equal(pubCatalog.services.length, 33);
+    for (const svc of pubCatalog.services) {
+      assert.equal("wave1_probe_required" in svc, false);
+      assert.equal("feed_url" in svc, false);
+      assert.equal("incidents_url" in svc, false);
+      assert.equal("notes" in svc, false);
+      assert.equal("shard" in svc, false);
+    }
+
+    const now = Date.parse("2026-12-19T12:00:00.000Z");
+    const states = new Map<string, ServiceStateRow>([
+      [
+        "microsoft-365",
+        {
+          slug: "microsoft-365",
+          shard: 0,
+          status: "link_only",
+          status_detail: "See official status page",
+          region_summary_json: "{}",
+          etag: null,
+          last_modified: null,
+          content_sha256: null,
+          last_checked_at_ms: 0,
+          last_changed_at_ms: 0,
+          consecutive_failures: 0,
+          backoff_until_ms: 0,
+        },
+      ],
+      [
+        "github",
+        {
+          slug: "github",
+          shard: 0,
+          status: "operational",
+          status_detail: "All Systems Operational",
+          region_summary_json: "{}",
+          etag: null,
+          last_modified: null,
+          content_sha256: null,
+          last_checked_at_ms: now,
+          last_changed_at_ms: now - HOUR_MS,
+          consecutive_failures: 0,
+          backoff_until_ms: 0,
+        },
+      ],
+    ]);
+
+    const manyIncidents: IncidentRow[] = [];
+    for (let i = 0; i < 220; i += 1) {
+      manyIncidents.push({
+        incident_id: `github:inc-${i}`,
+        slug: "github",
+        vendor_incident_id: `inc-${i}`,
+        title: `Incident ${i}`,
+        summary: "Details",
+        impact: "degraded",
+        status: i === 0 ? "investigating" : "resolved",
+        vendor_url: i === 0 ? "javascript:alert(1)" : "https://www.githubstatus.com/incidents/1",
+        regions_json: "[]",
+        started_at_ms: now - i * 1000,
+        updated_at_ms: now - i * 1000,
+        resolved_at_ms: i === 0 ? null : now - i * 1000,
+      });
+    }
+
+    const incArtifact = buildIncidentsJson({ catalog: CATALOG, incidents: manyIncidents }) as {
+      count: number;
+      incidents: Array<{ vendor_url: string }>;
+    };
+    assert.equal(incArtifact.count, 200);
+    assert.equal(incArtifact.incidents[0].vendor_url, "https://www.githubstatus.com/");
+
+    const statusDoc = buildStatusJson({
+      catalog: CATALOG,
+      states,
+      incidents: manyIncidents.slice(0, 1),
+      hourly24h: [
+        {
+          slug: "github",
+          hour_bucket_ms: toHourBucketMs(now),
+          checks_total: 4,
+          checks_operational: 4,
+          checks_degraded: 0,
+          checks_outage: 0,
+          checks_maintenance: 0,
+          checks_unknown: 0,
+          worst_status: "operational",
+        },
+      ],
+      generatedAtMs: now,
+    }) as {
+      schema_version: number;
+      ca_impacted_count: number;
+      services: Array<Record<string, unknown>>;
+    };
+    assert.equal(statusDoc.schema_version, 2);
+    assert.equal(statusDoc.ca_impacted_count, 1);
+
+    const m365 = statusDoc.services.find((s) => s.slug === "microsoft-365")!;
+    assert.equal(m365.status, "link_only");
+    assert.equal(m365.last_checked_at, null);
+    assert.equal(m365.last_changed_at, null);
+    assert.equal(m365.uptime_24h_pct, null);
+    assert.equal((m365.bars_24h as unknown[]).length, 24);
+
+    const gh = statusDoc.services.find((s) => s.slug === "github")!;
+    assert.equal(gh.last_checked_at, new Date(now).toISOString());
+    assert.equal(gh.uptime_24h_pct, 100);
+    assert.equal((gh.bars_24h as unknown[]).length, 24);
+  });
+
+  it("generates zero-CDATA escaped Atom 1.0 with RFC 4151 tag URIs and 50-entry cap", () => {
+    const now = Date.parse("2026-12-19T12:00:00.000Z");
+    const incidents: IncidentRow[] = [];
+    for (let i = 0; i < 60; i += 1) {
+      incidents.push({
+        incident_id: `github:x${i}`,
+        slug: "github",
+        vendor_incident_id: i === 0 ? "bad/id?<1>" : `id-${i}`,
+        title: i === 0 ? '<script>alert(1)</script>API & "Auth" <down>' : `Notice ${i}`,
+        summary: i === 0 ? '<img src=x onerror=alert(1)>Degraded > 5% & "slow"' : "Normal",
+        impact: "degraded",
+        status: "investigating",
+        vendor_url: i === 0 ? "https://evil.example/phish" : "https://www.githubstatus.com/inc",
+        regions_json: "[]",
+        started_at_ms: now - i * 1000,
+        updated_at_ms: now - i * 1000,
+        resolved_at_ms: null,
+      });
+    }
+
+    const xml = buildAtomFeedXml({ catalog: CATALOG, incidents });
+    assert.equal(xml.includes("CDATA"), false);
+    assert.equal(xml.includes("<script>"), false);
+    assert.equal(xml.includes("onerror"), false);
+    assert.equal(xml.includes("evil.example"), false);
+    assert.equal(xml.includes('type="text"'), true);
+    assert.equal(xml.includes("&amp;"), true);
+    assert.equal(xml.includes("https://www.githubstatus.com/"), true);
+    assert.match(xml, /<id>tag:eyeeh\.titanhold\.ca,2026:incident:github:[0-9a-f]{16}:investigating<\/id>/);
+    const entryCount = (xml.match(/<entry>/g) ?? []).length;
+    assert.equal(entryCount, 50);
+  });
+
+  it("renders accessible hardcoded SVG badges with #0f172a on #eab308 and See vendor for link_only", () => {
+    const github = SERVICES_BY_SLUG.get("github")!;
+    const degradedSvg = buildBadgeSvg(github, "degraded");
+    assert.equal(degradedSvg.includes('role="img"'), true);
+    assert.equal(degradedSvg.includes("<title>GitHub: Degraded</title>"), true);
+    assert.equal(degradedSvg.includes('aria-label="GitHub: Degraded"'), true);
+    assert.equal(degradedSvg.includes(`fill="${STATUS_COLORS.degraded.bg}"`), true);
+    assert.equal(degradedSvg.includes(`fill="${STATUS_COLORS.degraded.fg}"`), true);
+    assert.equal(degradedSvg.includes("#eab308"), true);
+    assert.equal(degradedSvg.includes("#0f172a"), true);
+
+    const m365 = SERVICES_BY_SLUG.get("microsoft-365")!;
+    // Even if passed major_outage, official_link_only always renders "See vendor" on #334155.
+    const linkOnlySvg = buildBadgeSvg(m365, "major_outage");
+    assert.equal(linkOnlySvg.includes(STATUS_LABELS.link_only), true);
+    assert.equal(linkOnlySvg.includes("See vendor"), true);
+    assert.equal(linkOnlySvg.includes("#334155"), true);
+    assert.equal(linkOnlySvg.includes("Major Outage"), false);
+    assert.equal(linkOnlySvg.includes("<script"), false);
+  });
+});
+
+describe("route-less Worker fetch() and 3-shard runPollTick() (E2, E4, E5, E10)", () => {
+  it("returns hardened 404 from fetch() and strips leading slashes via computeR2Key()", async () => {
+    assert.equal(computeR2Key("/v1/status.json"), "v1/status.json");
+    assert.equal(computeR2Key("///feed.xml"), "feed.xml");
+
+    const env: Env = {
+      EYEEH_DB: new MockD1Database(),
+      EYEEH_SNAPSHOTS: new MockR2Bucket(),
+      PUBLIC_DATA_ORIGIN: "https://eyeeh-data.titanhold.ca",
+      PUBLIC_SITE_ORIGIN: "https://eyeeh.titanhold.ca",
+      SHARD_COUNT: "3",
+    };
+    const res = await worker.fetch(new Request("https://eyeeh-poller.invalid/"), env, {
+      waitUntil() {},
+    });
+    assert.equal(res.status, 404);
+    assert.equal(res.headers.get("X-Content-Type-Options"), "nosniff");
+    assert.equal(res.headers.get("Content-Security-Policy"), "default-src 'none'; sandbox");
+    assert.equal(res.headers.get("Cache-Control"), "no-store");
+  });
+
+  it("executes all 3 shards end-to-end, seeds 33 service_state rows, publishes all 39 R2 keys, and delta-skips quiet repeat tick", async () => {
+    const db = new MockD1Database();
+    const r2 = new MockR2Bucket();
+    const requestedUrls: string[] = [];
+    const fakeFetch = makeFakeFetch(requestedUrls);
+    const env: Env = {
+      EYEEH_DB: db,
+      EYEEH_SNAPSHOTS: r2,
+      PUBLIC_DATA_ORIGIN: "https://eyeeh-data.titanhold.ca",
+      PUBLIC_SITE_ORIGIN: "https://eyeeh.titanhold.ca",
+      SHARD_COUNT: "3",
+    };
+
+    // Three consecutive 2-minute ticks hit shards 0, 1, and 2 (aligned away from :00/:15/:30/:45).
+    const tShard0 = Date.parse("2026-12-19T12:04:00.000Z"); // shard 2 -> check mod 3
+    const baseMs = Math.floor(tShard0 / 360_000) * 360_000 + 240_000;
+    const s0 = await runPollTick(env, baseMs, fakeFetch);
+    const s1 = await runPollTick(env, baseMs + 120_000, fakeFetch);
+    const s2 = await runPollTick(env, baseMs + 240_000, fakeFetch);
+
+    assert.deepEqual(new Set([s0.shard, s1.shard, s2.shard]), new Set([0, 1, 2]));
+    assert.equal(s0.skipped, false);
+    assert.equal(s1.skipped, false);
+    assert.equal(s2.skipped, false);
+
+    // Zero link_only services were ever probed.
+    const linkOnlyHosts = new Set(
+      SERVICES.filter((svc) => svc.adapter === "official_link_only").flatMap((svc) => [
+        ...svc.allowed_hosts,
+      ]),
+    );
+    for (const url of requestedUrls) {
+      const host = new URL(url).hostname.toLowerCase();
+      assert.equal(linkOnlyHosts.has(host), false, `Must never probe link_only host ${host}`);
+    }
+
+    // All 33 services exist in service_state (13 official_link_only with 0 sentinel, 20 polled operational).
+    const expectedLinkOnly = SERVICES.filter((svc) => svc.adapter === "official_link_only").length;
+    const expectedPolled = SERVICES.length - expectedLinkOnly;
+    const allStates = await loadAllServiceStates(db);
+    assert.equal(allStates.rows.length, 33);
+    assert.equal(expectedLinkOnly, 13);
+    assert.equal(expectedPolled, 20);
+    assert.equal(allStates.rows.filter((r) => r.status === "link_only").length, expectedLinkOnly);
+    assert.equal(allStates.rows.filter((r) => r.status === "operational").length, expectedPolled);
+    for (const row of allStates.rows.filter((r) => r.status === "link_only")) {
+      assert.equal(row.last_checked_at_ms, 0);
+      assert.equal(row.last_changed_at_ms, 0);
+    }
+
+    // All 39 R2 keys published (6 static + 33 badges), no leading slashes, valid RFC 9111 Cache-Control.
+    const expectedKeys = new Set<string>([
+      "v1/status.json",
+      "v1/history-24h.json",
+      "v1/history-90d.json",
+      "v1/incidents.json",
+      "v1/catalog.json",
+      "feed.xml",
+      ...SERVICES.map((svc) => `badges/${svc.slug}.svg`),
+    ]);
+    assert.equal(expectedKeys.size, 39);
+    assert.deepEqual(new Set(r2.objects.keys()), expectedKeys);
+    for (const [key, obj] of r2.objects.entries()) {
+      assert.equal(key.startsWith("/"), false);
+      const cc = obj.options?.httpMetadata?.cacheControl ?? "";
+      const expectedCc =
+        key === "v1/status.json" || key === "feed.xml" ? CACHE_CONTROL_FAST : CACHE_CONTROL_SLOW;
+      assert.equal(cc, expectedCc, `Unexpected Cache-Control on ${key}`);
+      assert.equal(/s-maxage/i.test(cc), false);
+    }
+
+    const digests = await loadArtifactDigests(db);
+    assert.equal(digests.rows.length, 39);
+    assert.ok(db.batchSizes.every((size) => size <= D1_BATCH_MAX_STATEMENTS));
+
+    // Quiet repeat tick (non-quarter-hour, unchanged statuses) only re-uploads v1/status.json.
+    const quietTickMs = baseMs + 360_000; // 12:10:00Z, shard 2 again
+    const quietSummary = await runPollTick(env, quietTickMs, fakeFetch);
+    assert.equal(quietSummary.uploadedCount, 1);
+    assert.equal(quietSummary.r2ClassA, 1);
+    assert.equal(r2.putLog[r2.putLog.length - 1], "v1/status.json");
+
+    // Helper sanity: upsertArtifactDigests works with empty array.
+    const noop = await upsertArtifactDigests(db, []);
+    assert.equal(noop.rowsWritten, 0);
+  });
+
+  it("B2 & N1: gates pruneRetentionTick to top-of-hour and refreshes yesterday's daily_rollups at 00:00 UTC", async () => {
+    const db = new MockD1Database();
+    const r2 = new MockR2Bucket();
+    const env: Env = {
+      EYEEH_DB: db,
+      EYEEH_SNAPSHOTS: r2,
+      PUBLIC_DATA_ORIGIN: "https://eyeeh-data.titanhold.ca",
+      PUBLIC_SITE_ORIGIN: "https://eyeeh.titanhold.ca",
+      SHARD_COUNT: "3",
+    };
+    const fakeFetch = makeFakeFetch([]);
+
+    // Seed an expired resolved incident and a late-night hourly rollup from yesterday (23:00 UTC).
+    const midnightMs = Date.parse("2026-12-20T00:00:00.000Z");
+    const yesterdayDay = toUtcDay(midnightMs - DAY_MS);
+    const lateHourMs = Date.parse("2026-12-19T23:00:00.000Z");
+    db.hourlyRollups.set(`github::${lateHourMs}`, {
+      slug: "github",
+      hour_bucket_ms: lateHourMs,
+      checks_total: 7,
+      checks_operational: 6,
+      checks_degraded: 1,
+      checks_outage: 0,
+      checks_maintenance: 0,
+      checks_unknown: 0,
+      worst_status: "degraded",
+    });
+    db.incidents.set("github:expired", {
+      incident_id: "github:expired",
+      slug: "github",
+      vendor_incident_id: "expired",
+      title: "Expired",
+      summary: "",
+      impact: "degraded",
+      status: "resolved",
+      vendor_url: "https://www.githubstatus.com/",
+      regions_json: "[]",
+      started_at_ms: midnightMs - 95 * DAY_MS,
+      updated_at_ms: midnightMs - 95 * DAY_MS,
+      resolved_at_ms: midnightMs - 95 * DAY_MS,
+    });
+
+    // Non-top-of-hour tick (23:58 UTC) must NOT prune expired rows.
+    const preMidnight = await runPollTick(env, midnightMs - 120_000, fakeFetch);
+    assert.equal(preMidnight.prunedRows, 0);
+    assert.equal(db.incidents.has("github:expired"), true);
+
+    // Simulate a late 23:59 UTC check written to yesterday's rollup after 23:58 tick.
+    const lateEntry = db.hourlyRollups.get(`github::${lateHourMs}`)!;
+    lateEntry.checks_total += 2;
+    lateEntry.checks_operational += 2;
+
+    // 00:00 UTC tick must prune expired rows AND fold the updated 23:00 UTC checks into yesterday's daily_rollups.
+    const atMidnight = await runPollTick(env, midnightMs, fakeFetch);
+    assert.equal(atMidnight.prunedRows, 1);
+    assert.equal(db.incidents.has("github:expired"), false);
+    const yestRollup = db.dailyRollups.get(`github::${yesterdayDay}`);
+    assert.ok(yestRollup);
+    assert.equal(yestRollup.checks_total, lateEntry.checks_total);
+    assert.equal(yestRollup.worst_status, "degraded");
+  });
+});

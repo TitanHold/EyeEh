@@ -17,6 +17,7 @@
   "scripts": {
     "verify": "python3 scripts/verify_repo.py",
     "test": "python3 -m unittest discover -s tests -v",
+    "test:ts": "node --test tests/ts/*.test.ts",
     "build:dry-run": "cf deploy --dry-run"
   }
 }

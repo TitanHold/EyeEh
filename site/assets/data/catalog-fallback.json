@@ -1,0 +1,333 @@
+{
+  "schema_version": 2,
+  "published_artifacts": [
+    "/v1/status.json",
+    "/v1/history-24h.json",
+    "/v1/history-90d.json",
+    "/v1/incidents.json",
+    "/v1/catalog.json",
+    "/feed.xml"
+  ],
+  "services": [
+    {
+      "slug": "microsoft-365",
+      "display_name": "Microsoft 365",
+      "category": "Productivity, Cloud & Identity",
+      "canadian_focus": "Primary SMB email/Teams/Office suite across Canada",
+      "official_status_url": "https://status.cloud.microsoft/",
+      "adapter": "official_link_only",
+      "region_filters": []
+    },
+    {
+      "slug": "microsoft-azure",
+      "display_name": "Microsoft Azure",
+      "category": "Productivity, Cloud & Identity",
+      "canadian_focus": "Canada Central (Toronto), Canada East (Quebec City)",
+      "official_status_url": "https://azure.status.microsoft/en-us/status",
+      "adapter": "rss_atom",
+      "region_filters": [
+        "Canada Central",
+        "Canada East",
+        "Americas"
+      ]
+    },
+    {
+      "slug": "google-workspace",
+      "display_name": "Google Workspace",
+      "category": "Productivity, Cloud & Identity",
+      "canadian_focus": "Core SMB Gmail/Drive/Meet alternative",
+      "official_status_url": "https://www.google.com/appsstatus/dashboard/",
+      "adapter": "rss_atom",
+      "region_filters": []
+    },
+    {
+      "slug": "google-cloud",
+      "display_name": "Google Cloud",
+      "category": "Productivity, Cloud & Identity",
+      "canadian_focus": "northamerica-northeast1 (Montreal), northamerica-northeast2 (Toronto)",
+      "official_status_url": "https://status.cloud.google.com/",
+      "adapter": "rss_atom",
+      "region_filters": [
+        "northamerica-northeast1",
+        "northamerica-northeast2"
+      ]
+    },
+    {
+      "slug": "aws",
+      "display_name": "Amazon Web Services (AWS)",
+      "category": "Productivity, Cloud & Identity",
+      "canadian_focus": "ca-central-1 (Montreal), ca-west-1 (Calgary)",
+      "official_status_url": "https://health.aws.amazon.com/health/status",
+      "adapter": "rss_atom",
+      "region_filters": [
+        "ca-central-1",
+        "ca-west-1"
+      ]
+    },
+    {
+      "slug": "cloudflare",
+      "display_name": "Cloudflare",
+      "category": "Productivity, Cloud & Identity",
+      "canadian_focus": "Edge/DNS/Zero Trust; CA colos YYZ, YUL, YVR, YYC, YOW, YWG, YHZ",
+      "official_status_url": "https://www.cloudflarestatus.com/",
+      "adapter": "statuspage_v2",
+      "region_filters": [
+        "YYZ",
+        "YUL",
+        "YVR",
+        "YYC",
+        "YOW",
+        "YWG",
+        "YHZ"
+      ]
+    },
+    {
+      "slug": "github",
+      "display_name": "GitHub",
+      "category": "Productivity, Cloud & Identity",
+      "canadian_focus": "Core DevOps and CI/CD",
+      "official_status_url": "https://www.githubstatus.com/",
+      "adapter": "statuspage_v2",
+      "region_filters": []
+    },
+    {
+      "slug": "slack",
+      "display_name": "Slack",
+      "category": "Productivity, Cloud & Identity",
+      "canadian_focus": "SMB and IT team messaging",
+      "official_status_url": "https://slack-status.com/",
+      "adapter": "custom_json",
+      "region_filters": []
+    },
+    {
+      "slug": "zoom",
+      "display_name": "Zoom",
+      "category": "Productivity, Cloud & Identity",
+      "canadian_focus": "Video conferencing and phone",
+      "official_status_url": "https://www.zoomstatus.com/",
+      "adapter": "statuspage_v2",
+      "region_filters": []
+    },
+    {
+      "slug": "atlassian",
+      "display_name": "Atlassian",
+      "category": "Productivity, Cloud & Identity",
+      "canadian_focus": "Jira, Confluence, and Bitbucket",
+      "official_status_url": "https://status.atlassian.com/",
+      "adapter": "statuspage_v2",
+      "region_filters": []
+    },
+    {
+      "slug": "1password",
+      "display_name": "1Password",
+      "category": "Productivity, Cloud & Identity",
+      "canadian_focus": "Canadian-founded password manager (1password.ca region)",
+      "official_status_url": "https://status.1password.com/",
+      "adapter": "statuspage_v2",
+      "region_filters": [
+        "1password.ca",
+        "Canada"
+      ]
+    },
+    {
+      "slug": "okta",
+      "display_name": "Okta",
+      "category": "Productivity, Cloud & Identity",
+      "canadian_focus": "SSO and identity provider (Workforce and Auth0)",
+      "official_status_url": "https://status.okta.com/",
+      "adapter": "official_link_only",
+      "region_filters": []
+    },
+    {
+      "slug": "cisco-duo",
+      "display_name": "Cisco Duo",
+      "category": "Productivity, Cloud & Identity",
+      "canadian_focus": "MFA and Zero Trust access",
+      "official_status_url": "https://status.duo.com/",
+      "adapter": "statuspage_v2",
+      "region_filters": []
+    },
+    {
+      "slug": "ubiquiti",
+      "display_name": "Ubiquiti (UniFi Cloud)",
+      "category": "Network, Storage & Physical Security",
+      "canadian_focus": "Dominant SMB Wi-Fi, routing, and camera cloud controller",
+      "official_status_url": "https://status.ui.com/",
+      "adapter": "statuspage_v2",
+      "region_filters": []
+    },
+    {
+      "slug": "synology",
+      "display_name": "Synology",
+      "category": "Network, Storage & Physical Security",
+      "canadian_focus": "C2, QuickConnect, and Active Insight cloud backup/NAS",
+      "official_status_url": "https://www.synology.com/en-ca/support/synology_service",
+      "adapter": "official_link_only",
+      "region_filters": []
+    },
+    {
+      "slug": "ring",
+      "display_name": "Ring",
+      "category": "Network, Storage & Physical Security",
+      "canadian_focus": "SMB and residential alarm and video security",
+      "official_status_url": "https://status.ring.com/",
+      "adapter": "statuspage_v2",
+      "region_filters": []
+    },
+    {
+      "slug": "cisco-meraki",
+      "display_name": "Cisco Meraki",
+      "category": "Network, Storage & Physical Security",
+      "canadian_focus": "Cloud-managed SMB/enterprise networking",
+      "official_status_url": "https://status.meraki.net/",
+      "adapter": "statuspage_v2",
+      "region_filters": []
+    },
+    {
+      "slug": "clover",
+      "display_name": "Clover POS",
+      "category": "Canadian POS, Payments & E-Commerce",
+      "canadian_focus": "Widely used Canadian retail and hospitality POS (Fiserv)",
+      "official_status_url": "https://status.clover.com/",
+      "adapter": "statuspage_v2",
+      "region_filters": []
+    },
+    {
+      "slug": "shopify",
+      "display_name": "Shopify",
+      "category": "Canadian POS, Payments & E-Commerce",
+      "canadian_focus": "Canadian HQ (Ottawa) e-commerce and POS",
+      "official_status_url": "https://www.shopifystatus.com/",
+      "adapter": "official_link_only",
+      "region_filters": []
+    },
+    {
+      "slug": "square",
+      "display_name": "Square POS",
+      "category": "Canadian POS, Payments & E-Commerce",
+      "canadian_focus": "Canadian SMB card payments and POS",
+      "official_status_url": "https://www.issquareup.com/canada",
+      "adapter": "statuspage_v2",
+      "region_filters": [
+        "Canada"
+      ]
+    },
+    {
+      "slug": "stripe",
+      "display_name": "Stripe",
+      "category": "Canadian POS, Payments & E-Commerce",
+      "canadian_focus": "Online payments and billing",
+      "official_status_url": "https://status.stripe.com/",
+      "adapter": "custom_json",
+      "region_filters": []
+    },
+    {
+      "slug": "moneris",
+      "display_name": "Moneris",
+      "category": "Canadian POS, Payments & E-Commerce",
+      "canadian_focus": "Largest Canadian payment processor (RBC/BMO JV)",
+      "official_status_url": "https://status.moneris.com/",
+      "adapter": "statuspage_v2",
+      "region_filters": []
+    },
+    {
+      "slug": "interac",
+      "display_name": "Interac",
+      "category": "Canadian POS, Payments & E-Commerce",
+      "canadian_focus": "Core Canadian e-Transfer and Debit payment rail",
+      "official_status_url": "https://www.interac.ca/en/",
+      "adapter": "official_link_only",
+      "region_filters": []
+    },
+    {
+      "slug": "intuit-quickbooks",
+      "display_name": "Intuit QuickBooks (Canada)",
+      "category": "Canadian Accounting, Payroll & HR",
+      "canadian_focus": "Dominant Canadian SMB cloud accounting platform",
+      "official_status_url": "https://status.developer.intuit.com/",
+      "adapter": "statuspage_v2",
+      "region_filters": []
+    },
+    {
+      "slug": "xero",
+      "display_name": "Xero",
+      "category": "Canadian Accounting, Payroll & HR",
+      "canadian_focus": "Major Canadian SMB cloud accounting platform",
+      "official_status_url": "https://status.xero.com/",
+      "adapter": "statuspage_v2",
+      "region_filters": []
+    },
+    {
+      "slug": "wagepoint",
+      "display_name": "Wagepoint",
+      "category": "Canadian Accounting, Payroll & HR",
+      "canadian_focus": "Canadian-focused SMB payroll",
+      "official_status_url": "https://trust.wagepoint.com/",
+      "adapter": "official_link_only",
+      "region_filters": []
+    },
+    {
+      "slug": "dayforce",
+      "display_name": "Dayforce",
+      "category": "Canadian Accounting, Payroll & HR",
+      "canadian_focus": "Major Canadian payroll and HCM provider (formerly Ceridian)",
+      "official_status_url": "https://www.dayforce.com/",
+      "adapter": "official_link_only",
+      "region_filters": []
+    },
+    {
+      "slug": "rogers",
+      "display_name": "Rogers",
+      "category": "Canadian Telecom & ISP Backbones",
+      "canadian_focus": "Major national Canadian telecom and business ISP",
+      "official_status_url": "https://www.rogers.com/support/outage",
+      "adapter": "official_link_only",
+      "region_filters": []
+    },
+    {
+      "slug": "bell",
+      "display_name": "Bell Canada",
+      "category": "Canadian Telecom & ISP Backbones",
+      "canadian_focus": "Major national Canadian telecom and business ISP",
+      "official_status_url": "https://support.bell.ca/outage-check",
+      "adapter": "official_link_only",
+      "region_filters": []
+    },
+    {
+      "slug": "telus",
+      "display_name": "Telus",
+      "category": "Canadian Telecom & ISP Backbones",
+      "canadian_focus": "Major national Canadian telecom and business ISP",
+      "official_status_url": "https://www.telus.com/en/support/article/telus-service-status",
+      "adapter": "official_link_only",
+      "region_filters": []
+    },
+    {
+      "slug": "canada-post",
+      "display_name": "Canada Post",
+      "category": "Canadian Shipping, Logistics & Gov Portals",
+      "canadian_focus": "National postal and parcel carrier",
+      "official_status_url": "https://www.canadapost-postescanada.ca/cpc/en/our-company/news-and-media/service-alerts.page",
+      "adapter": "official_link_only",
+      "region_filters": []
+    },
+    {
+      "slug": "purolator",
+      "display_name": "Purolator",
+      "category": "Canadian Shipping, Logistics & Gov Portals",
+      "canadian_focus": "Major Canadian courier",
+      "official_status_url": "https://www.purolator.com/en/support/service-alerts",
+      "adapter": "official_link_only",
+      "region_filters": []
+    },
+    {
+      "slug": "cra",
+      "display_name": "CRA My Business Account",
+      "category": "Canadian Shipping, Logistics & Gov Portals",
+      "canadian_focus": "Federal tax and business filing portals (GC)",
+      "official_status_url": "https://www.canada.ca/en/revenue-agency/services/e-services/cra-login-services.html",
+      "adapter": "official_link_only",
+      "region_filters": []
+    }
+  ]
+}

@@ -1,0 +1,328 @@
+/**
+ * Quarantined upstream HTTPS fetcher, retry/backoff calculator, and bounded concurrency pool.
+ * Enforces invariants E3 (4 concurrent, 4s timeout, body.cancel) and E6 (SSRF, 1 hop, 512 KB, 429 backoff).
+ */
+
+import { sha256Hex, validateHttpsUrl } from "./sanitize.ts";
+import type { FetchLike } from "./types.ts";
+
+export const USER_AGENT = "EyeEh-StatusMonitor/1.0 (+https://eyeeh.titanhold.ca)";
+export const MAX_RESPONSE_BYTES = 524_288;
+export const FETCH_TIMEOUT_MS = 4_000;
+export const MAX_REDIRECT_HOPS = 1;
+export const MAX_CONCURRENCY = 4;
+
+/** Exponential backoff steps in milliseconds: 6m -> 18m -> 60m (E6). */
+export const BACKOFF_STEPS_MS = [6 * 60_000, 18 * 60_000, 60 * 60_000] as const;
+
+const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);
+const DIGITS_ONLY_RE = /^\d+$/;
+const DEFAULT_ACCEPT =
+  "application/json, application/atom+xml, application/rss+xml, application/xml, text/xml;q=0.9";
+
+export class QuarantineError extends Error {
+  readonly code: string;
+  readonly status?: number;
+  readonly retryAfter: string | null;
+
+  constructor(code: string, message: string, status?: number, retryAfter: string | null = null) {
+    super(message);
+    this.name = "QuarantineError";
+    this.code = code;
+    this.status = status;
+    this.retryAfter = retryAfter;
+  }
+}
+
+export interface QuarantineFetchOptions {
+  etag?: string | null;
+  lastModified?: string | null;
+  accept?: string;
+  fetchImpl?: FetchLike;
+  timeoutMs?: number;
+  maxBytes?: number;
+}
+
+export interface QuarantineFetchResult {
+  kind: "ok" | "not_modified";
+  status: number;
+  finalUrl: string;
+  body: string;
+  etag: string | null;
+  lastModified: string | null;
+  contentSha256: string | null;
+  byteLength: number;
+}
+
+async function cancelBody(res: Response): Promise<void> {
+  if (!res.body) {
+    return;
+  }
+  try {
+    await res.body.cancel();
+  } catch {
+    // Ignore cancellation errors on aborted/errored response bodies.
+  }
+}
+
+function concatChunks(chunks: readonly Uint8Array[], totalBytes: number): Uint8Array {
+  if (chunks.length === 0) {
+    return new Uint8Array(0);
+  }
+  if (chunks.length === 1 && chunks[0].byteLength === totalBytes) {
+    return chunks[0];
+  }
+  const merged = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return merged;
+}
+
+async function readBoundedText(res: Response, maxBytes: number): Promise<{ text: string; byteLength: number }> {
+  if (!res.body) {
+    return { text: "", byteLength: 0 };
+  }
+
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      if (!value || value.byteLength === 0) {
+        continue;
+      }
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        try {
+          await reader.cancel("Response exceeded byte cap");
+        } catch {
+          // Best-effort abort.
+        }
+        throw new QuarantineError(
+          "RESPONSE_TOO_LARGE",
+          `Upstream response exceeded ${maxBytes} bytes`,
+          res.status,
+        );
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const merged = concatChunks(chunks, totalBytes);
+  const text = new TextDecoder("utf-8", { fatal: false }).decode(merged);
+  return { text, byteLength: totalBytes };
+}
+
+function buildSafeHeaders(opts: QuarantineFetchOptions): Record<string, string> {
+  // Zero Authorization, Cookie, or secret headers (E6).
+  const headers: Record<string, string> = {
+    "User-Agent": USER_AGENT,
+    Accept: opts.accept ?? DEFAULT_ACCEPT,
+  };
+  if (opts.etag && opts.etag.trim().length > 0) {
+    headers["If-None-Match"] = opts.etag.trim();
+  }
+  if (opts.lastModified && opts.lastModified.trim().length > 0) {
+    headers["If-Modified-Since"] = opts.lastModified.trim();
+  }
+  return headers;
+}
+
+/**
+ * Fetches an allowlisted HTTPS port-443 vendor endpoint with strict redirect, timeout,
+ * streaming byte-cap, and mandatory body.cancel() quarantine rules.
+ */
+export async function fetchQuarantined(
+  url: string,
+  allowedHosts: readonly string[],
+  opts: QuarantineFetchOptions = {},
+): Promise<QuarantineFetchResult> {
+  const fetchFn: FetchLike = opts.fetchImpl ?? ((input, init) => fetch(input, init));
+  const timeoutMs = Math.max(100, Math.min(FETCH_TIMEOUT_MS, Math.trunc(opts.timeoutMs ?? FETCH_TIMEOUT_MS)));
+  const maxBytes = Math.max(1, Math.min(MAX_RESPONSE_BYTES, Math.trunc(opts.maxBytes ?? MAX_RESPONSE_BYTES)));
+  const headers = buildSafeHeaders(opts);
+
+  let currentUrl = url;
+
+  for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop += 1) {
+    const validatedUrl = validateHttpsUrl(currentUrl, allowedHosts);
+    if (validatedUrl === null) {
+      throw new QuarantineError("DISALLOWED_URL", `Rejected disallowed URL: ${currentUrl}`);
+    }
+
+    const res = await fetchFn(validatedUrl, {
+      method: "GET",
+      headers,
+      redirect: "manual",
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+
+    if (REDIRECT_STATUSES.has(res.status)) {
+      const location = res.headers.get("location");
+      await cancelBody(res);
+      if (hop >= MAX_REDIRECT_HOPS) {
+        throw new QuarantineError(
+          "TOO_MANY_REDIRECTS",
+          `Redirect hop limit (${MAX_REDIRECT_HOPS}) exceeded`,
+          res.status,
+        );
+      }
+      if (!location || location.trim().length === 0) {
+        throw new QuarantineError("INVALID_REDIRECT", "Redirect missing Location header", res.status);
+      }
+      let nextUrl: string;
+      try {
+        nextUrl = new URL(location.trim(), validatedUrl).href;
+      } catch {
+        throw new QuarantineError("INVALID_REDIRECT", "Malformed redirect Location URL", res.status);
+      }
+      if (validateHttpsUrl(nextUrl, allowedHosts) === null) {
+        throw new QuarantineError(
+          "DISALLOWED_REDIRECT",
+          `Rejected redirect target: ${nextUrl}`,
+          res.status,
+        );
+      }
+      currentUrl = nextUrl;
+      continue;
+    }
+
+    if (res.status === 304) {
+      await cancelBody(res);
+      return {
+        kind: "not_modified",
+        status: 304,
+        finalUrl: validatedUrl,
+        body: "",
+        etag: res.headers.get("etag"),
+        lastModified: res.headers.get("last-modified"),
+        contentSha256: null,
+        byteLength: 0,
+      };
+    }
+
+    if (res.status !== 200) {
+      const retryAfter = res.headers.get("retry-after");
+      await cancelBody(res);
+      throw new QuarantineError(
+        res.status === 429 ? "RATE_LIMITED" : "HTTP_ERROR",
+        `Upstream returned HTTP ${res.status}`,
+        res.status,
+        retryAfter,
+      );
+    }
+
+    const contentLengthHeader = res.headers.get("content-length");
+    if (contentLengthHeader !== null) {
+      const trimmedLen = contentLengthHeader.trim();
+      if (DIGITS_ONLY_RE.test(trimmedLen)) {
+        const declaredBytes = Number(trimmedLen);
+        if (Number.isFinite(declaredBytes) && declaredBytes > maxBytes) {
+          await cancelBody(res);
+          throw new QuarantineError(
+            "RESPONSE_TOO_LARGE",
+            `Declared Content-Length ${declaredBytes} exceeds ${maxBytes} bytes`,
+            res.status,
+          );
+        }
+      }
+    }
+
+    const { text, byteLength } = await readBoundedText(res, maxBytes);
+    const contentSha256 = await sha256Hex(text);
+
+    return {
+      kind: "ok",
+      status: 200,
+      finalUrl: validatedUrl,
+      body: text,
+      etag: res.headers.get("etag"),
+      lastModified: res.headers.get("last-modified"),
+      contentSha256,
+      byteLength,
+    };
+  }
+
+  throw new QuarantineError("TOO_MANY_REDIRECTS", "Redirect hop limit exceeded");
+}
+
+/**
+ * Computes the absolute epoch-ms backoff_until_ms using the 6m -> 18m -> 60m ladder,
+ * honoring numeric seconds or HTTP-date Retry-After headers clamped to [base, 60m].
+ */
+export function computeBackoffMs(
+  consecutiveFailures: number,
+  retryAfterHeader: string | null | undefined,
+  nowMs: number,
+): number {
+  const stepIndex = Math.max(0, Math.min(BACKOFF_STEPS_MS.length - 1, Math.trunc(consecutiveFailures) - 1));
+  const baseDelayMs = BACKOFF_STEPS_MS[stepIndex];
+  const maxDelayMs = BACKOFF_STEPS_MS[BACKOFF_STEPS_MS.length - 1];
+
+  let requestedDelayMs = 0;
+  if (typeof retryAfterHeader === "string") {
+    const trimmed = retryAfterHeader.trim();
+    if (trimmed.length > 0) {
+      if (DIGITS_ONLY_RE.test(trimmed)) {
+        const seconds = Number(trimmed);
+        if (Number.isFinite(seconds) && seconds >= 0) {
+          requestedDelayMs = seconds * 1000;
+        }
+      } else {
+        const targetMs = Date.parse(trimmed);
+        if (Number.isFinite(targetMs)) {
+          requestedDelayMs = Math.max(0, targetMs - nowMs);
+        }
+      }
+    }
+  }
+
+  const boundedDelayMs = Math.min(maxDelayMs, Math.max(baseDelayMs, requestedDelayMs));
+  return nowMs + boundedDelayMs;
+}
+
+/**
+ * Executes async work over items with concurrency clamped to [1, MAX_CONCURRENCY (4)].
+ * Preserves input ordering in the returned array.
+ */
+export async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  limit: number,
+  fn: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  if (items.length === 0) {
+    return [];
+  }
+  const effectiveLimit = Math.max(1, Math.min(MAX_CONCURRENCY, Math.trunc(limit)));
+  const results = new Array<R>(items.length);
+  let nextIndex = 0;
+
+  async function worker(): Promise<void> {
+    while (true) {
+      const idx = nextIndex;
+      if (idx >= items.length) {
+        return;
+      }
+      nextIndex += 1;
+      results[idx] = await fn(items[idx], idx);
+    }
+  }
+
+  const workers: Promise<void>[] = [];
+  const workerCount = Math.min(effectiveLimit, items.length);
+  for (let i = 0; i < workerCount; i += 1) {
+    workers.push(worker());
+  }
+  await Promise.all(workers);
+  return results;
+}

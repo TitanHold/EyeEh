@@ -1,6 +1,6 @@
 # EyeEh
 
-> Zero-cost Cloudflare Free-tier public status page monitoring 33 essential web services for Canadian business operations.
+> Zero-cost public status dashboard monitoring 33 essential web services for Canadian business operations across 6 categories.
 
 - Site: https://eyeeh.titanhold.ca/
 - Data Plane (R2 Custom Domain): https://eyeeh-data.titanhold.ca/
@@ -10,5 +10,13 @@
 - Incidents JSON: https://eyeeh-data.titanhold.ca/v1/incidents.json
 - Catalog JSON: https://eyeeh-data.titanhold.ca/v1/catalog.json
 - Atom Feed: https://eyeeh-data.titanhold.ca/feed.xml
+- SVG Status Badges: https://eyeeh-data.titanhold.ca/badges/<slug>.svg
 - Repository: https://github.com/TitanHold/EyeEh
+- Documentation Wiki: https://github.com/TitanHold/EyeEh/wiki
 - Security Policy: https://github.com/TitanHold/EyeEh/blob/main/SECURITY.md
+- Contact: security@titanhold.ca | +1 (437) 332-1211 (Telegram TitanHoldCA / Signal)
+
+## Notes
+
+- Status data is aggregated exclusively from official vendor feeds. Services marked `official_link_only` link directly to the vendor's official status portal and are never probed or reported as outages.
+- EyeEh is an independent status aggregator operated by TitanHold and is not affiliated with any monitored vendor.
