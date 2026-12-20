@@ -5,9 +5,14 @@
  */
 
 import { BREACH_SOURCES } from "../adapters/breach-feeds.ts";
+import { IODA_ATTRIBUTION } from "../adapters/network-health.ts";
+import type { AtlasCaSummary, CaCountryStats, CaIxpEntry } from "../adapters/network-health.ts";
+import { RADAR_ATTRIBUTION } from "../adapters/radar-ca.ts";
+import type { RadarCaSummary } from "../adapters/radar-ca.ts";
 import { STATUS_RANK } from "../catalog.ts";
 import { toHourBucketMs } from "../d1-ledger.ts";
-import { deriveCaImpacted, validateHttpsUrl } from "../sanitize.ts";
+import { CANADIAN_NETWORKS, DNS_RESOLVER_PROBES, buildAsnExternalLinks } from "../network-registry.ts";
+import { deriveCaImpacted, validateHttpsUrl, validatePublicHttpsUrl } from "../sanitize.ts";
 import type {
   AiOutageAnalysis,
   BreachRow,
@@ -19,6 +24,10 @@ import type {
   IncidentImpact,
   IncidentRow,
   IncidentSource,
+  NetworkDnsStateRow,
+  NetworkEventRow,
+  NetworkIspStateRow,
+  NetworkMetaRow,
   ServiceConfig,
   ServiceStateRow,
   ServicesCatalog,
@@ -684,7 +693,7 @@ export function buildBreachesJson(input: BreachesJsonInput): Record<string, unkn
       severity: b.severity,
       verification: b.verification,
       is_canadian: isCanadian,
-      reference_url: b.reference_url,
+      reference_url: validatePublicHttpsUrl(b.reference_url) ?? "https://eyeeh.ca/breaches/",
       attribution: b.attribution,
       ai_summary: b.ai_summary,
     };
@@ -763,5 +772,215 @@ export function buildCatalogJson(input: CatalogJsonInput): Record<string, unknow
       network: svc.network,
       region_filters: [...svc.region_filters],
     })),
+  };
+}
+
+export interface NetworkCaJsonInput {
+  isps: readonly NetworkIspStateRow[];
+  dns: readonly NetworkDnsStateRow[];
+  events: readonly NetworkEventRow[];
+  meta: readonly NetworkMetaRow[];
+  feedSyncStates?: readonly FeedSyncStateRow[];
+  generatedAtMs?: number;
+}
+
+function parseMetaJson<T>(map: ReadonlyMap<string, NetworkMetaRow>, key: string): T | null {
+  const row = map.get(key);
+  if (!row?.payload_json) return null;
+  try {
+    return JSON.parse(row.payload_json) as T;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Builds public Canadian network health overview artifact (/v1/network-ca.json).
+ * Deterministic when generatedAtMs is omitted so unchanged snapshots skip R2 PUTs.
+ */
+export function buildNetworkCaJson(input: NetworkCaJsonInput): Record<string, unknown> {
+  const { isps, dns, events, meta, feedSyncStates, generatedAtMs } = input;
+  const ispByAsn = new Map<number, NetworkIspStateRow>(isps.map((r) => [r.asn, r]));
+  const dnsByKey = new Map<string, NetworkDnsStateRow>(dns.map((r) => [r.resolver_key, r]));
+  const metaByKey = new Map<string, NetworkMetaRow>(meta.map((r) => [r.meta_key, r]));
+
+  let maxTs = 0;
+  for (const r of isps) if (r.updated_at_ms > maxTs) maxTs = r.updated_at_ms;
+  for (const d of dns) if (d.checked_at_ms > maxTs) maxTs = d.checked_at_ms;
+  for (const e of events) if (e.updated_at_ms > maxTs) maxTs = e.updated_at_ms;
+  for (const m of meta) if (m.updated_at_ms > maxTs) maxTs = m.updated_at_ms;
+
+  const generatedAt =
+    generatedAtMs !== undefined
+      ? new Date(generatedAtMs).toISOString()
+      : maxTs > 0
+        ? new Date(maxTs).toISOString()
+        : STABLE_EMPTY_ISO;
+
+  const networksOut = CANADIAN_NETWORKS.map((entry) => {
+    const row = ispByAsn.get(entry.asn);
+    const iodaDeltaPct =
+      row?.ioda_bgp_latest !== null &&
+      row?.ioda_bgp_latest !== undefined &&
+      row?.ioda_bgp_baseline !== null &&
+      row?.ioda_bgp_baseline !== undefined &&
+      row.ioda_bgp_baseline > 0
+        ? Math.round(((row.ioda_bgp_latest - row.ioda_bgp_baseline) / row.ioda_bgp_baseline) * 1000) / 10
+        : null;
+    return {
+      asn: entry.asn,
+      slug: entry.slug,
+      name: entry.name,
+      tier: entry.tier,
+      region: entry.region,
+      notes: entry.notes,
+      status: row?.status ?? "unknown",
+      status_detail: row?.status_detail ?? "Awaiting telemetry",
+      announced: row?.announced === 1 ? true : row?.announced === 0 ? false : null,
+      holder: row?.holder ?? null,
+      v4_prefixes_ris: row?.v4_prefixes_ris ?? null,
+      v6_prefixes_ris: row?.v6_prefixes_ris ?? null,
+      v4_ips: row?.v4_ips ?? null,
+      v6_48s: row?.v6_48s ?? null,
+      ris_peers_v4_seeing: row?.ris_peers_v4_seeing ?? null,
+      ris_peers_v4_total: row?.ris_peers_v4_total ?? null,
+      ris_peers_v6_seeing: row?.ris_peers_v6_seeing ?? null,
+      ris_peers_v6_total: row?.ris_peers_v6_total ?? null,
+      observed_neighbours: row?.observed_neighbours ?? null,
+      ioda_bgp_latest: row?.ioda_bgp_latest ?? null,
+      ioda_bgp_baseline: row?.ioda_bgp_baseline ?? null,
+      ioda_bgp_delta_pct: iodaDeltaPct,
+      ioda_ping_latest: row?.ioda_ping_latest ?? null,
+      atlas_probes_connected: row?.atlas_probes_connected ?? null,
+      atlas_probes_disconnected: row?.atlas_probes_disconnected ?? null,
+      atlas_anchors: row?.atlas_anchors ?? null,
+      last_ripestat_at: row?.last_ripestat_at_ms ? toIsoOrNull(row.last_ripestat_at_ms) : null,
+      last_ioda_at: row?.last_ioda_at_ms ? toIsoOrNull(row.last_ioda_at_ms) : null,
+      last_atlas_at: row?.last_atlas_at_ms ? toIsoOrNull(row.last_atlas_at_ms) : null,
+      links: buildAsnExternalLinks(entry.asn),
+    };
+  });
+
+  const dnsOut = DNS_RESOLVER_PROBES.map((cfg) => {
+    const row = dnsByKey.get(cfg.key);
+    return {
+      key: cfg.key,
+      label: cfg.label,
+      provider: cfg.provider,
+      protocol: cfg.protocol,
+      target_qname: cfg.target_qname,
+      target_qtype: cfg.target_qtype,
+      status: row?.status ?? "unknown",
+      latency_ms: row?.latency_ms ?? null,
+      http_status: row?.http_status ?? null,
+      dns_status: row?.dns_status ?? null,
+      dnssec_ad: row?.dnssec_ad === 1 ? true : row?.dnssec_ad === 0 ? false : null,
+      answer_count: row?.answer_count ?? null,
+      status_detail: row?.status_detail ?? "Awaiting probe",
+      checked_at: row?.checked_at_ms ? toIsoOrNull(row.checked_at_ms) : null,
+    };
+  });
+
+  const eventsOut = [...events]
+    .sort((a, b) =>
+      b.started_at_ms !== a.started_at_ms
+        ? b.started_at_ms - a.started_at_ms
+        : a.event_id.localeCompare(b.event_id),
+    )
+    .slice(0, 50)
+    .map((e) => ({
+      event_id: e.event_id,
+      source: e.source,
+      entity_type: e.entity_type,
+      entity_code: e.entity_code,
+      entity_name: e.entity_name,
+      datasource: e.datasource,
+      title: e.title,
+      summary: e.summary,
+      severity: e.severity,
+      score: e.score,
+      started_at: new Date(e.started_at_ms).toISOString(),
+      ended_at: e.ended_at_ms ? new Date(e.ended_at_ms).toISOString() : null,
+      reference_url: validatePublicHttpsUrl(e.reference_url) ?? "https://eyeeh.ca/network/",
+    }));
+
+  const countryStats = parseMetaJson<CaCountryStats>(metaByKey, "ca_country_stats");
+  const rawIxps = parseMetaJson<CaIxpEntry[]>(metaByKey, "ca_ixps") ?? [];
+  const ixps = rawIxps.map((ix) => ({
+    ...ix,
+    website: ix.website ? validatePublicHttpsUrl(ix.website) : null,
+  }));
+  const atlasSummary = parseMetaJson<AtlasCaSummary>(metaByKey, "atlas_ca_summary");
+  const radarSummary = parseMetaJson<RadarCaSummary>(metaByKey, "radar_ca_summary") ?? {
+    status: "token_required",
+    license: "CC BY-NC 4.0",
+    dashboard_url: "https://radar.cloudflare.com/ca",
+    checked_at: null,
+    dnssec_pct: null,
+    dns_noerror_pct: null,
+    dns_nxdomain_pct: null,
+    outage_count_7d: null,
+    hijack_events_7d: null,
+    leak_events_7d: null,
+    note: "Live Radar API polling is not yet enabled; direct Radar dashboard links remain active.",
+  };
+
+  const syncByKey = new Map<string, FeedSyncStateRow>(
+    (feedSyncStates ?? []).map((s) => [s.feed_key, s]),
+  );
+  const collectorKeys = [
+    ["net_doh_ca", "DoH DNS & DNSSEC Probes"],
+    ["net_ioda_ca", "IODA (Georgia Tech)"],
+    ["net_atlas_ca", "RIPE Atlas CA Probes"],
+    ["net_ripestat_ca", "RIPEstat Country Stats"],
+    ["net_ripestat_asns", "RIPEstat ASN Overview"],
+    ["net_peeringdb_ixps", "PeeringDB CA IXPs"],
+    ["net_radar_ca", "Cloudflare Radar CA (optional)"],
+  ] as const;
+
+  const summary = {
+    networks_total: networksOut.length,
+    networks_operational: networksOut.filter((n) => n.status === "operational").length,
+    networks_impacted: networksOut.filter(
+      (n) => n.status === "degraded" || n.status === "partial_outage" || n.status === "major_outage",
+    ).length,
+    networks_unknown: networksOut.filter((n) => n.status === "unknown").length,
+    dns_healthy: dnsOut.filter((d) => d.status === "operational").length,
+    dns_total: dnsOut.length,
+    active_events: eventsOut.filter((e) => e.ended_at === null).length,
+    recent_events: eventsOut.length,
+    ixp_count: ixps.length,
+  };
+
+  return {
+    schema_version: 1,
+    country: "CA",
+    generated_at: generatedAt,
+    attribution_notice: `${IODA_ATTRIBUTION} RIPEstat & RIPE Atlas data provided by RIPE NCC (sourceapp=eyeeh-titanhold). IXP data from PeeringDB. ${RADAR_ATTRIBUTION}. External Hurricane Electric BGP Toolkit links (bgp.he.net) are link-only and never scraped.`,
+    portal_links: {
+      radar_ca: "https://radar.cloudflare.com/ca",
+      bgp_he_ca: "https://bgp.he.net/country/CA",
+      ioda_ca: "https://ioda.inetintel.cc.gatech.edu/country/CA",
+      ripe_atlas_ca: "https://atlas.ripe.net/probes/?search=CA",
+      peeringdb_ca: "https://www.peeringdb.com/search/v2?q=CA",
+      bgp_tools: "https://bgp.tools/",
+    },
+    summary,
+    country_stats: countryStats,
+    atlas_summary: atlasSummary,
+    radar: radarSummary,
+    dns_resolvers: dnsOut,
+    networks: networksOut,
+    ixps,
+    events: eventsOut,
+    collectors: collectorKeys.map(([key, name]) => {
+      const s = syncByKey.get(key);
+      return {
+        key,
+        name,
+        last_synced_at: s ? toIsoOrNull(s.last_synced_at_ms) : null,
+        last_status: s ? s.last_status : null,
+      };
+    }),
   };
 }

@@ -36,10 +36,12 @@ REQUIRED_D1_TABLES = {
 REQUIRED_SITE_FILES = {
     "index.html",
     "breaches/index.html",
+    "network/index.html",
     "404.html",
     "assets/css/eyeeh.css",
     "assets/js/eyeeh.js",
     "assets/js/breaches.js",
+    "assets/js/network.js",
     "assets/data/catalog-fallback.json",
     "sitemap.xml",
     "_headers",
@@ -55,10 +57,15 @@ ALLOWED_INDEX_SCRIPT_TAG_RE = re.compile(
 ALLOWED_BREACHES_SCRIPT_TAG_RE = re.compile(
     r'^<script src="/assets/js/breaches\.js(?:\?v=\d+)?" defer></script>$'
 )
+ALLOWED_NETWORK_SCRIPT_TAG_RE = re.compile(
+    r'^<script src="/assets/js/network\.js(?:\?v=\d+)?" defer></script>$'
+)
 CATALOG_INTERNAL_FIELDS = frozenset(
     {"shard", "allowed_hosts", "probe_config", "advisory_config", "notes"}
 )
-SCRIPT_TAG_BLOCK_RE = re.compile(r"<script\b[^>]*>.*?</script\s*>", re.IGNORECASE | re.DOTALL)
+SCRIPT_TAG_BLOCK_RE = re.compile(
+    r"<script\b[^>]*>.*?</script\s*>", re.IGNORECASE | re.DOTALL
+)
 INLINE_STYLE_ATTR_RE = re.compile(r"<[a-zA-Z][^>]*\s+style\s*=", re.IGNORECASE)
 INLINE_EVENT_ATTR_RE = re.compile(r"<[a-zA-Z][^>]*\s+on[a-zA-Z]+\s*=", re.IGNORECASE)
 UNSAFE_SINKS = ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write")
@@ -93,7 +100,14 @@ ALLOWED_ADVISORY_ADAPTERS = {
     "slack_json",
     "stripe_json",
 }
-ALLOWED_PROBE_TYPES = {"oidc_discovery", "api_health", "api_auth_gateway", "service_ping", "auth_portal", "bgp_as_overview"}
+ALLOWED_PROBE_TYPES = {
+    "oidc_discovery",
+    "api_health",
+    "api_auth_gateway",
+    "service_ping",
+    "auth_portal",
+    "bgp_as_overview",
+}
 ALLOWED_ASN_ROLES = {"origin", "edge", "backbone", "dns", "byoip_origin"}
 STATUS_PAGE_HOST_SUBSTRINGS = (
     "statuspage.io",
@@ -112,7 +126,15 @@ MAX_EXTERNAL_FETCHES_PER_SHARD = 30
 MIN_DEEP_WIKI_LINES = 100
 
 BINARY_EXTENSIONS = {".png", ".ico", ".jpg", ".jpeg", ".gif", ".webp", ".woff2", ".pdf"}
-SKIP_DIRS = {".git", "__pycache__", "node_modules", ".wrangler", ".cf", "dist", "output"}
+SKIP_DIRS = {
+    ".git",
+    "__pycache__",
+    "node_modules",
+    ".wrangler",
+    ".cf",
+    "dist",
+    "output",
+}
 SKIP_ROOT_FILES = {"wrangler.deploy.jsonc"}
 
 FORBIDDEN_PHONE_1 = "416" + "-" + "276" + "-" + "2021"
@@ -161,7 +183,9 @@ def find_unescaped_currency(text: str) -> list[tuple[int, str]]:
             first = stripped[0]
             if first in ("`", "~"):
                 marker_len = len(stripped) - len(stripped.lstrip(first))
-                if marker_len >= 3 and (first == "~" or "`" not in stripped[marker_len:]):
+                if marker_len >= 3 and (
+                    first == "~" or "`" not in stripped[marker_len:]
+                ):
                     fence_char = first
                     fence_len = marker_len
                     inline_tick_len = 0
@@ -188,7 +212,12 @@ def find_unescaped_currency(text: str) -> list[tuple[int, str]]:
                 i = j
                 continue
 
-            if inline_tick_len == 0 and ch == "$" and i + 1 < n and line[i + 1].isdigit():
+            if (
+                inline_tick_len == 0
+                and ch == "$"
+                and i + 1 < n
+                and line[i + 1].isdigit()
+            ):
                 if _count_preceding_backslashes(line, i) % 2 == 0:
                     start = max(0, i - 10)
                     end = min(n, i + 12)
@@ -199,17 +228,17 @@ def find_unescaped_currency(text: str) -> list[tuple[int, str]]:
 
 
 def build_ceh_waf_1_expression(config: dict) -> str:
-    """Build the 40-path ceh_waf_1 expression for data.eyeeh.ca."""
+    """Build the 44-path ceh_waf_1 expression for data.eyeeh.ca."""
     artifacts = list(config["published_artifacts"])
     badges = [f"/badges/{svc['slug']}.svg" for svc in config["services"]]
     all_paths = artifacts + badges
-    if len(all_paths) != 40:
-        raise AssertionError(f"Expected 40 allowlisted paths, got {len(all_paths)}")
+    if len(all_paths) != 44:
+        raise AssertionError(f"Expected 44 allowlisted paths, got {len(all_paths)}")
     quoted = " ".join(f'"{p}"' for p in all_paths)
     return (
         '(http.host eq "data.eyeeh.ca" and '
         '(not (http.request.method in {"GET" "HEAD"}) or '
-        f'not (http.request.uri.path in {{{quoted}}})'
+        f"not (http.request.uri.path in {{{quoted}}})"
         "))"
     )
 
@@ -236,28 +265,47 @@ def _validate_https_url(url: str, allowed_hosts: list[str], label: str) -> None:
     else:
         raise AssertionError(f"{label} must not use IP literal: {url!r}")
     if host not in [h.lower() for h in allowed_hosts]:
-        raise AssertionError(f"{label} host {host!r} not in allowed_hosts {allowed_hosts!r}")
+        raise AssertionError(
+            f"{label} host {host!r} not in allowed_hosts {allowed_hosts!r}"
+        )
 
 
-def _validate_probe_url(url: str, official_url: str, allowed_hosts: list[str], label: str) -> None:
+def _validate_probe_url(
+    url: str, official_url: str, allowed_hosts: list[str], label: str
+) -> None:
     _validate_https_url(url, allowed_hosts, label)
     if url == official_url:
         raise AssertionError(f"{label} must not equal official_status_url: {url!r}")
     parsed = urlparse(url)
     host = (parsed.hostname or "").lower()
-    if host.startswith("status.") or any(s in host for s in STATUS_PAGE_HOST_SUBSTRINGS):
+    if host.startswith("status.") or any(
+        s in host for s in STATUS_PAGE_HOST_SUBSTRINGS
+    ):
         raise AssertionError(f"{label} must not target a status-page host: {host!r}")
     if host.startswith("www.") and parsed.path in ("", "/"):
-        raise AssertionError(f"{label} must not target a bare www. marketing homepage: {url!r}")
+        raise AssertionError(
+            f"{label} must not target a bare www. marketing homepage: {url!r}"
+        )
 
 
 def _validate_network_metadata(network: object, slug: str) -> None:
     if not isinstance(network, dict):
         raise AssertionError(f"{slug}.network must be an object")
-    for field in ("service_hosts", "observed_prefixes", "authoritative_ns", "dns_cert_targets"):
+    for field in (
+        "service_hosts",
+        "observed_prefixes",
+        "authoritative_ns",
+        "dns_cert_targets",
+    ):
         vals = network.get(field)
-        if not isinstance(vals, list) or not vals or not all(isinstance(v, str) and v for v in vals):
-            raise AssertionError(f"{slug}.network.{field} must be a non-empty list of strings")
+        if (
+            not isinstance(vals, list)
+            or not vals
+            or not all(isinstance(v, str) and v for v in vals)
+        ):
+            raise AssertionError(
+                f"{slug}.network.{field} must be a non-empty list of strings"
+            )
     for prefix in network["observed_prefixes"]:
         try:
             ipaddress.ip_network(prefix, strict=True)
@@ -275,7 +323,9 @@ def _validate_network_metadata(network: object, slug: str) -> None:
         if not isinstance(entry.get("holder"), str) or not entry["holder"]:
             raise AssertionError(f"{slug}.network AS{asn} missing holder")
         if entry.get("role") not in ALLOWED_ASN_ROLES:
-            raise AssertionError(f"{slug}.network AS{asn} invalid role {entry.get('role')!r}")
+            raise AssertionError(
+                f"{slug}.network AS{asn} invalid role {entry.get('role')!r}"
+            )
     if not isinstance(network.get("bgp_monitor_ready"), bool):
         raise AssertionError(f"{slug}.network.bgp_monitor_ready must be boolean")
     for url_field in ("ip_ranges_url", "ip_ranges_docs_url"):
@@ -283,7 +333,9 @@ def _validate_network_metadata(network: object, slug: str) -> None:
         if val is not None:
             parsed = urlparse(val) if isinstance(val, str) else None
             if parsed is None or parsed.scheme != "https" or not parsed.hostname:
-                raise AssertionError(f"{slug}.network.{url_field} must be null or https:// URL, got {val!r}")
+                raise AssertionError(
+                    f"{slug}.network.{url_field} must be null or https:// URL, got {val!r}"
+                )
 
 
 def verify_services_config(repo_root: Path) -> tuple[dict, str]:
@@ -293,7 +345,9 @@ def verify_services_config(repo_root: Path) -> tuple[dict, str]:
     config = json.loads(config_path.read_text(encoding="utf-8"))
 
     if config.get("schema_version") != 4:
-        raise AssertionError(f"Expected schema_version == 4, got {config.get('schema_version')!r}")
+        raise AssertionError(
+            f"Expected schema_version == 4, got {config.get('schema_version')!r}"
+        )
 
     services = config.get("services", [])
     if len(services) != 33:
@@ -305,7 +359,9 @@ def verify_services_config(repo_root: Path) -> tuple[dict, str]:
 
     missing_required = REQUIRED_VENDOR_SLUGS - set(slugs)
     if missing_required:
-        raise AssertionError(f"Missing required vendor slugs: {sorted(missing_required)}")
+        raise AssertionError(
+            f"Missing required vendor slugs: {sorted(missing_required)}"
+        )
 
     shard_counts = {0: 0, 1: 0, 2: 0}
     shard_fetches = {0: 0, 1: 0, 2: 0}
@@ -323,27 +379,50 @@ def verify_services_config(repo_root: Path) -> tuple[dict, str]:
         _validate_https_url(official_url, allowed_hosts, f"{slug}.official_status_url")
         probe_config = svc.get("probe_config")
         if adapter == "official_link_only":
-            if probe_config is not None or svc.get("probe_endpoint") is not None or svc.get("probe_type") is not None:
-                raise AssertionError(f"{slug} is official_link_only and must have null probe fields")
+            if (
+                probe_config is not None
+                or svc.get("probe_endpoint") is not None
+                or svc.get("probe_type") is not None
+            ):
+                raise AssertionError(
+                    f"{slug} is official_link_only and must have null probe fields"
+                )
         else:
             if svc.get("probe_type") not in ALLOWED_PROBE_TYPES:
-                raise AssertionError(f"{slug} has invalid probe_type {svc.get('probe_type')!r}")
+                raise AssertionError(
+                    f"{slug} has invalid probe_type {svc.get('probe_type')!r}"
+                )
             if not isinstance(probe_config, dict):
-                raise AssertionError(f"{slug} uses {adapter} and must define probe_config")
+                raise AssertionError(
+                    f"{slug} uses {adapter} and must define probe_config"
+                )
             probe_url = probe_config.get("url")
             if not isinstance(probe_url, str) or svc.get("probe_endpoint") != probe_url:
-                raise AssertionError(f"{slug}.probe_endpoint must match probe_config.url")
-            _validate_probe_url(probe_url, official_url, allowed_hosts, f"{slug}.probe_config.url")
+                raise AssertionError(
+                    f"{slug}.probe_endpoint must match probe_config.url"
+                )
+            _validate_probe_url(
+                probe_url, official_url, allowed_hosts, f"{slug}.probe_config.url"
+            )
             shard_fetches[shard] += 1
             secondary_url = probe_config.get("secondary_url")
             if secondary_url is not None:
-                _validate_probe_url(secondary_url, official_url, allowed_hosts, f"{slug}.probe_config.secondary_url")
+                _validate_probe_url(
+                    secondary_url,
+                    official_url,
+                    allowed_hosts,
+                    f"{slug}.probe_config.secondary_url",
+                )
                 shard_fetches[shard] += 1
             expect_status = probe_config.get("expect_status")
             if not isinstance(expect_status, list) or not expect_status:
-                raise AssertionError(f"{slug}.probe_config.expect_status must be non-empty")
+                raise AssertionError(
+                    f"{slug}.probe_config.expect_status must be non-empty"
+                )
             if any(st in (401, 403) for st in expect_status):
-                if not probe_config.get("expect_content_type") and not probe_config.get("expect_body_contains"):
+                if not probe_config.get("expect_content_type") and not probe_config.get(
+                    "expect_body_contains"
+                ):
                     raise AssertionError(
                         f"{slug}.probe_config accepting 401/403 must set expect_content_type or expect_body_contains"
                     )
@@ -353,7 +432,9 @@ def verify_services_config(repo_root: Path) -> tuple[dict, str]:
             if not isinstance(adv, dict):
                 raise AssertionError(f"{slug}.advisory_config must be object or null")
             if adv.get("adapter") not in ALLOWED_ADVISORY_ADAPTERS:
-                raise AssertionError(f"{slug}.advisory_config invalid adapter {adv.get('adapter')!r}")
+                raise AssertionError(
+                    f"{slug}.advisory_config invalid adapter {adv.get('adapter')!r}"
+                )
             adv_url = adv.get("url")
             if not isinstance(adv_url, str):
                 raise AssertionError(f"{slug}.advisory_config.url must be string")
@@ -361,7 +442,9 @@ def verify_services_config(repo_root: Path) -> tuple[dict, str]:
             shard_fetches[shard] += 2  # up to 1 redirect hop
 
     if shard_counts != {0: 11, 1: 11, 2: 11}:
-        raise AssertionError(f"Expected shard counts {{0: 11, 1: 11, 2: 11}}, got {shard_counts}")
+        raise AssertionError(
+            f"Expected shard counts {{0: 11, 1: 11, 2: 11}}, got {shard_counts}"
+        )
     for shard, fetches in shard_fetches.items():
         if fetches > MAX_EXTERNAL_FETCHES_PER_SHARD:
             raise AssertionError(
@@ -388,7 +471,9 @@ def verify_worker_configs(repo_root: Path) -> None:
         raise AssertionError("wrangler.jsonc must not define routes")
     crons = wrangler.get("triggers", {}).get("crons", [])
     if len(crons) > 1:
-        raise AssertionError(f"wrangler.jsonc must have <= 1 cron trigger, got {len(crons)}")
+        raise AssertionError(
+            f"wrangler.jsonc must have <= 1 cron trigger, got {len(crons)}"
+        )
     d1_dbs = wrangler.get("d1_databases", [])
     if not d1_dbs or d1_dbs[0].get("database_id") != "<D1_DATABASE_ID>":
         raise AssertionError("wrangler.jsonc must use <D1_DATABASE_ID> placeholder")
@@ -398,17 +483,23 @@ def verify_worker_configs(repo_root: Path) -> None:
         raise AssertionError("Missing cloudflare.config.ts")
     cf_text = cf_config_path.read_text(encoding="utf-8")
     if "workersDev: false" not in cf_text or "previewUrls: false" not in cf_text:
-        raise AssertionError("cloudflare.config.ts must set workersDev: false and previewUrls: false")
+        raise AssertionError(
+            "cloudflare.config.ts must set workersDev: false and previewUrls: false"
+        )
     if "domains:" in cf_text or "routes:" in cf_text:
         raise AssertionError("cloudflare.config.ts must not define domains or routes")
 
     gitignore_path = repo_root / ".gitignore"
     if not gitignore_path.is_file():
         raise AssertionError("Missing .gitignore")
-    ignored = {line.strip() for line in gitignore_path.read_text(encoding="utf-8").splitlines()}
+    ignored = {
+        line.strip() for line in gitignore_path.read_text(encoding="utf-8").splitlines()
+    }
     for local_file in SKIP_ROOT_FILES:
         if local_file not in ignored:
-            raise AssertionError(f".gitignore must exclude local deploy overlay {local_file}")
+            raise AssertionError(
+                f".gitignore must exclude local deploy overlay {local_file}"
+            )
         if (repo_root / ".git").exists():
             proc = subprocess.run(
                 ["git", "-C", str(repo_root), "ls-files", "--", local_file],
@@ -417,7 +508,9 @@ def verify_worker_configs(repo_root: Path) -> None:
                 check=False,
             )
             if proc.returncode != 0:
-                raise AssertionError(f"git ls-files failed for {local_file}: {proc.stderr.strip()}")
+                raise AssertionError(
+                    f"git ls-files failed for {local_file}: {proc.stderr.strip()}"
+                )
             if proc.stdout.strip():
                 raise AssertionError(
                     f"Local deploy overlay {local_file} must not be tracked in Git"
@@ -446,9 +539,16 @@ def verify_d1_migration(repo_root: Path) -> None:
     if not mig3_path.is_file():
         raise AssertionError("Missing migrations/d1/0003_advisories_ai_breaches.sql")
     mig3 = mig3_path.read_text(encoding="utf-8")
-    for token in ("ai_analysis_json", "ai_calls", "CREATE TABLE IF NOT EXISTS breaches", "CREATE TABLE IF NOT EXISTS feed_sync_state"):
+    for token in (
+        "ai_analysis_json",
+        "ai_calls",
+        "CREATE TABLE IF NOT EXISTS breaches",
+        "CREATE TABLE IF NOT EXISTS feed_sync_state",
+    ):
         if token not in mig3:
-            raise AssertionError(f"Missing token {token!r} in 0003_advisories_ai_breaches.sql")
+            raise AssertionError(
+                f"Missing token {token!r} in 0003_advisories_ai_breaches.sql"
+            )
     mig4_path = repo_root / "migrations" / "d1" / "0004_breach_sources.sql"
     if not mig4_path.is_file():
         raise AssertionError("Missing migrations/d1/0004_breach_sources.sql")
@@ -456,6 +556,71 @@ def verify_d1_migration(repo_root: Path) -> None:
     for token in ("ransomware_live", "cisa_kev", "verification", "is_canadian"):
         if token not in mig4:
             raise AssertionError(f"Missing token {token!r} in 0004_breach_sources.sql")
+    mig5_path = repo_root / "migrations" / "d1" / "0005_leak_ransom_feeds.sql"
+    if not mig5_path.is_file():
+        raise AssertionError("Missing migrations/d1/0005_leak_ransom_feeds.sql")
+    mig5 = mig5_path.read_text(encoding="utf-8")
+    for token in ("ransomfeed", "xposedornot", "ransomlook_leaks"):
+        if token not in mig5:
+            raise AssertionError(
+                f"Missing token {token!r} in 0005_leak_ransom_feeds.sql"
+            )
+    mig6_path = repo_root / "migrations" / "d1" / "0006_network_health.sql"
+    if not mig6_path.is_file():
+        raise AssertionError("Missing migrations/d1/0006_network_health.sql")
+    mig6 = mig6_path.read_text(encoding="utf-8")
+    for token in (
+        "network_isp_state",
+        "network_dns_state",
+        "network_events",
+        "network_meta",
+    ):
+        if token not in mig6:
+            raise AssertionError(f"Missing token {token!r} in 0006_network_health.sql")
+
+
+def verify_canadian_networks_config(repo_root: Path) -> None:
+    cfg_path = repo_root / "config" / "canadian-networks.json"
+    if not cfg_path.is_file():
+        raise AssertionError("Missing config/canadian-networks.json")
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    if cfg.get("schema_version") != 1 or cfg.get("country") != "CA":
+        raise AssertionError(
+            "canadian-networks.json must have schema_version=1 and country=CA"
+        )
+    networks = cfg.get("networks")
+    if not isinstance(networks, list) or len(networks) < 15:
+        raise AssertionError("canadian-networks.json must define >= 15 networks")
+    seen_asns: set[int] = set()
+    seen_slugs: set[str] = set()
+    allowed_tiers = {"national", "regional", "independent", "satellite_infra"}
+    for entry in networks:
+        asn = entry.get("asn")
+        if (
+            not isinstance(asn, int)
+            or isinstance(asn, bool)
+            or asn <= 0
+            or asn in seen_asns
+        ):
+            raise AssertionError(
+                f"Invalid or duplicate ASN in canadian-networks.json: {asn!r}"
+            )
+        seen_asns.add(asn)
+        slug = entry.get("slug")
+        if not isinstance(slug, str) or not slug or slug in seen_slugs:
+            raise AssertionError(f"Invalid or duplicate slug for AS{asn}")
+        seen_slugs.add(slug)
+        if entry.get("tier") not in allowed_tiers:
+            raise AssertionError(f"Invalid tier for AS{asn}: {entry.get('tier')!r}")
+    resolvers = cfg.get("dns_resolvers")
+    if not isinstance(resolvers, list) or not resolvers:
+        raise AssertionError("canadian-networks.json must define dns_resolvers")
+    for r in resolvers:
+        _validate_https_url(
+            r["endpoint_url"], r["allowed_hosts"], f"dns_resolvers.{r['key']}"
+        )
+        if r.get("protocol") not in {"doh_json", "doh_wire"}:
+            raise AssertionError(f"Invalid DoH protocol for {r.get('key')!r}")
 
 
 def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
@@ -497,13 +662,26 @@ def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
                 raise AssertionError(
                     f"{path} must contain only external deferred breaches.js (no inline or extra <script>)"
                 )
+        elif path == site_dir / "network" / "index.html":
+            blocks = SCRIPT_TAG_BLOCK_RE.findall(text)
+            if (
+                len(blocks) != 1
+                or not ALLOWED_NETWORK_SCRIPT_TAG_RE.match(blocks[0])
+                or lower.count("<script") != 1
+                or lower.count("</script") != 1
+            ):
+                raise AssertionError(
+                    f"{path} must contain only external deferred network.js (no inline or extra <script>)"
+                )
         elif "<script" in lower:
             raise AssertionError(f"Inline/external <script> not allowed in {path}")
         if suffix == ".html":
             if INLINE_STYLE_ATTR_RE.search(text):
                 raise AssertionError(f"Inline style attribute not allowed in {path}")
             if INLINE_EVENT_ATTR_RE.search(text):
-                raise AssertionError(f"Inline event handler attribute not allowed in {path}")
+                raise AssertionError(
+                    f"Inline event handler attribute not allowed in {path}"
+                )
         for sink in UNSAFE_SINKS:
             if sink in text:
                 raise AssertionError(f"Unsafe DOM sink {sink!r} found in {path}")
@@ -511,7 +689,9 @@ def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
             raise AssertionError(f"Unsafe eval() call found in {path}")
 
     if services_config is None:
-        services_config = json.loads((repo_root / "config" / "services.json").read_text(encoding="utf-8"))
+        services_config = json.loads(
+            (repo_root / "config" / "services.json").read_text(encoding="utf-8")
+        )
     fallback_path = site_dir / "assets" / "data" / "catalog-fallback.json"
     fallback = json.loads(fallback_path.read_text(encoding="utf-8"))
     if fallback.get("schema_version") != 4:
@@ -522,9 +702,13 @@ def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
     if not isinstance(fallback_services, list) or len(fallback_services) != 33:
         raise AssertionError("catalog-fallback.json must contain 33 services")
     expected_slugs = [svc["slug"] for svc in services_config.get("services", [])]
-    actual_slugs = [svc.get("slug") for svc in fallback_services if isinstance(svc, dict)]
+    actual_slugs = [
+        svc.get("slug") for svc in fallback_services if isinstance(svc, dict)
+    ]
     if actual_slugs != expected_slugs:
-        raise AssertionError("catalog-fallback.json slugs do not match config/services.json (exact order)")
+        raise AssertionError(
+            "catalog-fallback.json slugs do not match config/services.json (exact order)"
+        )
     for svc in fallback_services:
         leaked = sorted(CATALOG_INTERNAL_FIELDS & set(svc.keys()))
         if leaked:
@@ -539,7 +723,9 @@ def verify_wiki_completeness(wiki_root: Path, services_config: dict) -> None:
     if not wiki_root.is_dir():
         raise AssertionError(f"Wiki directory not found: {wiki_root}")
 
-    missing_files = [name for name in REQUIRED_WIKI_FILES if not (wiki_root / name).is_file()]
+    missing_files = [
+        name for name in REQUIRED_WIKI_FILES if not (wiki_root / name).is_file()
+    ]
     if missing_files:
         raise AssertionError(f"Missing required wiki files: {missing_files}")
 
@@ -608,8 +794,16 @@ def scan_text_hygiene(
                 raise AssertionError(
                     f"Unescaped currency found in {path}:{line_no}: {snippet!r}"
                 )
-        is_wiki_md = path.suffix.lower() == ".md" and (is_wiki_root or ".wiki-work" in rel_parts)
-        if path.name == "AGENTS.md" or "src" in rel_parts or is_wiki_md:
+        is_wiki_md = path.suffix.lower() == ".md" and (
+            is_wiki_root or ".wiki-work" in rel_parts
+        )
+        if (
+            path.name == "AGENTS.md"
+            or path.name == "_headers"
+            or "src" in rel_parts
+            or "site" in rel_parts
+            or is_wiki_md
+        ):
             if S_MAXAGE_RE.search(text):
                 raise AssertionError(f"RFC 9111 s-maxage directive found in {path}")
         checked += 1
@@ -618,12 +812,16 @@ def scan_text_hygiene(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Verify EyeEh repository invariants.")
-    parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parent.parent)
+    parser.add_argument(
+        "--repo-root", type=Path, default=Path(__file__).resolve().parent.parent
+    )
     parser.add_argument("--check-wiki", type=Path, default=None)
     args = parser.parse_args(argv)
 
     repo_root = args.repo_root.resolve()
     config, expr = verify_services_config(repo_root)
+    if (repo_root / "config" / "canadian-networks.json").is_file():
+        verify_canadian_networks_config(repo_root)
     verify_worker_configs(repo_root)
     verify_d1_migration(repo_root)
     verify_site(repo_root, services_config=config)
@@ -633,7 +831,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.check_wiki is not None:
         wiki_root = args.check_wiki.resolve()
         verify_wiki_completeness(wiki_root, config)
-        wiki_files = scan_text_hygiene(wiki_root, skip_wiki_dir=False, is_wiki_root=True)
+        wiki_files = scan_text_hygiene(
+            wiki_root, skip_wiki_dir=False, is_wiki_root=True
+        )
 
     print(
         f"verify_repo OK: 33 services (11/11/11 shards), ceh_waf_1={len(expr)} chars, "

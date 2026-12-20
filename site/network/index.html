@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>EyeEh — Canadian Network &amp; BGP Health</title>
+  <meta name="description" content="Open Canadian ISP BGP routing health, .ca DNS/DNSSEC status, RIPE Atlas probes, IXPs, IODA anomalies, and Cloudflare Radar links.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="canonical" href="https://eyeeh.ca/network/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="EyeEh">
+  <meta property="og:title" content="EyeEh — Canadian Network &amp; BGP Health">
+  <meta property="og:description" content="Open Canadian ISP BGP routing health, .ca DNS/DNSSEC status, RIPE Atlas probes, IXPs, IODA anomalies, and Cloudflare Radar links.">
+  <meta property="og:url" content="https://eyeeh.ca/network/">
+  <meta property="og:locale" content="en_CA">
+  <meta property="og:locale:alternate" content="fr_CA">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="EyeEh — Canadian Network &amp; BGP Health">
+  <meta name="twitter:description" content="Open Canadian ISP BGP routing health, .ca DNS/DNSSEC status, RIPE Atlas probes, IXPs, IODA anomalies, and Cloudflare Radar links.">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Network &amp; BGP Health RSS 2.0" href="https://data.eyeeh.ca/network.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Service Status RSS 2.0" href="https://data.eyeeh.ca/rss.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Breaches &amp; Advisories RSS 2.0" href="https://data.eyeeh.ca/breaches.xml">
+  <link rel="alternate" type="application/atom+xml" title="EyeEh Incident Atom Feed" href="https://data.eyeeh.ca/feed.xml">
+  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=10">
+  <script src="/assets/js/network.js?v=2" defer></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden" data-i18n="skip_to_main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <a class="brand-link" href="/">
+          <svg class="brand-mark" width="44" height="28" viewBox="0 0 44 28" aria-hidden="true" focusable="false">
+            <path class="brand-eye-sclera" d="M2 14C8.2 2.6 35.8 2.6 42 14C35.8 25.4 8.2 25.4 2 14Z"/>
+            <circle class="brand-eye-iris" cx="22" cy="14" r="6.9"/>
+            <g transform="translate(22 13.9) scale(0.96)">
+              <path class="brand-eye-leaf" d="M0-5.1L1.1-3.1L2.3-3.6L1.8-1.1L3.4-2.1L3.7-1.1L5.3-0.8L4.7 0.3L5.2 0.9L2.6 2.1L2.9 2.9L0.4 2.5L0.5 5.1H-0.5L-0.4 2.5L-2.9 2.9L-2.6 2.1L-5.2 0.9L-4.7 0.3L-5.3-0.8L-3.7-1.1L-3.4-2.1L-1.8-1.1L-2.3-3.6L-1.1-3.1Z"/>
+            </g>
+            <circle class="brand-eye-glint" cx="25.8" cy="10.2" r="1.05"/>
+          </svg>
+          <span class="brand-wordmark">Eye<span class="brand-wordmark-eh">Eh</span></span>
+        </a>
+        <p class="tagline" data-i18n="tagline">Canadian Network &amp; BGP Health</p>
+      </div>
+
+      <nav class="site-nav" aria-label="Primary" data-i18n-aria="nav_primary">
+        <a href="/" class="nav-link" data-i18n="nav_status">Service Status</a>
+        <a href="/network/" class="nav-link" aria-current="page" data-i18n="nav_network">Network Health</a>
+        <a href="/breaches/" class="nav-link" data-i18n="nav_breaches">Breaches &amp; Advisories</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="segmented lang-switch" role="group" aria-label="Language" data-i18n-aria="lang_group">
+          <button type="button" class="lang-btn" data-lang-choice="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang-choice="fr" aria-pressed="false">FR</button>
+        </div>
+        <div class="theme-switch segmented" role="group" aria-label="Color theme" data-i18n-aria="theme_group">
+          <button type="button" class="theme-btn" data-theme-choice="system" aria-pressed="true" data-i18n="theme_system">System</button>
+          <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false" data-i18n="theme_light">Light</button>
+          <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false" data-i18n="theme_dark">Dark</button>
+        </div>
+        <a href="/#feeds" class="btn btn-primary" data-i18n="nav_feeds">Feeds &amp; Badges</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container main-content" tabindex="-1">
+    <h1 id="page-title" class="page-heading" data-i18n="page_heading">Canadian Network &amp; BGP Health</h1>
+
+    <section id="net-global-banner" class="banner banner-global" data-tone="unknown" aria-live="polite">
+      <div class="banner-body">
+        <span id="net-banner-glyph" class="status-glyph" aria-hidden="true">&#9679;</span>
+        <div>
+          <p id="net-banner-title" class="banner-title" data-i18n="banner_loading">Loading Canadian ISP BGP, DNS/DNSSEC &amp; probe telemetry</p>
+          <p id="net-banner-detail" class="banner-detail" data-i18n="banner_detail">Open telemetry aggregated from RIPEstat, RIPE Atlas, Georgia Tech IODA, PeeringDB Canadian IXPs, and DoH DNSSEC probes (1.1.1.1, 8.8.8.8, CIRA Canadian Shield). Hurricane Electric (bgp.he.net) and Cloudflare Radar portals are linked directly.</p>
+        </div>
+      </div>
+    </section>
+
+    <div id="net-stale-banner" class="banner banner-stale" role="status" hidden>
+      <p id="net-stale-banner-text" class="banner-title" data-i18n="stale_default">Canadian network snapshot is unavailable or older than 2 hours.</p>
+    </div>
+
+    <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+    <section class="kpi-section" aria-labelledby="net-kpi-heading">
+      <h2 id="net-kpi-heading" class="visually-hidden" data-i18n="kpi_heading">Canadian Network Summary</h2>
+      <div class="kpi-strip">
+        <div class="kpi-card kpi-operational">
+          <span class="kpi-label" data-i18n="kpi_asns">CA Announced ASNs</span>
+          <span id="kpi-ca-asns" class="kpi-value">&mdash;</span>
+        </div>
+        <div class="kpi-card kpi-maintenance">
+          <span class="kpi-label" data-i18n="kpi_prefixes">CA Prefixes (v4 / v6)</span>
+          <span id="kpi-ca-prefixes" class="kpi-value">&mdash;</span>
+        </div>
+        <div class="kpi-card kpi-operational">
+          <span class="kpi-label" data-i18n="kpi_atlas">RIPE Atlas CA Probes</span>
+          <span id="kpi-atlas-probes" class="kpi-value">&mdash;</span>
+        </div>
+        <div class="kpi-card kpi-operational">
+          <span class="kpi-label" data-i18n="kpi_dns">.ca DNS / DNSSEC</span>
+          <span id="kpi-dns-health" class="kpi-value">&mdash;</span>
+        </div>
+        <div class="kpi-card kpi-ca-incidents">
+          <span class="kpi-label" data-i18n="kpi_events">7d Anomalies (IODA/Radar)</span>
+          <span id="kpi-net-events" class="kpi-value">&mdash;</span>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="external-portals-heading">
+      <div class="section-heading-row">
+        <h2 id="external-portals-heading" data-i18n="portals_heading">Open Network Intelligence Portals</h2>
+        <p class="section-note" data-i18n="portals_note">Direct country-level views (bgp.he.net is link-only and never scraped).</p>
+      </div>
+      <div id="external-portals-row" class="portal-link-grid">
+        <a class="portal-card ext-link" href="https://radar.cloudflare.com/ca" target="_blank" rel="noopener noreferrer">
+          <strong>Cloudflare Radar (CA)</strong>
+          <span class="portal-meta" data-i18n="portal_radar_desc">Traffic, DNS, RPKI, BGP leaks &amp; outages</span>
+        </a>
+        <a class="portal-card ext-link" href="https://bgp.he.net/country/CA" target="_blank" rel="noopener noreferrer">
+          <strong>bgp.he.net (Canada)</strong>
+          <span class="portal-meta" data-i18n="portal_he_desc">Hurricane Electric BGP Toolkit (link-only)</span>
+        </a>
+        <a class="portal-card ext-link" href="https://ioda.inetintel.cc.gatech.edu/country/CA" target="_blank" rel="noopener noreferrer">
+          <strong>IODA (Canada)</strong>
+          <span class="portal-meta" data-i18n="portal_ioda_desc">Georgia Tech macroscopic outage signals</span>
+        </a>
+        <a class="portal-card ext-link" href="https://atlas.ripe.net/probes/?search=CA" target="_blank" rel="noopener noreferrer">
+          <strong>RIPE Atlas (CA)</strong>
+          <span class="portal-meta" data-i18n="portal_atlas_desc">Live probes &amp; anchors across Canadian ISPs</span>
+        </a>
+        <a class="portal-card ext-link" href="https://bgp.tools/" target="_blank" rel="noopener noreferrer">
+          <strong>bgp.tools</strong>
+          <span class="portal-meta" data-i18n="portal_tools_desc">Global routing table &amp; ASN directory</span>
+        </a>
+      </div>
+    </section>
+
+    <section aria-labelledby="dns-heading">
+      <div class="section-heading-row">
+        <h2 id="dns-heading" data-i18n="dns_heading">.ca DNS &amp; DNSSEC Resolver Health</h2>
+        <p class="section-note" data-i18n="dns_note">Checked every 15 minutes via unauthenticated DoH (JSON + CIRA RFC 8484 wireformat).</p>
+      </div>
+      <div id="dns-grid" class="dns-grid"></div>
+    </section>
+
+    <section id="radar-section" aria-labelledby="radar-heading">
+      <div class="section-heading-row">
+        <h2 id="radar-heading" data-i18n="radar_heading">Cloudflare Radar Canada Overview</h2>
+        <span id="radar-status-pill" class="source-pill">CC BY-NC 4.0</span>
+      </div>
+      <div id="radar-panel" class="card radar-card">
+        <p class="dialog-note" data-i18n="radar_loading">Loading Radar integration status&hellip;</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="isp-heading">
+      <div class="section-heading-row">
+        <h2 id="isp-heading" data-i18n="isp_heading">Canadian ISP &amp; Backbone BGP Directory</h2>
+        <p class="section-note">
+          <span data-i18n="direct_feed_label">Feeds:</span>
+          <a href="https://data.eyeeh.ca/v1/network-ca.json" rel="noopener noreferrer">/v1/network-ca.json</a>
+          &middot;
+          <a href="https://data.eyeeh.ca/network.xml" rel="noopener noreferrer">/network.xml (RSS)</a>
+        </p>
+      </div>
+
+      <div class="toolbar">
+        <div class="category-bar" role="group" aria-label="Filter by network tier" data-i18n-aria="tier_group">
+          <button type="button" class="cat-btn" data-tier="all" aria-pressed="true" data-i18n="tier_all">All</button>
+          <button type="button" class="cat-btn" data-tier="national" aria-pressed="false" data-i18n="tier_national">National Backbones</button>
+          <button type="button" class="cat-btn" data-tier="regional" aria-pressed="false" data-i18n="tier_regional">Regional Carriers</button>
+          <button type="button" class="cat-btn" data-tier="independent" aria-pressed="false" data-i18n="tier_independent">Independent ISPs</button>
+          <button type="button" class="cat-btn" data-tier="satellite_infra" aria-pressed="false" data-i18n="tier_satellite_infra">Satellite &amp; CA Infra</button>
+        </div>
+        <div class="control-row">
+          <div class="field field-search">
+            <label for="isp-search"><span data-i18n="label_search">Search</span> <kbd class="kbd-hint" aria-hidden="true">/</kbd></label>
+            <input id="isp-search" type="search" placeholder="Filter by ISP, ASN (e.g. AS5769), region, or holder" autocomplete="off" data-i18n-placeholder="search_placeholder">
+          </div>
+          <div class="field field-actions">
+            <button type="button" id="net-refresh-btn" class="btn btn-secondary" data-i18n="btn_refresh">Refresh</button>
+          </div>
+        </div>
+        <div class="results-meta export-row">
+          <p id="isp-results-count" class="results-count" aria-live="polite" data-i18n="loading_short">Loading networks&hellip;</p>
+          <div class="btn-group">
+            <button type="button" id="net-export-csv-btn" class="btn btn-small btn-secondary" disabled data-i18n="btn_export_csv">Export CSV</button>
+            <button type="button" id="net-export-json-btn" class="btn btn-small btn-secondary" disabled data-i18n="btn_export_json">Export JSON</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="isp-table-wrap" class="table-wrap"></div>
+      <noscript>
+        <div class="card noscript-card">
+          <h3>JavaScript Disabled</h3>
+          <p>Read the same Canadian BGP &amp; DNS data directly from <a href="https://data.eyeeh.ca/v1/network-ca.json">/v1/network-ca.json</a> or subscribe to <a href="https://data.eyeeh.ca/network.xml">/network.xml</a> (RSS 2.0).</p>
+        </div>
+      </noscript>
+    </section>
+
+    <section aria-labelledby="events-heading">
+      <div class="section-heading-row">
+        <h2 id="events-heading" data-i18n="events_heading">Recent Canadian Network &amp; BGP Anomalies</h2>
+        <span id="events-count" class="results-count" aria-live="polite">0 events</span>
+      </div>
+      <div id="network-events-list" class="incidents-list"></div>
+    </section>
+
+    <section aria-labelledby="ixp-heading">
+      <div class="section-heading-row">
+        <h2 id="ixp-heading" data-i18n="ixp_heading">Canadian Internet Exchange Points (PeeringDB)</h2>
+        <p class="section-note" data-i18n="ixp_note">Refreshed daily from PeeringDB public API.</p>
+      </div>
+      <div id="ixp-table-wrap" class="table-wrap"></div>
+    </section>
+
+    <details class="source-health-details" id="net-collectors-details">
+      <summary data-i18n="collectors_heading">Collector Health &amp; Cadence</summary>
+      <div id="net-collectors-grid" class="health-grid" role="list"></div>
+    </details>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-meta">
+        <p><strong data-i18n="footer_last_update">Last network snapshot:</strong> <time id="net-last-updated">&mdash;</time></p>
+        <p id="net-poll-status" class="footer-note">Auto-refreshing every ~5m (pauses when tab is hidden).</p>
+      </div>
+      <div class="footer-disclosures">
+        <p>
+          <strong data-i18n="footer_attribution">Attribution &amp; Open Data:</strong>
+          RIPEstat &amp; <a class="ext-link" href="https://atlas.ripe.net/" target="_blank" rel="noopener noreferrer">RIPE Atlas</a> (RIPE NCC),
+          <a class="ext-link" href="https://ioda.inetintel.cc.gatech.edu/country/CA" target="_blank" rel="noopener noreferrer">IODA</a> (Copyright &copy; 2021&ndash;2026 Georgia Tech Research Corporation, All Rights Reserved),
+          <a class="ext-link" href="https://www.peeringdb.com/" target="_blank" rel="noopener noreferrer">PeeringDB</a>,
+          <a class="ext-link" href="https://www.cira.ca/en/canadian-shield/" target="_blank" rel="noopener noreferrer">CIRA Canadian Shield</a>,
+          <a class="ext-link" href="https://radar.cloudflare.com/ca" target="_blank" rel="noopener noreferrer">Cloudflare Radar</a> (CC BY-NC 4.0), and link-only references to
+          <a class="ext-link" href="https://bgp.he.net/country/CA" target="_blank" rel="noopener noreferrer">Hurricane Electric bgp.he.net</a> and
+          <a class="ext-link" href="https://bgp.tools/" target="_blank" rel="noopener noreferrer">bgp.tools</a>.
+        </p>
+        <p>
+          <strong data-i18n="footer_privacy_label">Privacy:</strong>
+          <span data-i18n="footer_privacy_body">This dashboard uses cookieless Cloudflare Web Analytics. No tracking cookies or personal data are collected.</span>
+        </p>
+        <p class="footer-links">
+          <a href="/" data-i18n="nav_status">Service Status</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/breaches/" data-i18n="nav_breaches">Breaches &amp; Advisories</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="mailto:security@titanhold.ca">security@titanhold.ca</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>+1 (437) 332-1211 (<a href="https://t.me/TitanHoldCA" rel="noopener noreferrer">Telegram TitanHoldCA</a> / Signal)</span>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/.github/blob/main/SECURITY.md" rel="noopener noreferrer">Security Policy</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>MIT License &copy; 2026 Andrew Paolucci</span>
+        </p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -22,10 +22,10 @@ Every contributor, maintainer, and automated agent working on **EyeEh** (`https:
 4. **`E4` — Edge Cache-Busting, RFC 9111 `Cache-Control` & Random-Path `404` R2 Class B Shield:**
    - `http_request_transform` strips query strings on `data.eyeeh.ca`.
    - Cache Rule sets `cache: true`, Ignore Query String, and `edge_ttl.mode: "respect_origin"` (never `override_origin`, which enforces a 2-hour floor on Free plans).
-   - **Never** include `s-maxage` alongside `stale-while-revalidate` (per RFC 9111 §4.2.4, `s-maxage` disables `stale-while-revalidate`):
-     - `/v1/status.json` & `/feed.xml`: `"public, max-age=60, stale-while-revalidate=300, stale-if-error=86400"`
-     - `/v1/history-24h.json`, `/v1/history-90d.json`, `/v1/incidents.json`, `/v1/catalog.json`, & `/badges/*.svg`: `"public, max-age=300, stale-while-revalidate=900, stale-if-error=86400"`
-   - Exact 40-path allowlist in `ceh_waf_1` blocks unknown paths at WAF Phase 1 with `0` R2 Class B reads (7 static artifacts incl. `/v1/breaches.json` + 33 `/badges/<slug>.svg`).
+- **Never** include `s-maxage` alongside `stale-while-revalidate` (per RFC 9111 §4.2.4, `s-maxage` disables `stale-while-revalidate`):
+     - `/v1/status.json`, `/feed.xml`, & `/rss.xml`: `"public, max-age=60, stale-while-revalidate=300, stale-if-error=86400"`
+     - `/v1/history-24h.json`, `/v1/history-90d.json`, `/v1/incidents.json`, `/v1/catalog.json`, `/v1/breaches.json`, `/breaches.xml`, `/v1/network-ca.json`, `/network.xml`, & `/badges/*.svg`: `"public, max-age=300, stale-while-revalidate=900, stale-if-error=86400"`
+   - Exact 44-path allowlist in `ceh_waf_1` blocks unknown paths at WAF Phase 1 with `0` R2 Class B reads (11 static artifacts incl. `/rss.xml`, `/breaches.xml`, `/v1/network-ca.json`, `/network.xml` + 33 `/badges/<slug>.svg`).
    - `\$1` Cloudflare account budget alert serves as the R2 overage backstop.
 
 5. **`E5` — Coalesced D1 & Delta-Gated R2 Shared-Account Circuit Breakers:**
@@ -50,7 +50,7 @@ Every contributor, maintainer, and automated agent working on **EyeEh** (`https:
 8. **`E8` — `eyeeh.ca` Edge Hardening & `ceh_*` Preservation:**
    - Never add a 6th WAF rule or run bare `apply_hardening.py` / `build_blocklist.py`.
    - Use scoped `cloudflare-edge-hardening` `zones/eyeeh.ca.d/` config + live backup to `~/backups/` + `cf rulesets entrypoint replace --validate-only`, preserving `ceh_waf_1..4`, `ceh_hdr_1..2`, `ceh_cfg_1` (`disable_rum: true`), `ceh_rw_eyeeh_strip_qs`, `ceh_cache_eyeeh_data`, `ceh_redir_www_to_root`, and `ceh_rl_1`.
-   - Add `data.eyeeh.ca` `GET`/`HEAD` + 40-path lock to `ceh_waf_1`, `skip_hosts` to `ceh_waf_2..4`, and `ceh_hdr_2` ordered after `ceh_hdr_1` setting `Cross-Origin-Resource-Policy: cross-origin`, `Access-Control-Allow-Origin: *`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`, and `Referrer-Policy: no-referrer`.
+   - Add `data.eyeeh.ca` `GET`/`HEAD` + 44-path lock to `ceh_waf_1`, `skip_hosts` to `ceh_waf_2..4`, and `ceh_hdr_2` ordered after `ceh_hdr_1` setting `Cross-Origin-Resource-Policy: cross-origin`, `Access-Control-Allow-Origin: *`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`, and `Referrer-Policy: no-referrer`.
 
 9. **`E9` — RUM & Frontend Poll Hygiene:**
    - Preserve `ceh_cfg_1` `disable_rum: true`.

@@ -777,6 +777,18 @@ class MockD1Database implements D1LikeDatabase {
       };
     }
 
+    if (sql.startsWith("DELETE FROM network_events")) {
+      return { results: [], success: true, meta: { rows_read: 0, rows_written: 0, changes: 0 } };
+    }
+
+    if (sql.includes("FROM network_isp_state") || sql.includes("FROM network_dns_state") || sql.includes("FROM network_events") || sql.includes("FROM network_meta")) {
+      return { results: [], success: true, meta: { rows_read: 0, rows_written: 0 } };
+    }
+
+    if (sql.startsWith("INSERT INTO network_")) {
+      return { results: [], success: true, meta: { rows_read: 0, rows_written: 1, changes: 1 } };
+    }
+
     throw new Error(`Unhandled SQL in MockD1Database: ${sql}`);
   }
 }
@@ -1480,7 +1492,7 @@ describe("route-less Worker fetch() and 3-shard runPollTick() (E2, E4, E5, E10)"
     assert.equal(res.headers.get("Cache-Control"), "no-store");
   });
 
-  it("executes all 3 shards end-to-end, seeds 33 service_state rows, publishes all 39 R2 keys, and delta-skips quiet repeat tick", async () => {
+  it("executes all 3 shards end-to-end, seeds 33 service_state rows, publishes all 44 R2 keys, and delta-skips quiet repeat tick", async () => {
     const db = new MockD1Database();
     const r2 = new MockR2Bucket();
     const requestedUrls: string[] = [];
@@ -1530,7 +1542,7 @@ describe("route-less Worker fetch() and 3-shard runPollTick() (E2, E4, E5, E10)"
       assert.equal(row.last_changed_at_ms, 0);
     }
 
-    // All 40 R2 keys published (7 static + 33 badges), no leading slashes, valid RFC 9111 Cache-Control.
+    // All 44 R2 keys published (11 static + 33 badges), no leading slashes, valid RFC 9111 Cache-Control.
     const expectedKeys = new Set<string>([
       "v1/status.json",
       "v1/history-24h.json",
@@ -1538,22 +1550,28 @@ describe("route-less Worker fetch() and 3-shard runPollTick() (E2, E4, E5, E10)"
       "v1/incidents.json",
       "v1/catalog.json",
       "v1/breaches.json",
+      "v1/network-ca.json",
       "feed.xml",
+      "rss.xml",
+      "breaches.xml",
+      "network.xml",
       ...SERVICES.map((svc) => `badges/${svc.slug}.svg`),
     ]);
-    assert.equal(expectedKeys.size, 40);
+    assert.equal(expectedKeys.size, 44);
     assert.deepEqual(new Set(r2.objects.keys()), expectedKeys);
     for (const [key, obj] of r2.objects.entries()) {
       assert.equal(key.startsWith("/"), false);
       const cc = obj.options?.httpMetadata?.cacheControl ?? "";
       const expectedCc =
-        key === "v1/status.json" || key === "feed.xml" ? CACHE_CONTROL_FAST : CACHE_CONTROL_SLOW;
+        key === "v1/status.json" || key === "feed.xml" || key === "rss.xml"
+          ? CACHE_CONTROL_FAST
+          : CACHE_CONTROL_SLOW;
       assert.equal(cc, expectedCc, `Unexpected Cache-Control on ${key}`);
       assert.equal(/s-maxage/i.test(cc), false);
     }
 
     const digests = await loadArtifactDigests(db);
-    assert.equal(digests.rows.length, 40);
+    assert.equal(digests.rows.length, 44);
     assert.ok(db.batchSizes.every((size) => size <= D1_BATCH_MAX_STATEMENTS));
 
     // Quiet repeat tick (non-quarter-hour, unchanged statuses) only re-uploads v1/status.json.

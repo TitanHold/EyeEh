@@ -4,11 +4,13 @@
  * Enforces:
  * - E2: route-less (workersDev: false, previewUrls: false, fetch() always returns 404)
  * - E3: deterministic 3-shard polling, max 4 concurrent fetches, zero Workflows
- * - E4: RFC 9111 Cache-Control headers on all 39 R2 artifacts
+ * - E4: RFC 9111 Cache-Control headers on all 44 R2 artifacts
  * - E5: coalesced D1 writes, delta-gated R2 puts, shared-account quota_ledger circuit breaker
  */
 
 import { fetchDueCanadianBreachFeeds } from "./adapters/breach-feeds.ts";
+import { fetchDueCanadianNetworkHealth } from "./adapters/network-health.ts";
+import { fetchRadarCaSummary } from "./adapters/radar-ca.ts";
 import { pollPlatformProbe } from "./adapters/platform-probe.ts";
 import { pollVendorAdvisory } from "./adapters/vendor-advisories.ts";
 import {
@@ -26,8 +28,14 @@ import {
   buildHistory24hJson,
   buildHistory90dJson,
   buildIncidentsJson,
+  buildNetworkCaJson,
   buildStatusJson,
 } from "./artifacts/json.ts";
+import {
+  buildBreachesRssXml,
+  buildNetworkRssXml,
+  buildStatusRssXml,
+} from "./artifacts/rss.ts";
 import { buildBadgeSvg } from "./artifacts/svg.ts";
 import { CATALOG, SERVICES, SERVICES_BY_SLUG, getShardServices } from "./catalog.ts";
 import {
@@ -37,8 +45,12 @@ import {
   loadDailyRollups90d,
   loadFeedSyncStates,
   loadHourlyRollups24h,
+  loadNetworkDnsStates,
+  loadNetworkIspStates,
+  loadNetworkMeta,
   loadRecentBreaches,
   loadRecentIncidents,
+  loadRecentNetworkEvents,
   persistShardResults,
   persistVendorAdvisories,
   pruneRetentionTick,
@@ -52,6 +64,10 @@ import {
   upsertArtifactDigests,
   upsertBreaches,
   upsertFeedSyncStates,
+  upsertNetworkDnsStates,
+  upsertNetworkEvents,
+  upsertNetworkIspStates,
+  upsertNetworkMeta,
 } from "./d1-ledger.ts";
 import { MAX_CONCURRENCY, mapWithConcurrency } from "./quarantine-fetch.ts";
 import { computeR2Key, publishArtifactsDelta } from "./r2-publisher.ts";
@@ -79,6 +95,7 @@ const EST_TICK_WRITES = 30;
 const EST_TICK_R2_A = 6;
 const CONTENT_TYPE_JSON = "application/json; charset=utf-8";
 const CONTENT_TYPE_ATOM = "application/atom+xml; charset=utf-8";
+const CONTENT_TYPE_RSS = "application/rss+xml; charset=utf-8";
 const CONTENT_TYPE_SVG = "image/svg+xml; charset=utf-8";
 
 export interface PollTickSummary {
@@ -336,7 +353,9 @@ export async function runPollTick(
 
   // Scheduled Canadian & global breach / cyber advisory sync (<=4 feeds/tick at :00-:05 or cold start).
   const needBreaches =
-    minuteOfHour <= 5 || !existingDigests.has(computeR2Key("/v1/breaches.json"));
+    minuteOfHour <= 5 ||
+    !existingDigests.has(computeR2Key("/v1/breaches.json")) ||
+    !existingDigests.has(computeR2Key("/breaches.xml"));
   let breachRows = [] as Awaited<ReturnType<typeof loadRecentBreaches>>["rows"];
   let feedSyncRows: FeedSyncStateRow[] = [];
   if (needBreaches) {
@@ -344,7 +363,10 @@ export async function runPollTick(
     actualReads += syncRes.rowsRead;
     actualWrites += syncRes.rowsWritten;
     const syncMap = new Map(syncRes.rows.map((r) => [r.feed_key, r]));
-    const fetchedBreaches = await fetchDueCanadianBreachFeeds(syncMap, nowMs, fetchImpl, 4);
+    // Keep worst-case external subrequests comfortably under Workers Free 50/invocation
+    // (Shard 1 worst-case 28 + 2 feeds x 2 + 3 RansomLook details x 2 = 38/50).
+    const maxBreachBatch = minuteOfHour === 0 ? 2 : 3;
+    const fetchedBreaches = await fetchDueCanadianBreachFeeds(syncMap, nowMs, fetchImpl, maxBreachBatch);
     if (fetchedBreaches.breaches.length > 0) {
       const bUp = await upsertBreaches(env.EYEEH_DB, fetchedBreaches.breaches);
       actualReads += bUp.rowsRead;
@@ -390,6 +412,125 @@ export async function runPollTick(
           }
         }
       }
+    }
+  }
+
+  // Scheduled Canadian ISP BGP, DNS/DNSSEC, IXP & outage telemetry sync (staggered away from :00-:05 & :16/:30/:46).
+  const isNetworkWindow =
+    !needBreaches &&
+    minuteOfHour >= 12 &&
+    minuteOfHour !== 16 &&
+    minuteOfHour !== 30 &&
+    minuteOfHour !== 46;
+  const hasNetworkDigests =
+    existingDigests.has(computeR2Key("/v1/network-ca.json")) &&
+    existingDigests.has(computeR2Key("/network.xml"));
+  let networkDidWork = !hasNetworkDigests;
+  let needNetworkPublish = !hasNetworkDigests;
+  let networkIsps = [] as Awaited<ReturnType<typeof loadNetworkIspStates>>["rows"];
+  let networkDns = [] as Awaited<ReturnType<typeof loadNetworkDnsStates>>["rows"];
+  let networkEvents = [] as Awaited<ReturnType<typeof loadRecentNetworkEvents>>["rows"];
+  let networkMeta = [] as Awaited<ReturnType<typeof loadNetworkMeta>>["rows"];
+  let networkSyncRows: FeedSyncStateRow[] = feedSyncRows;
+  if (isNetworkWindow || !hasNetworkDigests) {
+    const netSyncRes = feedSyncRows.length > 0 ? { rows: feedSyncRows, rowsRead: 0, rowsWritten: 0 } : await loadFeedSyncStates(env.EYEEH_DB);
+    actualReads += netSyncRes.rowsRead;
+    actualWrites += netSyncRes.rowsWritten;
+    const netSyncMap = new Map(netSyncRes.rows.map((r) => [r.feed_key, r]));
+
+    const ispLoad = await loadNetworkIspStates(env.EYEEH_DB);
+    actualReads += ispLoad.rowsRead;
+    actualWrites += ispLoad.rowsWritten;
+    const ispMap = new Map(ispLoad.rows.map((r) => [r.asn, r]));
+
+    if (isNetworkWindow) {
+      const fetchedNet = await fetchDueCanadianNetworkHealth(netSyncMap, ispMap, nowMs, fetchImpl);
+      if (fetchedNet.ispUpdates.length > 0) {
+        const up = await upsertNetworkIspStates(env.EYEEH_DB, fetchedNet.ispUpdates);
+        actualReads += up.rowsRead;
+        actualWrites += up.rowsWritten;
+        for (const r of fetchedNet.ispUpdates) ispMap.set(r.asn, r);
+        networkDidWork = true;
+      }
+      if (fetchedNet.dnsUpdates.length > 0) {
+        const up = await upsertNetworkDnsStates(env.EYEEH_DB, fetchedNet.dnsUpdates);
+        actualReads += up.rowsRead;
+        actualWrites += up.rowsWritten;
+        networkDidWork = true;
+      }
+      if (fetchedNet.eventUpdates.length > 0) {
+        const up = await upsertNetworkEvents(env.EYEEH_DB, fetchedNet.eventUpdates);
+        actualReads += up.rowsRead;
+        actualWrites += up.rowsWritten;
+        networkDidWork = true;
+      }
+      if (fetchedNet.metaUpdates.length > 0) {
+        const up = await upsertNetworkMeta(env.EYEEH_DB, fetchedNet.metaUpdates);
+        actualReads += up.rowsRead;
+        actualWrites += up.rowsWritten;
+        networkDidWork = true;
+      }
+      if (fetchedNet.syncUpdates.length > 0) {
+        const up = await upsertFeedSyncStates(env.EYEEH_DB, fetchedNet.syncUpdates);
+        actualReads += up.rowsRead;
+        actualWrites += up.rowsWritten;
+        for (const s of fetchedNet.syncUpdates) {
+          netSyncMap.set(s.feed_key, s);
+        }
+        networkDidWork = true;
+      }
+
+      // Optional Cloudflare Radar CA sync (runs hourly only when RADAR_API_TOKEN is provisioned and network batch was idle).
+      const prevRadar = netSyncMap.get("net_radar_ca");
+      const radarDue = !prevRadar || nowMs - prevRadar.last_synced_at_ms >= 60 * 60_000;
+      if (env.RADAR_API_TOKEN && fetchedNet.fetchCount === 0 && radarDue) {
+        const radarRes = await fetchRadarCaSummary(env.RADAR_API_TOKEN, nowMs, fetchImpl);
+        const rmUp = await upsertNetworkMeta(env.EYEEH_DB, [
+          {
+            meta_key: "radar_ca_summary",
+            payload_json: JSON.stringify(radarRes.summary),
+            updated_at_ms: nowMs,
+          },
+        ]);
+        actualReads += rmUp.rowsRead;
+        actualWrites += rmUp.rowsWritten;
+        if (radarRes.events.length > 0) {
+          const reUp = await upsertNetworkEvents(env.EYEEH_DB, radarRes.events);
+          actualReads += reUp.rowsRead;
+          actualWrites += reUp.rowsWritten;
+        }
+        const radarSyncRow: FeedSyncStateRow = {
+          feed_key: "net_radar_ca",
+          etag: null,
+          last_modified: null,
+          content_sha256: null,
+          last_synced_at_ms: nowMs,
+          last_status: radarRes.summary.status === "active" ? 200 : 0,
+        };
+        const rsUp = await upsertFeedSyncStates(env.EYEEH_DB, [radarSyncRow]);
+        actualReads += rsUp.rowsRead;
+        actualWrites += rsUp.rowsWritten;
+        netSyncMap.set("net_radar_ca", radarSyncRow);
+        networkDidWork = true;
+      }
+    }
+
+    if (networkDidWork) {
+      needNetworkPublish = true;
+      networkSyncRows = [...netSyncMap.values()];
+      networkIsps = [...ispMap.values()].sort((a, b) => a.asn - b.asn);
+      const [freshDns, freshEvents, freshMeta] = await Promise.all([
+        loadNetworkDnsStates(env.EYEEH_DB),
+        loadRecentNetworkEvents(env.EYEEH_DB, 60),
+        loadNetworkMeta(env.EYEEH_DB),
+      ]);
+      for (const r of [freshDns, freshEvents, freshMeta]) {
+        actualReads += r.rowsRead;
+        actualWrites += r.rowsWritten;
+      }
+      networkDns = freshDns.rows;
+      networkEvents = freshEvents.rows;
+      networkMeta = freshMeta.rows;
     }
   }
 
@@ -465,6 +606,17 @@ export async function runPollTick(
       cacheControl: CACHE_CONTROL_FAST,
     },
     {
+      key: computeR2Key("/rss.xml"),
+      body: buildStatusRssXml({
+        catalog: CATALOG,
+        incidents: incidentsRes.rows,
+        dataOrigin: env.PUBLIC_DATA_ORIGIN,
+        siteOrigin: env.PUBLIC_SITE_ORIGIN,
+      }),
+      contentType: CONTENT_TYPE_RSS,
+      cacheControl: CACHE_CONTROL_FAST,
+    },
+    {
       key: computeR2Key("/v1/catalog.json"),
       body: JSON.stringify(buildCatalogJson({ catalog: CATALOG })),
       contentType: CONTENT_TYPE_JSON,
@@ -473,14 +625,55 @@ export async function runPollTick(
   ];
 
   if (needBreaches) {
-    artifacts.push({
-      key: computeR2Key("/v1/breaches.json"),
-      body: JSON.stringify(
-        buildBreachesJson({ breaches: breachRows, feedSyncStates: feedSyncRows }),
-      ),
-      contentType: CONTENT_TYPE_JSON,
-      cacheControl: CACHE_CONTROL_SLOW,
-    });
+    artifacts.push(
+      {
+        key: computeR2Key("/v1/breaches.json"),
+        body: JSON.stringify(
+          buildBreachesJson({ breaches: breachRows, feedSyncStates: feedSyncRows }),
+        ),
+        contentType: CONTENT_TYPE_JSON,
+        cacheControl: CACHE_CONTROL_SLOW,
+      },
+      {
+        key: computeR2Key("/breaches.xml"),
+        body: buildBreachesRssXml({
+          breaches: breachRows,
+          dataOrigin: env.PUBLIC_DATA_ORIGIN,
+          siteOrigin: env.PUBLIC_SITE_ORIGIN,
+        }),
+        contentType: CONTENT_TYPE_RSS,
+        cacheControl: CACHE_CONTROL_SLOW,
+      },
+    );
+  }
+
+  if (needNetworkPublish) {
+    artifacts.push(
+      {
+        key: computeR2Key("/v1/network-ca.json"),
+        body: JSON.stringify(
+          buildNetworkCaJson({
+            isps: networkIsps,
+            dns: networkDns,
+            events: networkEvents,
+            meta: networkMeta,
+            feedSyncStates: networkSyncRows,
+          }),
+        ),
+        contentType: CONTENT_TYPE_JSON,
+        cacheControl: CACHE_CONTROL_SLOW,
+      },
+      {
+        key: computeR2Key("/network.xml"),
+        body: buildNetworkRssXml({
+          events: networkEvents,
+          dataOrigin: env.PUBLIC_DATA_ORIGIN,
+          siteOrigin: env.PUBLIC_SITE_ORIGIN,
+        }),
+        contentType: CONTENT_TYPE_RSS,
+        cacheControl: CACHE_CONTROL_SLOW,
+      },
+    );
   }
 
   if (needHistory24h) {
