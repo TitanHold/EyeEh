@@ -249,7 +249,8 @@ describe("EyeEh pure-static frontend security & invariants", () => {
 
     for (const directive of [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com",
+      "script-src 'self' https://static.cloudflareinsights.com",
+      "script-src-attr 'none'",
       "style-src 'self'",
       "img-src 'self' https://eyeeh-data.titanhold.ca",
       "connect-src 'self' https://eyeeh-data.titanhold.ca https://cloudflareinsights.com",
@@ -260,6 +261,7 @@ describe("EyeEh pure-static frontend security & invariants", () => {
     ]) {
       assert.ok(headers.includes(directive), `Missing CSP directive: ${directive}`);
     }
+    assert.equal(headers.includes("'unsafe-inline'"), false, "CSP must not allow 'unsafe-inline'");
   });
 
   it("validates safeHttpsUrl against adversarial inputs", () => {
