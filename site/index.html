@@ -3,135 +3,275 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>EyeEh — Canadian Business Service Status</title>
-  <meta name="description" content="Zero-cost public status page monitoring essential web services for Canadian business operations.">
+  <meta name="description" content="Public status dashboard monitoring 33 essential web services for Canadian business operations from official vendor feeds.">
+  <link rel="alternate" type="application/atom+xml" title="EyeEh Incident Atom Feed" href="https://eyeeh-data.titanhold.ca/feed.xml">
   <link rel="stylesheet" href="/assets/css/eyeeh.css">
+  <script src="/assets/js/eyeeh.js" defer></script>
 </head>
 <body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
   <header class="site-header">
-    <div class="container">
-      <h1>EyeEh</h1>
-      <p class="tagline">Canadian Business Service Status &amp; Outage Monitor</p>
-      <div class="banner" role="status">
-        <strong>Wave 1 Complete / Alpha</strong> — Catalog and private foundation are ready; live automated polling and snapshot publishing activate in Waves 2–4.
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-row">
+          <svg class="brand-mark" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path fill="currentColor" d="M12 1.8l1.7 4.2 2.4-1.2-.8 4.4 3.5-1.5-1.2 2.4 2.9 1.6-3.7 1.3.7 2.2-4.6-.5v4.8h-1.8v-4.8l-4.6.5.7-2.2-3.7-1.3 2.9-1.6-1.2-2.4 3.5 1.5-.8-4.4 2.4 1.2z"/>
+          </svg>
+          <h1 id="page-title" class="brand-wordmark">EyeEh</h1>
+        </div>
+        <p class="tagline">Canadian Business Service Status</p>
+      </div>
+
+      <div class="header-actions">
+        <div class="theme-switch" role="group" aria-label="Color theme">
+          <button type="button" class="theme-btn" data-theme-choice="system" aria-pressed="true">System</button>
+          <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false">Light</button>
+          <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false">Dark</button>
+        </div>
+        <button type="button" id="open-embed-btn" class="btn btn-primary">Feeds &amp; Badges</button>
       </div>
     </div>
   </header>
 
-  <main class="container">
-    <section aria-labelledby="categories-heading">
-      <h2 id="categories-heading">Monitored Service Categories (33 Services)</h2>
-      <div class="grid">
-        <article class="card">
-          <h3>Productivity, Cloud &amp; Identity</h3>
-          <ul>
-            <li>Microsoft 365</li>
-            <li>Microsoft Azure (Canada Central / East)</li>
-            <li>Google Workspace</li>
-            <li>Google Cloud (Montreal / Toronto)</li>
-            <li>Amazon Web Services (ca-central-1 / ca-west-1)</li>
-            <li>Cloudflare (YYZ, YUL, YVR, YYC, YOW, YWG, YHZ)</li>
-            <li>GitHub</li>
-            <li>Slack</li>
-            <li>Zoom</li>
-            <li>Atlassian</li>
-            <li>1Password (1password.ca)</li>
-            <li>Okta</li>
-            <li>Cisco Duo</li>
-          </ul>
-        </article>
-
-        <article class="card">
-          <h3>Network, Storage &amp; Physical Security</h3>
-          <ul>
-            <li>Ubiquiti (UniFi Cloud)</li>
-            <li>Synology</li>
-            <li>Ring</li>
-            <li>Cisco Meraki</li>
-          </ul>
-        </article>
-
-        <article class="card">
-          <h3>Canadian POS, Payments &amp; E-Commerce</h3>
-          <ul>
-            <li>Clover POS</li>
-            <li>Shopify</li>
-            <li>Square POS (Canada)</li>
-            <li>Stripe</li>
-            <li>Moneris</li>
-            <li>Interac</li>
-          </ul>
-        </article>
-
-        <article class="card">
-          <h3>Canadian Accounting, Payroll &amp; HR</h3>
-          <ul>
-            <li>Intuit QuickBooks (Canada)</li>
-            <li>Xero</li>
-            <li>Wagepoint</li>
-            <li>Dayforce</li>
-          </ul>
-        </article>
-
-        <article class="card">
-          <h3>Canadian Telecom &amp; ISP Backbones</h3>
-          <ul>
-            <li>Rogers</li>
-            <li>Bell Canada</li>
-            <li>Telus</li>
-          </ul>
-        </article>
-
-        <article class="card">
-          <h3>Canadian Shipping, Logistics &amp; Gov Portals</h3>
-          <ul>
-            <li>Canada Post</li>
-            <li>Purolator</li>
-            <li>CRA My Business Account</li>
-          </ul>
-        </article>
+  <main id="main-content" class="container main-content" tabindex="-1">
+    <section id="global-banner" class="banner banner-global" data-tone="unknown" aria-live="polite" aria-atomic="true">
+      <div class="banner-body">
+        <span id="global-banner-glyph" class="status-glyph" aria-hidden="true">&#9679;</span>
+        <div>
+          <p id="global-banner-title" class="banner-title">Checking official Canadian business service feeds</p>
+          <p id="global-banner-detail" class="banner-detail">Loading latest published snapshot from eyeeh-data.titanhold.ca.</p>
+        </div>
       </div>
     </section>
 
-    <section aria-labelledby="data-plane-heading">
-      <h2 id="data-plane-heading">Public Data Plane &amp; Feeds</h2>
-      <p>
-        Static JSON snapshots, Atom feeds, and SVG status badges are served directly from R2 at
-        <code>https://eyeeh-data.titanhold.ca</code> with zero Worker invocations on hot reads:
-      </p>
-      <ul>
-        <li><a href="https://eyeeh-data.titanhold.ca/v1/status.json">/v1/status.json</a></li>
-        <li><a href="https://eyeeh-data.titanhold.ca/v1/history-24h.json">/v1/history-24h.json</a></li>
-        <li><a href="https://eyeeh-data.titanhold.ca/v1/history-90d.json">/v1/history-90d.json</a></li>
-        <li><a href="https://eyeeh-data.titanhold.ca/v1/incidents.json">/v1/incidents.json</a></li>
-        <li><a href="https://eyeeh-data.titanhold.ca/v1/catalog.json">/v1/catalog.json</a></li>
-        <li><a href="https://eyeeh-data.titanhold.ca/feed.xml">/feed.xml</a> (Atom)</li>
-      </ul>
+    <div id="stale-banner" class="banner banner-stale" role="status" hidden>
+      <p id="stale-banner-text" class="banner-title">Live status snapshot is unavailable or older than 15 minutes.</p>
+    </div>
+
+    <section class="kpi-section" aria-labelledby="kpi-heading">
+      <h2 id="kpi-heading" class="visually-hidden">Service Status Summary</h2>
+      <dl class="kpi-strip">
+        <div class="kpi-card kpi-operational">
+          <dt>Operational</dt>
+          <dd id="kpi-operational">0</dd>
+        </div>
+        <div class="kpi-card kpi-impacted">
+          <dt>Degraded / Outage</dt>
+          <dd id="kpi-impacted">0</dd>
+        </div>
+        <div class="kpi-card kpi-maintenance">
+          <dt>Maintenance</dt>
+          <dd id="kpi-maintenance">0</dd>
+        </div>
+        <div class="kpi-card kpi-link-only">
+          <dt>Link-only / See vendor</dt>
+          <dd id="kpi-link-only">0</dd>
+        </div>
+        <div class="kpi-card kpi-ca-incidents">
+          <dt>Active CA Incidents</dt>
+          <dd id="kpi-ca-incidents">0</dd>
+        </div>
+      </dl>
     </section>
 
-    <section aria-labelledby="notices-heading">
-      <h2 id="notices-heading">Disclosures &amp; Contact</h2>
-      <p>
-        <strong>Non-Affiliation:</strong> EyeEh is an independent status aggregator operated by TitanHold. All product names,
-        trademarks, and service marks belong to their respective owners. Status data is sourced exclusively from official
-        vendor status feeds; services without a public feed link directly to the vendor's official page.
-      </p>
-      <p>
-        <strong>Privacy:</strong> This site uses cookieless Cloudflare Web Analytics. No tracking cookies or personal data are collected.
-      </p>
-      <p>
-        <strong>Contact &amp; Security:</strong>
-        <a href="mailto:security@titanhold.ca">security@titanhold.ca</a> &middot;
-        +1 (437) 332-1211 (<a href="https://t.me/TitanHoldCA">Telegram TitanHoldCA</a> / Signal) &middot;
-        <a href="https://github.com/TitanHold/EyeEh">GitHub Repository</a> &middot;
-        <a href="https://github.com/TitanHold/EyeEh/wiki">Documentation Wiki</a>
-      </p>
+    <section class="toolbar" aria-labelledby="filter-heading">
+      <h2 id="filter-heading" class="visually-hidden">Filter Services</h2>
+      <div class="category-bar" role="group" aria-label="Filter by category">
+        <button type="button" class="cat-btn" data-category="all" aria-pressed="true">All (33)</button>
+        <button type="button" class="cat-btn" data-category="Productivity, Cloud &amp; Identity" aria-pressed="false">Productivity, Cloud &amp; Identity</button>
+        <button type="button" class="cat-btn" data-category="Network, Storage &amp; Physical Security" aria-pressed="false">Network, Storage &amp; Physical Security</button>
+        <button type="button" class="cat-btn" data-category="Canadian POS, Payments &amp; E-Commerce" aria-pressed="false">Canadian POS, Payments &amp; E-Commerce</button>
+        <button type="button" class="cat-btn" data-category="Canadian Accounting, Payroll &amp; HR" aria-pressed="false">Canadian Accounting, Payroll &amp; HR</button>
+        <button type="button" class="cat-btn" data-category="Canadian Telecom &amp; ISP Backbones" aria-pressed="false">Canadian Telecom &amp; ISP Backbones</button>
+        <button type="button" class="cat-btn" data-category="Canadian Shipping, Logistics &amp; Gov Portals" aria-pressed="false">Canadian Shipping, Logistics &amp; Gov Portals</button>
+      </div>
+
+      <div class="control-row">
+        <div class="field">
+          <label for="status-filter">Status</label>
+          <select id="status-filter">
+            <option value="all">All statuses</option>
+            <option value="operational">Operational</option>
+            <option value="degraded">Degraded</option>
+            <option value="partial_outage">Partial Outage</option>
+            <option value="major_outage">Major Outage</option>
+            <option value="maintenance">Maintenance</option>
+            <option value="unknown">Unknown</option>
+            <option value="link_only">See vendor</option>
+          </select>
+        </div>
+
+        <div class="field field-check">
+          <input id="ca-only-filter" type="checkbox">
+          <label for="ca-only-filter">Canada-impacted only</label>
+        </div>
+
+        <div class="field field-search">
+          <label for="search-filter">Search</label>
+          <input id="search-filter" type="search" placeholder="Filter by service or region" autocomplete="off">
+        </div>
+
+        <div class="field field-actions">
+          <button type="button" id="refresh-btn" class="btn btn-secondary">Refresh</button>
+        </div>
+      </div>
+
+      <div class="results-meta">
+        <p id="results-count" class="results-count" aria-live="polite">Loading 33 services</p>
+        <button type="button" id="clear-filters-btn" class="btn-link" hidden>Reset filters</button>
+      </div>
     </section>
+
+    <section class="services-section" aria-labelledby="services-heading">
+      <div class="section-heading-row">
+        <h2 id="services-heading">Monitored Services</h2>
+        <p class="section-note">24-hour sparkline ticks run oldest to newest (UTC). Official link-only portals are never probed.</p>
+      </div>
+      <div id="service-grid" class="service-grid"></div>
+      <noscript>
+        <div class="card noscript-card">
+          <h3>JavaScript Disabled</h3>
+          <p>EyeEh renders its live status grid in the browser with no cookies or third-party scripts. You can read the same official status artifacts directly:</p>
+          <ul>
+            <li><a href="https://eyeeh-data.titanhold.ca/v1/status.json">Status JSON (/v1/status.json)</a></li>
+            <li><a href="https://eyeeh-data.titanhold.ca/v1/incidents.json">Incidents JSON (/v1/incidents.json)</a></li>
+            <li><a href="https://eyeeh-data.titanhold.ca/v1/catalog.json">Service Catalog JSON (/v1/catalog.json)</a></li>
+            <li><a href="https://eyeeh-data.titanhold.ca/feed.xml">Atom Feed (/feed.xml)</a></li>
+          </ul>
+        </div>
+      </noscript>
+    </section>
+
+    <section id="incidents-section" class="incidents-section" aria-labelledby="incidents-heading">
+      <h2 id="incidents-heading">Active &amp; Recent Incidents</h2>
+      <div id="incidents-list" class="incidents-list"></div>
+    </section>
+
+    <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+    <dialog id="incident-dialog" closedby="any" aria-labelledby="incident-dialog-title">
+      <div class="dialog-header">
+        <h1 id="incident-dialog-title" class="dialog-title">Service Details</h1>
+        <form method="dialog">
+          <button type="submit" value="close" class="btn btn-secondary" autofocus>Close</button>
+        </form>
+      </div>
+      <div id="incident-dialog-body" class="dialog-body"></div>
+    </dialog>
+
+    <dialog id="embed-dialog" closedby="any" aria-labelledby="embed-dialog-title">
+      <div class="dialog-header">
+        <h1 id="embed-dialog-title" class="dialog-title">Feeds, JSON Endpoints &amp; Badges</h1>
+        <form method="dialog">
+          <button type="submit" value="close" class="btn btn-secondary">Close</button>
+        </form>
+      </div>
+      <div class="dialog-body">
+        <section class="dialog-section" aria-labelledby="feeds-subheading">
+          <h2 id="feeds-subheading">Atom Feed &amp; Public JSON Endpoints</h2>
+          <p class="dialog-note">Served directly from R2 custom domain <code>eyeeh-data.titanhold.ca</code> with zero Worker invocations.</p>
+          <ul class="endpoint-list" role="list">
+            <li class="endpoint-item">
+              <div class="endpoint-info">
+                <a href="https://eyeeh-data.titanhold.ca/feed.xml" rel="noopener noreferrer">Atom Feed (/feed.xml)</a>
+                <span class="endpoint-hint">RFC 4287 plain-text incident summaries</span>
+              </div>
+              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://eyeeh-data.titanhold.ca/feed.xml" data-copy-label="Atom feed URL">Copy URL</button>
+            </li>
+            <li class="endpoint-item">
+              <div class="endpoint-info">
+                <a href="https://eyeeh-data.titanhold.ca/v1/status.json" rel="noopener noreferrer">Status JSON (/v1/status.json)</a>
+                <span class="endpoint-hint">Primary snapshot with 24h ticks &amp; active incidents</span>
+              </div>
+              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://eyeeh-data.titanhold.ca/v1/status.json" data-copy-label="Status JSON URL">Copy URL</button>
+            </li>
+            <li class="endpoint-item">
+              <div class="endpoint-info">
+                <a href="https://eyeeh-data.titanhold.ca/v1/history-24h.json" rel="noopener noreferrer">24h History (/v1/history-24h.json)</a>
+                <span class="endpoint-hint">Hourly coalesced rollups</span>
+              </div>
+              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://eyeeh-data.titanhold.ca/v1/history-24h.json" data-copy-label="24h history URL">Copy URL</button>
+            </li>
+            <li class="endpoint-item">
+              <div class="endpoint-info">
+                <a href="https://eyeeh-data.titanhold.ca/v1/history-90d.json" rel="noopener noreferrer">90d History (/v1/history-90d.json)</a>
+                <span class="endpoint-hint">Daily UTC rollups</span>
+              </div>
+              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://eyeeh-data.titanhold.ca/v1/history-90d.json" data-copy-label="90d history URL">Copy URL</button>
+            </li>
+            <li class="endpoint-item">
+              <div class="endpoint-info">
+                <a href="https://eyeeh-data.titanhold.ca/v1/incidents.json" rel="noopener noreferrer">Incidents JSON (/v1/incidents.json)</a>
+                <span class="endpoint-hint">Recent sanitized incidents (capped at 200)</span>
+              </div>
+              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://eyeeh-data.titanhold.ca/v1/incidents.json" data-copy-label="Incidents JSON URL">Copy URL</button>
+            </li>
+            <li class="endpoint-item">
+              <div class="endpoint-info">
+                <a href="https://eyeeh-data.titanhold.ca/v1/catalog.json" rel="noopener noreferrer">Catalog JSON (/v1/catalog.json)</a>
+                <span class="endpoint-hint">Public service definitions (33 services)</span>
+              </div>
+              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://eyeeh-data.titanhold.ca/v1/catalog.json" data-copy-label="Catalog JSON URL">Copy URL</button>
+            </li>
+          </ul>
+        </section>
+
+        <section class="dialog-section" aria-labelledby="badges-subheading">
+          <h2 id="badges-subheading">SVG Status Badge Snippet</h2>
+          <div class="field">
+            <label for="badge-service-select">Service</label>
+            <select id="badge-service-select" autofocus></select>
+          </div>
+          <div class="badge-preview-box">
+            <img id="badge-preview-img" src="https://eyeeh-data.titanhold.ca/badges/cloudflare.svg" alt="Status badge preview" loading="lazy">
+          </div>
+          <div class="snippet-block">
+            <div class="snippet-header">
+              <span class="snippet-label">Markdown</span>
+              <button type="button" id="copy-md-btn" class="btn btn-small btn-secondary">Copy Markdown</button>
+            </div>
+            <pre class="snippet-code"><code id="badge-markdown-code"></code></pre>
+          </div>
+          <div class="snippet-block">
+            <div class="snippet-header">
+              <span class="snippet-label">HTML</span>
+              <button type="button" id="copy-html-btn" class="btn btn-small btn-secondary">Copy HTML</button>
+            </div>
+            <pre class="snippet-code"><code id="badge-html-code"></code></pre>
+          </div>
+        </section>
+      </div>
+    </dialog>
   </main>
 
   <footer class="site-footer">
-    <div class="container">
-      <p>EyeEh (Alpha) &middot; MIT License &copy; 2026 Andrew Paolucci</p>
+    <div class="container footer-inner">
+      <div class="footer-meta">
+        <p><strong>Last updated:</strong> <time id="last-updated">—</time></p>
+        <p id="poll-status" class="footer-note">Auto-refresh pauses when this tab is hidden.</p>
+      </div>
+      <div class="footer-disclosures">
+        <p>
+          <strong>Non-affiliation:</strong> EyeEh is an independent status aggregator operated by TitanHold and is not affiliated with, endorsed by, or sponsored by any monitored vendor. Trademarks belong to their respective owners. Services without public machine-readable feeds link directly to their official vendor status page and are never probed or reported as outages.
+        </p>
+        <p>
+          <strong>Privacy:</strong> This dashboard uses cookieless Cloudflare Web Analytics. No tracking cookies or personal data are collected.
+        </p>
+        <p class="footer-links">
+          <a href="mailto:security@titanhold.ca">security@titanhold.ca</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>+1 (437) 332-1211 (<a href="https://t.me/TitanHoldCA" rel="noopener noreferrer">Telegram TitanHoldCA</a> / Signal)</span>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh" rel="noopener noreferrer">GitHub Repository</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh/wiki" rel="noopener noreferrer">Wiki</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>MIT License &copy; 2026 Andrew Paolucci</span>
+        </p>
+      </div>
     </div>
   </footer>
 </body>

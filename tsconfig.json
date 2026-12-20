@@ -3,6 +3,8 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
@@ -10,6 +12,7 @@
   },
   "include": [
     "src/**/*.ts",
+    "tests/ts/**/*.ts",
     "cloudflare.config.ts"
   ]
 }

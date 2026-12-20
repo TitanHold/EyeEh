@@ -1,3 +1,4 @@
+import json
 import subprocess
 import tempfile
 import unittest
@@ -12,6 +13,37 @@ def _write_utf8_lf(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
+
+
+def _populate_valid_site(root: Path, config: dict) -> None:
+    site_dir = root / "site"
+    for rel in verify_repo.REQUIRED_SITE_FILES:
+        target = site_dir / rel
+        if rel == "index.html":
+            _write_utf8_lf(
+                target,
+                '<!DOCTYPE html><html lang="en"><head></head><body><h1>EyeEh</h1>'
+                '<script src="/assets/js/eyeeh.js" defer></script></body></html>\n',
+            )
+        elif rel == "404.html":
+            _write_utf8_lf(target, "<!DOCTYPE html><html><body>Not Found</body></html>\n")
+        elif rel == "assets/js/eyeeh.js":
+            _write_utf8_lf(target, '"use strict";\n')
+        elif rel == "assets/data/catalog-fallback.json":
+            public_services = [
+                {
+                    k: v
+                    for k, v in svc.items()
+                    if k not in verify_repo.CATALOG_INTERNAL_FIELDS
+                }
+                for svc in config["services"]
+            ]
+            _write_utf8_lf(
+                target,
+                json.dumps({"schema_version": 2, "services": public_services}, indent=2) + "\n",
+            )
+        else:
+            _write_utf8_lf(target, "ok\n")
 
 
 def _populate_valid_wiki(wiki_root: Path, config: dict) -> None:
@@ -58,7 +90,78 @@ class TestRepoInvariants(unittest.TestCase):
         verify_repo.verify_d1_migration(REPO_ROOT)
 
     def test_pure_static_site(self) -> None:
-        verify_repo.verify_site(REPO_ROOT)
+        config, _ = verify_repo.verify_services_config(REPO_ROOT)
+        verify_repo.verify_site(REPO_ROOT, services_config=config)
+
+    def test_verify_site_script_sink_and_catalog_checks(self) -> None:
+        config, _ = verify_repo.verify_services_config(REPO_ROOT)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _populate_valid_site(root, config)
+            # Quoted unsafe sink outside site/ (e.g. tests/ts/frontend-xss.test.ts) is allowed.
+            _write_utf8_lf(root / "tests" / "ts" / "frontend-xss.test.ts", 'const s = "inner" + "HTML";\n')
+            verify_repo.verify_site(root, services_config=config)
+
+        bad_index_cases = [
+            ('<script>alert(1)</script>', "inline or extra"),
+            ('<script src="/assets/js/eyeeh.js"></script>', "inline or extra"),
+            ('<script src="/assets/js/eyeeh.js" defer></script><script src="/other.js" defer></script>', "inline or extra"),
+            ('<div style="color:red"></div><script src="/assets/js/eyeeh.js" defer></script>', "Inline style"),
+            ('<button onclick="x()">Hi</button><script src="/assets/js/eyeeh.js" defer></script>', "Inline event"),
+        ]
+        for body, msg in bad_index_cases:
+            with self.subTest(body=body):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    _populate_valid_site(root, config)
+                    _write_utf8_lf(root / "site" / "index.html", f"<!DOCTYPE html><html><body>{body}</body></html>\n")
+                    with self.assertRaises(AssertionError) as ctx:
+                        verify_repo.verify_site(root, services_config=config)
+                    self.assertIn(msg, str(ctx.exception))
+
+        for sink_expr in (
+            "el." + "inner" + "HTML = '';",
+            "el." + "outer" + "HTML = '';",
+            "el." + "insertAdjacent" + "HTML('beforeend', '');",
+            "docu" + "ment.write('');",
+            "ev" + "al('1');",
+        ):
+            with self.subTest(sink=sink_expr):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    _populate_valid_site(root, config)
+                    _write_utf8_lf(root / "site" / "assets" / "js" / "eyeeh.js", f"{sink_expr}\n")
+                    with self.assertRaises(AssertionError):
+                        verify_repo.verify_site(root, services_config=config)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _populate_valid_site(root, config)
+            _write_utf8_lf(root / "site" / "404.html", '<html><body><script src="/x.js"></script></body></html>\n')
+            with self.assertRaises(AssertionError):
+                verify_repo.verify_site(root, services_config=config)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _populate_valid_site(root, config)
+            fb_path = root / "site" / "assets" / "data" / "catalog-fallback.json"
+            fb = json.loads(fb_path.read_text(encoding="utf-8"))
+            fb["services"][0]["feed_url"] = "https://example.com/feed"
+            _write_utf8_lf(fb_path, json.dumps(fb) + "\n")
+            with self.assertRaises(AssertionError) as ctx:
+                verify_repo.verify_site(root, services_config=config)
+            self.assertIn("feed_url", str(ctx.exception))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _populate_valid_site(root, config)
+            fb_path = root / "site" / "assets" / "data" / "catalog-fallback.json"
+            fb = json.loads(fb_path.read_text(encoding="utf-8"))
+            fb["services"][0], fb["services"][1] = fb["services"][1], fb["services"][0]
+            _write_utf8_lf(fb_path, json.dumps(fb) + "\n")
+            with self.assertRaises(AssertionError) as ctx:
+                verify_repo.verify_site(root, services_config=config)
+            self.assertIn("slugs do not match", str(ctx.exception))
 
     def test_text_hygiene_repo(self) -> None:
         checked = verify_repo.scan_text_hygiene(REPO_ROOT, skip_wiki_dir=True)

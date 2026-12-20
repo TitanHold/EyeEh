@@ -1,0 +1,766 @@
+/**
+ * Coalesced D1 persistence, idempotent rollups, retention drain, and shared-account
+ * quota_ledger circuit breaker for EyeEh.
+ * Enforces invariant E5 (zero raw per-poll rows; d1_reads <= 500k, d1_writes <= 25k, r2_class_a <= 5k).
+ */
+
+import { SERVICES_BY_SLUG } from "./catalog.ts";
+import type {
+  ArtifactDigestRow,
+  CanonicalStatus,
+  D1LikeDatabase,
+  D1LikePreparedStatement,
+  D1Result,
+  DailyRollupRow,
+  HourlyRollupRow,
+  IncidentRow,
+  PollResult,
+  ServiceConfig,
+  ServiceStateRow,
+} from "./types.ts";
+
+export const QUOTA_LIMITS = {
+  D1_READS: 500_000,
+  D1_WRITES: 25_000,
+  R2_CLASS_A: 5_000,
+} as const;
+
+export const D1_BATCH_MAX_STATEMENTS = 50;
+export const RETENTION_DELETE_LIMIT = 250;
+
+const HOUR_MS = 3_600_000;
+const DAY_MS = 86_400_000;
+const HOURLY_RETENTION_MS = 30 * DAY_MS;
+const DAILY_RETENTION_DAYS = 95;
+const INCIDENT_RETENTION_MS = 90 * DAY_MS;
+const TRANSITION_RETENTION_MS = 90 * DAY_MS;
+const LEDGER_RETENTION_DAYS = 90;
+const RSS_LOOKBACK_WINDOW_MS = 24 * HOUR_MS;
+const MAX_NOT_IN_PARAMS = 80;
+
+export interface QuotaReservationResult {
+  allowed: boolean;
+  rowsRead: number;
+  rowsWritten: number;
+}
+
+export interface D1UsageTotals {
+  rowsRead: number;
+  rowsWritten: number;
+}
+
+export interface D1RowsResult<T> extends D1UsageTotals {
+  rows: T[];
+}
+
+export interface PersistShardResult extends D1UsageTotals {
+  statusChanged: boolean;
+  persistedCount: number;
+}
+
+export interface SeedServicesResult extends D1UsageTotals {
+  inserted: number;
+}
+
+export interface PruneRetentionResult extends D1UsageTotals {
+  deleted: number;
+}
+
+export function toUtcDay(epochMs: number): string {
+  return new Date(epochMs).toISOString().slice(0, 10);
+}
+
+export function utcDayToStartMs(utcDay: string): number {
+  const parsed = Date.parse(`${utcDay}T00:00:00.000Z`);
+  if (!Number.isFinite(parsed)) {
+    throw new Error(`Invalid UTC day format: ${utcDay}`);
+  }
+  return parsed;
+}
+
+export function toHourBucketMs(epochMs: number): number {
+  return Math.floor(epochMs / HOUR_MS) * HOUR_MS;
+}
+
+export function sumD1Meta(results: readonly D1Result<unknown>[]): D1UsageTotals {
+  let rowsRead = 0;
+  let rowsWritten = 0;
+  for (const res of results) {
+    rowsRead += res.meta?.rows_read ?? 0;
+    rowsWritten += res.meta?.rows_written ?? 0;
+  }
+  return { rowsRead, rowsWritten };
+}
+
+function clampNonNegativeInt(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) {
+    return 0;
+  }
+  return Math.ceil(value);
+}
+
+function toSafeSignedInt(value: number): number {
+  if (!Number.isFinite(value)) {
+    return 0;
+  }
+  return Math.trunc(value);
+}
+
+async function runChunkedBatch(
+  db: D1LikeDatabase,
+  statements: readonly D1LikePreparedStatement[],
+): Promise<D1Result<Record<string, unknown>>[]> {
+  if (statements.length === 0) {
+    return [];
+  }
+  const allResults: D1Result<Record<string, unknown>>[] = [];
+  for (let i = 0; i < statements.length; i += D1_BATCH_MAX_STATEMENTS) {
+    const chunk = statements.slice(i, i + D1_BATCH_MAX_STATEMENTS);
+    const batchRes = await db.batch(chunk);
+    for (const item of batchRes) {
+      allResults.push(item);
+    }
+  }
+  return allResults;
+}
+
+function hourlyCounterIncrements(status: CanonicalStatus): {
+  op: number;
+  deg: number;
+  out: number;
+  maint: number;
+  unk: number;
+} {
+  switch (status) {
+    case "operational":
+      return { op: 1, deg: 0, out: 0, maint: 0, unk: 0 };
+    case "degraded":
+      return { op: 0, deg: 1, out: 0, maint: 0, unk: 0 };
+    case "partial_outage":
+    case "major_outage":
+      return { op: 0, deg: 0, out: 1, maint: 0, unk: 0 };
+    case "maintenance":
+      return { op: 0, deg: 0, out: 0, maint: 1, unk: 0 };
+    case "unknown":
+    case "link_only":
+      return { op: 0, deg: 0, out: 0, maint: 0, unk: 1 };
+  }
+}
+
+/**
+ * Step A: Atomically reserves estimated quota for a cron tick in quota_ledger.
+ * Returns allowed=false without throwing if any daily cap would be exceeded.
+ */
+export async function reserveQuota(
+  db: D1LikeDatabase,
+  utcDay: string,
+  estReads: number,
+  estWrites: number,
+  estR2A: number,
+  nowMs: number,
+): Promise<QuotaReservationResult> {
+  const safeReads = clampNonNegativeInt(estReads);
+  const safeWrites = clampNonNegativeInt(estWrites);
+  const safeR2A = clampNonNegativeInt(estR2A);
+
+  if (
+    safeReads > QUOTA_LIMITS.D1_READS ||
+    safeWrites > QUOTA_LIMITS.D1_WRITES ||
+    safeR2A > QUOTA_LIMITS.R2_CLASS_A
+  ) {
+    return { allowed: false, rowsRead: 0, rowsWritten: 0 };
+  }
+
+  const res = await db
+    .prepare(
+      `INSERT INTO quota_ledger (utc_day, d1_reads, d1_writes, r2_class_a, cron_runs, updated_at_ms)
+       VALUES (?1, ?2, ?3, ?4, 1, ?5)
+       ON CONFLICT(utc_day) DO UPDATE SET
+         d1_reads = d1_reads + ?2,
+         d1_writes = d1_writes + ?3,
+         r2_class_a = r2_class_a + ?4,
+         cron_runs = cron_runs + 1,
+         updated_at_ms = ?5
+       WHERE d1_reads + ?2 <= ${QUOTA_LIMITS.D1_READS}
+         AND d1_writes + ?3 <= ${QUOTA_LIMITS.D1_WRITES}
+         AND r2_class_a + ?4 <= ${QUOTA_LIMITS.R2_CLASS_A}`,
+    )
+    .bind(utcDay, safeReads, safeWrites, safeR2A, Math.trunc(nowMs))
+    .run();
+
+  const allowed = (res.meta?.changes ?? 0) > 0 || (res.meta?.rows_written ?? 0) > 0;
+  return {
+    allowed,
+    rowsRead: res.meta?.rows_read ?? 0,
+    rowsWritten: res.meta?.rows_written ?? 0,
+  };
+}
+
+/**
+ * Step B: Reconciles estimated reservation deltas against actual D1 meta rows_read/rows_written
+ * (including Step A + Step B self-writes) and actual R2 Class A put counts, clamped to CHECK bounds.
+ */
+export async function adjustQuotaDelta(
+  db: D1LikeDatabase,
+  utcDay: string,
+  deltaReads: number,
+  deltaWrites: number,
+  deltaR2A: number,
+  nowMs: number,
+): Promise<D1UsageTotals> {
+  const res = await db
+    .prepare(
+      `UPDATE quota_ledger
+       SET
+         d1_reads = MIN(${QUOTA_LIMITS.D1_READS}, MAX(0, d1_reads + ?2)),
+         d1_writes = MIN(${QUOTA_LIMITS.D1_WRITES}, MAX(0, d1_writes + ?3)),
+         r2_class_a = MIN(${QUOTA_LIMITS.R2_CLASS_A}, MAX(0, r2_class_a + ?4)),
+         updated_at_ms = ?5
+       WHERE utc_day = ?1`,
+    )
+    .bind(
+      utcDay,
+      toSafeSignedInt(deltaReads),
+      toSafeSignedInt(deltaWrites),
+      toSafeSignedInt(deltaR2A),
+      Math.trunc(nowMs),
+    )
+    .run();
+
+  return {
+    rowsRead: res.meta?.rows_read ?? 0,
+    rowsWritten: res.meta?.rows_written ?? 0,
+  };
+}
+
+/**
+ * Seeds missing official_link_only rows into service_state with 0-timestamp sentinels
+ * so all 33 services exist without probing link-only vendor portals (E10).
+ */
+export async function seedMissingServices(
+  db: D1LikeDatabase,
+  services: readonly ServiceConfig[],
+  existingStates: ReadonlyMap<string, ServiceStateRow>,
+  _nowMs: number,
+): Promise<SeedServicesResult> {
+  const statements: D1LikePreparedStatement[] = [];
+  for (const svc of services) {
+    if (svc.adapter !== "official_link_only" || existingStates.has(svc.slug)) {
+      continue;
+    }
+    statements.push(
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO service_state (
+             slug, shard, status, status_detail, region_summary_json,
+             etag, last_modified, content_sha256,
+             last_checked_at_ms, last_changed_at_ms, consecutive_failures, backoff_until_ms
+           ) VALUES (?1, ?2, 'link_only', 'See official status page', '{}', NULL, NULL, NULL, 0, 0, 0, 0)`,
+        )
+        .bind(svc.slug, svc.shard),
+    );
+  }
+  const results = await runChunkedBatch(db, statements);
+  const usage = sumD1Meta(results);
+  return { inserted: statements.length, ...usage };
+}
+
+/**
+ * Persists coalesced shard poll results in <= 50-statement D1 batches:
+ * - updates service_state (preserving last_changed_at_ms when unchanged; 0 sentinel for link_only)
+ * - inserts state_transitions ONLY on status change
+ * - upserts incidents (preserving earliest started_at_ms)
+ * - upserts hourly_rollups counters and worst_status
+ */
+export async function persistShardResults(
+  db: D1LikeDatabase,
+  prevStates: ReadonlyMap<string, ServiceStateRow>,
+  results: readonly PollResult[],
+  nowMs: number,
+): Promise<PersistShardResult> {
+  const statements: D1LikePreparedStatement[] = [];
+  let statusChanged = false;
+
+  for (const result of results) {
+    const prev = prevStates.get(result.slug);
+    const isLinkOnly = result.status === "link_only";
+    const lastCheckedAtMs = isLinkOnly ? 0 : Math.trunc(result.checked_at_ms || nowMs);
+    const lastChangedAtMs = isLinkOnly
+      ? 0
+      : prev && prev.status === result.status
+        ? Math.trunc(prev.last_changed_at_ms)
+        : lastCheckedAtMs;
+    const regionSummaryJson = JSON.stringify(result.region_summary);
+
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO service_state (
+             slug, shard, status, status_detail, region_summary_json,
+             etag, last_modified, content_sha256,
+             last_checked_at_ms, last_changed_at_ms, consecutive_failures, backoff_until_ms
+           ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+           ON CONFLICT(slug) DO UPDATE SET
+             shard = excluded.shard,
+             status = excluded.status,
+             status_detail = excluded.status_detail,
+             region_summary_json = excluded.region_summary_json,
+             etag = excluded.etag,
+             last_modified = excluded.last_modified,
+             content_sha256 = excluded.content_sha256,
+             last_checked_at_ms = excluded.last_checked_at_ms,
+             last_changed_at_ms = excluded.last_changed_at_ms,
+             consecutive_failures = excluded.consecutive_failures,
+             backoff_until_ms = excluded.backoff_until_ms`,
+        )
+        .bind(
+          result.slug,
+          result.shard,
+          result.status,
+          result.status_detail,
+          regionSummaryJson,
+          result.etag,
+          result.last_modified,
+          result.content_sha256,
+          lastCheckedAtMs,
+          lastChangedAtMs,
+          Math.max(0, Math.trunc(result.consecutive_failures)),
+          Math.max(0, Math.trunc(result.backoff_until_ms)),
+        ),
+    );
+
+    if (!isLinkOnly) {
+      if (prev === undefined) {
+        statusChanged = true;
+      } else if (prev.status !== result.status) {
+        statusChanged = true;
+        const activeIncident =
+          result.incidents.find((inc) => inc.resolved_at_ms === null) ?? result.incidents[0] ?? null;
+        statements.push(
+          db
+            .prepare(
+              `INSERT INTO state_transitions (slug, from_status, to_status, observed_at_ms, incident_id)
+               VALUES (?1, ?2, ?3, ?4, ?5)`,
+            )
+            .bind(
+              result.slug,
+              prev.status,
+              result.status,
+              lastCheckedAtMs,
+              activeIncident ? activeIncident.incident_id : null,
+            ),
+        );
+      }
+
+      for (const inc of result.incidents) {
+        statements.push(
+          db
+            .prepare(
+              `INSERT INTO incidents (
+                 incident_id, slug, vendor_incident_id, title, summary,
+                 impact, status, vendor_url, regions_json,
+                 started_at_ms, updated_at_ms, resolved_at_ms
+               ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+               ON CONFLICT(incident_id) DO UPDATE SET
+                 title = excluded.title,
+                 summary = excluded.summary,
+                 impact = excluded.impact,
+                 status = excluded.status,
+                 vendor_url = excluded.vendor_url,
+                 regions_json = excluded.regions_json,
+                 started_at_ms = MIN(incidents.started_at_ms, excluded.started_at_ms),
+                 updated_at_ms = MAX(incidents.updated_at_ms, excluded.updated_at_ms),
+                 resolved_at_ms = excluded.resolved_at_ms`,
+            )
+            .bind(
+              inc.incident_id,
+              inc.slug,
+              inc.vendor_incident_id,
+              inc.title,
+              inc.summary,
+              inc.impact,
+              inc.status,
+              inc.vendor_url,
+              JSON.stringify(inc.regions),
+              Math.trunc(inc.started_at_ms),
+              Math.trunc(inc.updated_at_ms),
+              inc.resolved_at_ms === null ? null : Math.trunc(inc.resolved_at_ms),
+            ),
+        );
+      }
+
+      const hourBucketMs = toHourBucketMs(lastCheckedAtMs);
+      const counts = hourlyCounterIncrements(result.status);
+      statements.push(
+        db
+          .prepare(
+            `INSERT INTO hourly_rollups (
+               slug, hour_bucket_ms, checks_total,
+               checks_operational, checks_degraded, checks_outage,
+               checks_maintenance, checks_unknown, worst_status
+             ) VALUES (?1, ?2, 1, ?3, ?4, ?5, ?6, ?7, ?8)
+             ON CONFLICT(slug, hour_bucket_ms) DO UPDATE SET
+               checks_total = hourly_rollups.checks_total + 1,
+               checks_operational = hourly_rollups.checks_operational + excluded.checks_operational,
+               checks_degraded = hourly_rollups.checks_degraded + excluded.checks_degraded,
+               checks_outage = hourly_rollups.checks_outage + excluded.checks_outage,
+               checks_maintenance = hourly_rollups.checks_maintenance + excluded.checks_maintenance,
+               checks_unknown = hourly_rollups.checks_unknown + excluded.checks_unknown,
+               worst_status = CASE
+                 WHEN (
+                   CASE excluded.worst_status
+                     WHEN 'major_outage' THEN 6
+                     WHEN 'partial_outage' THEN 5
+                     WHEN 'degraded' THEN 4
+                     WHEN 'maintenance' THEN 3
+                     WHEN 'unknown' THEN 2
+                     WHEN 'operational' THEN 1
+                     ELSE 0
+                   END
+                 ) > (
+                   CASE hourly_rollups.worst_status
+                     WHEN 'major_outage' THEN 6
+                     WHEN 'partial_outage' THEN 5
+                     WHEN 'degraded' THEN 4
+                     WHEN 'maintenance' THEN 3
+                     WHEN 'unknown' THEN 2
+                     WHEN 'operational' THEN 1
+                     ELSE 0
+                   END
+                 )
+                 THEN excluded.worst_status
+                 ELSE hourly_rollups.worst_status
+               END`,
+          )
+          .bind(
+            result.slug,
+            hourBucketMs,
+            counts.op,
+            counts.deg,
+            counts.out,
+            counts.maint,
+            counts.unk,
+            result.status,
+          ),
+      );
+
+      if (
+        !result.not_modified &&
+        !result.failed &&
+        result.incidents_authoritative !== false
+      ) {
+        const svc = SERVICES_BY_SLUG.get(result.slug);
+        const isRssAtom = svc?.adapter === "rss_atom";
+        const presentIds = result.incidents
+          .map((inc) => inc.incident_id)
+          .slice(0, MAX_NOT_IN_PARAMS);
+        const conditions: string[] = [
+          "resolved_at_ms IS NULL",
+          "slug = ?2",
+        ];
+        const params: unknown[] = [lastCheckedAtMs, result.slug];
+        let nextParam = 3;
+
+        if (isRssAtom && result.status !== "operational") {
+          conditions.push(`updated_at_ms < ?${nextParam}`);
+          params.push(lastCheckedAtMs - RSS_LOOKBACK_WINDOW_MS);
+          nextParam += 1;
+        }
+        if (presentIds.length > 0) {
+          const placeholders = presentIds.map((_, idx) => `?${nextParam + idx}`).join(", ");
+          conditions.push(`incident_id NOT IN (${placeholders})`);
+          for (const id of presentIds) {
+            params.push(id);
+          }
+        }
+
+        statements.push(
+          db
+            .prepare(
+              `UPDATE incidents
+               SET resolved_at_ms = ?1,
+                   updated_at_ms = MAX(updated_at_ms, ?1),
+                   status = 'resolved'
+               WHERE ${conditions.join(" AND ")}`,
+            )
+            .bind(...params),
+        );
+      }
+    }
+  }
+
+  const batchResults = await runChunkedBatch(db, statements);
+  const usage = sumD1Meta(batchResults);
+  return { statusChanged, persistedCount: results.length, ...usage };
+}
+
+/**
+ * Idempotently recomputes daily_rollups for utcDay by full-day SUM + MAX overwrite
+ * across hourly_rollups (zero double-counting on retries).
+ */
+export async function refreshDailyRollups(
+  db: D1LikeDatabase,
+  utcDay: string,
+  _nowMs: number,
+): Promise<D1UsageTotals> {
+  const dayStartMs = utcDayToStartMs(utcDay);
+  const dayEndMs = dayStartMs + DAY_MS;
+
+  const res = await db
+    .prepare(
+      `INSERT INTO daily_rollups (
+         slug, utc_day, checks_total,
+         checks_operational, checks_degraded, checks_outage,
+         checks_maintenance, checks_unknown, worst_status
+       )
+       SELECT
+         slug,
+         ?1,
+         SUM(checks_total),
+         SUM(checks_operational),
+         SUM(checks_degraded),
+         SUM(checks_outage),
+         SUM(checks_maintenance),
+         SUM(checks_unknown),
+         CASE MAX(
+           CASE worst_status
+             WHEN 'major_outage' THEN 6
+             WHEN 'partial_outage' THEN 5
+             WHEN 'degraded' THEN 4
+             WHEN 'maintenance' THEN 3
+             WHEN 'unknown' THEN 2
+             WHEN 'operational' THEN 1
+             ELSE 0
+           END
+         )
+           WHEN 6 THEN 'major_outage'
+           WHEN 5 THEN 'partial_outage'
+           WHEN 4 THEN 'degraded'
+           WHEN 3 THEN 'maintenance'
+           WHEN 2 THEN 'unknown'
+           WHEN 1 THEN 'operational'
+           ELSE 'unknown'
+         END
+       FROM hourly_rollups
+       WHERE hour_bucket_ms >= ?2 AND hour_bucket_ms < ?3
+       GROUP BY slug
+       ON CONFLICT(slug, utc_day) DO UPDATE SET
+         checks_total = excluded.checks_total,
+         checks_operational = excluded.checks_operational,
+         checks_degraded = excluded.checks_degraded,
+         checks_outage = excluded.checks_outage,
+         checks_maintenance = excluded.checks_maintenance,
+         checks_unknown = excluded.checks_unknown,
+         worst_status = excluded.worst_status`,
+    )
+    .bind(utcDay, dayStartMs, dayEndMs)
+    .run();
+
+  return {
+    rowsRead: res.meta?.rows_read ?? 0,
+    rowsWritten: res.meta?.rows_written ?? 0,
+  };
+}
+
+/**
+ * Bounded multi-tick retention drain (LIMIT 250 per table) across hourly_rollups (>30d),
+ * daily_rollups (>95d), resolved incidents (>90d), state_transitions (>90d), and quota_ledger (>90d).
+ */
+export async function pruneRetentionTick(
+  db: D1LikeDatabase,
+  nowMs: number,
+): Promise<PruneRetentionResult> {
+  const hourlyCutoffMs = Math.trunc(nowMs - HOURLY_RETENTION_MS);
+  const dailyCutoffDay = toUtcDay(nowMs - DAILY_RETENTION_DAYS * DAY_MS);
+  const incidentCutoffMs = Math.trunc(nowMs - INCIDENT_RETENTION_MS);
+  const transitionCutoffMs = Math.trunc(nowMs - TRANSITION_RETENTION_MS);
+  const ledgerCutoffDay = toUtcDay(nowMs - LEDGER_RETENTION_DAYS * DAY_MS);
+
+  const statements: D1LikePreparedStatement[] = [
+    db
+      .prepare(
+        `DELETE FROM hourly_rollups
+         WHERE rowid IN (
+           SELECT rowid FROM hourly_rollups WHERE hour_bucket_ms < ?1 LIMIT ${RETENTION_DELETE_LIMIT}
+         )`,
+      )
+      .bind(hourlyCutoffMs),
+    db
+      .prepare(
+        `DELETE FROM daily_rollups
+         WHERE rowid IN (
+           SELECT rowid FROM daily_rollups WHERE utc_day < ?1 LIMIT ${RETENTION_DELETE_LIMIT}
+         )`,
+      )
+      .bind(dailyCutoffDay),
+    db
+      .prepare(
+        `DELETE FROM incidents
+         WHERE rowid IN (
+           SELECT rowid FROM incidents
+           WHERE resolved_at_ms IS NOT NULL AND resolved_at_ms < ?1
+           LIMIT ${RETENTION_DELETE_LIMIT}
+         )`,
+      )
+      .bind(incidentCutoffMs),
+    db
+      .prepare(
+        `DELETE FROM state_transitions
+         WHERE rowid IN (
+           SELECT rowid FROM state_transitions WHERE observed_at_ms < ?1 LIMIT ${RETENTION_DELETE_LIMIT}
+         )`,
+      )
+      .bind(transitionCutoffMs),
+    db
+      .prepare(
+        `DELETE FROM quota_ledger
+         WHERE rowid IN (
+           SELECT rowid FROM quota_ledger WHERE utc_day < ?1 LIMIT ${RETENTION_DELETE_LIMIT}
+         )`,
+      )
+      .bind(ledgerCutoffDay),
+  ];
+
+  const batchResults = await runChunkedBatch(db, statements);
+  let deleted = 0;
+  for (const res of batchResults) {
+    deleted += res.meta?.changes ?? 0;
+  }
+  const usage = sumD1Meta(batchResults);
+  return { deleted, ...usage };
+}
+
+/** Upserts published artifact SHA-256 digests in <= 50-statement batches. */
+export async function upsertArtifactDigests(
+  db: D1LikeDatabase,
+  digests: readonly ArtifactDigestRow[],
+): Promise<D1UsageTotals> {
+  const statements = digests.map((row) =>
+    db
+      .prepare(
+        `INSERT INTO artifact_digests (
+           artifact_key, content_sha256, cache_control, content_type, byte_length, published_at_ms
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+         ON CONFLICT(artifact_key) DO UPDATE SET
+           content_sha256 = excluded.content_sha256,
+           cache_control = excluded.cache_control,
+           content_type = excluded.content_type,
+           byte_length = excluded.byte_length,
+           published_at_ms = excluded.published_at_ms`,
+      )
+      .bind(
+        row.artifact_key,
+        row.content_sha256,
+        row.cache_control,
+        row.content_type,
+        Math.max(0, Math.trunc(row.byte_length)),
+        Math.trunc(row.published_at_ms),
+      ),
+  );
+  const results = await runChunkedBatch(db, statements);
+  return sumD1Meta(results);
+}
+
+export async function loadAllServiceStates(
+  db: D1LikeDatabase,
+): Promise<D1RowsResult<ServiceStateRow>> {
+  const res = await db
+    .prepare(
+      `SELECT slug, shard, status, status_detail, region_summary_json,
+              etag, last_modified, content_sha256,
+              last_checked_at_ms, last_changed_at_ms, consecutive_failures, backoff_until_ms
+       FROM service_state
+       ORDER BY slug ASC`,
+    )
+    .all<ServiceStateRow>();
+  return {
+    rows: res.results,
+    rowsRead: res.meta?.rows_read ?? 0,
+    rowsWritten: res.meta?.rows_written ?? 0,
+  };
+}
+
+export async function loadRecentIncidents(
+  db: D1LikeDatabase,
+  sinceMs: number,
+  limit = 200,
+): Promise<D1RowsResult<IncidentRow>> {
+  const safeLimit = Math.max(1, Math.min(200, Math.trunc(limit)));
+  const res = await db
+    .prepare(
+      `SELECT incident_id, slug, vendor_incident_id, title, summary,
+              impact, status, vendor_url, regions_json,
+              started_at_ms, updated_at_ms, resolved_at_ms
+       FROM incidents
+       WHERE resolved_at_ms IS NULL OR updated_at_ms >= ?1
+       ORDER BY updated_at_ms DESC
+       LIMIT ?2`,
+    )
+    .bind(Math.trunc(sinceMs), safeLimit)
+    .all<IncidentRow>();
+  return {
+    rows: res.results,
+    rowsRead: res.meta?.rows_read ?? 0,
+    rowsWritten: res.meta?.rows_written ?? 0,
+  };
+}
+
+export async function loadHourlyRollups24h(
+  db: D1LikeDatabase,
+  sinceMs: number,
+): Promise<D1RowsResult<HourlyRollupRow>> {
+  const res = await db
+    .prepare(
+      `SELECT slug, hour_bucket_ms, checks_total,
+              checks_operational, checks_degraded, checks_outage,
+              checks_maintenance, checks_unknown, worst_status
+       FROM hourly_rollups
+       WHERE hour_bucket_ms >= ?1
+       ORDER BY hour_bucket_ms ASC`,
+    )
+    .bind(Math.trunc(sinceMs))
+    .all<HourlyRollupRow>();
+  return {
+    rows: res.results,
+    rowsRead: res.meta?.rows_read ?? 0,
+    rowsWritten: res.meta?.rows_written ?? 0,
+  };
+}
+
+export async function loadDailyRollups90d(
+  db: D1LikeDatabase,
+  sinceUtcDay: string,
+): Promise<D1RowsResult<DailyRollupRow>> {
+  const res = await db
+    .prepare(
+      `SELECT slug, utc_day, checks_total,
+              checks_operational, checks_degraded, checks_outage,
+              checks_maintenance, checks_unknown, worst_status
+       FROM daily_rollups
+       WHERE utc_day >= ?1
+       ORDER BY utc_day ASC`,
+    )
+    .bind(sinceUtcDay)
+    .all<DailyRollupRow>();
+  return {
+    rows: res.results,
+    rowsRead: res.meta?.rows_read ?? 0,
+    rowsWritten: res.meta?.rows_written ?? 0,
+  };
+}
+
+export async function loadArtifactDigests(
+  db: D1LikeDatabase,
+): Promise<D1RowsResult<ArtifactDigestRow>> {
+  const res = await db
+    .prepare(
+      `SELECT artifact_key, content_sha256, cache_control, content_type, byte_length, published_at_ms
+       FROM artifact_digests`,
+    )
+    .all<ArtifactDigestRow>();
+  return {
+    rows: res.results,
+    rowsRead: res.meta?.rows_read ?? 0,
+    rowsWritten: res.meta?.rows_written ?? 0,
+  };
+}

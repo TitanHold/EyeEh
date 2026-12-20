@@ -37,11 +37,24 @@ REQUIRED_SITE_FILES = {
     "index.html",
     "404.html",
     "assets/css/eyeeh.css",
+    "assets/js/eyeeh.js",
+    "assets/data/catalog-fallback.json",
+    "sitemap.xml",
     "_headers",
     "robots.txt",
     "llms.txt",
     ".well-known/security.txt",
 }
+
+ALLOWED_INDEX_SCRIPT_TAG = '<script src="/assets/js/eyeeh.js" defer></script>'
+CATALOG_INTERNAL_FIELDS = frozenset(
+    {"feed_url", "incidents_url", "wave1_probe_required", "notes", "shard"}
+)
+SCRIPT_TAG_BLOCK_RE = re.compile(r"<script\b[^>]*>.*?</script\s*>", re.IGNORECASE | re.DOTALL)
+INLINE_STYLE_ATTR_RE = re.compile(r"<[a-zA-Z][^>]*\s+style\s*=", re.IGNORECASE)
+INLINE_EVENT_ATTR_RE = re.compile(r"<[a-zA-Z][^>]*\s+on[a-zA-Z]+\s*=", re.IGNORECASE)
+UNSAFE_SINKS = ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write")
+EVAL_CALL_RE = re.compile(r"\beval\s*\(")
 
 REQUIRED_WIKI_FILES = (
     "Home.md",
@@ -322,7 +335,7 @@ def verify_d1_migration(repo_root: Path) -> None:
             raise AssertionError(f"Missing quota_ledger limit {limit} in 0001_init.sql")
 
 
-def verify_site(repo_root: Path) -> None:
+def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
     site_dir = repo_root / "site"
     if not site_dir.is_dir():
         raise AssertionError("Missing site/ directory")
@@ -332,12 +345,57 @@ def verify_site(repo_root: Path) -> None:
         if not (site_dir / rel).is_file():
             raise AssertionError(f"Missing required static file site/{rel}")
     for path in site_dir.rglob("*"):
-        if path.is_file() and path.suffix.lower() in {".html", ".js"}:
-            text = path.read_text(encoding="utf-8")
-            if "<script" in text.lower():
-                raise AssertionError(f"Inline/external <script> not allowed in {path}")
-            if "innerHTML" in text or "outerHTML" in text or "insertAdjacentHTML" in text:
-                raise AssertionError(f"Unsafe DOM sink found in {path}")
+        if not path.is_file():
+            continue
+        suffix = path.suffix.lower()
+        if suffix not in {".html", ".js"}:
+            continue
+        text = path.read_text(encoding="utf-8")
+        lower = text.lower()
+        if path == site_dir / "index.html":
+            blocks = SCRIPT_TAG_BLOCK_RE.findall(text)
+            if (
+                blocks != [ALLOWED_INDEX_SCRIPT_TAG]
+                or lower.count("<script") != 1
+                or lower.count("</script") != 1
+            ):
+                raise AssertionError(
+                    f"{path} must contain only {ALLOWED_INDEX_SCRIPT_TAG} (no inline or extra <script>)"
+                )
+        elif "<script" in lower:
+            raise AssertionError(f"Inline/external <script> not allowed in {path}")
+        if suffix == ".html":
+            if INLINE_STYLE_ATTR_RE.search(text):
+                raise AssertionError(f"Inline style attribute not allowed in {path}")
+            if INLINE_EVENT_ATTR_RE.search(text):
+                raise AssertionError(f"Inline event handler attribute not allowed in {path}")
+        for sink in UNSAFE_SINKS:
+            if sink in text:
+                raise AssertionError(f"Unsafe DOM sink {sink!r} found in {path}")
+        if EVAL_CALL_RE.search(text):
+            raise AssertionError(f"Unsafe eval() call found in {path}")
+
+    if services_config is None:
+        services_config = json.loads((repo_root / "config" / "services.json").read_text(encoding="utf-8"))
+    fallback_path = site_dir / "assets" / "data" / "catalog-fallback.json"
+    fallback = json.loads(fallback_path.read_text(encoding="utf-8"))
+    if fallback.get("schema_version") != 2:
+        raise AssertionError(
+            f"catalog-fallback.json expected schema_version == 2, got {fallback.get('schema_version')!r}"
+        )
+    fallback_services = fallback.get("services")
+    if not isinstance(fallback_services, list) or len(fallback_services) != 33:
+        raise AssertionError("catalog-fallback.json must contain 33 services")
+    expected_slugs = [svc["slug"] for svc in services_config.get("services", [])]
+    actual_slugs = [svc.get("slug") for svc in fallback_services if isinstance(svc, dict)]
+    if actual_slugs != expected_slugs:
+        raise AssertionError("catalog-fallback.json slugs do not match config/services.json (exact order)")
+    for svc in fallback_services:
+        leaked = sorted(CATALOG_INTERNAL_FIELDS & set(svc.keys()))
+        if leaked:
+            raise AssertionError(
+                f"catalog-fallback.json leaks internal field(s) {leaked} for {svc.get('slug')!r}"
+            )
 
 
 def verify_wiki_completeness(wiki_root: Path, services_config: dict) -> None:
@@ -432,7 +490,7 @@ def main(argv: list[str] | None = None) -> int:
     config, expr = verify_services_config(repo_root)
     verify_worker_configs(repo_root)
     verify_d1_migration(repo_root)
-    verify_site(repo_root)
+    verify_site(repo_root, services_config=config)
     repo_files = scan_text_hygiene(repo_root, skip_wiki_dir=True)
 
     wiki_files = 0

@@ -1,0 +1,401 @@
+#!/usr/bin/env python3
+"""Wave 4 live verification probe matrix for EyeEh (zero-dependency Python 3.10+)."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from typing import Any
+
+DEFAULT_SITE_ORIGIN = "https://eyeeh.titanhold.ca"
+DEFAULT_DATA_ORIGIN = "https://eyeeh-data.titanhold.ca"
+DEFAULT_PAGES_ORIGIN = "https://eyeeh.pages.dev"
+DEFAULT_UA = "EyeEh-VerifyLive/1.0 (+https://eyeeh.titanhold.ca)"
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: Any,
+        code: int,
+        msg: str,
+        headers: Any,
+        newurl: str,
+    ) -> None:
+        return None
+
+
+@dataclass(frozen=True)
+class ProbeSpec:
+    name: str
+    method: str
+    url: str
+    user_agent: str
+    expected: str
+
+
+def build_probe_matrix(
+    site_origin: str = DEFAULT_SITE_ORIGIN,
+    data_origin: str = DEFAULT_DATA_ORIGIN,
+    pages_origin: str = DEFAULT_PAGES_ORIGIN,
+) -> list[ProbeSpec]:
+    site = site_origin.rstrip("/")
+    data = data_origin.rstrip("/")
+    pages = pages_origin.rstrip("/")
+    return [
+        ProbeSpec(
+            name="site_home",
+            method="GET",
+            url=f"{site}/",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 HTML with nosniff, frame-ancestors 'none', X-Frame-Options: DENY, Referrer-Policy: no-referrer",
+        ),
+        ProbeSpec(
+            name="pages_dev_redirect",
+            method="GET",
+            url=f"{pages}/",
+            user_agent=DEFAULT_UA,
+            expected=f"HTTP 301 Location starting with {site}/",
+        ),
+        ProbeSpec(
+            name="status_json_get_1",
+            method="GET",
+            url=f"{data}/v1/status.json",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 JSON (schema_version=2, 33 services), RFC 9111 Cache-Control (max-age=60, stale-while-revalidate=300, stale-if-error=86400, no s-maxage), CORS/CORP/CSP/nosniff/Referrer-Policy",
+        ),
+        ProbeSpec(
+            name="status_json_get_2_hit",
+            method="GET",
+            url=f"{data}/v1/status.json",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 Cf-Cache-Status: HIT",
+        ),
+        ProbeSpec(
+            name="status_json_bust_collapse",
+            method="GET",
+            url=f"{data}/v1/status.json?bust=999",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 Cf-Cache-Status: HIT (query string stripped / collapsed)",
+        ),
+        ProbeSpec(
+            name="unknown_path_shield",
+            method="GET",
+            url=f"{data}/random-nonexistent-path",
+            user_agent=DEFAULT_UA,
+            expected=f"HTTP 403 (WAF inline allowlist) OR HTTP 302 Location: {site}/404 (Single Redirect fallback)",
+        ),
+        ProbeSpec(
+            name="method_lock_post",
+            method="POST",
+            url=f"{data}/v1/status.json",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 403 (GET/HEAD method lock)",
+        ),
+        ProbeSpec(
+            name="badge_security_and_camo_ua",
+            method="GET",
+            url=f"{data}/badges/microsoft-365.svg",
+            user_agent="github-camo (eyeeh-verify)",
+            expected="HTTP 200 image/svg+xml, max-age=300, stale-while-revalidate=900, no s-maxage, CSP default-src 'none'; sandbox, CORP: cross-origin, ACAO: *, no <script>",
+        ),
+        ProbeSpec(
+            name="feed_xml_python_requests_ua",
+            method="GET",
+            url=f"{data}/feed.xml",
+            user_agent="python-requests/2.32.0",
+            expected="HTTP 200 Atom XML (skip_hosts bypassed ceh_waf_4), max-age=60, stale-while-revalidate=300, no s-maxage",
+        ),
+        ProbeSpec(
+            name="feed_xml_rss_reader_ua",
+            method="GET",
+            url=f"{data}/feed.xml",
+            user_agent="FreshRSS/1.24.0",
+            expected="HTTP 200 Atom XML",
+        ),
+        ProbeSpec(
+            name="coexist_titanhold_apex",
+            method="GET",
+            url="https://titanhold.ca/",
+            user_agent=DEFAULT_UA,
+            expected="HTTP < 500 (existing apex reachable)",
+        ),
+        ProbeSpec(
+            name="coexist_mta_sts",
+            method="GET",
+            url="https://mta-sts.titanhold.ca/.well-known/mta-sts.txt",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 containing version: STSv1",
+        ),
+        ProbeSpec(
+            name="coexist_intake",
+            method="GET",
+            url="https://intake.titanhold.ca/",
+            user_agent=DEFAULT_UA,
+            expected="HTTP < 500 (existing intake host unaffected)",
+        ),
+        ProbeSpec(
+            name="coexist_ops",
+            method="GET",
+            url="https://ops.titanhold.ca/",
+            user_agent=DEFAULT_UA,
+            expected="HTTP < 500 (existing ops host unaffected)",
+        ),
+        ProbeSpec(
+            name="coexist_agy_ssh_waf5",
+            method="GET",
+            url="https://agy-ssh.titanhold.ca/",
+            user_agent=DEFAULT_UA,
+            expected="HTTP in {302, 403} (ceh_waf_5 / Access protection preserved)",
+        ),
+    ]
+
+
+def _perform_request(
+    method: str,
+    url: str,
+    user_agent: str,
+    timeout: int,
+) -> tuple[int, dict[str, str], bytes]:
+    opener = urllib.request.build_opener(_NoRedirectHandler())
+    body = b"{}" if method == "POST" else None
+    headers = {"User-Agent": user_agent, "Accept": "*/*"}
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=body, headers=headers, method=method)
+    try:
+        with opener.open(req, timeout=timeout) as resp:
+            raw = resp.read(262_144)
+            hdrs = {k.lower(): v for k, v in resp.headers.items()}
+            return int(resp.status), hdrs, raw
+    except urllib.error.HTTPError as exc:
+        raw = exc.read(65_536) if exc.fp is not None else b""
+        hdrs = {k.lower(): v for k, v in (exc.headers.items() if exc.headers else [])}
+        return int(exc.code), hdrs, raw
+
+
+def _check_cross_origin_headers(hdrs: dict[str, str]) -> list[str]:
+    errs: list[str] = []
+    if hdrs.get("access-control-allow-origin", "") != "*":
+        errs.append(f"ACAO={hdrs.get('access-control-allow-origin')!r} != '*'")
+    if hdrs.get("cross-origin-resource-policy", "").lower() != "cross-origin":
+        errs.append(f"CORP={hdrs.get('cross-origin-resource-policy')!r} != 'cross-origin'")
+    if hdrs.get("x-content-type-options", "").lower() != "nosniff":
+        errs.append(f"nosniff missing: {hdrs.get('x-content-type-options')!r}")
+    csp = hdrs.get("content-security-policy", "").lower()
+    if "default-src 'none'" not in csp or "sandbox" not in csp:
+        errs.append(f"CSP missing default-src 'none' / sandbox: {csp!r}")
+    if hdrs.get("referrer-policy", "").lower() != "no-referrer":
+        errs.append(f"Referrer-Policy={hdrs.get('referrer-policy')!r} != 'no-referrer'")
+    return errs
+
+
+def _check_cache_control(hdrs: dict[str, str], max_age: int, swr: int) -> list[str]:
+    errs: list[str] = []
+    cc = hdrs.get("cache-control", "").lower()
+    if "s-maxage" in cc:
+        errs.append(f"Forbidden s-maxage directive present in Cache-Control: {cc!r}")
+    for token in (f"max-age={max_age}", f"stale-while-revalidate={swr}", "stale-if-error=86400"):
+        if token not in cc:
+            errs.append(f"Cache-Control missing {token!r}: {cc!r}")
+    return errs
+
+
+def _evaluate_probe(
+    spec: ProbeSpec,
+    status: int,
+    hdrs: dict[str, str],
+    raw: bytes,
+    site_origin: str,
+) -> list[str]:
+    errs: list[str] = []
+    site = site_origin.rstrip("/")
+    if spec.name == "site_home":
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        if hdrs.get("x-content-type-options", "").lower() != "nosniff":
+            errs.append("missing X-Content-Type-Options: nosniff")
+        if hdrs.get("x-frame-options", "").upper() != "DENY":
+            errs.append(f"expected X-Frame-Options: DENY, got {hdrs.get('x-frame-options')!r}")
+        if hdrs.get("referrer-policy", "").lower() != "no-referrer":
+            errs.append(f"expected Referrer-Policy: no-referrer, got {hdrs.get('referrer-policy')!r}")
+        if "frame-ancestors 'none'" not in hdrs.get("content-security-policy", "").lower():
+            errs.append("CSP missing frame-ancestors 'none'")
+    elif spec.name == "pages_dev_redirect":
+        loc = hdrs.get("location", "")
+        if status != 301:
+            errs.append(f"expected HTTP 301, got {status}")
+        if not loc.startswith(f"{site}/"):
+            errs.append(f"expected Location starting with {site}/, got {loc!r}")
+    elif spec.name == "status_json_get_1":
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        errs.extend(_check_cache_control(hdrs, 60, 300))
+        errs.extend(_check_cross_origin_headers(hdrs))
+        try:
+            doc = json.loads(raw.decode("utf-8"))
+        except Exception as exc:
+            errs.append(f"invalid JSON: {exc}")
+        else:
+            if doc.get("schema_version") != 2:
+                errs.append(f"schema_version={doc.get('schema_version')!r} != 2")
+            if len(doc.get("services") or []) != 33:
+                errs.append(f"services count={len(doc.get('services') or [])} != 33")
+    elif spec.name in ("status_json_get_2_hit", "status_json_bust_collapse"):
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        cf_cache = hdrs.get("cf-cache-status", "").upper()
+        if cf_cache != "HIT":
+            errs.append(f"expected Cf-Cache-Status: HIT, got {cf_cache!r}")
+    elif spec.name == "unknown_path_shield":
+        if status == 403:
+            pass
+        elif status == 302:
+            loc = hdrs.get("location", "")
+            if loc != f"{site}/404":
+                errs.append(f"302 Location={loc!r} != {site}/404")
+        else:
+            errs.append(f"expected HTTP 403 or 302, got {status}")
+    elif spec.name == "method_lock_post":
+        if status != 403:
+            errs.append(f"expected HTTP 403 for POST, got {status}")
+    elif spec.name == "badge_security_and_camo_ua":
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        if "svg" not in hdrs.get("content-type", "").lower():
+            errs.append(f"expected SVG Content-Type, got {hdrs.get('content-type')!r}")
+        errs.extend(_check_cache_control(hdrs, 300, 900))
+        errs.extend(_check_cross_origin_headers(hdrs))
+        body_text = raw.decode("utf-8", errors="replace").lower()
+        if "<svg" not in body_text or "<script" in body_text:
+            errs.append("invalid or unsafe SVG body")
+    elif spec.name == "feed_xml_python_requests_ua":
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        errs.extend(_check_cache_control(hdrs, 60, 300))
+        if "<feed" not in raw.decode("utf-8", errors="replace").lower():
+            errs.append("missing Atom <feed> element")
+    elif spec.name == "feed_xml_rss_reader_ua":
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+    elif spec.name == "coexist_mta_sts":
+        if status != 200 or b"version: STSv1" not in raw:
+            errs.append(f"expected HTTP 200 with STSv1, got {status}")
+    elif spec.name == "coexist_agy_ssh_waf5":
+        if status not in (302, 403):
+            errs.append(f"expected HTTP 302 or 403 for agy-ssh, got {status}")
+    elif spec.name.startswith("coexist_"):
+        if status >= 500:
+            errs.append(f"unexpected 5xx status {status}")
+    return errs
+
+
+def run_probes(
+    site_origin: str,
+    data_origin: str,
+    pages_origin: str,
+    timeout: int,
+    dry_run: bool,
+) -> tuple[bool, list[dict[str, Any]]]:
+    specs = build_probe_matrix(site_origin, data_origin, pages_origin)
+    results: list[dict[str, Any]] = []
+    all_ok = True
+
+    for spec in specs:
+        if dry_run:
+            results.append(
+                {
+                    "name": spec.name,
+                    "method": spec.method,
+                    "url": spec.url,
+                    "user_agent": spec.user_agent,
+                    "expected": spec.expected,
+                    "status": "dry-run",
+                    "ok": True,
+                    "errors": [],
+                }
+            )
+            continue
+
+        if spec.name == "status_json_get_2_hit":
+            time.sleep(0.5)
+        try:
+            status, hdrs, raw = _perform_request(spec.method, spec.url, spec.user_agent, timeout)
+            errs = _evaluate_probe(spec, status, hdrs, raw, site_origin)
+            ok = len(errs) == 0
+            results.append(
+                {
+                    "name": spec.name,
+                    "method": spec.method,
+                    "url": spec.url,
+                    "http_status": status,
+                    "cf_cache_status": hdrs.get("cf-cache-status"),
+                    "ok": ok,
+                    "errors": errs,
+                }
+            )
+        except Exception as exc:
+            ok = False
+            results.append(
+                {
+                    "name": spec.name,
+                    "method": spec.method,
+                    "url": spec.url,
+                    "http_status": None,
+                    "ok": False,
+                    "errors": [str(exc)],
+                }
+            )
+        if not ok:
+            all_ok = False
+
+    return all_ok, results
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Verify live EyeEh Wave 4 deployment.")
+    parser.add_argument("--site-origin", default=DEFAULT_SITE_ORIGIN)
+    parser.add_argument("--data-origin", default=DEFAULT_DATA_ORIGIN)
+    parser.add_argument("--pages-origin", default=DEFAULT_PAGES_ORIGIN)
+    parser.add_argument("--timeout", type=int, default=10)
+    parser.add_argument("--dry-run", action="store_true", help="Print probe matrix without network I/O.")
+    parser.add_argument("--json", action="store_true", help="Emit JSON output.")
+    args = parser.parse_args(argv)
+
+    ok, results = run_probes(
+        site_origin=args.site_origin,
+        data_origin=args.data_origin,
+        pages_origin=args.pages_origin,
+        timeout=args.timeout,
+        dry_run=args.dry_run,
+    )
+
+    if args.json:
+        print(json.dumps({"ok": ok, "dry_run": args.dry_run, "probes": results}, indent=2))
+    else:
+        mode = "DRY-RUN" if args.dry_run else "LIVE"
+        print(f"EyeEh verify_live ({mode}): {len(results)} probe(s)")
+        for item in results:
+            if args.dry_run:
+                print(f"  [PLAN] {item['name']}: {item['method']} {item['url']} (UA: {item['user_agent']})")
+                print(f"         expect: {item['expected']}")
+            else:
+                tag = "PASS" if item["ok"] else "FAIL"
+                code = item.get("http_status")
+                cache = item.get("cf_cache_status")
+                suffix = f" cf-cache={cache}" if cache else ""
+                print(f"  [{tag}] {item['name']}: HTTP {code}{suffix}")
+                for err in item["errors"]:
+                    print(f"         - {err}")
+
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

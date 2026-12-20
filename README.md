@@ -1,7 +1,7 @@
 # EyeEh
 
 > [!WARNING]
-> **Wave 1 Complete / Pre-Cutover Alpha:** Service catalog (`schema_version: 2`), private D1 schema (`eyeeh-db`), and private R2 bucket (`eyeeh-snapshots`) are provisioned. Live sharded polling, dashboard rendering, and `titanhold.ca` edge cutover activate in Waves 2–4.
+> **Waves 2–3 Implemented / Wave 4 Cutover Script Ready:** Service catalog (`schema_version: 2`), private D1 schema (`eyeeh-db`), private R2 bucket (`eyeeh-snapshots`), sharded `eyeeh-poller` Worker (`src/`), pure-static Zero-XSS dashboard (`site/`), edge rule renderer (`scripts/render_edge_rules.py`), cutover script (`scripts/wave4_cutover.sh`), and live probe verifier (`scripts/verify_live.py`) are ready for Wave 4 deployment and `titanhold.ca` cutover.
 
 **EyeEh** (`https://eyeeh.titanhold.ca`) is a zero-cost (`$0/month` on Cloudflare Free tier) public status page monitoring **33 essential web services** for Canadian business operations — including Microsoft 365, Microsoft Azure, Google Workspace, Google Cloud, Ubiquiti, Synology, Ring, Clover POS, and 25 additional cloud, identity, payment, accounting, telecom, and logistics providers.
 
@@ -31,6 +31,8 @@ This repository uses **64-character SHA-256 Git object format** (`Git 2.41+`).
 python3 scripts/verify_repo.py
 python3 scripts/verify_repo.py --check-wiki .wiki-work
 python3 -m unittest discover -s tests -v
+node --test tests/ts/*.test.ts
+python3 scripts/verify_live.py --dry-run
 ```
 
 ## Contact & Security

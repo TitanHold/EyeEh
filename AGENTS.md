@@ -45,7 +45,7 @@ Every contributor, maintainer, and automated agent working on **EyeEh** (`https:
    - Validate incident links match `https://` + vendor `allowed_hosts`.
    - SVG badges render strictly from hardcoded vendor display names + fixed status enum with `Content-Security-Policy: default-src 'none'; sandbox` and `X-Content-Type-Options: nosniff`.
    - Atom `<summary type="text">` only (no raw `CDATA`).
-   - Dashboard UI uses `textContent` / `createElement` exclusively — zero `innerHTML`, `outerHTML`, or `insertAdjacentHTML`.
+   - Dashboard UI loads only `<script src="/assets/js/eyeeh.js" defer></script>` (zero inline scripts, styles, or event handlers) and uses `textContent` / `createElement` exclusively — zero `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, or `eval`.
 
 8. **`E8` — `titanhold.ca` Edge Coexistence & `ceh_*` Preservation:**
    - Never add a 6th WAF rule or run bare `apply_hardening.py` / `build_blocklist.py`.
