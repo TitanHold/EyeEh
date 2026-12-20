@@ -553,10 +553,17 @@ export function buildBreachesJson(input: BreachesJsonInput): Record<string, unkn
         ? new Date(maxUpdatedMs).toISOString()
         : STABLE_EMPTY_ISO;
 
+  let canadianTotal = 0;
   let confirmedBreaches = 0;
+  let ransomwareClaims = 0;
   let cyberAdvisories = 0;
+  let exploitedCves = 0;
   const out = breaches.map((b) => {
-    if (b.source === "hibp") confirmedBreaches += 1;
+    const isCanadian = Boolean(b.is_canadian);
+    if (isCanadian) canadianTotal += 1;
+    if (b.verification === "confirmed_breach") confirmedBreaches += 1;
+    else if (b.verification === "ransomware_claim") ransomwareClaims += 1;
+    else if (b.verification === "exploited_cve") exploitedCves += 1;
     else cyberAdvisories += 1;
     return {
       breach_id: b.breach_id,
@@ -571,6 +578,8 @@ export function buildBreachesJson(input: BreachesJsonInput): Record<string, unkn
       data_classes: parseJsonStringArray(b.data_classes_json),
       sector: b.sector,
       severity: b.severity,
+      verification: b.verification,
+      is_canadian: isCanadian,
       reference_url: b.reference_url,
       attribution: b.attribution,
       ai_summary: b.ai_summary,
@@ -581,17 +590,21 @@ export function buildBreachesJson(input: BreachesJsonInput): Record<string, unkn
     schema_version: 4,
     generated_at: generatedAt,
     attribution_notice:
-      "Canadian entity breach records include data from Have I Been Pwned (https://haveibeenpwned.com) licensed under CC BY 4.0, Canadian Centre for Cyber Security (cyber.gc.ca), and OIPC Alberta (oipc.ab.ca).",
+      "Breach and advisory data includes Have I Been Pwned (https://haveibeenpwned.com, CC BY 4.0), Ransomware.live (unverified threat-actor claims), DataBreaches.net, BleepingComputer, The Record, Canadian Centre for Cyber Security (cyber.gc.ca), OIPC Alberta (oipc.ab.ca), and CISA KEV (cisa.gov).",
     sources: BREACH_SOURCES.map((s) => ({
       key: s.key,
+      source: s.source,
       name: s.name,
       homepage: s.homepage,
       license: s.license,
     })),
     counts: {
       total: out.length,
+      canadian_total: canadianTotal,
       confirmed_breaches: confirmedBreaches,
+      ransomware_claims: ransomwareClaims,
       cyber_advisories: cyberAdvisories,
+      exploited_cves: exploitedCves,
     },
     breaches: out,
   };

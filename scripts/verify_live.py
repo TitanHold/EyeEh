@@ -57,6 +57,13 @@ def build_probe_matrix(
             expected="HTTP 200 HTML with nosniff, frame-ancestors 'none', X-Frame-Options: DENY, Referrer-Policy: no-referrer",
         ),
         ProbeSpec(
+            name="breaches_page",
+            method="GET",
+            url=f"{site}/breaches/",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 HTML dedicated breaches page with security headers and breaches.js",
+        ),
+        ProbeSpec(
             name="pages_dev_redirect",
             method="GET",
             url=f"{pages}/",
@@ -234,6 +241,15 @@ def _evaluate_probe(
             errs.append(f"expected Referrer-Policy: no-referrer, got {hdrs.get('referrer-policy')!r}")
         if "frame-ancestors 'none'" not in hdrs.get("content-security-policy", "").lower():
             errs.append("CSP missing frame-ancestors 'none'")
+    elif spec.name == "breaches_page":
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        if hdrs.get("x-content-type-options", "").lower() != "nosniff":
+            errs.append("missing X-Content-Type-Options: nosniff")
+        if hdrs.get("x-frame-options", "").upper() != "DENY":
+            errs.append(f"expected X-Frame-Options: DENY, got {hdrs.get('x-frame-options')!r}")
+        if b"breaches.js" not in raw:
+            errs.append("missing breaches.js script reference")
     elif spec.name == "pages_dev_redirect":
         loc = hdrs.get("location", "")
         if status != 301:
@@ -314,6 +330,9 @@ def _evaluate_probe(
                 errs.append("missing HIBP CC BY 4.0 attribution_notice")
             if not (doc.get("breaches") or []):
                 errs.append("breaches list is empty")
+            src_set = {item.get("source") for item in (doc.get("breaches") or [])}
+            if len(src_set) < 4:
+                errs.append(f"expected >= 4 distinct breach sources, got {sorted(str(x) for x in src_set)}")
     elif spec.name == "coexist_mta_sts":
         if status != 200 or b"version: STSv1" not in raw:
             errs.append(f"expected HTTP 200 with STSv1, got {status}")

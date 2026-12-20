@@ -544,10 +544,6 @@
   var state = {
     services: [],
     incidents: [],
-    breaches: [],
-    breachFilter: "all",
-    breachesLoaded: false,
-    breachesError: false,
     generatedAt: null,
     globalStatus: "unknown",
     caImpactedCount: 0,
@@ -1281,92 +1277,6 @@
     );
   }
 
-  function renderBreaches() {
-    if (!refs.breachesList) {
-      return;
-    }
-    clearNode(refs.breachesList);
-    if (!state.breachesLoaded) {
-      refs.breachesList.appendChild(el("p", { class: "empty-state" }, "Loading Canadian entity breaches and cyber advisories\u2026"));
-      return;
-    }
-    if (state.breachesError) {
-      refs.breachesList.appendChild(el("p", { class: "empty-state" }, "Breaches and advisories feed is temporarily unreachable. Use the official source links above."));
-      return;
-    }
-    var visible = state.breaches.filter(function (b) {
-      if (state.breachFilter === "breaches") {
-        return b.source === "hibp";
-      }
-      if (state.breachFilter === "advisories") {
-        return b.source === "cccs" || b.source === "oipc_ab";
-      }
-      return true;
-    });
-    if (visible.length === 0) {
-      refs.breachesList.appendChild(el("p", { class: "empty-state" }, "No breaches or advisories match the selected filter."));
-      return;
-    }
-    for (var i = 0; i < visible.length; i += 1) {
-      var b = visible[i];
-      var sev = b.severity === "critical" || b.severity === "high" || b.severity === "medium" ? b.severity : "low";
-      var sourceLabel = b.source === "hibp" ? "HIBP (CC BY 4.0)" : (b.source === "cccs" ? "CCCS Alert" : "OIPC Alberta");
-      var metaParts = [sourceLabel];
-      if (b.domain) metaParts.push(b.domain);
-      if (b.breach_date) metaParts.push(b.breach_date);
-      if (typeof b.pwn_count === "number" && b.pwn_count > 0) {
-        metaParts.push(b.pwn_count.toLocaleString("en-CA") + " accounts");
-      }
-      var safeRef = safeHttpsUrl(b.reference_url);
-      var classes = Array.isArray(b.data_classes) ? b.data_classes.slice(0, 8) : [];
-      refs.breachesList.appendChild(
-        el("article", { class: "breach-card breach-card--" + sev }, [
-          el("div", { class: "incident-head" }, [
-            el("h3", { class: "incident-title" }, b.title || b.entity_name || "Security notice"),
-            el("span", { class: "source-pill" }, sev.toUpperCase())
-          ]),
-          el("p", { class: "breach-meta" }, metaParts.join(" \u00B7 ")),
-          b.summary ? el("p", { class: "incident-summary" }, b.summary) : null,
-          b.ai_summary ? el("p", { class: "ai-analysis-text" }, "AI takeaway: " + b.ai_summary) : null,
-          classes.length > 0
-            ? el("div", { class: "data-class-row" }, classes.map(function (c) {
-                return el("span", { class: "data-class-chip" }, String(c));
-              }))
-            : null,
-          safeRef
-            ? el("p", { class: "breach-meta" }, el("a", {
-                href: safeRef,
-                target: "_blank",
-                rel: "noopener noreferrer"
-              }, b.source === "hibp" ? "View on Have I Been Pwned" : "View official notice"))
-            : null
-        ])
-      );
-    }
-  }
-
-  function fetchBreaches() {
-    window.fetch(DATA_ORIGIN + "/v1/breaches.json", { method: "GET" })
-      .then(function (res) {
-        if (!res.ok) {
-          throw new Error("HTTP " + res.status);
-        }
-        return res.json();
-      })
-      .then(function (data) {
-        state.breaches = data && Array.isArray(data.breaches) ? data.breaches : [];
-        state.breachesError = false;
-        state.breachesLoaded = true;
-        renderBreaches();
-      })
-      .catch(function () {
-        state.breaches = [];
-        state.breachesError = true;
-        state.breachesLoaded = true;
-        renderBreaches();
-      });
-  }
-
   function renderIncidents() {
     clearNode(refs.incidentsList);
     if (state.incidents.length === 0) {
@@ -1822,23 +1732,8 @@
       announce("Filters reset. Showing all " + state.services.length + " services.");
     });
 
-    for (var bf = 0; bf < refs.breachFilterBtns.length; bf += 1) {
-      refs.breachFilterBtns[bf].addEventListener("click", function (event) {
-        var choice = event.currentTarget.getAttribute("data-breach-filter") || "all";
-        state.breachFilter = choice;
-        for (var j = 0; j < refs.breachFilterBtns.length; j += 1) {
-          refs.breachFilterBtns[j].setAttribute(
-            "aria-pressed",
-            refs.breachFilterBtns[j].getAttribute("data-breach-filter") === choice ? "true" : "false"
-          );
-        }
-        renderBreaches();
-      });
-    }
-
     refs.refreshBtn.addEventListener("click", function () {
       fetchSnapshot(true);
-      fetchBreaches();
     });
 
     refs.openEmbedBtn.addEventListener("click", function () {
@@ -1927,8 +1822,6 @@
     refs.resultsCount = getEl("results-count");
     refs.serviceGrid = getEl("service-grid");
     refs.incidentsList = getEl("incidents-list");
-    refs.breachesList = getEl("breaches-list");
-    refs.breachFilterBtns = document.querySelectorAll(".breach-filter-btn[data-breach-filter]");
     refs.lastUpdated = getEl("last-updated");
     refs.pollStatus = getEl("poll-status");
     refs.announcer = getEl("announcer");
@@ -1948,9 +1841,7 @@
     setupDialogs();
     bindEvents();
     syncFilterControls();
-    renderBreaches();
     fetchSnapshot(false);
-    fetchBreaches();
   }
 
   if (document.readyState === "loading") {

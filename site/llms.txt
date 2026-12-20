@@ -3,6 +3,7 @@
 > Zero-cost public status dashboard monitoring 33 essential web services for Canadian business operations across 6 categories.
 
 - Site: https://eyeeh.titanhold.ca/
+- Breaches & Cyber Advisories Page: https://eyeeh.titanhold.ca/breaches/
 - Data Plane (R2 Custom Domain): https://eyeeh-data.titanhold.ca/
 - Status JSON: https://eyeeh-data.titanhold.ca/v1/status.json
 - 24h History JSON: https://eyeeh-data.titanhold.ca/v1/history-24h.json

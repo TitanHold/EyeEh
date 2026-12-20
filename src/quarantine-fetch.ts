@@ -8,7 +8,7 @@ import type { FetchLike } from "./types.ts";
 
 export const USER_AGENT = "EyeEh-StatusMonitor/1.0 (+https://eyeeh.titanhold.ca)";
 export const MAX_RESPONSE_BYTES = 524_288;
-export const MAX_LARGE_CATALOG_BYTES = 2_097_152;
+export const MAX_LARGE_CATALOG_BYTES = 3_145_728;
 export const FETCH_TIMEOUT_MS = 4_000;
 export const MAX_REDIRECT_HOPS = 1;
 export const MAX_CONCURRENCY = 4;

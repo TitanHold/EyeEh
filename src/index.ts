@@ -333,16 +333,16 @@ export async function runPollTick(
     }
   }
 
-  // Scheduled Canadian entity breaches & cyber advisories sync (top-of-hour or cold start).
+  // Scheduled Canadian & global breach / cyber advisory sync (<=4 feeds/tick at :00-:05 or cold start).
   const needBreaches =
-    isTopOfHour || !existingDigests.has(computeR2Key("/v1/breaches.json"));
+    minuteOfHour <= 5 || !existingDigests.has(computeR2Key("/v1/breaches.json"));
   let breachRows = [] as Awaited<ReturnType<typeof loadRecentBreaches>>["rows"];
   if (needBreaches) {
     const syncRes = await loadFeedSyncStates(env.EYEEH_DB);
     actualReads += syncRes.rowsRead;
     actualWrites += syncRes.rowsWritten;
     const syncMap = new Map(syncRes.rows.map((r) => [r.feed_key, r]));
-    const fetchedBreaches = await fetchDueCanadianBreachFeeds(syncMap, nowMs, fetchImpl);
+    const fetchedBreaches = await fetchDueCanadianBreachFeeds(syncMap, nowMs, fetchImpl, 4);
     if (fetchedBreaches.breaches.length > 0) {
       const bUp = await upsertBreaches(env.EYEEH_DB, fetchedBreaches.breaches);
       actualReads += bUp.rowsRead;
@@ -353,13 +353,13 @@ export async function runPollTick(
       actualReads += sUp.rowsRead;
       actualWrites += sUp.rowsWritten;
     }
-    const loadedBreaches = await loadRecentBreaches(env.EYEEH_DB, 100);
+    const loadedBreaches = await loadRecentBreaches(env.EYEEH_DB, 150);
     actualReads += loadedBreaches.rowsRead;
     actualWrites += loadedBreaches.rowsWritten;
     breachRows = loadedBreaches.rows;
 
     if (env.AI && breachRows.length > 0) {
-      const candidate = breachRows.find((b) => !b.ai_summary && b.source === "hibp");
+      const candidate = breachRows.find((b) => !b.ai_summary && b.is_canadian === 1 && (b.source === "hibp" || b.source === "ransomware_live" || b.source === "databreaches"));
       if (candidate) {
         const aiQuota = await reserveAiQuota(env.EYEEH_DB, utcDay, 1, nowMs);
         actualReads += aiQuota.rowsRead;

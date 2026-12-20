@@ -1,10 +1,15 @@
 /**
- * Canadian entity data breach & cyber advisory feed aggregator for EyeEh Schema v4.
+ * Expanded real-time Canadian & global breach / cyber advisory feed aggregator for EyeEh.
  *
- * Sources:
- * - cyber.gc.ca: Canadian Centre for Cyber Security Alerts & Advisories RSS (60m cadence)
- * - oipc.ab.ca: Alberta OIPC Breach & Cyber Statements RSS (60m cadence)
- * - haveibeenpwned.com: HIBP public /api/v3/breaches catalog filtered to Canadian entities (6h cadence, CC BY 4.0)
+ * 8 live-verified public sources:
+ * 1. cccs_alerts      - cyber.gc.ca RSS (60m, federal cyber advisory)
+ * 2. oipc_ab          - oipc.ab.ca RSS (60m, Alberta PIPA regulator notice)
+ * 3. hibp_ca          - haveibeenpwned.com /api/v3/breaches (6h, CC BY 4.0, Canadian entities)
+ * 4. ransomware_live  - ransomware.live RSS (60m, unverified threat-actor claims, Canada)
+ * 5. databreaches     - databreaches.net RSS (60m, breach disclosures)
+ * 6. bleepingcomputer - bleepingcomputer.com RSS (60m, breach/ransomware news)
+ * 7. therecord        - therecord.media RSS (60m, breach/cyberattack news)
+ * 8. cisa_kev         - cisa.gov KEV JSON (6h, top 15 newest actively exploited CVEs)
  */
 
 import { MAX_LARGE_CATALOG_BYTES, MAX_RESPONSE_BYTES, fetchQuarantined } from "../quarantine-fetch.ts";
@@ -16,11 +21,19 @@ import {
   validateHttpsUrl,
 } from "../sanitize.ts";
 import { parseFeedXml } from "../xml-tokens.ts";
-import type { BreachRow, BreachSeverity, FeedSyncStateRow, FetchLike } from "../types.ts";
+import type {
+  BreachRow,
+  BreachSeverity,
+  FeedSyncStateRow,
+  FetchLike,
+} from "../types.ts";
+
+export const MAX_BREACH_FEEDS_PER_TICK = 4;
 
 export const BREACH_SOURCES = [
   {
     key: "cccs_alerts",
+    source: "cccs",
     name: "Canadian Centre for Cyber Security (CCCS)",
     url: "https://www.cyber.gc.ca/api/cccs/rss/v1/get?feed=alerts_advisories&lang=en",
     homepage: "https://www.cyber.gc.ca/en/alerts-advisories",
@@ -30,6 +43,7 @@ export const BREACH_SOURCES = [
   },
   {
     key: "oipc_ab",
+    source: "oipc_ab",
     name: "OIPC Alberta",
     url: "https://oipc.ab.ca/feed/",
     homepage: "https://oipc.ab.ca/",
@@ -39,6 +53,7 @@ export const BREACH_SOURCES = [
   },
   {
     key: "hibp_ca",
+    source: "hibp",
     name: "Have I Been Pwned (Canadian entities)",
     url: "https://haveibeenpwned.com/api/v3/breaches",
     homepage: "https://haveibeenpwned.com",
@@ -46,11 +61,62 @@ export const BREACH_SOURCES = [
     cadence_ms: 6 * 60 * 60_000,
     allowed_hosts: ["haveibeenpwned.com"],
   },
+  {
+    key: "ransomware_live",
+    source: "ransomware_live",
+    name: "Ransomware.live (Canada claims)",
+    url: "https://www.ransomware.live/rss.xml",
+    homepage: "https://www.ransomware.live/",
+    license: "Public threat-actor leak claim tracker (unverified)",
+    cadence_ms: 60 * 60_000,
+    allowed_hosts: ["www.ransomware.live", "ransomware.live"],
+  },
+  {
+    key: "databreaches",
+    source: "databreaches",
+    name: "DataBreaches.net",
+    url: "https://databreaches.net/feed/",
+    homepage: "https://databreaches.net/",
+    license: "Independent breach reporting",
+    cadence_ms: 60 * 60_000,
+    allowed_hosts: ["databreaches.net", "www.databreaches.net"],
+  },
+  {
+    key: "bleepingcomputer",
+    source: "bleepingcomputer",
+    name: "BleepingComputer",
+    url: "https://www.bleepingcomputer.com/feed/",
+    homepage: "https://www.bleepingcomputer.com/",
+    license: "Public security journalism",
+    cadence_ms: 60 * 60_000,
+    allowed_hosts: ["www.bleepingcomputer.com", "bleepingcomputer.com"],
+  },
+  {
+    key: "therecord",
+    source: "therecord",
+    name: "The Record (Recorded Future News)",
+    url: "https://therecord.media/feed",
+    homepage: "https://therecord.media/",
+    license: "Public cybersecurity reporting",
+    cadence_ms: 60 * 60_000,
+    allowed_hosts: ["therecord.media", "www.therecord.media"],
+  },
+  {
+    key: "cisa_kev",
+    source: "cisa_kev",
+    name: "CISA Known Exploited Vulnerabilities (KEV)",
+    url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+    homepage: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+    license: "U.S. Government Public Domain",
+    cadence_ms: 6 * 60 * 60_000,
+    allowed_hosts: ["www.cisa.gov", "cisa.gov"],
+  },
 ] as const;
 
 const OIPC_BREACH_RE = /breach|cyber|ransomware|leak|unauthorized|compromise|privacy incident/i;
+const NEWS_BREACH_RE = /breach|ransomware|cyberattack|leak|data theft|exposes|exposed|hacked|stolen|compromis/i;
 const CANADIAN_ENTITY_RE =
-  /\b(canada|canadian|ontario|quebec|québec|alberta|british columbia|manitoba|saskatchewan|nova scotia|new brunswick|toronto|montreal|montréal|vancouver|ottawa|calgary|edmonton|winnipeg|halifax|desjardins|lifelabs|sobeys|london drugs|canadian tire|canada goose|canada life|golf canada|indigo books|sun life|manulife|westjet|air canada|bell canada|rogers|telus|cra)\b/i;
+  /\b(canada|canadian|albertan?s?|ontario|quebec|québec|alberta|british columbia|manitoba|saskatchewan|nova scotia|new brunswick|newfoundland|prince edward island|yukon|nunavut|toronto|montreal|montréal|vancouver|ottawa|calgary|edmonton|winnipeg|halifax|desjardins|lifelabs|sobeys|london drugs|canadian tire|canada goose|canada life|golf canada|indigo books|sun life|manulife|westjet|air canada|bell canada|rogers|telus|cra)\b/i;
 
 function parseDateMs(raw: unknown, fallbackMs: number): number {
   if (typeof raw === "string" && raw.trim().length > 0) {
@@ -60,6 +126,10 @@ function parseDateMs(raw: unknown, fallbackMs: number): number {
     }
   }
   return Math.trunc(fallbackMs);
+}
+
+function isCanadianText(text: string): boolean {
+  return CANADIAN_ENTITY_RE.test(text) || /\b[a-z0-9-]+\.ca\b/i.test(text);
 }
 
 function classifyHibpSeverity(pwnCount: number, dataClasses: readonly string[]): BreachSeverity {
@@ -100,6 +170,8 @@ export function parseCccsRss(xml: string, nowMs: number): BreachRow[] {
       data_classes_json: "[]",
       sector: "Federal Cyber Advisory",
       severity,
+      verification: "cyber_advisory",
+      is_canadian: 1,
       reference_url: refUrl,
       attribution: "Canadian Centre for Cyber Security (cyber.gc.ca)",
       ai_summary: null,
@@ -133,6 +205,8 @@ export function parseOipcAbRss(xml: string, nowMs: number): BreachRow[] {
       data_classes_json: "[]",
       sector: "Canadian Privacy Regulator",
       severity: /cyberattack|ransomware|breach/i.test(title) ? "high" : "medium",
+      verification: "regulator_notice",
+      is_canadian: 1,
       reference_url: refUrl,
       attribution: "OIPC Alberta (oipc.ab.ca)",
       ai_summary: null,
@@ -195,8 +269,152 @@ export function parseHibpCanadianBreaches(jsonBody: string, nowMs: number): Brea
       data_classes_json: JSON.stringify(dataClasses),
       sector: "Canadian Entity Breach",
       severity: classifyHibpSeverity(pwnCount ?? 0, dataClasses),
+      verification: "confirmed_breach",
+      is_canadian: 1,
       reference_url: safeRef,
       attribution: "Have I Been Pwned (CC BY 4.0 — https://haveibeenpwned.com)",
+      ai_summary: null,
+      updated_at_ms: nowMs,
+    });
+  }
+  return out;
+}
+
+export function parseRansomwareLiveRss(xml: string, nowMs: number): BreachRow[] {
+  const feed = parseFeedXml(xml, 250);
+  const src = BREACH_SOURCES[3];
+  const out: BreachRow[] = [];
+  for (const entry of feed.entries) {
+    const rawTitle = stripHtmlAndControl(entry.title, MAX_TITLE_LEN);
+    const rawSummary = stripHtmlAndControl(entry.summary, MAX_SUMMARY_LEN);
+    if (!rawTitle || !isCanadianText(`${rawTitle} ${rawSummary}`)) continue;
+    const match = rawTitle.match(/^(?:.*?)\s*([A-Za-z0-9._-]+)\s+has just published a new victim\s*:\s*(.+)$/i);
+    const group = match ? match[1].trim() : "Ransomware actor";
+    const victim = match ? match[2].trim() : rawTitle;
+    const cleanSummary = rawSummary.replace(/^\[AI generated\]\s*/i, "").trim();
+    const id = `rlive:${safeRfc4151IdSync(entry.link || entry.id || `${group}:${victim}`)}`;
+    const refUrl = validateHttpsUrl(entry.link, src.allowed_hosts) ?? src.homepage;
+    const ts = parseDateMs(entry.updated, nowMs);
+    out.push({
+      breach_id: id,
+      source: "ransomware_live",
+      entity_name: victim,
+      domain: null,
+      title: stripHtmlAndControl(`${victim} (claimed by ${group})`, MAX_TITLE_LEN),
+      summary: cleanSummary || `Unverified ransomware leak-site claim attributed to ${group}.`,
+      breach_date: new Date(ts).toISOString().slice(0, 10),
+      reported_at_ms: ts,
+      pwn_count: null,
+      data_classes_json: "[]",
+      sector: "Ransomware Leak Claim (Canada)",
+      severity: "high",
+      verification: "ransomware_claim",
+      is_canadian: 1,
+      reference_url: refUrl,
+      attribution: "Ransomware.live (unverified threat-actor claim)",
+      ai_summary: null,
+      updated_at_ms: nowMs,
+    });
+    if (out.length >= 25) break;
+  }
+  return out;
+}
+
+function parseNewsBreachRss(
+  xml: string,
+  src: (typeof BREACH_SOURCES)[4] | (typeof BREACH_SOURCES)[5] | (typeof BREACH_SOURCES)[6],
+  nowMs: number,
+): BreachRow[] {
+  const feed = parseFeedXml(xml);
+  const out: BreachRow[] = [];
+  for (const entry of feed.entries) {
+    const title = stripHtmlAndControl(entry.title, MAX_TITLE_LEN);
+    const summary = stripHtmlAndControl(entry.summary, MAX_SUMMARY_LEN);
+    if (!title) continue;
+    const canadian = isCanadianText(`${title} ${summary}`);
+    if (!canadian && !NEWS_BREACH_RE.test(`${title} ${summary}`)) continue;
+    const id = `${src.source}:${safeRfc4151IdSync(entry.id || entry.link || title)}`;
+    const refUrl = validateHttpsUrl(entry.link, src.allowed_hosts) ?? src.homepage;
+    const ts = parseDateMs(entry.updated, nowMs);
+    const severity: BreachSeverity = /million|critical|cyberattack|ransomware|zero-day/i.test(title)
+      ? "high"
+      : "medium";
+    out.push({
+      breach_id: id,
+      source: src.source,
+      entity_name: src.name,
+      domain: src.allowed_hosts[0],
+      title,
+      summary,
+      breach_date: new Date(ts).toISOString().slice(0, 10),
+      reported_at_ms: ts,
+      pwn_count: null,
+      data_classes_json: "[]",
+      sector: canadian ? "Canadian Breach Reporting" : "Global Breach Reporting",
+      severity,
+      verification: "confirmed_breach",
+      is_canadian: canadian ? 1 : 0,
+      reference_url: refUrl,
+      attribution: src.name,
+      ai_summary: null,
+      updated_at_ms: nowMs,
+    });
+    if (out.length >= 15) break;
+  }
+  return out;
+}
+
+export function parseDataBreachesRss(xml: string, nowMs: number): BreachRow[] {
+  return parseNewsBreachRss(xml, BREACH_SOURCES[4], nowMs);
+}
+
+export function parseBleepingComputerRss(xml: string, nowMs: number): BreachRow[] {
+  return parseNewsBreachRss(xml, BREACH_SOURCES[5], nowMs);
+}
+
+export function parseTheRecordRss(xml: string, nowMs: number): BreachRow[] {
+  return parseNewsBreachRss(xml, BREACH_SOURCES[6], nowMs);
+}
+
+export function parseCisaKevJson(jsonBody: string, nowMs: number): BreachRow[] {
+  const parsed = JSON.parse(jsonBody) as { vulnerabilities?: unknown[] };
+  const list = Array.isArray(parsed.vulnerabilities) ? parsed.vulnerabilities : [];
+  const sorted = [...list]
+    .filter((item): item is Record<string, unknown> => typeof item === "object" && item !== null)
+    .sort((a, b) => String(b.dateAdded ?? "").localeCompare(String(a.dateAdded ?? "")))
+    .slice(0, 15);
+
+  const out: BreachRow[] = [];
+  for (const v of sorted) {
+    const cve = stripHtmlAndControl(String(v.cveID ?? ""), 40);
+    if (!cve) continue;
+    const vendor = stripHtmlAndControl(String(v.vendorProject ?? ""), 60);
+    const product = stripHtmlAndControl(String(v.product ?? ""), 60);
+    const vName = stripHtmlAndControl(String(v.vulnerabilityName ?? cve), 120);
+    const desc = stripHtmlAndControl(String(v.shortDescription ?? ""), 240);
+    const action = stripHtmlAndControl(String(v.requiredAction ?? ""), 140);
+    const dateAdded = typeof v.dateAdded === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.dateAdded)
+      ? v.dateAdded
+      : null;
+    const reportedAtMs = parseDateMs(dateAdded, nowMs);
+    const ransomwareKnown = String(v.knownRansomwareCampaignUse ?? "").toLowerCase() === "known";
+    out.push({
+      breach_id: `cisa_kev:${safeRfc4151IdSync(cve.toLowerCase())}`,
+      source: "cisa_kev",
+      entity_name: `${vendor} ${product}`.trim() || cve,
+      domain: null,
+      title: stripHtmlAndControl(`${cve}: ${vName}`, MAX_TITLE_LEN),
+      summary: stripHtmlAndControl(action ? `${desc} Required action: ${action}` : desc, MAX_SUMMARY_LEN),
+      breach_date: dateAdded,
+      reported_at_ms: reportedAtMs,
+      pwn_count: null,
+      data_classes_json: JSON.stringify(ransomwareKnown ? ["Ransomware Exploited", "Actively Exploited"] : ["Actively Exploited"]),
+      sector: "Actively Exploited CVE (KEV)",
+      severity: ransomwareKnown ? "critical" : "high",
+      verification: "exploited_cve",
+      is_canadian: 0,
+      reference_url: `https://nvd.nist.gov/vuln/detail/${encodeURIComponent(cve)}`,
+      attribution: "CISA Known Exploited Vulnerabilities (cisa.gov)",
       ai_summary: null,
       updated_at_ms: nowMs,
     });
@@ -212,32 +430,41 @@ export interface BreachSyncResult {
 }
 
 /**
- * Fetches any Canadian breach/cyber feeds whose sync cadence has elapsed.
- * Never throws on individual feed failure; preserves existing rows in D1.
+ * Fetches up to maxFeedsPerTick due breach/cyber feeds (oldest-synced first) to stay
+ * comfortably inside Cloudflare Workers Free subrequest and CPU limits.
  */
 export async function fetchDueCanadianBreachFeeds(
   existingSync: ReadonlyMap<string, FeedSyncStateRow>,
   nowMs: number,
   fetchImpl?: FetchLike,
+  maxFeedsPerTick = MAX_BREACH_FEEDS_PER_TICK,
 ): Promise<BreachSyncResult> {
+  const due = BREACH_SOURCES.filter((src) => {
+    const prev = existingSync.get(src.key);
+    return !prev || nowMs - prev.last_synced_at_ms >= src.cadence_ms;
+  }).sort((a, b) => {
+    const ta = existingSync.get(a.key)?.last_synced_at_ms ?? 0;
+    const tb = existingSync.get(b.key)?.last_synced_at_ms ?? 0;
+    return ta - tb;
+  });
+
+  const batch = due.slice(0, Math.max(1, maxFeedsPerTick));
   const breaches: BreachRow[] = [];
   const syncUpdates: FeedSyncStateRow[] = [];
   const fetchedFeeds: string[] = [];
   const failedFeeds: string[] = [];
 
-  for (const src of BREACH_SOURCES) {
+  for (const src of batch) {
     const prev = existingSync.get(src.key);
-    if (prev && nowMs - prev.last_synced_at_ms < src.cadence_ms) {
-      continue;
-    }
     fetchedFeeds.push(src.key);
     try {
+      const isLarge = src.key === "hibp_ca" || src.key === "cisa_kev";
       const res = await fetchQuarantined(src.url, src.allowed_hosts, {
         etag: prev?.etag ?? null,
         lastModified: prev?.last_modified ?? null,
         fetchImpl,
         maxRedirects: 1,
-        maxBytes: src.key === "hibp_ca" ? MAX_LARGE_CATALOG_BYTES : MAX_RESPONSE_BYTES,
+        maxBytes: isLarge ? MAX_LARGE_CATALOG_BYTES : MAX_RESPONSE_BYTES,
       });
       if (res.kind === "not_modified") {
         syncUpdates.push({
@@ -261,10 +488,35 @@ export async function fetchDueCanadianBreachFeeds(
         });
         continue;
       }
+
       let parsedRows: BreachRow[] = [];
-      if (src.key === "cccs_alerts") parsedRows = parseCccsRss(res.body, nowMs);
-      else if (src.key === "oipc_ab") parsedRows = parseOipcAbRss(res.body, nowMs);
-      else if (src.key === "hibp_ca") parsedRows = parseHibpCanadianBreaches(res.body, nowMs);
+      switch (src.key) {
+        case "cccs_alerts":
+          parsedRows = parseCccsRss(res.body, nowMs);
+          break;
+        case "oipc_ab":
+          parsedRows = parseOipcAbRss(res.body, nowMs);
+          break;
+        case "hibp_ca":
+          parsedRows = parseHibpCanadianBreaches(res.body, nowMs);
+          break;
+        case "ransomware_live":
+          parsedRows = parseRansomwareLiveRss(res.body, nowMs);
+          break;
+        case "databreaches":
+          parsedRows = parseDataBreachesRss(res.body, nowMs);
+          break;
+        case "bleepingcomputer":
+          parsedRows = parseBleepingComputerRss(res.body, nowMs);
+          break;
+        case "therecord":
+          parsedRows = parseTheRecordRss(res.body, nowMs);
+          break;
+        case "cisa_kev":
+          parsedRows = parseCisaKevJson(res.body, nowMs);
+          break;
+      }
+
       breaches.push(...parsedRows);
       syncUpdates.push({
         feed_key: src.key,
