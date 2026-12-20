@@ -12,10 +12,10 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-DEFAULT_SITE_ORIGIN = "https://eyeeh.titanhold.ca"
-DEFAULT_DATA_ORIGIN = "https://eyeeh-data.titanhold.ca"
+DEFAULT_SITE_ORIGIN = "https://eyeeh.ca"
+DEFAULT_DATA_ORIGIN = "https://data.eyeeh.ca"
 DEFAULT_PAGES_ORIGIN = "https://eyeeh.pages.dev"
-DEFAULT_UA = "EyeEh-VerifyLive/1.0 (+https://eyeeh.titanhold.ca)"
+DEFAULT_UA = "EyeEh-VerifyLive/1.0 (+https://eyeeh.ca)"
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -134,39 +134,39 @@ def build_probe_matrix(
             expected="HTTP 200 JSON (schema_version=4, non-empty breaches, HIBP CC BY 4.0 attribution), max-age=300, CORS/CORP/CSP/nosniff",
         ),
         ProbeSpec(
-            name="coexist_titanhold_apex",
+            name="www_redirect",
             method="GET",
-            url="https://titanhold.ca/",
+            url="https://www.eyeeh.ca/",
             user_agent=DEFAULT_UA,
-            expected="HTTP < 500 (existing apex reachable)",
+            expected=f"HTTP 301 Location starting with {site}/",
         ),
         ProbeSpec(
-            name="coexist_mta_sts",
+            name="discovery_robots_txt",
             method="GET",
-            url="https://mta-sts.titanhold.ca/.well-known/mta-sts.txt",
+            url=f"{site}/robots.txt",
             user_agent=DEFAULT_UA,
-            expected="HTTP 200 containing version: STSv1",
+            expected=f"HTTP 200 containing Sitemap: {site}/sitemap.xml",
         ),
         ProbeSpec(
-            name="coexist_intake",
+            name="discovery_sitemap_xml",
             method="GET",
-            url="https://intake.titanhold.ca/",
+            url=f"{site}/sitemap.xml",
             user_agent=DEFAULT_UA,
-            expected="HTTP < 500 (existing intake host unaffected)",
+            expected=f"HTTP 200 containing {site}/",
         ),
         ProbeSpec(
-            name="coexist_ops",
+            name="discovery_llms_txt",
             method="GET",
-            url="https://ops.titanhold.ca/",
+            url=f"{site}/llms.txt",
             user_agent=DEFAULT_UA,
-            expected="HTTP < 500 (existing ops host unaffected)",
+            expected=f"HTTP 200 containing {data}/v1/status.json",
         ),
         ProbeSpec(
-            name="coexist_agy_ssh_waf5",
+            name="discovery_security_txt",
             method="GET",
-            url="https://agy-ssh.titanhold.ca/",
+            url=f"{site}/.well-known/security.txt",
             user_agent=DEFAULT_UA,
-            expected="HTTP in {302, 403} (ceh_waf_5 / Access protection preserved)",
+            expected=f"HTTP 200 containing Canonical: {site}/.well-known/security.txt",
         ),
     ]
 
@@ -336,15 +336,24 @@ def _evaluate_probe(
             src_set = {item.get("source") for item in (doc.get("breaches") or [])}
             if len(src_set) < 4:
                 errs.append(f"expected >= 4 distinct breach sources, got {sorted(str(x) for x in src_set)}")
-    elif spec.name == "coexist_mta_sts":
-        if status != 200 or b"version: STSv1" not in raw:
-            errs.append(f"expected HTTP 200 with STSv1, got {status}")
-    elif spec.name == "coexist_agy_ssh_waf5":
-        if status not in (302, 403):
-            errs.append(f"expected HTTP 302 or 403 for agy-ssh, got {status}")
-    elif spec.name.startswith("coexist_"):
-        if status >= 500:
-            errs.append(f"unexpected 5xx status {status}")
+    elif spec.name == "www_redirect":
+        loc = hdrs.get("location", "")
+        if status != 301:
+            errs.append(f"expected HTTP 301, got {status}")
+        if not loc.startswith(f"{site}/"):
+            errs.append(f"expected Location starting with {site}/, got {loc!r}")
+    elif spec.name == "discovery_robots_txt":
+        if status != 200 or f"Sitemap: {site}/sitemap.xml".encode("utf-8") not in raw:
+            errs.append(f"expected HTTP 200 with Sitemap: {site}/sitemap.xml, got {status}")
+    elif spec.name == "discovery_sitemap_xml":
+        if status != 200 or f"{site}/".encode("utf-8") not in raw:
+            errs.append(f"expected HTTP 200 with {site}/, got {status}")
+    elif spec.name == "discovery_llms_txt":
+        if status != 200 or f"https://data.eyeeh.ca/v1/status.json".encode("utf-8") not in raw:
+            errs.append(f"expected HTTP 200 with data.eyeeh.ca/v1/status.json, got {status}")
+    elif spec.name == "discovery_security_txt":
+        if status != 200 or f"Canonical: {site}/.well-known/security.txt".encode("utf-8") not in raw:
+            errs.append(f"expected HTTP 200 with Canonical security.txt URL, got {status}")
     return errs
 
 

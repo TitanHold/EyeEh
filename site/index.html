@@ -7,16 +7,16 @@
   <title>EyeEh — Canadian Business Service Status</title>
   <meta name="description" content="Public status dashboard combining direct platform/API/OIDC probes, RIPEstat BGP route telemetry, official vendor status advisories, and Canadian breach tracking.">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="canonical" href="https://eyeeh.titanhold.ca/">
+  <link rel="canonical" href="https://eyeeh.ca/">
   <meta property="og:title" content="EyeEh — Canadian Business Service Status">
   <meta property="og:description" content="Independent Canadian business service status combining 32 direct platform/API/OIDC probes, Rogers AS812 BGP telemetry, and official vendor advisories.">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://eyeeh.titanhold.ca/">
+  <meta property="og:url" content="https://eyeeh.ca/">
   <meta property="og:locale" content="en_CA">
   <meta name="twitter:card" content="summary">
-  <link rel="alternate" type="application/atom+xml" title="EyeEh Incident Atom Feed" href="https://eyeeh-data.titanhold.ca/feed.xml">
+  <link rel="alternate" type="application/atom+xml" title="EyeEh Incident Atom Feed" href="https://data.eyeeh.ca/feed.xml">
   <link rel="stylesheet" href="/assets/css/eyeeh.css?v=8">
-  <script src="/assets/js/eyeeh.js?v=8" defer></script>
+  <script src="/assets/js/eyeeh.js?v=9" defer></script>
 </head>
 <body>
   <a id="skip-link" href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
@@ -61,7 +61,7 @@
         <span id="global-banner-glyph" class="status-glyph" aria-hidden="true">&#9679;</span>
         <div>
           <p id="global-banner-title" class="banner-title">Checking direct platform &amp; API service probes</p>
-          <p id="global-banner-detail" class="banner-detail">Loading latest published snapshot from eyeeh-data.titanhold.ca.</p>
+          <p id="global-banner-detail" class="banner-detail">Loading latest published snapshot from data.eyeeh.ca.</p>
         </div>
       </div>
     </section>
@@ -204,11 +204,11 @@
           <h3>JavaScript Disabled</h3>
           <p>EyeEh renders its live status grid in the browser with no cookies or third-party scripts. You can read the same official status artifacts directly:</p>
           <ul>
-            <li><a href="https://eyeeh-data.titanhold.ca/v1/status.json">Status JSON (/v1/status.json)</a></li>
-            <li><a href="https://eyeeh-data.titanhold.ca/v1/incidents.json">Incidents JSON (/v1/incidents.json)</a></li>
-            <li><a href="https://eyeeh-data.titanhold.ca/v1/catalog.json">Service Catalog JSON (/v1/catalog.json)</a></li>
-            <li><a href="https://eyeeh-data.titanhold.ca/v1/breaches.json">Canadian Breaches JSON (/v1/breaches.json)</a></li>
-            <li><a href="https://eyeeh-data.titanhold.ca/feed.xml">Atom Feed (/feed.xml)</a></li>
+            <li><a href="https://data.eyeeh.ca/v1/status.json">Status JSON (/v1/status.json)</a></li>
+            <li><a href="https://data.eyeeh.ca/v1/incidents.json">Incidents JSON (/v1/incidents.json)</a></li>
+            <li><a href="https://data.eyeeh.ca/v1/catalog.json">Service Catalog JSON (/v1/catalog.json)</a></li>
+            <li><a href="https://data.eyeeh.ca/v1/breaches.json">Canadian Breaches JSON (/v1/breaches.json)</a></li>
+            <li><a href="https://data.eyeeh.ca/feed.xml">Atom Feed (/feed.xml)</a></li>
           </ul>
         </div>
       </noscript>
@@ -251,56 +251,56 @@
       <div class="dialog-body">
         <section class="dialog-section" aria-labelledby="feeds-subheading">
           <h3 id="feeds-subheading">Atom Feed &amp; Public JSON Endpoints</h3>
-          <p id="feeds-note" class="dialog-note">Served directly from R2 custom domain <code>eyeeh-data.titanhold.ca</code> with zero Worker invocations.</p>
+          <p id="feeds-note" class="dialog-note">Served directly from R2 custom domain <code>data.eyeeh.ca</code> with zero Worker invocations.</p>
           <ul class="endpoint-list" role="list">
             <li class="endpoint-item">
               <div class="endpoint-info">
-                <a href="https://eyeeh-data.titanhold.ca/feed.xml" rel="noopener noreferrer">Atom Feed (/feed.xml)</a>
+                <a href="https://data.eyeeh.ca/feed.xml" rel="noopener noreferrer">Atom Feed (/feed.xml)</a>
                 <span class="endpoint-hint">RFC 4287 plain-text incident summaries</span>
               </div>
-              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://eyeeh-data.titanhold.ca/feed.xml" data-copy-label="Atom feed URL">Copy URL</button>
+              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://data.eyeeh.ca/feed.xml" data-copy-label="Atom feed URL">Copy URL</button>
             </li>
             <li class="endpoint-item">
               <div class="endpoint-info">
-                <a href="https://eyeeh-data.titanhold.ca/v1/status.json" rel="noopener noreferrer">Status JSON (/v1/status.json)</a>
+                <a href="https://data.eyeeh.ca/v1/status.json" rel="noopener noreferrer">Status JSON (/v1/status.json)</a>
                 <span class="endpoint-hint">Primary snapshot with 24h ticks &amp; active incidents</span>
               </div>
-              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://eyeeh-data.titanhold.ca/v1/status.json" data-copy-label="Status JSON URL">Copy URL</button>
+              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://data.eyeeh.ca/v1/status.json" data-copy-label="Status JSON URL">Copy URL</button>
             </li>
             <li class="endpoint-item">
               <div class="endpoint-info">
-                <a href="https://eyeeh-data.titanhold.ca/v1/history-24h.json" rel="noopener noreferrer">24h History (/v1/history-24h.json)</a>
+                <a href="https://data.eyeeh.ca/v1/history-24h.json" rel="noopener noreferrer">24h History (/v1/history-24h.json)</a>
                 <span class="endpoint-hint">Hourly coalesced rollups</span>
               </div>
-              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://eyeeh-data.titanhold.ca/v1/history-24h.json" data-copy-label="24h history URL">Copy URL</button>
+              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://data.eyeeh.ca/v1/history-24h.json" data-copy-label="24h history URL">Copy URL</button>
             </li>
             <li class="endpoint-item">
               <div class="endpoint-info">
-                <a href="https://eyeeh-data.titanhold.ca/v1/history-90d.json" rel="noopener noreferrer">90d History (/v1/history-90d.json)</a>
+                <a href="https://data.eyeeh.ca/v1/history-90d.json" rel="noopener noreferrer">90d History (/v1/history-90d.json)</a>
                 <span class="endpoint-hint">Daily UTC rollups</span>
               </div>
-              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://eyeeh-data.titanhold.ca/v1/history-90d.json" data-copy-label="90d history URL">Copy URL</button>
+              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://data.eyeeh.ca/v1/history-90d.json" data-copy-label="90d history URL">Copy URL</button>
             </li>
             <li class="endpoint-item">
               <div class="endpoint-info">
-                <a href="https://eyeeh-data.titanhold.ca/v1/incidents.json" rel="noopener noreferrer">Incidents JSON (/v1/incidents.json)</a>
+                <a href="https://data.eyeeh.ca/v1/incidents.json" rel="noopener noreferrer">Incidents JSON (/v1/incidents.json)</a>
                 <span class="endpoint-hint">Recent sanitized incidents (capped at 200)</span>
               </div>
-              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://eyeeh-data.titanhold.ca/v1/incidents.json" data-copy-label="Incidents JSON URL">Copy URL</button>
+              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://data.eyeeh.ca/v1/incidents.json" data-copy-label="Incidents JSON URL">Copy URL</button>
             </li>
             <li class="endpoint-item">
               <div class="endpoint-info">
-                <a href="https://eyeeh-data.titanhold.ca/v1/catalog.json" rel="noopener noreferrer">Catalog JSON (/v1/catalog.json)</a>
+                <a href="https://data.eyeeh.ca/v1/catalog.json" rel="noopener noreferrer">Catalog JSON (/v1/catalog.json)</a>
                 <span class="endpoint-hint">Public service definitions</span>
               </div>
-              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://eyeeh-data.titanhold.ca/v1/catalog.json" data-copy-label="Catalog JSON URL">Copy URL</button>
+              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://data.eyeeh.ca/v1/catalog.json" data-copy-label="Catalog JSON URL">Copy URL</button>
             </li>
             <li class="endpoint-item">
               <div class="endpoint-info">
-                <a href="https://eyeeh-data.titanhold.ca/v1/breaches.json" rel="noopener noreferrer">Breaches JSON (/v1/breaches.json)</a>
+                <a href="https://data.eyeeh.ca/v1/breaches.json" rel="noopener noreferrer">Breaches JSON (/v1/breaches.json)</a>
                 <span class="endpoint-hint">Canadian entity breaches (HIBP CC BY 4.0) &amp; CCCS/OIPC advisories</span>
               </div>
-              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://eyeeh-data.titanhold.ca/v1/breaches.json" data-copy-label="Breaches JSON URL">Copy URL</button>
+              <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://data.eyeeh.ca/v1/breaches.json" data-copy-label="Breaches JSON URL">Copy URL</button>
             </li>
           </ul>
         </section>
@@ -312,7 +312,7 @@
             <select id="badge-service-select"></select>
           </div>
           <div class="badge-preview-box">
-            <img id="badge-preview-img" src="https://eyeeh-data.titanhold.ca/badges/cloudflare.svg" alt="Status badge preview" loading="lazy">
+            <img id="badge-preview-img" src="https://data.eyeeh.ca/badges/cloudflare.svg" alt="Status badge preview" loading="lazy">
           </div>
           <div class="snippet-block">
             <div class="snippet-header">

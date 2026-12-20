@@ -1,12 +1,12 @@
 (function () {
   "use strict";
 
-  var DATA_ORIGIN = "https://eyeeh-data.titanhold.ca";
+  var DATA_ORIGIN = "https://data.eyeeh.ca";
   var DEFAULT_DATA_URL = DATA_ORIGIN + "/v1/status.json";
   var HISTORY_90D_URL = DATA_ORIGIN + "/v1/history-90d.json";
   var INCIDENTS_ARCHIVE_URL = DATA_ORIGIN + "/v1/incidents.json";
   var FALLBACK_CATALOG_URL = "/assets/data/catalog-fallback.json";
-  var PUBLIC_SITE_URL = "https://eyeeh.titanhold.ca/";
+  var PUBLIC_SITE_URL = "https://eyeeh.ca/";
   var STALE_THRESHOLD_MS = 15 * 60 * 1000;
   var BASE_POLL_MS = 60 * 1000;
   var POLL_JITTER_MS = 15 * 1000;

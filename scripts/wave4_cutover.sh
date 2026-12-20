@@ -192,7 +192,7 @@ python3 "${SCRIPT_DIR}/render_edge_rules.py" \
   "${EXTRA_RENDER_ARGS[@]}"
 
 # Apply/validate order ensures transform, cache, headers, config, and optional redirect
-# are live BEFORE ceh_waf_1 locks down eyeeh-data.titanhold.ca.
+# are live BEFORE ceh_waf_1 locks down data.eyeeh.ca.
 PHASES=(
   "http_request_transform"
   "http_request_cache_settings"
