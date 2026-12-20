@@ -17,14 +17,62 @@ export type CanonicalStatus = (typeof CANONICAL_STATUSES)[number];
 export type IncidentImpact = Exclude<CanonicalStatus, "link_only">;
 
 export const ADAPTER_KINDS = [
-  "statuspage_v2",
-  "rss_atom",
-  "custom_json",
+  "platform_probe",
   "official_link_only",
 ] as const;
 
 export type AdapterKind = (typeof ADAPTER_KINDS)[number];
 export type ShardIndex = 0 | 1 | 2;
+
+export const PROBE_TYPES = [
+  "oidc_discovery",
+  "api_health",
+  "api_auth_gateway",
+  "service_ping",
+  "auth_portal",
+] as const;
+
+export type ProbeType = (typeof PROBE_TYPES)[number];
+
+export const ASN_ROLES = [
+  "origin",
+  "edge",
+  "backbone",
+  "dns",
+  "byoip_origin",
+] as const;
+
+export type AsnRole = (typeof ASN_ROLES)[number];
+
+export interface ServiceAsn {
+  readonly asn: number;
+  readonly holder: string;
+  readonly role: AsnRole;
+}
+
+export interface ServiceNetworkMetadata {
+  readonly service_hosts: readonly string[];
+  readonly asns: readonly ServiceAsn[];
+  readonly ip_ranges_url: string | null;
+  readonly ip_ranges_docs_url: string | null;
+  readonly observed_prefixes: readonly string[];
+  readonly authoritative_ns: readonly string[];
+  readonly dns_cert_targets: readonly string[];
+  readonly bgp_monitor_ready: boolean;
+}
+
+export interface ProbeConfig {
+  readonly url: string;
+  readonly primary_label?: string;
+  readonly secondary_url?: string;
+  readonly secondary_label?: string;
+  readonly method: "GET";
+  readonly expect_status: readonly number[];
+  readonly expect_content_type?: string;
+  readonly expect_body_contains?: string;
+  readonly expect_location_contains?: string;
+  readonly degraded_latency_ms: number;
+}
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -37,15 +85,17 @@ export interface ServiceConfig {
   readonly official_status_url: string;
   readonly allowed_hosts: readonly string[];
   readonly adapter: AdapterKind;
-  readonly feed_url: string | null;
-  readonly incidents_url: string | null;
-  readonly wave1_probe_required: boolean;
+  readonly probe_endpoint: string | null;
+  readonly probe_type: ProbeType | null;
+  readonly probe_docs_url: string | null;
+  readonly probe_config: ProbeConfig | null;
+  readonly network: ServiceNetworkMetadata;
   readonly region_filters: readonly string[];
   readonly notes: string;
 }
 
 export interface ServicesCatalog {
-  readonly schema_version: 2;
+  readonly schema_version: 3;
   readonly poll_cron: string;
   readonly shard_count: 3;
   readonly published_artifacts: readonly string[];
@@ -80,15 +130,16 @@ export interface PollResult {
   last_modified: string | null;
   content_sha256: string | null;
   checked_at_ms: number;
+  latency_ms: number | null;
+  http_status: number | null;
   not_modified: boolean;
   failed: boolean;
   consecutive_failures: number;
   backoff_until_ms: number;
   /**
-   * True when `incidents` is an authoritative complete active list (clean Statuspage
-   * with incidents_url, Slack, Stripe). False when stale/partial/failed/unfetched
-   * (304, fetch failure, Square incidents_url=null, incidents_url error, link_only).
-   * Omitted/undefined on clean windowed rss_atom parses (24h / 20-entry window).
+   * True when `incidents` is an authoritative complete active list (healthy probe
+   * resolves any open EyeEh-observed incident). False when rate-limited, link_only,
+   * or during an active failure / transient blip.
    */
   incidents_authoritative?: boolean;
 }
@@ -99,7 +150,7 @@ export interface AdapterPollOptions {
   fetchImpl?: FetchLike;
 }
 
-/* Exact D1 row contracts matching migrations/d1/0001_init.sql */
+/* Exact D1 row contracts matching migrations/d1/0001_init.sql + 0002_probe_metrics.sql */
 
 export interface ServiceStateRow {
   slug: string;
@@ -114,6 +165,8 @@ export interface ServiceStateRow {
   last_changed_at_ms: number;
   consecutive_failures: number;
   backoff_until_ms: number;
+  last_latency_ms: number | null;
+  last_http_status: number | null;
 }
 
 export interface IncidentRow {

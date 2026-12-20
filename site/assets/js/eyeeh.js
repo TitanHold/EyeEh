@@ -660,6 +660,65 @@
     }
   }
 
+  var PROBE_TYPE_LABELS = {
+    oidc_discovery: "OIDC Discovery",
+    api_health: "API Health Endpoint",
+    api_auth_gateway: "Auth-Gated API Gateway",
+    service_ping: "Service Ping",
+    auth_portal: "Auth Portal"
+  };
+
+  function safeHostname(url) {
+    if (!url) {
+      return "";
+    }
+    try {
+      return new URL(url).hostname.toLowerCase();
+    } catch (_err) {
+      return "";
+    }
+  }
+
+  function sanitizeStringArray(raw) {
+    if (!Array.isArray(raw)) {
+      return [];
+    }
+    var out = [];
+    for (var i = 0; i < raw.length; i += 1) {
+      if (typeof raw[i] === "string" && raw[i].trim()) {
+        out.push(raw[i].trim());
+      }
+    }
+    return out;
+  }
+
+  function normalizeNetwork(raw) {
+    var src = raw && typeof raw === "object" ? raw : {};
+    var asns = [];
+    if (Array.isArray(src.asns)) {
+      for (var i = 0; i < src.asns.length; i += 1) {
+        var item = src.asns[i];
+        if (item && typeof item === "object" && typeof item.asn === "number" && Number.isInteger(item.asn) && item.asn > 0) {
+          asns.push({
+            asn: item.asn,
+            holder: typeof item.holder === "string" ? item.holder : "",
+            role: typeof item.role === "string" ? item.role : "origin"
+          });
+        }
+      }
+    }
+    return {
+      service_hosts: sanitizeStringArray(src.service_hosts),
+      asns: asns,
+      ip_ranges_url: safeHttpsUrl(src.ip_ranges_url),
+      ip_ranges_docs_url: safeHttpsUrl(src.ip_ranges_docs_url),
+      observed_prefixes: sanitizeStringArray(src.observed_prefixes),
+      authoritative_ns: sanitizeStringArray(src.authoritative_ns),
+      dns_cert_targets: sanitizeStringArray(src.dns_cert_targets),
+      bgp_monitor_ready: src.bgp_monitor_ready === true
+    };
+  }
+
   function normalizeService(raw, fallbackMode) {
     var adapter = typeof raw.adapter === "string" ? raw.adapter : "official_link_only";
     var rawStatus = fallbackMode
@@ -667,6 +726,15 @@
       : (typeof raw.status === "string" ? raw.status : (adapter === "official_link_only" ? "link_only" : "unknown"));
     var statusMeta = deriveStatusMeta(rawStatus);
     var officialUrl = safeHttpsUrl(raw.official_status_url);
+    var probeEndpoint = safeHttpsUrl(raw.probe_endpoint);
+    var probeDocsUrl = safeHttpsUrl(raw.probe_docs_url);
+    var probeType = typeof raw.probe_type === "string" ? raw.probe_type : null;
+    var latencyMs = typeof raw.latency_ms === "number" && Number.isFinite(raw.latency_ms) && raw.latency_ms >= 0
+      ? Math.round(raw.latency_ms)
+      : null;
+    var httpStatus = typeof raw.http_status === "number" && Number.isInteger(raw.http_status)
+      ? raw.http_status
+      : null;
     var rawBars = Array.isArray(raw.bars_24h) ? raw.bars_24h : [];
     var bars = [];
     for (var i = 0; i < 24; i += 1) {
@@ -684,6 +752,12 @@
       official_status_url: officialUrl,
       allowed_hosts: Array.isArray(raw.allowed_hosts) ? raw.allowed_hosts : null,
       adapter: adapter,
+      probe_endpoint: probeEndpoint,
+      probe_type: probeType,
+      probe_docs_url: probeDocsUrl,
+      latency_ms: latencyMs,
+      http_status: httpStatus,
+      network: normalizeNetwork(raw.network),
       region_filters: Array.isArray(raw.region_filters) ? raw.region_filters : [],
       region_summary: raw.region_summary && typeof raw.region_summary === "object" ? raw.region_summary : {},
       status: statusMeta.key,
@@ -928,12 +1002,20 @@
     }
     if (f.query && f.query.trim()) {
       var needle = f.query.trim().toLowerCase();
+      var asnText = svc.network.asns.map(function (a) {
+        return "AS" + a.asn + " " + a.asn + " " + a.holder + " " + a.role;
+      }).join(" ");
       var haystack = [
         svc.display_name,
         svc.slug,
         svc.category,
         svc.canadian_focus,
-        svc.region_filters.join(" ")
+        svc.region_filters.join(" "),
+        svc.probe_endpoint || "",
+        asnText,
+        svc.network.service_hosts.join(" "),
+        svc.network.observed_prefixes.join(" "),
+        svc.network.authoritative_ns.join(" ")
       ].join(" ").toLowerCase();
       if (haystack.indexOf(needle) === -1) {
         return false;
@@ -1023,24 +1105,44 @@
     var hasCaAlert = svc.active_incidents.some(function (inc) { return inc.caImpacted && !inc.resolvedAt; });
     var metaText;
     if (svc.adapter === "official_link_only") {
-      metaText = "Never probed — check official vendor status portal.";
+      metaText = "Link-only (BGP/network metadata tracked) — never probed.";
     } else if (svc.last_checked_at) {
-      metaText = "Checked " + formatAge(Date.now() - (Date.parse(svc.last_checked_at) || 0));
+      var parts = [];
+      var probeHost = safeHostname(svc.probe_endpoint);
+      if (probeHost) {
+        parts.push(probeHost);
+      }
+      if (svc.http_status !== null) {
+        parts.push("HTTP " + svc.http_status);
+      }
+      if (svc.latency_ms !== null) {
+        parts.push(svc.latency_ms + "ms");
+      }
+      parts.push("Checked " + formatAge(Date.now() - (Date.parse(svc.last_checked_at) || 0)));
+      metaText = parts.join(" \u00B7 ");
     } else {
       metaText = svc.status_detail || "Awaiting next scheduled shard check.";
     }
 
-    var actions = [];
-    if (activeCount > 0 || (svc.adapter !== "official_link_only" && !state.fallbackActive)) {
-      actions.push(
-        el("button", {
-          type: "button",
-          class: "btn btn-small btn-secondary",
-          "data-details-slug": svc.slug,
-          "aria-label": (activeCount > 0 ? "Details (" + activeCount + ")" : "Details") + " for " + svc.display_name
-        }, activeCount > 0 ? "Details (" + activeCount + ")" : "Details")
+    var netChips = [];
+    for (var n = 0; n < svc.network.asns.length; n += 1) {
+      var asnObj = svc.network.asns[n];
+      netChips.push(
+        el("span", { class: "net-chip" }, "AS" + asnObj.asn)
       );
     }
+    if (svc.network.bgp_monitor_ready) {
+      netChips.push(el("span", { class: "net-chip net-chip--bgp" }, "BGP-ready"));
+    }
+
+    var actions = [
+      el("button", {
+        type: "button",
+        class: "btn btn-small btn-secondary",
+        "data-details-slug": svc.slug,
+        "aria-label": (activeCount > 0 ? "Details (" + activeCount + ")" : "Details") + " for " + svc.display_name
+      }, activeCount > 0 ? "Details (" + activeCount + ")" : "Details")
+    ];
     actions.push(
       el("a", {
         class: "btn btn-small btn-secondary",
@@ -1070,6 +1172,7 @@
         ])
       ]),
       el("p", { class: "service-focus" }, svc.canadian_focus),
+      netChips.length > 0 ? el("div", { class: "card-network-row" }, netChips) : null,
       hasCaAlert ? el("span", { class: "badge-flag" }, "Canada-impacted incident") : null,
       buildSparkline(svc),
       el("p", { class: "service-meta-line" }, metaText),
@@ -1210,6 +1313,17 @@
     refs.incidentDialogTitle.textContent = svc.display_name + " — Status Details";
     clearNode(refs.incidentDialogBody);
 
+    var probeTypeLabel = svc.probe_type
+      ? (PROBE_TYPE_LABELS[svc.probe_type] || svc.probe_type)
+      : "None (official link only)";
+    var lastRespParts = [];
+    if (svc.http_status !== null) {
+      lastRespParts.push("HTTP " + svc.http_status);
+    }
+    if (svc.latency_ms !== null) {
+      lastRespParts.push(svc.latency_ms + "ms");
+    }
+
     var details = el("dl", { class: "detail-meta-list" }, [
       el("dt", null, "Current status"),
       el("dd", null, [
@@ -1222,13 +1336,39 @@
       el("dd", null, svc.category),
       el("dt", null, "Canadian focus"),
       el("dd", null, svc.canadian_focus),
+      el("dt", null, "Probe type"),
+      el("dd", null, probeTypeLabel),
+      el("dt", null, "Probed endpoint"),
+      el("dd", null, svc.probe_endpoint
+        ? el("span", null, [
+            el("a", {
+              href: svc.probe_endpoint,
+              target: "_blank",
+              rel: "noopener noreferrer",
+              class: "net-mono"
+            }, svc.probe_endpoint),
+            svc.probe_docs_url
+              ? el("span", null, [
+                  " (",
+                  el("a", {
+                    href: svc.probe_docs_url,
+                    target: "_blank",
+                    rel: "noopener noreferrer"
+                  }, "docs"),
+                  ")"
+                ])
+              : null
+          ])
+        : "Not probed (official link only)"),
+      el("dt", null, "Last response"),
+      el("dd", null, lastRespParts.length > 0 ? lastRespParts.join(" \u00B7 ") : "—"),
       el("dt", null, "Region filters"),
       el("dd", null, svc.region_filters.length > 0 ? svc.region_filters.join(", ") : "Global / All regions"),
       el("dt", null, "Last checked"),
       el("dd", null, svc.adapter === "official_link_only" ? "Never probed (official link only)" : (formatTimestamp(svc.last_checked_at) || "—")),
       el("dt", null, "Last changed"),
       el("dd", null, formatTimestamp(svc.last_changed_at) || "—"),
-      el("dt", null, "Official page"),
+      el("dt", null, "Official status page"),
       el("dd", null, el("a", {
         href: svc.official_status_url,
         target: "_blank",
@@ -1246,6 +1386,66 @@
         ])
       );
     }
+
+    var net = svc.network;
+    var netRows = [];
+    if (net.asns.length > 0) {
+      netRows.push(el("dt", null, "ASNs & roles"));
+      netRows.push(
+        el("dd", null, el("ul", { class: "net-list", role: "list" }, net.asns.map(function (a) {
+          return el("li", null, [
+            el("span", { class: "net-chip" }, "AS" + a.asn),
+            " " + (a.holder || "Unknown holder") + " (" + a.role + ")"
+          ]);
+        })))
+      );
+    }
+    netRows.push(el("dt", null, "BGP monitor ready"));
+    netRows.push(el("dd", null, net.bgp_monitor_ready ? "Yes (own ASN or official IP ranges)" : "Shared cloud edge only"));
+    if (net.observed_prefixes.length > 0) {
+      netRows.push(el("dt", null, "Observed prefixes"));
+      netRows.push(
+        el("dd", null, el("div", { class: "card-network-row" }, net.observed_prefixes.map(function (p) {
+          return el("code", { class: "net-chip net-mono" }, p);
+        })))
+      );
+    }
+    if (net.ip_ranges_url || net.ip_ranges_docs_url) {
+      var ipLinks = [];
+      if (net.ip_ranges_url) {
+        ipLinks.push(el("a", { href: net.ip_ranges_url, target: "_blank", rel: "noopener noreferrer" }, "Official IP ranges feed"));
+      }
+      if (net.ip_ranges_docs_url) {
+        if (ipLinks.length > 0) {
+          ipLinks.push(" \u00B7 ");
+        }
+        ipLinks.push(el("a", { href: net.ip_ranges_docs_url, target: "_blank", rel: "noopener noreferrer" }, "Network documentation"));
+      }
+      netRows.push(el("dt", null, "Published IP ranges"));
+      netRows.push(el("dd", null, ipLinks));
+    }
+    if (net.authoritative_ns.length > 0) {
+      netRows.push(el("dt", null, "Authoritative NS"));
+      netRows.push(
+        el("dd", null, el("div", { class: "card-network-row" }, net.authoritative_ns.map(function (ns) {
+          return el("code", { class: "net-chip net-mono" }, ns);
+        })))
+      );
+    }
+    if (net.dns_cert_targets.length > 0) {
+      netRows.push(el("dt", null, "DNS / TLS targets"));
+      netRows.push(
+        el("dd", null, el("div", { class: "card-network-row" }, net.dns_cert_targets.map(function (host) {
+          return el("code", { class: "net-chip net-mono" }, host);
+        })))
+      );
+    }
+    refs.incidentDialogBody.appendChild(
+      el("section", { class: "dialog-section" }, [
+        el("h2", null, "Network, BGP & DNS Metadata"),
+        el("dl", { class: "detail-meta-list" }, netRows)
+      ])
+    );
 
     var regionKeys = Object.keys(svc.region_summary || {});
     if (regionKeys.length > 0) {

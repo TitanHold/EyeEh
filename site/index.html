@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>EyeEh — Canadian Business Service Status</title>
-  <meta name="description" content="Public status dashboard monitoring 33 essential web services for Canadian business operations from official vendor feeds.">
+  <meta name="description" content="Public status dashboard directly probing publicly documented platform/API/OIDC endpoints for 33 essential Canadian business services, with ASN, prefix, and DNS metadata.">
   <link rel="alternate" type="application/atom+xml" title="EyeEh Incident Atom Feed" href="https://eyeeh-data.titanhold.ca/feed.xml">
   <link rel="stylesheet" href="/assets/css/eyeeh.css">
   <script src="/assets/js/eyeeh.js" defer></script>
@@ -41,7 +41,7 @@
       <div class="banner-body">
         <span id="global-banner-glyph" class="status-glyph" aria-hidden="true">&#9679;</span>
         <div>
-          <p id="global-banner-title" class="banner-title">Checking official Canadian business service feeds</p>
+          <p id="global-banner-title" class="banner-title">Checking direct platform &amp; API service probes</p>
           <p id="global-banner-detail" class="banner-detail">Loading latest published snapshot from eyeeh-data.titanhold.ca.</p>
         </div>
       </div>
@@ -111,7 +111,7 @@
 
         <div class="field field-search">
           <label for="search-filter">Search</label>
-          <input id="search-filter" type="search" placeholder="Filter by service or region" autocomplete="off">
+          <input id="search-filter" type="search" placeholder="Filter by service, region, ASN (e.g. AS812), or host" autocomplete="off">
         </div>
 
         <div class="field field-actions">
@@ -128,7 +128,7 @@
     <section class="services-section" aria-labelledby="services-heading">
       <div class="section-heading-row">
         <h2 id="services-heading">Monitored Services</h2>
-        <p class="section-note">24-hour sparkline ticks run oldest to newest (UTC). Official link-only portals are never probed.</p>
+        <p class="section-note">Direct platform/API/OIDC probes (never marketing homepages or externally hosted status pages). 24-hour ticks run oldest to newest (UTC).</p>
       </div>
       <div id="service-grid" class="service-grid"></div>
       <noscript>
@@ -255,7 +255,7 @@
       </div>
       <div class="footer-disclosures">
         <p>
-          <strong>Non-affiliation:</strong> EyeEh is an independent status aggregator operated by TitanHold and is not affiliated with, endorsed by, or sponsored by any monitored vendor. Trademarks belong to their respective owners. Services without public machine-readable feeds link directly to their official vendor status page and are never probed or reported as outages.
+          <strong>Non-affiliation:</strong> EyeEh is an independent status aggregator operated by TitanHold and is not affiliated with, endorsed by, or sponsored by any monitored vendor. Trademarks belong to their respective owners. EyeEh probes publicly documented platform/API/OIDC endpoints directly instead of externally hosted status pages or marketing homepages; official vendor status links are provided on every card. Services marked link-only (such as Rogers AS812) are never probed or reported as outages.
         </p>
         <p>
           <strong>Privacy:</strong> This dashboard uses cookieless Cloudflare Web Analytics. No tracking cookies or personal data are collected.

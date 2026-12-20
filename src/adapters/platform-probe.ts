@@ -1,0 +1,384 @@
+/**
+ * Direct platform/API/OIDC/gateway availability probe adapter for EyeEh Schema v3.
+ *
+ * Probes publicly documented company service endpoints directly (never status pages
+ * or marketing homepages), verifies structured content-type/body assertions so
+ * generic CDN WAF HTML 403/401 blocks fail loudly instead of passing falsely, and
+ * applies a flap-resistant outage/incident ladder while keeping 429 rate limits
+ * honest per E10.
+ */
+
+import {
+  QuarantineError,
+  computeBackoffMs,
+  fetchQuarantined,
+} from "../quarantine-fetch.ts";
+import { MAX_SUMMARY_LEN, MAX_TITLE_LEN, stripHtmlAndControl } from "../sanitize.ts";
+import type {
+  AdapterPollOptions,
+  CanonicalStatus,
+  NormalizedIncident,
+  PollResult,
+  ProbeConfig,
+  ServiceConfig,
+} from "../types.ts";
+
+const PROBE_MAX_BYTES = 131_072;
+
+interface TargetProbeOutcome {
+  label: string;
+  host: string;
+  ok: boolean;
+  rateLimited: boolean;
+  retryAfter: string | null;
+  httpStatus: number | null;
+  latencyMs: number | null;
+  reason: string;
+  contentSha256: string | null;
+}
+
+function getHostname(url: string): string {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return url;
+  }
+}
+
+function formatErrorReason(err: unknown): { reason: string; status: number | null; rateLimited: boolean; retryAfter: string | null; latencyMs: number | null } {
+  if (err instanceof QuarantineError) {
+    const rateLimited = err.code === "RATE_LIMITED" || err.status === 429;
+    return {
+      reason: stripHtmlAndControl(err.message, 120) || err.code,
+      status: err.status ?? null,
+      rateLimited,
+      retryAfter: err.retryAfter,
+      latencyMs: err.latencyMs > 0 ? err.latencyMs : null,
+    };
+  }
+  const msg = err instanceof Error ? err.message : "Probe request failed";
+  return {
+    reason: stripHtmlAndControl(msg, 120) || "Probe request failed",
+    status: null,
+    rateLimited: false,
+    retryAfter: null,
+    latencyMs: null,
+  };
+}
+
+async function probeSingleTarget(
+  url: string,
+  label: string,
+  config: ProbeConfig,
+  allowedHosts: readonly string[],
+  fetchImpl: AdapterPollOptions["fetchImpl"],
+): Promise<TargetProbeOutcome> {
+  const host = getHostname(url);
+  try {
+    const res = await fetchQuarantined(url, allowedHosts, {
+      fetchImpl,
+      acceptedStatuses: config.expect_status,
+      maxRedirects: 0,
+      maxBytes: PROBE_MAX_BYTES,
+    });
+
+    if (config.expect_content_type) {
+      const expectedCt = config.expect_content_type.toLowerCase();
+      if (!res.contentType.toLowerCase().includes(expectedCt)) {
+        return {
+          label,
+          host,
+          ok: false,
+          rateLimited: false,
+          retryAfter: null,
+          httpStatus: res.status,
+          latencyMs: res.latencyMs,
+          reason: `Unexpected Content-Type (got ${stripHtmlAndControl(res.contentType || "none", 48)})`,
+          contentSha256: res.contentSha256,
+        };
+      }
+    }
+
+    if (config.expect_body_contains && !res.body.includes(config.expect_body_contains)) {
+      return {
+        label,
+        host,
+        ok: false,
+        rateLimited: false,
+        retryAfter: null,
+        httpStatus: res.status,
+        latencyMs: res.latencyMs,
+        reason: `HTTP ${res.status} response missing expected vendor marker`,
+        contentSha256: res.contentSha256,
+      };
+    }
+
+    if (config.expect_location_contains && !(res.location ?? "").includes(config.expect_location_contains)) {
+      return {
+        label,
+        host,
+        ok: false,
+        rateLimited: false,
+        retryAfter: null,
+        httpStatus: res.status,
+        latencyMs: res.latencyMs,
+        reason: `HTTP ${res.status} redirect missing expected target`,
+        contentSha256: res.contentSha256,
+      };
+    }
+
+    return {
+      label,
+      host,
+      ok: true,
+      rateLimited: false,
+      retryAfter: null,
+      httpStatus: res.status,
+      latencyMs: res.latencyMs,
+      reason: `HTTP ${res.status} (${res.latencyMs}ms)`,
+      contentSha256: res.contentSha256,
+    };
+  } catch (err) {
+    const info = formatErrorReason(err);
+    return {
+      label,
+      host,
+      ok: false,
+      rateLimited: info.rateLimited,
+      retryAfter: info.retryAfter,
+      httpStatus: info.status,
+      latencyMs: info.latencyMs,
+      reason: info.reason,
+      contentSha256: null,
+    };
+  }
+}
+
+function buildLinkOnlyResult(service: ServiceConfig): PollResult {
+  return {
+    slug: service.slug,
+    shard: service.shard,
+    status: "link_only",
+    status_detail: "See official vendor portal (BGP/network metadata tracked)",
+    region_summary: {},
+    incidents: [],
+    etag: null,
+    last_modified: null,
+    content_sha256: null,
+    checked_at_ms: 0,
+    latency_ms: null,
+    http_status: null,
+    not_modified: false,
+    failed: false,
+    consecutive_failures: 0,
+    backoff_until_ms: 0,
+    incidents_authoritative: false,
+  };
+}
+
+/**
+ * Probes a service's direct platform/API/OIDC endpoint(s) and synthesizes
+ * canonical status + flap-resistant EyeEh-observed incident records.
+ */
+export async function pollPlatformProbe(
+  service: ServiceConfig,
+  options: AdapterPollOptions,
+): Promise<PollResult> {
+  const { prevState, nowMs, fetchImpl } = options;
+  if (service.adapter === "official_link_only" || !service.probe_config) {
+    return buildLinkOnlyResult(service);
+  }
+
+  const config = service.probe_config;
+  const primaryLabel = config.primary_label ?? getHostname(config.url);
+  const targets: Array<{ url: string; label: string }> = [
+    { url: config.url, label: primaryLabel },
+  ];
+  if (config.secondary_url) {
+    targets.push({
+      url: config.secondary_url,
+      label: config.secondary_label ?? getHostname(config.secondary_url),
+    });
+  }
+
+  const outcomes: TargetProbeOutcome[] = [];
+  for (const target of targets) {
+    outcomes.push(
+      await probeSingleTarget(target.url, target.label, config, service.allowed_hosts, fetchImpl),
+    );
+  }
+
+  const primary = outcomes[0];
+  const regionSummary: Record<string, string> = {};
+  for (const o of outcomes) {
+    regionSummary[o.label] = o.ok ? `operational (${o.latencyMs ?? 0}ms)` : `failed: ${o.reason}`;
+  }
+
+  const latencies = outcomes
+    .map((o) => o.latencyMs)
+    .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+  const maxLatencyMs = latencies.length > 0 ? Math.max(...latencies) : null;
+  const primaryHttpStatus = primary.httpStatus;
+
+  const rateLimitedOutcome = outcomes.find((o) => o.rateLimited);
+  const healthyCount = outcomes.filter((o) => o.ok).length;
+  const failedOutcomes = outcomes.filter((o) => !o.ok);
+
+  // Never treat 429 rate limits as outages (E10); back off and preserve prior status.
+  if (rateLimitedOutcome && healthyCount === 0) {
+    const consecutiveFailures = (prevState?.consecutive_failures ?? 0) + 1;
+    const preservedStatus: CanonicalStatus =
+      prevState && prevState.status !== "link_only" ? prevState.status : "unknown";
+    return {
+      slug: service.slug,
+      shard: service.shard,
+      status: preservedStatus,
+      status_detail: `Probe rate-limited (HTTP 429) on ${rateLimitedOutcome.host}; backing off`,
+      region_summary: regionSummary,
+      incidents: [],
+      etag: null,
+      last_modified: null,
+      content_sha256: null,
+      checked_at_ms: nowMs,
+      latency_ms: null,
+      http_status: 429,
+      not_modified: false,
+      failed: true,
+      consecutive_failures: consecutiveFailures,
+      backoff_until_ms: computeBackoffMs(consecutiveFailures, rateLimitedOutcome.retryAfter, nowMs),
+      incidents_authoritative: false,
+    };
+  }
+
+  // All configured targets healthy.
+  if (failedOutcomes.length === 0) {
+    const threshold = Math.max(100, config.degraded_latency_ms || 2500);
+    if (maxLatencyMs !== null && maxLatencyMs > threshold) {
+      return {
+        slug: service.slug,
+        shard: service.shard,
+        status: "degraded",
+        status_detail: `Elevated API latency (${maxLatencyMs}ms > ${threshold}ms) on ${primary.host}`,
+        region_summary: regionSummary,
+        incidents: [],
+        etag: null,
+        last_modified: null,
+        content_sha256: primary.contentSha256,
+        checked_at_ms: nowMs,
+        latency_ms: maxLatencyMs,
+        http_status: primaryHttpStatus,
+        not_modified: false,
+        failed: false,
+        consecutive_failures: 0,
+        backoff_until_ms: 0,
+        incidents_authoritative: true,
+      };
+    }
+    return {
+      slug: service.slug,
+      shard: service.shard,
+      status: "operational",
+      status_detail: `Direct probe OK (HTTP ${primaryHttpStatus ?? 200}, ${maxLatencyMs ?? 0}ms)`,
+      region_summary: regionSummary,
+      incidents: [],
+      etag: null,
+      last_modified: null,
+      content_sha256: primary.contentSha256,
+      checked_at_ms: nowMs,
+      latency_ms: maxLatencyMs,
+      http_status: primaryHttpStatus,
+      not_modified: false,
+      failed: false,
+      consecutive_failures: 0,
+      backoff_until_ms: 0,
+      incidents_authoritative: true,
+    };
+  }
+
+  // One or more targets failed: flap-resistant ladder.
+  const consecutiveFailures = (prevState?.consecutive_failures ?? 0) + 1;
+  const firstFail = failedOutcomes[0];
+  const failSummary = failedOutcomes
+    .map((o) => `${o.label}: ${o.reason}`)
+    .join("; ");
+
+  if (consecutiveFailures === 1) {
+    return {
+      slug: service.slug,
+      shard: service.shard,
+      status: "degraded",
+      status_detail: stripHtmlAndControl(
+        `Direct probe failed (1st consecutive): ${failSummary}`,
+        MAX_TITLE_LEN,
+      ),
+      region_summary: regionSummary,
+      incidents: [],
+      etag: null,
+      last_modified: null,
+      content_sha256: null,
+      checked_at_ms: nowMs,
+      latency_ms: maxLatencyMs,
+      http_status: firstFail.httpStatus,
+      not_modified: false,
+      failed: true,
+      consecutive_failures: consecutiveFailures,
+      backoff_until_ms: 0,
+      incidents_authoritative: false,
+    };
+  }
+
+  const outageStatus: "partial_outage" | "major_outage" =
+    healthyCount > 0 ? "partial_outage" : "major_outage";
+  const outageAnchorMs =
+    prevState &&
+    (prevState.status === "major_outage" || prevState.status === "partial_outage") &&
+    prevState.last_changed_at_ms > 0
+      ? Math.trunc(prevState.last_changed_at_ms)
+      : nowMs;
+  const vendorIncidentId = `probe-${Math.trunc(outageAnchorMs / 60_000)}`;
+  const incidentId = `${service.slug}:${vendorIncidentId}`;
+  const incident: NormalizedIncident = {
+    incident_id: incidentId,
+    slug: service.slug,
+    vendor_incident_id: vendorIncidentId,
+    title: stripHtmlAndControl(
+      `${service.display_name} direct platform probe failing`,
+      MAX_TITLE_LEN,
+    ),
+    summary: stripHtmlAndControl(
+      `EyeEh observed ${consecutiveFailures} consecutive probe failures on ${firstFail.host}: ${failSummary}. Check the official vendor status page for confirmation.`,
+      MAX_SUMMARY_LEN,
+    ),
+    impact: outageStatus,
+    status: "investigating",
+    vendor_url: service.official_status_url,
+    regions: [...service.region_filters],
+    ca_impacted: true,
+    started_at_ms: outageAnchorMs,
+    updated_at_ms: nowMs,
+    resolved_at_ms: null,
+  };
+
+  return {
+    slug: service.slug,
+    shard: service.shard,
+    status: outageStatus,
+    status_detail: stripHtmlAndControl(
+      `Direct probe failing (${consecutiveFailures} consecutive): ${failSummary}`,
+      MAX_TITLE_LEN,
+    ),
+    region_summary: regionSummary,
+    incidents: [incident],
+    etag: null,
+    last_modified: null,
+    content_sha256: null,
+    checked_at_ms: nowMs,
+    latency_ms: maxLatencyMs,
+    http_status: firstFail.httpStatus,
+    not_modified: false,
+    failed: true,
+    consecutive_failures: consecutiveFailures,
+    backoff_until_ms: 0,
+    incidents_authoritative: false,
+  };
+}

@@ -303,7 +303,7 @@ export function buildStatusJson(input: StatusJsonInput): Record<string, unknown>
     const row = states.get(svc.slug);
     const status: CanonicalStatus = isLinkOnly ? "link_only" : (row?.status ?? "unknown");
     const statusDetail = isLinkOnly
-      ? "See official status page"
+      ? "See official vendor portal (BGP/network metadata tracked)"
       : (row?.status_detail || "Awaiting first check");
 
     summary[status] += 1;
@@ -331,6 +331,12 @@ export function buildStatusJson(input: StatusJsonInput): Record<string, unknown>
       canadian_focus: svc.canadian_focus,
       official_status_url: svc.official_status_url,
       adapter: svc.adapter,
+      probe_endpoint: svc.probe_endpoint,
+      probe_type: svc.probe_type,
+      probe_docs_url: svc.probe_docs_url,
+      latency_ms: isLinkOnly ? null : (row?.last_latency_ms ?? null),
+      http_status: isLinkOnly ? null : (row?.last_http_status ?? null),
+      network: svc.network,
       region_filters: [...svc.region_filters],
       region_summary: isLinkOnly ? {} : parseRegionSummary(row?.region_summary_json ?? "{}"),
       last_checked_at: lastCheckedAt,
@@ -346,7 +352,7 @@ export function buildStatusJson(input: StatusJsonInput): Record<string, unknown>
   }
 
   return {
-    schema_version: 2,
+    schema_version: 3,
     generated_at: new Date(generatedAtMs).toISOString(),
     global_status: globalStatus,
     ca_impacted_count: caImpactedSlugs.size,
@@ -376,7 +382,7 @@ export function buildHistory24hJson(input: History24hJsonInput): Record<string, 
   }
 
   return {
-    schema_version: 2,
+    schema_version: 3,
     generated_at: new Date(generatedAtMs).toISOString(),
     window_hours: HOURS_24,
     services,
@@ -450,7 +456,7 @@ export function buildHistory90dJson(input: History90dJsonInput): Record<string, 
   }
 
   return {
-    schema_version: 2,
+    schema_version: 3,
     generated_at: new Date(generatedAtMs).toISOString(),
     window_days: 90,
     services,
@@ -489,7 +495,7 @@ export function buildIncidentsJson(input: IncidentsJsonInput): Record<string, un
         : STABLE_EMPTY_ISO;
 
   return {
-    schema_version: 2,
+    schema_version: 3,
     generated_at: generatedAt,
     count: sorted.length,
     incidents: sorted.map((inc) => toPublicIncident(inc, serviceMap.get(inc.slug))),
@@ -498,7 +504,7 @@ export function buildIncidentsJson(input: IncidentsJsonInput): Record<string, un
 
 /**
  * Builds public catalog projection (/v1/catalog.json).
- * Strictly omits internal fields: wave1_probe_required, feed_url, incidents_url, notes, shard.
+ * Strictly omits internal fields: shard, allowed_hosts, probe_config, notes.
  */
 export function buildCatalogJson(input: CatalogJsonInput): Record<string, unknown> {
   const { catalog, generatedAtMs } = input;
@@ -517,6 +523,10 @@ export function buildCatalogJson(input: CatalogJsonInput): Record<string, unknow
       canadian_focus: svc.canadian_focus,
       official_status_url: svc.official_status_url,
       adapter: svc.adapter,
+      probe_endpoint: svc.probe_endpoint,
+      probe_type: svc.probe_type,
+      probe_docs_url: svc.probe_docs_url,
+      network: svc.network,
       region_filters: [...svc.region_filters],
     })),
   };

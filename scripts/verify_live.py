@@ -68,7 +68,7 @@ def build_probe_matrix(
             method="GET",
             url=f"{data}/v1/status.json",
             user_agent=DEFAULT_UA,
-            expected="HTTP 200 JSON (schema_version=2, 33 services), RFC 9111 Cache-Control (max-age=60, stale-while-revalidate=300, stale-if-error=86400, no s-maxage), CORS/CORP/CSP/nosniff/Referrer-Policy",
+            expected="HTTP 200 JSON (schema_version=3, 33 services, network.asns present, >=30 platform_probe), RFC 9111 Cache-Control (max-age=60, stale-while-revalidate=300, stale-if-error=86400, no s-maxage), CORS/CORP/CSP/nosniff/Referrer-Policy",
         ),
         ProbeSpec(
             name="status_json_get_2_hit",
@@ -243,10 +243,17 @@ def _evaluate_probe(
         except Exception as exc:
             errs.append(f"invalid JSON: {exc}")
         else:
-            if doc.get("schema_version") != 2:
-                errs.append(f"schema_version={doc.get('schema_version')!r} != 2")
-            if len(doc.get("services") or []) != 33:
-                errs.append(f"services count={len(doc.get('services') or [])} != 33")
+            if doc.get("schema_version") != 3:
+                errs.append(f"schema_version={doc.get('schema_version')!r} != 3")
+            svcs = doc.get("services") or []
+            if len(svcs) != 33:
+                errs.append(f"services count={len(svcs)} != 33")
+            probed = sum(1 for s in svcs if s.get("adapter") == "platform_probe" and s.get("probe_endpoint"))
+            if probed < 30:
+                errs.append(f"platform_probe count={probed} < 30")
+            missing_asn = [s.get("slug") for s in svcs if not ((s.get("network") or {}).get("asns"))]
+            if missing_asn:
+                errs.append(f"services missing network.asns: {missing_asn}")
     elif spec.name in ("status_json_get_2_hit", "status_json_bust_collapse"):
         if status != 200:
             errs.append(f"expected HTTP 200, got {status}")

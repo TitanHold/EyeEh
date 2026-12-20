@@ -1,6 +1,6 @@
 /**
  * Quarantined upstream HTTPS fetcher, retry/backoff calculator, and bounded concurrency pool.
- * Enforces invariants E3 (4 concurrent, 4s timeout, body.cancel) and E6 (SSRF, 1 hop, 512 KB, 429 backoff).
+ * Enforces invariants E3 (4 concurrent, 4s timeout, body.cancel) and E6 (SSRF, redirect cap, byte cap, 429 backoff).
  */
 
 import { sha256Hex, validateHttpsUrl } from "./sanitize.ts";
@@ -18,19 +18,27 @@ export const BACKOFF_STEPS_MS = [6 * 60_000, 18 * 60_000, 60 * 60_000] as const;
 const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);
 const DIGITS_ONLY_RE = /^\d+$/;
 const DEFAULT_ACCEPT =
-  "application/json, application/atom+xml, application/rss+xml, application/xml, text/xml;q=0.9";
+  "application/json, application/xml, text/xml, text/plain, text/html;q=0.8, */*;q=0.5";
 
 export class QuarantineError extends Error {
   readonly code: string;
   readonly status?: number;
   readonly retryAfter: string | null;
+  readonly latencyMs: number;
 
-  constructor(code: string, message: string, status?: number, retryAfter: string | null = null) {
+  constructor(
+    code: string,
+    message: string,
+    status?: number,
+    retryAfter: string | null = null,
+    latencyMs = 0,
+  ) {
     super(message);
     this.name = "QuarantineError";
     this.code = code;
     this.status = status;
     this.retryAfter = retryAfter;
+    this.latencyMs = latencyMs;
   }
 }
 
@@ -41,6 +49,8 @@ export interface QuarantineFetchOptions {
   fetchImpl?: FetchLike;
   timeoutMs?: number;
   maxBytes?: number;
+  maxRedirects?: number;
+  acceptedStatuses?: readonly number[];
 }
 
 export interface QuarantineFetchResult {
@@ -50,8 +60,11 @@ export interface QuarantineFetchResult {
   body: string;
   etag: string | null;
   lastModified: string | null;
+  contentType: string;
+  location: string | null;
   contentSha256: string | null;
   byteLength: number;
+  latencyMs: number;
 }
 
 async function cancelBody(res: Response): Promise<void> {
@@ -81,7 +94,11 @@ function concatChunks(chunks: readonly Uint8Array[], totalBytes: number): Uint8A
   return merged;
 }
 
-async function readBoundedText(res: Response, maxBytes: number): Promise<{ text: string; byteLength: number }> {
+async function readBoundedText(
+  res: Response,
+  maxBytes: number,
+  latencyMs: number,
+): Promise<{ text: string; byteLength: number }> {
   if (!res.body) {
     return { text: "", byteLength: 0 };
   }
@@ -110,6 +127,8 @@ async function readBoundedText(res: Response, maxBytes: number): Promise<{ text:
           "RESPONSE_TOO_LARGE",
           `Upstream response exceeded ${maxBytes} bytes`,
           res.status,
+          null,
+          latencyMs,
         );
       }
       chunks.push(value);
@@ -140,7 +159,7 @@ function buildSafeHeaders(opts: QuarantineFetchOptions): Record<string, string> 
 
 /**
  * Fetches an allowlisted HTTPS port-443 vendor endpoint with strict redirect, timeout,
- * streaming byte-cap, and mandatory body.cancel() quarantine rules.
+ * latency measurement, streaming byte-cap, and mandatory body.cancel() quarantine rules.
  */
 export async function fetchQuarantined(
   url: string,
@@ -150,11 +169,14 @@ export async function fetchQuarantined(
   const fetchFn: FetchLike = opts.fetchImpl ?? ((input, init) => fetch(input, init));
   const timeoutMs = Math.max(100, Math.min(FETCH_TIMEOUT_MS, Math.trunc(opts.timeoutMs ?? FETCH_TIMEOUT_MS)));
   const maxBytes = Math.max(1, Math.min(MAX_RESPONSE_BYTES, Math.trunc(opts.maxBytes ?? MAX_RESPONSE_BYTES)));
+  const maxRedirects = Math.max(0, Math.min(MAX_REDIRECT_HOPS, Math.trunc(opts.maxRedirects ?? MAX_REDIRECT_HOPS)));
+  const acceptedStatuses = new Set<number>(opts.acceptedStatuses ?? [200]);
   const headers = buildSafeHeaders(opts);
 
+  const startedAtMs = Date.now();
   let currentUrl = url;
 
-  for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop += 1) {
+  for (let hop = 0; hop <= maxRedirects; hop += 1) {
     const validatedUrl = validateHttpsUrl(currentUrl, allowedHosts);
     if (validatedUrl === null) {
       throw new QuarantineError("DISALLOWED_URL", `Rejected disallowed URL: ${currentUrl}`);
@@ -166,38 +188,62 @@ export async function fetchQuarantined(
       redirect: "manual",
       signal: AbortSignal.timeout(timeoutMs),
     });
+    const latencyMs = Math.max(0, Date.now() - startedAtMs);
+    const contentType = res.headers.get("content-type") ?? "";
+    const location = res.headers.get("location");
+
+    // Explicitly accepted redirect or no-content responses (e.g. 204/302 liveness checks).
+    if (acceptedStatuses.has(res.status) && (res.status === 204 || REDIRECT_STATUSES.has(res.status))) {
+      await cancelBody(res);
+      return {
+        kind: "ok",
+        status: res.status,
+        finalUrl: validatedUrl,
+        body: "",
+        etag: res.headers.get("etag"),
+        lastModified: res.headers.get("last-modified"),
+        contentType,
+        location,
+        contentSha256: null,
+        byteLength: 0,
+        latencyMs,
+      };
+    }
 
     if (REDIRECT_STATUSES.has(res.status)) {
-      const location = res.headers.get("location");
       await cancelBody(res);
-      if (hop >= MAX_REDIRECT_HOPS) {
+      if (hop >= maxRedirects) {
         throw new QuarantineError(
           "TOO_MANY_REDIRECTS",
-          `Redirect hop limit (${MAX_REDIRECT_HOPS}) exceeded`,
+          `Redirect hop limit (${maxRedirects}) exceeded`,
           res.status,
+          null,
+          latencyMs,
         );
       }
       if (!location || location.trim().length === 0) {
-        throw new QuarantineError("INVALID_REDIRECT", "Redirect missing Location header", res.status);
+        throw new QuarantineError("INVALID_REDIRECT", "Redirect missing Location header", res.status, null, latencyMs);
       }
       let nextUrl: string;
       try {
         nextUrl = new URL(location.trim(), validatedUrl).href;
       } catch {
-        throw new QuarantineError("INVALID_REDIRECT", "Malformed redirect Location URL", res.status);
+        throw new QuarantineError("INVALID_REDIRECT", "Malformed redirect Location URL", res.status, null, latencyMs);
       }
       if (validateHttpsUrl(nextUrl, allowedHosts) === null) {
         throw new QuarantineError(
           "DISALLOWED_REDIRECT",
           `Rejected redirect target: ${nextUrl}`,
           res.status,
+          null,
+          latencyMs,
         );
       }
       currentUrl = nextUrl;
       continue;
     }
 
-    if (res.status === 304) {
+    if (res.status === 304 && !acceptedStatuses.has(304)) {
       await cancelBody(res);
       return {
         kind: "not_modified",
@@ -206,12 +252,15 @@ export async function fetchQuarantined(
         body: "",
         etag: res.headers.get("etag"),
         lastModified: res.headers.get("last-modified"),
+        contentType,
+        location,
         contentSha256: null,
         byteLength: 0,
+        latencyMs,
       };
     }
 
-    if (res.status !== 200) {
+    if (!acceptedStatuses.has(res.status)) {
       const retryAfter = res.headers.get("retry-after");
       await cancelBody(res);
       throw new QuarantineError(
@@ -219,6 +268,7 @@ export async function fetchQuarantined(
         `Upstream returned HTTP ${res.status}`,
         res.status,
         retryAfter,
+        latencyMs,
       );
     }
 
@@ -233,23 +283,28 @@ export async function fetchQuarantined(
             "RESPONSE_TOO_LARGE",
             `Declared Content-Length ${declaredBytes} exceeds ${maxBytes} bytes`,
             res.status,
+            null,
+            latencyMs,
           );
         }
       }
     }
 
-    const { text, byteLength } = await readBoundedText(res, maxBytes);
+    const { text, byteLength } = await readBoundedText(res, maxBytes, latencyMs);
     const contentSha256 = await sha256Hex(text);
 
     return {
       kind: "ok",
-      status: 200,
+      status: res.status,
       finalUrl: validatedUrl,
       body: text,
       etag: res.headers.get("etag"),
       lastModified: res.headers.get("last-modified"),
+      contentType,
+      location,
       contentSha256,
       byteLength,
+      latencyMs,
     };
   }
 

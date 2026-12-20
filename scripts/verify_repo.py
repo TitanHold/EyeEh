@@ -48,7 +48,7 @@ REQUIRED_SITE_FILES = {
 
 ALLOWED_INDEX_SCRIPT_TAG = '<script src="/assets/js/eyeeh.js" defer></script>'
 CATALOG_INTERNAL_FIELDS = frozenset(
-    {"feed_url", "incidents_url", "wave1_probe_required", "notes", "shard"}
+    {"shard", "allowed_hosts", "probe_config", "notes"}
 )
 SCRIPT_TAG_BLOCK_RE = re.compile(r"<script\b[^>]*>.*?</script\s*>", re.IGNORECASE | re.DOTALL)
 INLINE_STYLE_ATTR_RE = re.compile(r"<[a-zA-Z][^>]*\s+style\s*=", re.IGNORECASE)
@@ -77,7 +77,22 @@ DEEP_WIKI_PAGES = (
     "Architecture-Decision-Records-and-Audits.md",
 )
 
-ALLOWED_ADAPTERS = {"statuspage_v2", "rss_atom", "custom_json", "official_link_only"}
+ALLOWED_ADAPTERS = {"platform_probe", "official_link_only"}
+ALLOWED_PROBE_TYPES = {"oidc_discovery", "api_health", "api_auth_gateway", "service_ping", "auth_portal"}
+ALLOWED_ASN_ROLES = {"origin", "edge", "backbone", "dns", "byoip_origin"}
+STATUS_PAGE_HOST_SUBSTRINGS = (
+    "statuspage.io",
+    "status.io",
+    "cloudflarestatus.com",
+    "githubstatus.com",
+    "slack-status.com",
+    "statusgator",
+    "instatus",
+    "betterstack",
+    "zoomstatus.com",
+    "shopifystatus.com",
+    "issquareup.com",
+)
 MAX_EXTERNAL_FETCHES_PER_SHARD = 24
 MIN_DEEP_WIKI_LINES = 100
 
@@ -209,14 +224,61 @@ def _validate_https_url(url: str, allowed_hosts: list[str], label: str) -> None:
         raise AssertionError(f"{label} host {host!r} not in allowed_hosts {allowed_hosts!r}")
 
 
+def _validate_probe_url(url: str, official_url: str, allowed_hosts: list[str], label: str) -> None:
+    _validate_https_url(url, allowed_hosts, label)
+    if url == official_url:
+        raise AssertionError(f"{label} must not equal official_status_url: {url!r}")
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if host.startswith("status.") or any(s in host for s in STATUS_PAGE_HOST_SUBSTRINGS):
+        raise AssertionError(f"{label} must not target a status-page host: {host!r}")
+    if host.startswith("www.") and parsed.path in ("", "/"):
+        raise AssertionError(f"{label} must not target a bare www. marketing homepage: {url!r}")
+
+
+def _validate_network_metadata(network: object, slug: str) -> None:
+    if not isinstance(network, dict):
+        raise AssertionError(f"{slug}.network must be an object")
+    for field in ("service_hosts", "observed_prefixes", "authoritative_ns", "dns_cert_targets"):
+        vals = network.get(field)
+        if not isinstance(vals, list) or not vals or not all(isinstance(v, str) and v for v in vals):
+            raise AssertionError(f"{slug}.network.{field} must be a non-empty list of strings")
+    for prefix in network["observed_prefixes"]:
+        try:
+            ipaddress.ip_network(prefix, strict=True)
+        except ValueError as exc:
+            raise AssertionError(f"{slug}.network invalid CIDR {prefix!r}") from exc
+    asns = network.get("asns")
+    if not isinstance(asns, list) or not asns:
+        raise AssertionError(f"{slug}.network.asns must be a non-empty list")
+    for entry in asns:
+        if not isinstance(entry, dict):
+            raise AssertionError(f"{slug}.network.asns entry must be an object")
+        asn = entry.get("asn")
+        if not isinstance(asn, int) or isinstance(asn, bool) or asn <= 0:
+            raise AssertionError(f"{slug}.network.asns invalid ASN {asn!r}")
+        if not isinstance(entry.get("holder"), str) or not entry["holder"]:
+            raise AssertionError(f"{slug}.network AS{asn} missing holder")
+        if entry.get("role") not in ALLOWED_ASN_ROLES:
+            raise AssertionError(f"{slug}.network AS{asn} invalid role {entry.get('role')!r}")
+    if not isinstance(network.get("bgp_monitor_ready"), bool):
+        raise AssertionError(f"{slug}.network.bgp_monitor_ready must be boolean")
+    for url_field in ("ip_ranges_url", "ip_ranges_docs_url"):
+        val = network.get(url_field)
+        if val is not None:
+            parsed = urlparse(val) if isinstance(val, str) else None
+            if parsed is None or parsed.scheme != "https" or not parsed.hostname:
+                raise AssertionError(f"{slug}.network.{url_field} must be null or https:// URL, got {val!r}")
+
+
 def verify_services_config(repo_root: Path) -> tuple[dict, str]:
     config_path = repo_root / "config" / "services.json"
     if not config_path.is_file():
         raise AssertionError("Missing config/services.json")
     config = json.loads(config_path.read_text(encoding="utf-8"))
 
-    if config.get("schema_version") != 2:
-        raise AssertionError(f"Expected schema_version == 2, got {config.get('schema_version')!r}")
+    if config.get("schema_version") != 3:
+        raise AssertionError(f"Expected schema_version == 3, got {config.get('schema_version')!r}")
 
     services = config.get("services", [])
     if len(services) != 33:
@@ -242,20 +304,35 @@ def verify_services_config(repo_root: Path) -> tuple[dict, str]:
         if adapter not in ALLOWED_ADAPTERS:
             raise AssertionError(f"Unknown adapter {adapter!r} for {slug}")
         allowed_hosts = svc.get("allowed_hosts", [])
-        _validate_https_url(svc["official_status_url"], allowed_hosts, f"{slug}.official_status_url")
-        feed_url = svc.get("feed_url")
-        incidents_url = svc.get("incidents_url")
+        official_url = svc["official_status_url"]
+        _validate_https_url(official_url, allowed_hosts, f"{slug}.official_status_url")
+        probe_config = svc.get("probe_config")
         if adapter == "official_link_only":
-            if feed_url or incidents_url:
-                raise AssertionError(f"{slug} is official_link_only and must not define feed_url/incidents_url")
-        elif not feed_url:
-            raise AssertionError(f"{slug} uses {adapter} but has no feed_url")
-        if feed_url:
-            _validate_https_url(feed_url, allowed_hosts, f"{slug}.feed_url")
+            if probe_config is not None or svc.get("probe_endpoint") is not None or svc.get("probe_type") is not None:
+                raise AssertionError(f"{slug} is official_link_only and must have null probe fields")
+        else:
+            if svc.get("probe_type") not in ALLOWED_PROBE_TYPES:
+                raise AssertionError(f"{slug} has invalid probe_type {svc.get('probe_type')!r}")
+            if not isinstance(probe_config, dict):
+                raise AssertionError(f"{slug} uses {adapter} and must define probe_config")
+            probe_url = probe_config.get("url")
+            if not isinstance(probe_url, str) or svc.get("probe_endpoint") != probe_url:
+                raise AssertionError(f"{slug}.probe_endpoint must match probe_config.url")
+            _validate_probe_url(probe_url, official_url, allowed_hosts, f"{slug}.probe_config.url")
             shard_fetches[shard] += 1
-        if incidents_url:
-            _validate_https_url(incidents_url, allowed_hosts, f"{slug}.incidents_url")
-            shard_fetches[shard] += 1
+            secondary_url = probe_config.get("secondary_url")
+            if secondary_url is not None:
+                _validate_probe_url(secondary_url, official_url, allowed_hosts, f"{slug}.probe_config.secondary_url")
+                shard_fetches[shard] += 1
+            expect_status = probe_config.get("expect_status")
+            if not isinstance(expect_status, list) or not expect_status:
+                raise AssertionError(f"{slug}.probe_config.expect_status must be non-empty")
+            if any(st in (401, 403) for st in expect_status):
+                if not probe_config.get("expect_content_type") and not probe_config.get("expect_body_contains"):
+                    raise AssertionError(
+                        f"{slug}.probe_config accepting 401/403 must set expect_content_type or expect_body_contains"
+                    )
+        _validate_network_metadata(svc.get("network"), slug)
 
     if shard_counts != {0: 11, 1: 11, 2: 11}:
         raise AssertionError(f"Expected shard counts {{0: 11, 1: 11, 2: 11}}, got {shard_counts}")
@@ -333,6 +410,13 @@ def verify_d1_migration(repo_root: Path) -> None:
     for limit in ("25000", "500000", "5000"):
         if limit not in sql:
             raise AssertionError(f"Missing quota_ledger limit {limit} in 0001_init.sql")
+    mig2_path = repo_root / "migrations" / "d1" / "0002_probe_metrics.sql"
+    if not mig2_path.is_file():
+        raise AssertionError("Missing migrations/d1/0002_probe_metrics.sql")
+    mig2 = mig2_path.read_text(encoding="utf-8")
+    for col in ("last_latency_ms", "last_http_status"):
+        if col not in mig2:
+            raise AssertionError(f"Missing column {col} in 0002_probe_metrics.sql")
 
 
 def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
@@ -379,9 +463,9 @@ def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
         services_config = json.loads((repo_root / "config" / "services.json").read_text(encoding="utf-8"))
     fallback_path = site_dir / "assets" / "data" / "catalog-fallback.json"
     fallback = json.loads(fallback_path.read_text(encoding="utf-8"))
-    if fallback.get("schema_version") != 2:
+    if fallback.get("schema_version") != 3:
         raise AssertionError(
-            f"catalog-fallback.json expected schema_version == 2, got {fallback.get('schema_version')!r}"
+            f"catalog-fallback.json expected schema_version == 3, got {fallback.get('schema_version')!r}"
         )
     fallback_services = fallback.get("services")
     if not isinstance(fallback_services, list) or len(fallback_services) != 33:
@@ -396,6 +480,7 @@ def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
             raise AssertionError(
                 f"catalog-fallback.json leaks internal field(s) {leaked} for {svc.get('slug')!r}"
             )
+        _validate_network_metadata(svc.get("network"), str(svc.get("slug")))
 
 
 def verify_wiki_completeness(wiki_root: Path, services_config: dict) -> None:
