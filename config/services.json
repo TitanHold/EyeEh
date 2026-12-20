@@ -1662,21 +1662,19 @@
         "stat.ripe.net"
       ],
       "adapter": "platform_probe",
-      "probe_endpoint": "https://stat.ripe.net/data/as-overview/data.json?resource=AS812",
+      "probe_endpoint": "https://stat.ripe.net/data/as-overview/data.json?resource=AS812&sourceapp=eyeeh-titanhold",
       "probe_type": "bgp_as_overview",
       "probe_docs_url": "https://stat.ripe.net/docs/02.data-api/as-overview.html",
       "probe_config": {
-        "url": "https://stat.ripe.net/data/as-overview/data.json?resource=AS812",
+        "url": "https://stat.ripe.net/data/as-overview/data.json?resource=AS812&sourceapp=eyeeh-titanhold",
         "primary_label": "BGP AS812 (Rogers Core)",
-        "secondary_url": "https://stat.ripe.net/data/as-overview/data.json?resource=AS6327",
-        "secondary_label": "BGP AS6327 (Shaw/Rogers West)",
         "method": "GET",
         "expect_status": [
           200
         ],
         "expect_content_type": "json",
         "expect_body_contains": "\"announced\":true",
-        "degraded_latency_ms": 3000
+        "degraded_latency_ms": 3500
       },
       "network": {
         "service_hosts": [
@@ -1725,7 +1723,7 @@
         "bgp_monitor_ready": true
       },
       "region_filters": [],
-      "notes": "Dual-ASN RIPE NCC RIPEstat BGP route-announcement probe for Rogers AS812 (Core/East) and Shaw/Rogers AS6327 (West); official outage portal linked for visitors.",
+      "notes": "RIPE NCC RIPEstat BGP route-announcement probe for Rogers AS812 (Core); Shaw/Rogers AS6327 & AS3602 tracked in network metadata; official outage portal linked.",
       "advisory_config": null
     },
     {
