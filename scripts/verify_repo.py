@@ -199,7 +199,7 @@ def find_unescaped_currency(text: str) -> list[tuple[int, str]]:
 
 
 def build_ceh_waf_1_expression(config: dict) -> str:
-    """Build the 40-path ceh_waf_1 expression for eyeeh-data.titanhold.ca."""
+    """Build the 40-path ceh_waf_1 expression for data.eyeeh.ca."""
     artifacts = list(config["published_artifacts"])
     badges = [f"/badges/{svc['slug']}.svg" for svc in config["services"]]
     all_paths = artifacts + badges
@@ -207,7 +207,7 @@ def build_ceh_waf_1_expression(config: dict) -> str:
         raise AssertionError(f"Expected 40 allowlisted paths, got {len(all_paths)}")
     quoted = " ".join(f'"{p}"' for p in all_paths)
     return (
-        '(http.host eq "eyeeh-data.titanhold.ca" and '
+        '(http.host eq "data.eyeeh.ca" and '
         '(not (http.request.method in {"GET" "HEAD"}) or '
         f'not (http.request.uri.path in {{{quoted}}})'
         "))"

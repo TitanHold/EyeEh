@@ -14,8 +14,8 @@ import {
 import type { IncidentRow, ServiceConfig, ServicesCatalog } from "../types.ts";
 
 const MAX_FEED_ENTRIES = 50;
-const DEFAULT_DATA_ORIGIN = "https://eyeeh-data.titanhold.ca";
-const DEFAULT_SITE_ORIGIN = "https://eyeeh.titanhold.ca";
+const DEFAULT_DATA_ORIGIN = "https://data.eyeeh.ca";
+const DEFAULT_SITE_ORIGIN = "https://eyeeh.ca";
 const STABLE_EMPTY_ISO = "2026-01-01T00:00:00.000Z";
 
 export interface AtomFeedInput {
@@ -30,7 +30,7 @@ function buildTagUri(slug: string, vendorIncidentId: string, status: string): st
   const safeSlug = safeRfc4151IdSync(slug);
   const safeId = safeRfc4151IdSync(vendorIncidentId);
   const safeStatus = safeRfc4151IdSync((status || "updated").toLowerCase());
-  return `tag:eyeeh.titanhold.ca,2026:incident:${safeSlug}:${safeId}:${safeStatus}`;
+  return `tag:eyeeh.ca,2026:incident:${safeSlug}:${safeId}:${safeStatus}`;
 }
 
 /**
@@ -69,7 +69,7 @@ export function buildAtomFeedXml(input: AtomFeedInput): string {
   const lines: string[] = [
     '<?xml version="1.0" encoding="utf-8"?>',
     '<feed xmlns="http://www.w3.org/2005/Atom">',
-    "  <id>tag:eyeeh.titanhold.ca,2026:feed</id>",
+    "  <id>tag:eyeeh.ca,2026:feed</id>",
     "  <title>EyeEh — Canadian Business Service Status</title>",
     "  <subtitle>Direct platform availability incidents affecting Canadian business operations.</subtitle>",
     `  <updated>${escapeXml(feedUpdatedIso)}</updated>`,

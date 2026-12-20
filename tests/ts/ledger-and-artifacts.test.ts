@@ -886,8 +886,8 @@ describe("quota_ledger circuit breaker (E5)", () => {
     const env: Env = {
       EYEEH_DB: db,
       EYEEH_SNAPSHOTS: r2,
-      PUBLIC_DATA_ORIGIN: "https://eyeeh-data.titanhold.ca",
-      PUBLIC_SITE_ORIGIN: "https://eyeeh.titanhold.ca",
+      PUBLIC_DATA_ORIGIN: "https://data.eyeeh.ca",
+      PUBLIC_SITE_ORIGIN: "https://eyeeh.ca",
       SHARD_COUNT: "3",
     };
     const summary = await runPollTick(env, now, makeFakeFetch(fetched));
@@ -1425,7 +1425,7 @@ describe("JSON, Atom, and SVG artifact generators (E7, E10)", () => {
     assert.equal(xml.includes('type="text"'), true);
     assert.equal(xml.includes("&amp;"), true);
     assert.equal(xml.includes("https://www.githubstatus.com/"), true);
-    assert.match(xml, /<id>tag:eyeeh\.titanhold\.ca,2026:incident:github:[0-9a-f]{16}:investigating<\/id>/);
+    assert.match(xml, /<id>tag:eyeeh\.ca,2026:incident:github:[0-9a-f]{16}:investigating<\/id>/);
     const entryCount = (xml.match(/<entry>/g) ?? []).length;
     assert.equal(entryCount, 50);
   });
@@ -1467,8 +1467,8 @@ describe("route-less Worker fetch() and 3-shard runPollTick() (E2, E4, E5, E10)"
     const env: Env = {
       EYEEH_DB: new MockD1Database(),
       EYEEH_SNAPSHOTS: new MockR2Bucket(),
-      PUBLIC_DATA_ORIGIN: "https://eyeeh-data.titanhold.ca",
-      PUBLIC_SITE_ORIGIN: "https://eyeeh.titanhold.ca",
+      PUBLIC_DATA_ORIGIN: "https://data.eyeeh.ca",
+      PUBLIC_SITE_ORIGIN: "https://eyeeh.ca",
       SHARD_COUNT: "3",
     };
     const res = await worker.fetch(new Request("https://eyeeh-poller.invalid/"), env, {
@@ -1488,8 +1488,8 @@ describe("route-less Worker fetch() and 3-shard runPollTick() (E2, E4, E5, E10)"
     const env: Env = {
       EYEEH_DB: db,
       EYEEH_SNAPSHOTS: r2,
-      PUBLIC_DATA_ORIGIN: "https://eyeeh-data.titanhold.ca",
-      PUBLIC_SITE_ORIGIN: "https://eyeeh.titanhold.ca",
+      PUBLIC_DATA_ORIGIN: "https://data.eyeeh.ca",
+      PUBLIC_SITE_ORIGIN: "https://eyeeh.ca",
       SHARD_COUNT: "3",
     };
 
@@ -1574,8 +1574,8 @@ describe("route-less Worker fetch() and 3-shard runPollTick() (E2, E4, E5, E10)"
     const env: Env = {
       EYEEH_DB: db,
       EYEEH_SNAPSHOTS: r2,
-      PUBLIC_DATA_ORIGIN: "https://eyeeh-data.titanhold.ca",
-      PUBLIC_SITE_ORIGIN: "https://eyeeh.titanhold.ca",
+      PUBLIC_DATA_ORIGIN: "https://data.eyeeh.ca",
+      PUBLIC_SITE_ORIGIN: "https://eyeeh.ca",
       SHARD_COUNT: "3",
     };
     const fakeFetch = makeFakeFetch([]);

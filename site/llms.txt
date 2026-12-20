@@ -2,17 +2,17 @@
 
 > Zero-cost public status dashboard monitoring 33 essential web services for Canadian business operations across 6 categories.
 
-- Site: https://eyeeh.titanhold.ca/
-- Breaches & Cyber Advisories Page: https://eyeeh.titanhold.ca/breaches/
-- Data Plane (R2 Custom Domain): https://eyeeh-data.titanhold.ca/
-- Status JSON: https://eyeeh-data.titanhold.ca/v1/status.json
-- 24h History JSON: https://eyeeh-data.titanhold.ca/v1/history-24h.json
-- 90d History JSON: https://eyeeh-data.titanhold.ca/v1/history-90d.json
-- Incidents JSON: https://eyeeh-data.titanhold.ca/v1/incidents.json
-- Catalog JSON: https://eyeeh-data.titanhold.ca/v1/catalog.json
-- Breaches & Cyber Advisories JSON: https://eyeeh-data.titanhold.ca/v1/breaches.json
-- Atom Feed: https://eyeeh-data.titanhold.ca/feed.xml
-- SVG Status Badges: https://eyeeh-data.titanhold.ca/badges/<slug>.svg
+- Site: https://eyeeh.ca/
+- Breaches & Cyber Advisories Page: https://eyeeh.ca/breaches/
+- Data Plane (R2 Custom Domain): https://data.eyeeh.ca/
+- Status JSON: https://data.eyeeh.ca/v1/status.json
+- 24h History JSON: https://data.eyeeh.ca/v1/history-24h.json
+- 90d History JSON: https://data.eyeeh.ca/v1/history-90d.json
+- Incidents JSON: https://data.eyeeh.ca/v1/incidents.json
+- Catalog JSON: https://data.eyeeh.ca/v1/catalog.json
+- Breaches & Cyber Advisories JSON: https://data.eyeeh.ca/v1/breaches.json
+- Atom Feed: https://data.eyeeh.ca/feed.xml
+- SVG Status Badges: https://data.eyeeh.ca/badges/<slug>.svg
 - Repository: https://github.com/TitanHold/EyeEh
 - Documentation Wiki: https://github.com/TitanHold/EyeEh/wiki
 - Security Policy: https://github.com/TitanHold/EyeEh/blob/main/SECURITY.md

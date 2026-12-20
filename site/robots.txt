@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://eyeeh.titanhold.ca/sitemap.xml
+Sitemap: https://eyeeh.ca/sitemap.xml

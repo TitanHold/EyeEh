@@ -36,8 +36,8 @@
     "binding": "AI"
   },
   "vars": {
-    "PUBLIC_DATA_ORIGIN": "https://eyeeh-data.titanhold.ca",
-    "PUBLIC_SITE_ORIGIN": "https://eyeeh.titanhold.ca",
+    "PUBLIC_DATA_ORIGIN": "https://data.eyeeh.ca",
+    "PUBLIC_SITE_ORIGIN": "https://eyeeh.ca",
     "SHARD_COUNT": "3"
   }
 }

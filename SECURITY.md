@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-We take the security of **EyeEh** (`https://eyeeh.titanhold.ca`) and its data plane (`https://eyeeh-data.titanhold.ca`) seriously.
+We take the security of **EyeEh** (`https://eyeeh.ca`) and its data plane (`https://data.eyeeh.ca`) seriously.
 
 - **Primary (Preferred):** [GitHub Private Vulnerability Reporting](https://github.com/TitanHold/EyeEh/security/advisories/new)
 - **Secondary:** `security@titanhold.ca` — please include the 64-character SHA-256 commit hash or release tag, impact assessment, minimal reproduction steps, and any suggested fix.

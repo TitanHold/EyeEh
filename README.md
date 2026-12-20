@@ -3,12 +3,12 @@
 > [!WARNING]
 > **Schema v4 Dual-Signal Advisories, Workers AI & Breaches Tracker:** Service catalog (`schema_version: 4`), private D1 schema (`eyeeh-db` + `0002` + `0003`), private R2 bucket (`eyeeh-snapshots`, `40` allowlisted paths), sharded `eyeeh-poller` Worker (`src/`) with Workers AI (`@cf/ibm-granite/granite-4.0-h-micro`, `<= 25 calls/day`), pure-static Zero-XSS dashboard (`site/`), and Canadian entity breaches feed (`/v1/breaches.json`).
 
-**EyeEh** (`https://eyeeh.titanhold.ca`) is a zero-cost (`\$0/month` on Cloudflare Free tier) public status page monitoring **33 essential web services** for Canadian business operations — directly probing publicly documented platform/API/OIDC/gateway endpoints (never externally hosted status pages or marketing homepages), retaining official vendor status links for visitors, and publishing ASN, BGP prefix, IP-range feed, authoritative DNS, and TLS target metadata.
+**EyeEh** (`https://eyeeh.ca`) is a zero-cost (`\$0/month` on Cloudflare Free tier) public status page monitoring **33 essential web services** for Canadian business operations — directly probing publicly documented platform/API/OIDC/gateway endpoints (never externally hosted status pages or marketing homepages), retaining official vendor status links for visitors, and publishing ASN, BGP prefix, IP-range feed, authoritative DNS, and TLS target metadata.
 
 ## Zero-Worker Hot Read Architecture
 
-- **Frontend (`eyeeh.titanhold.ca`):** Pure-static Cloudflare Pages (`site/`), zero `_worker.js` or `functions/`, `0` Worker invocations on public traffic.
-- **Data Plane (`eyeeh-data.titanhold.ca`):** R2 Custom Domain (`eyeeh-snapshots`) protected by `ceh_waf_1` 40-path allowlist (7 static artifacts incl. `/v1/breaches.json` + 33 SVG badges), query-string stripping, and RFC 9111 `Cache-Control` (`stale-while-revalidate` without `s-maxage`).
+- **Frontend (`eyeeh.ca`):** Pure-static Cloudflare Pages (`site/`), zero `_worker.js` or `functions/`, `0` Worker invocations on public traffic.
+- **Data Plane (`data.eyeeh.ca`):** R2 Custom Domain (`eyeeh-snapshots`) protected by `ceh_waf_1` 40-path allowlist (7 static artifacts incl. `/v1/breaches.json` + 33 SVG badges), query-string stripping, and RFC 9111 `Cache-Control` (`stale-while-revalidate` without `s-maxage`).
 - **Poller (`eyeeh-poller`):** Route-less single-cron (`*/2 * * * *`) Worker combining **33/33 actively monitored services** (`32` direct `platform_probe` API/OIDC/gateway endpoints + `1` RIPE NCC RIPEstat BGP route-announcement probe for Rogers `AS812`; `AS6327`/`AS3602` in network metadata), dual-signal official vendor status-page advisories (`23` feeds, strictly isolated from probe status), event-driven Workers AI outage analysis (`@cf/ibm-granite/granite-4.0-h-micro`, `<= 25/day`), and a dedicated `/breaches/` tracker pulling 10 structured leak, ransomware, breach & advisory feeds (`cyber.gc.ca`, `oipc.ab.ca`, HIBP CC BY 4.0, XposedOrNot, Ransomfeed Canada, `ransomware.live`, CIRCL RansomLook, `databreaches.net`, `therecord.media`, CISA KEV) with cross-source deduplication (`corroborated_by`).
 
 ## Documentation (Wiki)
@@ -18,7 +18,7 @@
 | [Home](https://github.com/TitanHold/EyeEh/wiki/Home) | Project vision, architecture diagram, and `E1`–`E12` invariants |
 | [Architecture & Quota Design](https://github.com/TitanHold/EyeEh/wiki/Architecture-and-Quota-Design) | CQRS topology, D1/R2 schemas, RFC 9111 caching, Free-tier budget matrix |
 | [UI & Data Contracts](https://github.com/TitanHold/EyeEh/wiki/UI-and-Data-Contracts) | Canonical status enum, JSON/Atom/SVG schemas, WCAG 2.2 AA Zero-XSS dashboard spec |
-| [Security & Edge Hardening](https://github.com/TitanHold/EyeEh/wiki/Security-and-Edge-Hardening) | `titanhold.ca` `ceh_*` coexistence, 39-path WAF shield, Zero-XSS pipeline |
+| [Security & Edge Hardening](https://github.com/TitanHold/EyeEh/wiki/Security-and-Edge-Hardening) | `eyeeh.ca` `ceh_*` hardening, 40-path WAF shield, Zero-XSS pipeline |
 | [Canadian Service Catalog](https://github.com/TitanHold/EyeEh/wiki/Canadian-Service-Catalog) | All 33 services (`schema_version: 3`), direct probe endpoints, ASNs/prefixes/NS, 3-shard schedule |
 | [Implementation Roadmap & Runbook](https://github.com/TitanHold/EyeEh/wiki/Implementation-Roadmap-and-Runbook) | Wave 1–4 execution runbook, rollback procedure, and live verification |
 | [ADRs & Audits](https://github.com/TitanHold/EyeEh/wiki/Architecture-Decision-Records-and-Audits) | `ADR-001`–`ADR-010`, Multi-Gemini consensus, Wave 1 audit, `Gemini Neon (High)` Round-1 audit, and pending Opus slot |

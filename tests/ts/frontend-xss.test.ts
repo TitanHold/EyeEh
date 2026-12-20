@@ -215,7 +215,8 @@ describe("EyeEh pure-static frontend security & invariants", () => {
     assert.equal(/<script\b/i.test(notFoundHtml), false, "404.html must contain zero script tags");
 
     const sitemapXml = readFileSync(SITEMAP_PATH, "utf8");
-    assert.ok(sitemapXml.includes("https://eyeeh.titanhold.ca/"));
+    const locMatches = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    assert.deepEqual(locMatches, ["https://eyeeh.ca/", "https://eyeeh.ca/breaches/"]);
   });
 
   it("enforces Modern Web Guidance native dialog, dark mode, and strict CSP headers", () => {
@@ -252,8 +253,8 @@ describe("EyeEh pure-static frontend security & invariants", () => {
       "script-src 'self' https://static.cloudflareinsights.com",
       "script-src-attr 'none'",
       "style-src 'self'",
-      "img-src 'self' https://eyeeh-data.titanhold.ca",
-      "connect-src 'self' https://eyeeh-data.titanhold.ca https://cloudflareinsights.com",
+      "img-src 'self' https://data.eyeeh.ca",
+      "connect-src 'self' https://data.eyeeh.ca https://cloudflareinsights.com",
       "object-src 'none'",
       "frame-ancestors 'none'",
       "base-uri 'none'",
@@ -323,7 +324,7 @@ describe("EyeEh pure-static frontend security & invariants", () => {
 
   it("restricts ?data= override strictly to safe same-origin relative paths", () => {
     const api = loadPureApi(false);
-    const origin = "https://eyeeh.titanhold.ca";
+    const origin = "https://eyeeh.ca";
 
     assert.equal(api.resolveDataUrl("?data=/fixtures/status.json", origin), "/fixtures/status.json");
     assert.equal(api.resolveDataUrl("?data=/v1/status.json?v=1", origin), "/v1/status.json?v=1");
@@ -352,10 +353,10 @@ describe("EyeEh pure-static frontend security & invariants", () => {
     assert.equal(ext.attrs.href, "https://status.cloudflare.com/");
 
     const img = api.el("img", {
-      src: "https://eyeeh-data.titanhold.ca/badges/cloudflare.svg",
+      src: "https://data.eyeeh.ca/badges/cloudflare.svg",
       alt: "Cloudflare status",
     });
-    assert.equal(img.attrs.src, "https://eyeeh-data.titanhold.ca/badges/cloudflare.svg");
+    assert.equal(img.attrs.src, "https://data.eyeeh.ca/badges/cloudflare.svg");
 
     assert.throws(() => api.el("div", { onclick: "alert(1)" }));
     assert.throws(() => api.el("div", { ONERROR: "alert(1)" }));
@@ -439,7 +440,7 @@ describe("EyeEh pure-static frontend security & invariants", () => {
     );
 
     const snippet = api.buildBadgeSnippets("cloudflare", 'A "quoted" <name>');
-    assert.equal(snippet.badgeUrl, "https://eyeeh-data.titanhold.ca/badges/cloudflare.svg");
+    assert.equal(snippet.badgeUrl, "https://data.eyeeh.ca/badges/cloudflare.svg");
     assert.ok(snippet.html.includes("&quot;quoted&quot; &lt;name&gt;"));
     assert.equal(api.buildBadgeSnippets("../bad", "Bad").slug, "cloudflare");
   });

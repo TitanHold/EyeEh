@@ -218,7 +218,7 @@ class TestRenderEdgeRules(unittest.TestCase):
                 backups["http_request_firewall_custom"]["result"]["rules"][4]["expression"],
             )
             for idx in (1, 2, 3):
-                self.assertIn("eyeeh-data.titanhold.ca", fw["rules"][idx]["expression"])
+                self.assertIn("data.eyeeh.ca", fw["rules"][idx]["expression"])
             self.assertIn("mta-sts.titanhold.ca", fw["rules"][1]["expression"])
             for rule in fw["rules"]:
                 self.assertLess(len(rule["expression"]), 4096)
@@ -254,7 +254,7 @@ class TestRenderEdgeRules(unittest.TestCase):
 
             pages = json.loads((odir / "pages-dev-redirect-entry.json").read_text("utf-8"))
             self.assertEqual(pages["redirect"]["source_url"], "eyeeh.pages.dev/")
-            self.assertEqual(pages["redirect"]["target_url"], "https://eyeeh.titanhold.ca/")
+            self.assertEqual(pages["redirect"]["target_url"], "https://eyeeh.ca/")
             self.assertEqual(pages["redirect"]["status_code"], 301)
 
     def test_auto_redirect_fallback_when_waf1_exceeds_4096(self) -> None:
@@ -288,7 +288,7 @@ class TestRenderEdgeRules(unittest.TestCase):
             self.assertEqual(allow_rule["action_parameters"]["from_value"]["status_code"], 302)
             self.assertEqual(
                 allow_rule["action_parameters"]["from_value"]["target_url"]["value"],
-                "https://eyeeh.titanhold.ca/404",
+                "https://eyeeh.ca/404",
             )
             self.assertIn("/badges/microsoft-365.svg", allow_rule["expression"])
             self.assertLess(len(allow_rule["expression"]), 4096)
@@ -355,7 +355,7 @@ class TestRenderEdgeRules(unittest.TestCase):
                     "action": "rewrite",
                     "enabled": True,
                     "description": "Old ceh_hdr_2 before ceh_hdr_1",
-                    "expression": '(http.host eq "eyeeh-data.titanhold.ca")',
+                    "expression": '(http.host eq "data.eyeeh.ca")',
                     "action_parameters": {"headers": {}},
                 },
             )
@@ -433,11 +433,11 @@ class TestRenderEdgeRules(unittest.TestCase):
         )
         extracted = render_edge_rules._extract_skip_hosts(paren_skip)
         self.assertEqual(extracted, ["mta-sts.titanhold.ca", "ops.titanhold.ca"])
-        updated = render_edge_rules.ensure_skip_hosts(paren_skip, ["eyeeh-data.titanhold.ca"])
+        updated = render_edge_rules.ensure_skip_hosts(paren_skip, ["data.eyeeh.ca"])
         self.assertEqual(
             updated,
             '(ip.src.country eq "XX" '
-            'and not http.host in {"mta-sts.titanhold.ca" "ops.titanhold.ca" "eyeeh-data.titanhold.ca"} '
+            'and not http.host in {"mta-sts.titanhold.ca" "ops.titanhold.ca" "data.eyeeh.ca"} '
             "and not cf.client.bot)",
         )
         self.assertEqual(updated.count("("), updated.count(")"))
@@ -456,8 +456,8 @@ class TestRenderEdgeRules(unittest.TestCase):
 
     def test_verify_live_dry_run(self) -> None:
         ok, results = verify_live.run_probes(
-            site_origin="https://eyeeh.titanhold.ca",
-            data_origin="https://eyeeh-data.titanhold.ca",
+            site_origin="https://eyeeh.ca",
+            data_origin="https://data.eyeeh.ca",
             pages_origin="https://eyeeh.pages.dev",
             timeout=5,
             dry_run=True,
@@ -472,7 +472,7 @@ class TestRenderEdgeRules(unittest.TestCase):
         self.assertIn("method_lock_post", names)
         self.assertIn("badge_security_and_camo_ua", names)
         self.assertIn("feed_xml_python_requests_ua", names)
-        self.assertIn("coexist_agy_ssh_waf5", names)
+        self.assertIn("www_redirect", names)
         self.assertEqual(verify_live.main(["--dry-run"]), 0)
 
     def test_v15_preserved_hosts_and_patterns_enforced(self) -> None:
