@@ -248,6 +248,42 @@ export async function adjustQuotaDelta(
   };
 }
 
+export interface TodayQuotaUsageResult extends D1UsageTotals {
+  d1Reads: number;
+  d1Writes: number;
+  r2ClassA: number;
+  aiCalls: number;
+}
+
+export async function loadTodayQuotaUsage(
+  db: D1LikeDatabase,
+  utcDay: string,
+): Promise<TodayQuotaUsageResult> {
+  const res = await db
+    .prepare(
+      `SELECT d1_reads, d1_writes, r2_class_a, ai_calls
+       FROM quota_ledger
+       WHERE utc_day = ?1
+       LIMIT 1`,
+    )
+    .bind(utcDay)
+    .all<{
+      d1_reads?: number | null;
+      d1_writes?: number | null;
+      r2_class_a?: number | null;
+      ai_calls?: number | null;
+    }>();
+  const row = res.results[0];
+  return {
+    d1Reads: Number(row?.d1_reads ?? 0),
+    d1Writes: Number(row?.d1_writes ?? 0),
+    r2ClassA: Number(row?.r2_class_a ?? 0),
+    aiCalls: Number(row?.ai_calls ?? 0),
+    rowsRead: res.meta?.rows_read ?? 0,
+    rowsWritten: res.meta?.rows_written ?? 0,
+  };
+}
+
 /**
  * Seeds missing official_link_only rows into service_state with 0-timestamp sentinels
  * so all 33 services exist without probing link-only vendor portals (E10).

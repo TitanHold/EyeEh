@@ -132,6 +132,124 @@ function formatErrorReason(err: unknown): {
   };
 }
 
+function resolveJsonPath(root: unknown, dotPath: string): { found: boolean; value: unknown } {
+  const parts = dotPath.split(".");
+  let cursor: unknown = root;
+  for (const part of parts) {
+    if (part.length === 0) {
+      return { found: false, value: undefined };
+    }
+    if (Array.isArray(cursor)) {
+      if (!/^\d+$/.test(part)) {
+        return { found: false, value: undefined };
+      }
+      const idx = Number(part);
+      if (idx < 0 || idx >= cursor.length) {
+        return { found: false, value: undefined };
+      }
+      cursor = cursor[idx];
+    } else if (typeof cursor === "object" && cursor !== null) {
+      if (!Object.prototype.hasOwnProperty.call(cursor, part)) {
+        return { found: false, value: undefined };
+      }
+      cursor = (cursor as Record<string, unknown>)[part];
+    } else {
+      return { found: false, value: undefined };
+    }
+  }
+  return { found: true, value: cursor };
+}
+
+function matchesExpectedHeaders(
+  headers: Readonly<Record<string, string>> | undefined,
+  expected: Readonly<Record<string, string>> | undefined,
+): string | null {
+  if (!expected) {
+    return null;
+  }
+  const actual = headers ?? {};
+  for (const [rawKey, expectedSubstr] of Object.entries(expected)) {
+    const key = rawKey.toLowerCase();
+    const val = actual[key];
+    if (typeof val !== "string" || val.trim().length === 0) {
+      return `Missing expected header ${key}`;
+    }
+    if (expectedSubstr.length > 0 && !val.toLowerCase().includes(expectedSubstr.toLowerCase())) {
+      return `Header ${key} missing expected token`;
+    }
+  }
+  return null;
+}
+
+function matchesExpectedJson(
+  body: string,
+  config: ProbeConfig,
+  probeType: ServiceConfig["probe_type"],
+): string | null {
+  const needsJson =
+    probeType === "jwks_keys" ||
+    Boolean(config.expect_json_keys?.length) ||
+    Boolean(config.expect_json_nonempty?.length) ||
+    Boolean(config.expect_json_equals && Object.keys(config.expect_json_equals).length > 0);
+  if (!needsJson) {
+    return null;
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body) as unknown;
+  } catch {
+    return probeType === "jwks_keys" ? "Invalid JWKS JSON payload" : "Response body is not valid JSON";
+  }
+
+  if (typeof parsed !== "object" || parsed === null) {
+    return "JSON payload must be an object or array";
+  }
+
+  if (probeType === "jwks_keys") {
+    const jwks = parsed as Record<string, unknown>;
+    if (!Array.isArray(jwks.keys) || jwks.keys.length === 0) {
+      return "JWKS keys array missing or empty";
+    }
+    const firstKey = jwks.keys[0];
+    if (typeof firstKey !== "object" || firstKey === null || typeof (firstKey as Record<string, unknown>).kty !== "string") {
+      return "JWKS key entry missing kty field";
+    }
+  }
+
+  if (config.expect_json_keys) {
+    for (const path of config.expect_json_keys) {
+      const hit = resolveJsonPath(parsed, path);
+      if (!hit.found || hit.value === null || hit.value === undefined) {
+        return `Missing JSON key ${path}`;
+      }
+      if (typeof hit.value === "string" && hit.value.trim().length === 0) {
+        return `Empty JSON key ${path}`;
+      }
+    }
+  }
+
+  if (config.expect_json_nonempty) {
+    for (const path of config.expect_json_nonempty) {
+      const hit = resolveJsonPath(parsed, path);
+      if (!hit.found || !Array.isArray(hit.value) || hit.value.length === 0) {
+        return `Empty or missing JSON array ${path}`;
+      }
+    }
+  }
+
+  if (config.expect_json_equals) {
+    for (const [path, expectedVal] of Object.entries(config.expect_json_equals)) {
+      const hit = resolveJsonPath(parsed, path);
+      if (!hit.found || hit.value !== expectedVal) {
+        return `JSON contract mismatch at ${path}`;
+      }
+    }
+  }
+
+  return null;
+}
+
 function matchesExpectedBody(
   body: string,
   marker: string,
@@ -162,6 +280,7 @@ async function probeSingleTarget(
   const host = getHostname(url);
   try {
     const res = await fetchQuarantined(url, allowedHosts, {
+      method: config.method ?? "GET",
       fetchImpl,
       acceptedStatuses: config.expect_status,
       maxRedirects: 0,
@@ -186,6 +305,22 @@ async function probeSingleTarget(
       }
     }
 
+    const headerErr = matchesExpectedHeaders(res.headers, config.expect_headers);
+    if (headerErr !== null) {
+      return {
+        label,
+        host,
+        ok: false,
+        errorCode: null,
+        rateLimited: false,
+        retryAfter: null,
+        httpStatus: res.status,
+        latencyMs: res.latencyMs,
+        reason: stripHtmlAndControl(headerErr, 96),
+        contentSha256: res.contentSha256,
+      };
+    }
+
     if (config.expect_body_contains && !matchesExpectedBody(res.body, config.expect_body_contains, probeType)) {
       return {
         label,
@@ -197,6 +332,22 @@ async function probeSingleTarget(
         httpStatus: res.status,
         latencyMs: res.latencyMs,
         reason: `HTTP ${res.status} response missing expected vendor marker`,
+        contentSha256: res.contentSha256,
+      };
+    }
+
+    const jsonErr = matchesExpectedJson(res.body, config, probeType);
+    if (jsonErr !== null) {
+      return {
+        label,
+        host,
+        ok: false,
+        errorCode: null,
+        rateLimited: false,
+        retryAfter: null,
+        httpStatus: res.status,
+        latencyMs: res.latencyMs,
+        reason: stripHtmlAndControl(jsonErr, 96),
         contentSha256: res.contentSha256,
       };
     }

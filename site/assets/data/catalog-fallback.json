@@ -285,9 +285,9 @@
       "canadian_focus": "Core DevOps and CI/CD",
       "official_status_url": "https://www.githubstatus.com/",
       "adapter": "platform_probe",
-      "probe_endpoint": "https://token.actions.githubusercontent.com/.well-known/openid-configuration",
-      "probe_type": "oidc_discovery",
-      "probe_docs_url": "https://docs.github.com/en/actions/concepts/security/openid-connect",
+      "probe_endpoint": "https://token.actions.githubusercontent.com/.well-known/jwks",
+      "probe_type": "jwks_keys",
+      "probe_docs_url": "https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/about-security-hardening-with-openid-connect",
       "has_vendor_advisory_feed": true,
       "network": {
         "service_hosts": [
@@ -368,8 +368,8 @@
       "canadian_focus": "Video conferencing and phone",
       "official_status_url": "https://www.zoomstatus.com/",
       "adapter": "platform_probe",
-      "probe_endpoint": "https://zoom.us/.well-known/openid-configuration",
-      "probe_type": "oidc_discovery",
+      "probe_endpoint": "https://zoom.us/oauth2/oidc/jwks",
+      "probe_type": "jwks_keys",
       "probe_docs_url": "https://developers.zoom.us/docs/integrations/oauth/",
       "has_vendor_advisory_feed": true,
       "network": {
@@ -414,8 +414,8 @@
       "canadian_focus": "Jira, Confluence, and Bitbucket",
       "official_status_url": "https://status.atlassian.com/",
       "adapter": "platform_probe",
-      "probe_endpoint": "https://auth.atlassian.com/.well-known/openid-configuration",
-      "probe_type": "oidc_discovery",
+      "probe_endpoint": "https://auth.atlassian.com/.well-known/jwks.json",
+      "probe_type": "jwks_keys",
       "probe_docs_url": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/",
       "has_vendor_advisory_feed": true,
       "network": {
@@ -455,7 +455,7 @@
       "official_status_url": "https://status.1password.com/",
       "adapter": "platform_probe",
       "probe_endpoint": "https://my.1password.ca/api/v1/account",
-      "probe_type": "api_auth_gateway",
+      "probe_type": "cors_preflight",
       "probe_docs_url": "https://support.1password.com/regions/",
       "has_vendor_advisory_feed": true,
       "network": {
@@ -497,8 +497,8 @@
       "canadian_focus": "SSO and identity provider (Workforce and Auth0)",
       "official_status_url": "https://status.okta.com/",
       "adapter": "platform_probe",
-      "probe_endpoint": "https://okta.okta.com/.well-known/openid-configuration",
-      "probe_type": "oidc_discovery",
+      "probe_endpoint": "https://okta.okta.com/oauth2/v1/keys",
+      "probe_type": "jwks_keys",
       "probe_docs_url": "https://developer.okta.com/docs/reference/api/oidc/",
       "has_vendor_advisory_feed": true,
       "network": {
@@ -743,7 +743,7 @@
       "official_status_url": "https://status.clover.com/",
       "adapter": "platform_probe",
       "probe_endpoint": "https://api.clover.com/v3/merchants",
-      "probe_type": "api_auth_gateway",
+      "probe_type": "cors_preflight",
       "probe_docs_url": "https://docs.clover.com/dev/reference/api-reference-overview",
       "has_vendor_advisory_feed": true,
       "network": {
@@ -826,8 +826,8 @@
       "canadian_focus": "Canadian SMB card payments and POS",
       "official_status_url": "https://www.issquareup.com/canada",
       "adapter": "platform_probe",
-      "probe_endpoint": "https://connect.squareup.com/.well-known/openid-configuration",
-      "probe_type": "oidc_discovery",
+      "probe_endpoint": "https://connect.squareup.com/oauth2/users/keys",
+      "probe_type": "jwks_keys",
       "probe_docs_url": "https://developer.squareup.com/docs/oauth-api/overview",
       "has_vendor_advisory_feed": true,
       "network": {
@@ -874,7 +874,7 @@
       "official_status_url": "https://status.stripe.com/",
       "adapter": "platform_probe",
       "probe_endpoint": "https://api.stripe.com/healthcheck",
-      "probe_type": "api_health",
+      "probe_type": "http_head",
       "probe_docs_url": "https://docs.stripe.com/ips",
       "has_vendor_advisory_feed": true,
       "network": {
@@ -1033,8 +1033,8 @@
       "canadian_focus": "Major Canadian SMB cloud accounting platform",
       "official_status_url": "https://status.xero.com/",
       "adapter": "platform_probe",
-      "probe_endpoint": "https://identity.xero.com/.well-known/openid-configuration",
-      "probe_type": "oidc_discovery",
+      "probe_endpoint": "https://identity.xero.com/.well-known/openid-configuration/jwks",
+      "probe_type": "jwks_keys",
       "probe_docs_url": "https://developer.xero.com/documentation/guides/oauth2/overview/",
       "has_vendor_advisory_feed": true,
       "network": {
@@ -1111,8 +1111,8 @@
       "canadian_focus": "Major Canadian payroll and HCM provider (formerly Ceridian)",
       "official_status_url": "https://www.dayforce.com/",
       "adapter": "platform_probe",
-      "probe_endpoint": "https://dfid.dayforcehcm.com/.well-known/openid-configuration",
-      "probe_type": "oidc_discovery",
+      "probe_endpoint": "https://dfid.dayforcehcm.com/.well-known/openid-configuration/jwks",
+      "probe_type": "jwks_keys",
       "probe_docs_url": "https://developers.dayforce.com/",
       "has_vendor_advisory_feed": false,
       "network": {
@@ -1257,8 +1257,8 @@
       "canadian_focus": "Major national Canadian telecom and business ISP",
       "official_status_url": "https://www.telus.com/en/support/article/telus-service-status",
       "adapter": "platform_probe",
-      "probe_endpoint": "https://auth.telus.com/.well-known/openid-configuration",
-      "probe_type": "oidc_discovery",
+      "probe_endpoint": "https://auth.telus.com/am/oauth2/connect/jwk_uri",
+      "probe_type": "jwks_keys",
       "probe_docs_url": "https://www.peeringdb.com/asn/852",
       "has_vendor_advisory_feed": false,
       "network": {

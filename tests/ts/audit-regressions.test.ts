@@ -127,6 +127,30 @@ class SpyR2 implements R2LikeBucket {
   }
 }
 
+function setDotPath(root: Record<string, unknown> | unknown[], dotPath: string, value: unknown): void {
+  const parts = dotPath.split(".");
+  let cursor: Record<string, unknown> | unknown[] = root;
+  for (let i = 0; i < parts.length; i += 1) {
+    const part = parts[i];
+    const isLast = i === parts.length - 1;
+    const nextPart = parts[i + 1];
+    const nextIsIndex = nextPart !== undefined && /^\d+$/.test(nextPart);
+    if (Array.isArray(cursor)) {
+      const idx = Number(part);
+      if (isLast) cursor[idx] = value;
+      else {
+        if (!cursor[idx] || typeof cursor[idx] !== "object") cursor[idx] = nextIsIndex ? [] : {};
+        cursor = cursor[idx] as Record<string, unknown> | unknown[];
+      }
+    } else if (isLast) {
+      cursor[part] = value;
+    } else {
+      if (!cursor[part] || typeof cursor[part] !== "object") cursor[part] = nextIsIndex ? [] : {};
+      cursor = cursor[part] as Record<string, unknown> | unknown[];
+    }
+  }
+}
+
 function makeFakeHealthyFetch() {
   return async (url: string): Promise<Response> => {
     if (url.includes("stat.ripe.net/data/as-overview")) {
@@ -143,10 +167,30 @@ function makeFakeHealthyFetch() {
         const ct = pc.expect_content_type
           ? (pc.expect_content_type.includes("/") ? pc.expect_content_type : `application/${pc.expect_content_type}`)
           : "text/plain";
-        return new Response(`ok ${pc.expect_body_contains ?? ""}`, {
-          status,
-          headers: { "content-type": ct },
-        });
+        const headers: Record<string, string> = { "content-type": ct };
+        for (const [hk, hv] of Object.entries(pc.expect_headers ?? {})) {
+          headers[hk] = hv || "ok";
+        }
+        const needsJson =
+          svc.probe_type === "jwks_keys" ||
+          Boolean(pc.expect_json_keys?.length) ||
+          Boolean(pc.expect_json_nonempty?.length) ||
+          Boolean(pc.expect_json_equals && Object.keys(pc.expect_json_equals).length > 0);
+        let body = `ok ${pc.expect_body_contains ?? ""}`;
+        if (pc.method === "HEAD") {
+          body = "";
+        } else if (needsJson) {
+          const isArr = (pc.expect_json_keys ?? []).some((p) => /^\d+\./.test(p)) ||
+            (pc.expect_json_nonempty ?? []).some((p) => /^\d+\./.test(p));
+          const obj: Record<string, unknown> | unknown[] = isArr ? [] : {};
+          if (svc.probe_type === "jwks_keys" && !Array.isArray(obj)) obj.keys = [{ kty: "RSA", kid: "k1" }];
+          for (const p of pc.expect_json_nonempty ?? []) setDotPath(obj, p, ["sample"]);
+          for (const p of pc.expect_json_keys ?? []) setDotPath(obj, p, p.endsWith("kty") ? "RSA" : "ok");
+          for (const [p, v] of Object.entries(pc.expect_json_equals ?? {})) setDotPath(obj, p, v);
+          if (pc.expect_body_contains && !Array.isArray(obj)) obj._marker = pc.expect_body_contains;
+          body = JSON.stringify(obj);
+        }
+        return new Response(status === 204 ? null : body, { status, headers });
       }
     }
     return new Response('{"incidents":[],"active_incidents":[],"largestatus":"up","status":{"indicator":"none"}}', {

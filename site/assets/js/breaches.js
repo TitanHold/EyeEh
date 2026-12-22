@@ -183,6 +183,8 @@
       label_search: "Search",
       search_placeholder: "Filter by entity, domain, CVE, or data class",
       btn_refresh: "Refresh",
+      btn_filters: "Filters",
+      btn_filters_active: "Filters ({count})",
       btn_reset: "Reset filters",
       btn_export_csv: "Export CSV",
       btn_export_json: "Export JSON",
@@ -318,6 +320,8 @@
       label_search: "Recherche",
       search_placeholder: "Filtrer par entité, domaine, CVE ou type de données",
       btn_refresh: "Actualiser",
+      btn_filters: "Filtres",
+      btn_filters_active: "Filtres ({count})",
       btn_reset: "Réinitialiser",
       btn_export_csv: "Exporter CSV",
       btn_export_json: "Exporter JSON",
@@ -627,10 +631,10 @@
     };
   }
 
-  function parseHash() {
+  function parseHashString(rawHash) {
     var out = defaultFilters();
     try {
-      var params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      var params = new URLSearchParams(String(rawHash || "").replace(/^#/, ""));
       var cat = params.get("cat");
       if (cat && Object.prototype.hasOwnProperty.call(ALLOWED_CATS, cat)) {
         out.cat = cat;
@@ -658,6 +662,21 @@
     return out;
   }
 
+  function countActiveSecondaryFilters(f) {
+    if (!f) return 0;
+    var count = 0;
+    if (f.cat && f.cat !== "all") count += 1;
+    if (f.src && f.src !== "all") count += 1;
+    if (f.sev && f.sev !== "all") count += 1;
+    if (f.sort && f.sort !== "reported") count += 1;
+    if (f.corrob) count += 1;
+    return count;
+  }
+
+  function parseHash() {
+    return parseHashString(typeof window !== "undefined" ? window.location.hash : "");
+  }
+
   function writeHash(f) {
     var p = new URLSearchParams();
     if (f.cat && f.cat !== "all") p.set("cat", f.cat);
@@ -671,6 +690,18 @@
       window.history.replaceState(null, "", window.location.pathname + (s ? "#" + s : ""));
     } catch (_err) { /* ignore */ }
   }
+
+  globalThis.__EYEEH_BREACHES_PURE__ = {
+    BREACHES_URL: BREACHES_URL,
+    safeHttpsUrl: safeHttpsUrl,
+    csvCell: csvCell,
+    formatAge: formatAge,
+    computeStale: computeStale,
+    defaultFilters: defaultFilters,
+    parseHashString: parseHashString,
+    countActiveSecondaryFilters: countActiveSecondaryFilters,
+    el: el
+  };
 
   if (typeof document === "undefined" || typeof window === "undefined") {
     return;
@@ -717,6 +748,7 @@
     lang: readLang(),
     theme: readTheme(),
     filters: parseHash(),
+    mobileDrawerOpen: false,
     page: 1,
     showAll: false,
     lastVisible: []
@@ -1233,6 +1265,12 @@
       Boolean(state.filters.q.trim())
     );
     refs.clearBtn.hidden = !hasActive;
+    if (refs.filtersToggle) {
+      var activeSec = countActiveSecondaryFilters(state.filters);
+      refs.filtersToggle.textContent = activeSec > 0
+        ? t("btn_filters_active", { count: activeSec })
+        : t("btn_filters");
+    }
 
     renderStaleBanner();
     renderSourceHealth();
@@ -1507,6 +1545,8 @@
     refs.sortSelect = document.getElementById("sort-filter");
     refs.corrobCheck = document.getElementById("corroborated-filter");
     refs.searchInput = document.getElementById("breach-search");
+    refs.filtersToggle = document.getElementById("breach-filters-toggle");
+    refs.filterDrawer = document.getElementById("breach-filter-drawer");
     refs.refreshBtn = document.getElementById("breach-refresh-btn");
     refs.clearBtn = document.getElementById("breach-clear-btn");
     refs.exportCsvBtn = document.getElementById("export-csv-btn");
@@ -1525,6 +1565,15 @@
 
     applyTheme(state.theme, false);
     applyLang(state.lang, false);
+
+    if (refs.filtersToggle && refs.filterDrawer) {
+      refs.filtersToggle.addEventListener("click", function () {
+        state.mobileDrawerOpen = !state.mobileDrawerOpen;
+        var next = state.mobileDrawerOpen ? "true" : "false";
+        refs.filtersToggle.setAttribute("aria-expanded", next);
+        refs.filterDrawer.setAttribute("data-mobile-open", next);
+      });
+    }
 
     for (var tIdx = 0; tIdx < refs.themeBtns.length; tIdx += 1) {
       refs.themeBtns[tIdx].addEventListener("click", function (ev) {

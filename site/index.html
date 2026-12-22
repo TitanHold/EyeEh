@@ -22,8 +22,8 @@
   <link rel="alternate" type="application/rss+xml" title="EyeEh Service Status RSS 2.0" href="https://data.eyeeh.ca/rss.xml">
   <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Network &amp; BGP Health RSS 2.0" href="https://data.eyeeh.ca/network.xml">
   <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Breaches &amp; Advisories RSS 2.0" href="https://data.eyeeh.ca/breaches.xml">
-  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=11">
-  <script src="/assets/js/eyeeh.js?v=12" defer></script>
+  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=12">
+  <script src="/assets/js/eyeeh.js?v=13" defer></script>
 </head>
 <body>
   <a id="skip-link" href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
@@ -61,6 +61,7 @@
           <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false">Light</button>
           <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false">Dark</button>
         </div>
+        <button type="button" id="open-wallboard-btn" class="btn btn-secondary" aria-pressed="false">Wallboard</button>
         <button type="button" id="open-embed-btn" class="btn btn-primary">Feeds &amp; Badges</button>
       </div>
     </div>
@@ -130,61 +131,78 @@
       <a id="network-pulse-link" href="/network/" class="btn btn-small btn-secondary">Explore Network Health &rarr;</a>
     </section>
 
-    <section class="toolbar" aria-labelledby="filter-heading">
-      <h2 id="filter-heading" class="visually-hidden">Filter Services</h2>
-      <div id="category-bar" class="category-bar" role="group" aria-label="Filter by category">
-        <button type="button" class="cat-btn" data-category="all" aria-pressed="true">All</button>
-        <button type="button" class="cat-btn" data-category="Productivity, Cloud &amp; Identity" aria-pressed="false">Productivity, Cloud &amp; Identity</button>
-        <button type="button" class="cat-btn" data-category="Network, Storage &amp; Physical Security" aria-pressed="false">Network, Storage &amp; Physical Security</button>
-        <button type="button" class="cat-btn" data-category="Canadian POS, Payments &amp; E-Commerce" aria-pressed="false">Canadian POS, Payments &amp; E-Commerce</button>
-        <button type="button" class="cat-btn" data-category="Canadian Accounting, Payroll &amp; HR" aria-pressed="false">Canadian Accounting, Payroll &amp; HR</button>
-        <button type="button" class="cat-btn" data-category="Canadian Telecom &amp; ISP Backbones" aria-pressed="false">Canadian Telecom &amp; ISP Backbones</button>
-        <button type="button" class="cat-btn" data-category="Canadian Shipping, Logistics &amp; Gov Portals" aria-pressed="false">Canadian Shipping, Logistics &amp; Gov Portals</button>
+    <section id="wallboard-hud" class="wallboard-hud" aria-label="Wallboard status header" hidden></section>
+    <section id="wallboard-studio" class="wallboard-studio" aria-labelledby="wallboard-studio-heading" hidden>
+      <div class="wallboard-studio-head">
+        <div>
+          <h2 id="wallboard-studio-heading">Customizable NOC Wallboard</h2>
+          <p id="wallboard-studio-note" class="section-note">Choose presets, visible panels, tile density, grid columns, sort order, theme, and auto-rotate timer. Save locally or copy shareable URLs.</p>
+        </div>
+        <div id="wallboard-studio-actions" class="wallboard-studio-actions"></div>
       </div>
+      <div id="wallboard-studio-body" class="wallboard-studio-body"></div>
+    </section>
 
-      <div class="control-row">
-        <div class="field">
-          <label id="status-filter-label" for="status-filter">Status</label>
-          <select id="status-filter">
-            <option value="all">All statuses</option>
-            <option value="operational">Operational</option>
-            <option value="degraded">Degraded</option>
-            <option value="partial_outage">Partial Outage</option>
-            <option value="major_outage">Major Outage</option>
-            <option value="maintenance">Maintenance</option>
-            <option value="unknown">Unknown</option>
-            <option value="link_only">See vendor</option>
-          </select>
-        </div>
-
-        <div class="field field-check">
-          <input id="ca-only-filter" type="checkbox">
-          <label id="ca-only-label" for="ca-only-filter">Canada-impacted only</label>
-        </div>
-
+    <section id="toolbar-section" class="toolbar" aria-labelledby="filter-heading">
+      <h2 id="filter-heading" class="visually-hidden">Filter Services</h2>
+      <div class="control-row control-row--primary">
         <div class="field field-search">
           <label for="search-filter"><span id="search-label-text">Search</span> <kbd class="kbd-hint" aria-hidden="true">/</kbd></label>
           <input id="search-filter" type="search" placeholder="Service, region, ASN (AS812), or host" autocomplete="off">
         </div>
 
-        <div class="field field-segmented">
-          <span id="view-toggle-label" class="field-label">View</span>
-          <div class="segmented" role="group" aria-labelledby="view-toggle-label">
-            <button type="button" class="view-btn" data-view-choice="cards" aria-pressed="true">Cards</button>
-            <button type="button" class="view-btn" data-view-choice="table" aria-pressed="false">Table</button>
-          </div>
-        </div>
-
-        <div class="field field-segmented">
-          <span id="range-toggle-label" class="field-label">History</span>
-          <div class="segmented" role="group" aria-labelledby="range-toggle-label">
-            <button type="button" class="range-btn" data-range-choice="24h" aria-pressed="true">24h</button>
-            <button type="button" class="range-btn" data-range-choice="90d" aria-pressed="false">90d</button>
-          </div>
-        </div>
-
-        <div class="field field-actions">
+        <div class="field field-actions control-row-actions">
+          <button type="button" id="mobile-filters-toggle" class="btn btn-secondary mobile-filters-toggle" aria-expanded="false" aria-controls="filter-drawer-body">Filters</button>
           <button type="button" id="refresh-btn" class="btn btn-secondary">Refresh</button>
+        </div>
+      </div>
+
+      <div id="filter-drawer-body" class="filter-drawer-body" data-mobile-open="false">
+        <div id="category-bar" class="category-bar" role="group" aria-label="Filter by category">
+          <button type="button" class="cat-btn" data-category="all" aria-pressed="true">All</button>
+          <button type="button" class="cat-btn" data-category="Productivity, Cloud &amp; Identity" aria-pressed="false">Productivity, Cloud &amp; Identity</button>
+          <button type="button" class="cat-btn" data-category="Network, Storage &amp; Physical Security" aria-pressed="false">Network, Storage &amp; Physical Security</button>
+          <button type="button" class="cat-btn" data-category="Canadian POS, Payments &amp; E-Commerce" aria-pressed="false">Canadian POS, Payments &amp; E-Commerce</button>
+          <button type="button" class="cat-btn" data-category="Canadian Accounting, Payroll &amp; HR" aria-pressed="false">Canadian Accounting, Payroll &amp; HR</button>
+          <button type="button" class="cat-btn" data-category="Canadian Telecom &amp; ISP Backbones" aria-pressed="false">Canadian Telecom &amp; ISP Backbones</button>
+          <button type="button" class="cat-btn" data-category="Canadian Shipping, Logistics &amp; Gov Portals" aria-pressed="false">Canadian Shipping, Logistics &amp; Gov Portals</button>
+        </div>
+
+        <div class="control-row">
+          <div class="field">
+            <label id="status-filter-label" for="status-filter">Status</label>
+            <select id="status-filter">
+              <option value="all">All statuses</option>
+              <option value="operational">Operational</option>
+              <option value="degraded">Degraded</option>
+              <option value="partial_outage">Partial Outage</option>
+              <option value="major_outage">Major Outage</option>
+              <option value="maintenance">Maintenance</option>
+              <option value="unknown">Unknown</option>
+              <option value="link_only">See vendor</option>
+            </select>
+          </div>
+
+          <div class="field field-check">
+            <input id="ca-only-filter" type="checkbox">
+            <label id="ca-only-label" for="ca-only-filter">Canada-impacted only</label>
+          </div>
+
+          <div class="field field-segmented">
+            <span id="view-toggle-label" class="field-label">View</span>
+            <div class="segmented" role="group" aria-labelledby="view-toggle-label">
+              <button type="button" class="view-btn" data-view-choice="cards" aria-pressed="true">Cards</button>
+              <button type="button" class="view-btn" data-view-choice="table" aria-pressed="false">Table</button>
+            </div>
+          </div>
+
+          <div class="field field-segmented">
+            <span id="range-toggle-label" class="field-label">History</span>
+            <div class="segmented" role="group" aria-labelledby="range-toggle-label">
+              <button type="button" class="range-btn" data-range-choice="24h" aria-pressed="true">24h</button>
+              <button type="button" class="range-btn" data-range-choice="90d" aria-pressed="false">90d</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -253,6 +271,19 @@
       </div>
       <div id="incidents-list" class="incidents-list"></div>
     </section>
+
+    <section id="wallboard-breaches-section" class="breaches-section" aria-labelledby="wallboard-breaches-heading" hidden>
+      <div class="section-heading-row">
+        <h2 id="wallboard-breaches-heading">Canadian Breaches &amp; Cyber Alerts Ticker</h2>
+        <a id="wallboard-breaches-link" href="/breaches/" class="btn btn-small btn-secondary">Open Breaches Feed &rarr;</a>
+      </div>
+      <div id="wallboard-breaches-list" class="breaches-list"></div>
+    </section>
+
+    <div id="wallboard-kiosk-bar" class="wallboard-kiosk-bar" hidden>
+      <button type="button" id="wallboard-show-studio-btn" class="btn btn-small btn-secondary">Customize Wallboard</button>
+      <button type="button" id="wallboard-exit-kiosk-btn" class="btn btn-small btn-secondary">Exit Kiosk</button>
+    </div>
 
     <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
 

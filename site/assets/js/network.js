@@ -195,11 +195,23 @@
     return lines.join("\n") + "\n";
   }
 
+  function summarizeVendorDns(entries) {
+    var list = Array.isArray(entries) ? entries : [];
+    var operational = 0;
+    var dnssec = 0;
+    for (var i = 0; i < list.length; i += 1) {
+      if (list[i] && list[i].status === "operational") operational += 1;
+      if (list[i] && list[i].dnssec_ad === true) dnssec += 1;
+    }
+    return { total: list.length, operational: operational, dnssec: dnssec };
+  }
+
   globalThis.__EYEEH_NET_PURE__ = {
     NETWORK_DATA_URL: NETWORK_DATA_URL,
     safeHttpsUrl: safeHttpsUrl,
     csvCell: csvCell,
     buildNetworksCsv: buildNetworksCsv,
+    summarizeVendorDns: summarizeVendorDns,
     el: el
   };
 
@@ -214,6 +226,7 @@
     query: "",
     sortCol: "tier",
     sortDir: "asc",
+    mobileDrawerOpen: false,
     lang: "en",
     theme: "system",
     pollTimer: null,
@@ -327,6 +340,8 @@
     portal_tools_desc: ["Global routing table & ASN directory", "Table de routage mondiale et répertoire ASN"],
     dns_heading: [".ca DNS & DNSSEC Resolver Health", "Santé des résolveurs DNS et DNSSEC .ca"],
     dns_note: ["Checked every 15 minutes via unauthenticated DoH (JSON + CIRA RFC 8484 wireformat).", "Vérifié toutes les 15 min via DoH sans authentification (JSON + format binaire RFC 8484 CIRA)."],
+    vendor_dns_heading: ["Monitored Service Host DNS & DNSSEC", "DNS et DNSSEC des hôtes de services surveillés"],
+    vendor_dns_note: ["Staggered DoH A/DNSSEC verification across monitored vendor hostnames (1.1.1.1 & 8.8.8.8).", "Vérification DoH A/DNSSEC décalée des noms d'hôte des fournisseurs surveillés (1.1.1.1 et 8.8.8.8)."],
     radar_heading: ["Cloudflare Radar Canada Overview", "Aperçu Canada Cloudflare Radar"],
     radar_loading: ["Loading Radar integration status\u2026", "Chargement de l'état Cloudflare Radar\u2026"],
     isp_heading: ["Canadian ISP & Backbone BGP Directory", "Répertoire BGP des FAI et dorsales du Canada"],
@@ -337,6 +352,7 @@
     tier_independent: ["Independent ISPs", "FAI indépendants"],
     tier_satellite_infra: ["Satellite & CA Infra", "Satellite et infra CA"],
     label_search: ["Search", "Recherche"],
+    btn_filters: ["Filters", "Filtres"],
     btn_refresh: ["Refresh", "Actualiser"],
     loading_short: ["Loading networks\u2026", "Chargement des réseaux\u2026"],
     btn_export_csv: ["Export CSV", "Exporter CSV"],
@@ -683,30 +699,98 @@
         }
       }
 
+      var thAttrs = { scope: "row" };
+      var mobileLabels = {
+        tier: t("Tier / Region", "Catégorie / Région"),
+        status: t("BGP Health", "Santé BGP"),
+        ioda: t("IODA /24s (BGP / Ping)", "/24 IODA (BGP / Ping)"),
+        prefixes: t("RIPEstat Prefixes & RIS", "Préfixes RIPEstat et RIS"),
+        atlas: t("RIPE Atlas CA", "RIPE Atlas CA"),
+        links: t("External Tools", "Outils externes")
+      };
+
       return el("tr", null, [
-        el("th", { scope: "row" }, [
+        el("th", thAttrs, [
           el("div", null, String(n.name || ("AS" + n.asn))),
           el("div", { class: "service-meta-line net-mono" }, "AS" + n.asn + (n.holder ? " \u00B7 " + n.holder : ""))
         ]),
-        el("td", null, [
+        el("td", { "data-label": mobileLabels.tier }, [
           el("div", null, tierLabel(n.tier)),
           el("div", { class: "service-meta-line" }, String(n.region || ""))
         ]),
-        el("td", null, el("span", { class: "status-pill " + meta.cls, title: n.status_detail || "" }, [
+        el("td", { "data-label": mobileLabels.status }, el("span", { class: "status-pill " + meta.cls, title: n.status_detail || "" }, [
           el("span", { class: "status-dot", "aria-hidden": "true" }),
           t(meta.en, meta.fr)
         ])),
-        el("td", { class: "net-mono" }, iodaBgp + " / " + iodaPing + deltaStr),
-        el("td", { class: "net-mono" }, prefixStr + risStr),
-        el("td", { class: "net-mono" }, atlasStr),
-        el("td", null, el("div", { class: "card-network-row" }, toolLinks))
+        el("td", { "data-label": mobileLabels.ioda, class: "net-mono" }, iodaBgp + " / " + iodaPing + deltaStr),
+        el("td", { "data-label": mobileLabels.prefixes, class: "net-mono" }, prefixStr + risStr),
+        el("td", { "data-label": mobileLabels.atlas, class: "net-mono" }, atlasStr),
+        el("td", { "data-label": mobileLabels.links }, el("div", { class: "card-network-row" }, toolLinks))
       ]);
     });
 
     refs.ispTableWrap.appendChild(
-      el("table", { class: "service-table service-table--compact" }, [
+      el("table", { class: "service-table service-table--compact service-table--responsive" }, [
         el("thead", null, el("tr", null, headCells)),
         el("tbody", null, bodyRows)
+      ])
+    );
+  }
+
+  function renderVendorDns(entries) {
+    if (!refs.vendorDnsWrap) return;
+    clearNode(refs.vendorDnsWrap);
+    var list = Array.isArray(entries) ? entries : [];
+    var stats = summarizeVendorDns(list);
+    if (refs.vendorDnsSummary) {
+      if (stats.total > 0) {
+        refs.vendorDnsSummary.textContent = t(
+          stats.operational + "/" + stats.total + " hostnames NOERROR · " + stats.dnssec + " DNSSEC AD validated (staggered 1.1.1.1 / 8.8.8.8 DoH)",
+          stats.operational + "/" + stats.total + " hôtes NOERROR · " + stats.dnssec + " validés DNSSEC AD (DoH décalé 1.1.1.1 / 8.8.8.8)"
+        );
+      } else {
+        refs.vendorDnsSummary.textContent = t(I18N.vendor_dns_note[0], I18N.vendor_dns_note[1]);
+      }
+    }
+    if (list.length === 0) {
+      refs.vendorDnsWrap.appendChild(
+        el("p", { class: "empty-state" }, t("Staggered vendor DoH hostname checks populate on idle cycles.", "Les vérifications DoH décalées des hôtes fournisseurs se remplissent lors des cycles inactifs."))
+      );
+      return;
+    }
+    var cols = [
+      t("Service", "Service"),
+      t("Target Host", "Hôte cible"),
+      t("Resolver", "Résolveur"),
+      t("DNS Status", "État DNS"),
+      t("DNSSEC AD", "DNSSEC AD"),
+      t("Latency", "Latence"),
+      t("Checked", "Vérifié")
+    ];
+    var rows = list.map(function (v) {
+      var meta = statusMeta(v.status);
+      var rcodeLabel = v.dns_status === 0 ? "NOERROR" : (isFiniteNum(v.dns_status) ? "RCODE " + v.dns_status : "\u2014");
+      var ansStr = isFiniteNum(v.answer_count) ? v.answer_count + " A" : "\u2014";
+      var ttlStr = isFiniteNum(v.ttl_min) ? "TTL " + v.ttl_min + "s" : "";
+      return el("tr", null, [
+        el("th", { scope: "row", class: "net-mono" }, String(v.slug || "")),
+        el("td", { "data-label": cols[1], class: "net-mono" }, String(v.host || "")),
+        el("td", { "data-label": cols[2] }, v.resolver === "google_8888" ? "Google 8.8.8.8" : "Cloudflare 1.1.1.1"),
+        el("td", { "data-label": cols[3] }, el("span", { class: "status-pill " + meta.cls }, [
+          el("span", { class: "status-dot", "aria-hidden": "true" }),
+          rcodeLabel + " (" + ansStr + ")"
+        ])),
+        el("td", { "data-label": cols[4] }, v.dnssec_ad === true
+          ? el("span", { class: "net-chip latency-chip--fast" }, "AD = 1" + (ttlStr ? " · " + ttlStr : ""))
+          : (v.dnssec_ad === false ? el("span", { class: "net-chip" }, "AD = 0" + (ttlStr ? " · " + ttlStr : "")) : "\u2014")),
+        el("td", { "data-label": cols[5], class: "net-mono" }, isFiniteNum(v.latency_ms) ? v.latency_ms + "ms" : "\u2014"),
+        el("td", { "data-label": cols[6] }, v.checked_at ? formatTimestamp(v.checked_at) : "\u2014")
+      ]);
+    });
+    refs.vendorDnsWrap.appendChild(
+      el("table", { class: "service-table service-table--compact service-table--responsive" }, [
+        el("thead", null, el("tr", null, cols.map(function (c) { return el("th", { scope: "col" }, c); }))),
+        el("tbody", null, rows)
       ])
     );
   }
@@ -757,20 +841,22 @@
       refs.ixpWrap.appendChild(el("p", { class: "empty-state" }, t("PeeringDB Canadian IXP table is awaiting daily sync.", "Le tableau des IXP canadiens (PeeringDB) attend la synchronisation quotidienne.")));
       return;
     }
+    var colCity = t("City", "Ville");
+    var colNets = t("Networks", "Réseaux");
     var rows = list.map(function (ix) {
       var safeSite = safeHttpsUrl(ix.website);
       return el("tr", null, [
         el("th", { scope: "row" }, safeSite ? el("a", { href: safeSite, target: "_blank", rel: "noopener noreferrer", class: "ext-link" }, [String(ix.name || ""), extHintNode()]) : String(ix.name || "")),
-        el("td", null, String(ix.city || "\u2014")),
-        el("td", { class: "net-mono" }, formatNumber(ix.net_count, state.lang))
+        el("td", { "data-label": colCity }, String(ix.city || "\u2014")),
+        el("td", { "data-label": colNets, class: "net-mono" }, formatNumber(ix.net_count, state.lang))
       ]);
     });
     refs.ixpWrap.appendChild(
-      el("table", { class: "service-table service-table--compact" }, [
+      el("table", { class: "service-table service-table--compact service-table--responsive" }, [
         el("thead", null, el("tr", null, [
           el("th", { scope: "col" }, t("Exchange Point", "Point d'échange")),
-          el("th", { scope: "col" }, t("City", "Ville")),
-          el("th", { scope: "col" }, t("Networks", "Réseaux"))
+          el("th", { scope: "col" }, colCity),
+          el("th", { scope: "col" }, colNets)
         ])),
         el("tbody", null, rows)
       ])
@@ -807,6 +893,7 @@
     if (!state.payload) return;
     renderSummaryAndBanner(state.payload);
     renderDnsGrid(state.payload.dns_resolvers);
+    renderVendorDns(state.payload.vendor_dns);
     renderRadarPanel(state.payload.radar);
     renderIspTable();
     renderEvents(state.payload.events);
@@ -909,6 +996,10 @@
     refs.kpiDns = getEl("kpi-dns-health");
     refs.kpiEvents = getEl("kpi-net-events");
     refs.dnsGrid = getEl("dns-grid");
+    refs.vendorDnsSummary = getEl("vendor-dns-summary");
+    refs.vendorDnsWrap = getEl("vendor-dns-wrap");
+    refs.filtersToggle = getEl("net-filters-toggle");
+    refs.filterDrawer = getEl("net-filter-drawer");
     refs.radarPanel = getEl("radar-panel");
     refs.radarPill = getEl("radar-status-pill");
     refs.ispCount = getEl("isp-results-count");
@@ -923,6 +1014,15 @@
     state.lang = readStorage(LANG_STORAGE_KEY) === "fr" ? "fr" : "en";
     applyTheme(readStorage(THEME_STORAGE_KEY) || "system", false);
     applyTranslations();
+
+    if (refs.filtersToggle && refs.filterDrawer) {
+      refs.filtersToggle.addEventListener("click", function () {
+        state.mobileDrawerOpen = !state.mobileDrawerOpen;
+        var next = state.mobileDrawerOpen ? "true" : "false";
+        refs.filtersToggle.setAttribute("aria-expanded", next);
+        refs.filterDrawer.setAttribute("data-mobile-open", next);
+      });
+    }
 
     for (var l = 0; l < refs.langBtns.length; l += 1) {
       refs.langBtns[l].addEventListener("click", function (ev) {

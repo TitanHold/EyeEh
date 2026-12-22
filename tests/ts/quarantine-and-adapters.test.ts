@@ -454,7 +454,7 @@ describe("platform-probe adapter (direct API/OIDC/gateway probing)", () => {
     const cfOk = await pollPlatformProbe(cf, {
       nowMs: NOW_MS,
       fetchImpl: async () =>
-        makeSpyResponse('{"result":{},"success":true}', {
+        makeSpyResponse('{"result":{"ipv4_cidrs":["1.1.1.0/24"],"ipv6_cidrs":["2400:cb00::/32"]},"success":true}', {
           status: 200,
           headers: { "content-type": "application/json" },
         }).res,
@@ -482,7 +482,10 @@ describe("platform-probe adapter (direct API/OIDC/gateway probing)", () => {
       fetchImpl: async () =>
         makeSpyResponse('<messages xmlns="http://www.canadapost.ca/ws/messages"><message/></messages>', {
           status: 401,
-          headers: { "content-type": "application/xml" },
+          headers: {
+            "content-type": "application/xml",
+            "strict-transport-security": "max-age=86400; preload",
+          },
         }).res,
     });
     assert.equal(cpOk.status, "operational");
@@ -574,7 +577,7 @@ describe("platform-probe adapter (direct API/OIDC/gateway probing)", () => {
     const gh = mustService("github");
     assert.equal(
       gh.probe_endpoint,
-      "https://token.actions.githubusercontent.com/.well-known/openid-configuration",
+      "https://token.actions.githubusercontent.com/.well-known/jwks",
     );
     const prevOp: ServiceStateRow = {
       slug: "github",
