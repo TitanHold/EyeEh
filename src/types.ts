@@ -26,14 +26,19 @@ export type ShardIndex = 0 | 1 | 2;
 
 export const PROBE_TYPES = [
   "oidc_discovery",
+  "jwks_keys",
   "api_health",
   "api_auth_gateway",
   "service_ping",
   "auth_portal",
+  "http_head",
+  "cors_preflight",
   "bgp_as_overview",
 ] as const;
 
 export type ProbeType = (typeof PROBE_TYPES)[number];
+export type ProbeHttpMethod = "GET" | "HEAD" | "OPTIONS";
+export type ProbeJsonPrimitive = string | number | boolean;
 
 export const ADVISORY_ADAPTER_KINDS = [
   "statuspage_incidents",
@@ -144,11 +149,15 @@ export interface ProbeConfig {
   readonly primary_label?: string;
   readonly secondary_url?: string;
   readonly secondary_label?: string;
-  readonly method: "GET";
+  readonly method: ProbeHttpMethod;
   readonly expect_status: readonly number[];
   readonly expect_content_type?: string;
   readonly expect_body_contains?: string;
   readonly expect_location_contains?: string;
+  readonly expect_headers?: Readonly<Record<string, string>>;
+  readonly expect_json_keys?: readonly string[];
+  readonly expect_json_nonempty?: readonly string[];
+  readonly expect_json_equals?: Readonly<Record<string, ProbeJsonPrimitive>>;
   readonly degraded_latency_ms: number;
 }
 
@@ -509,6 +518,25 @@ export interface ScheduledEventController {
 export interface ExecutionContextLike {
   waitUntil(promise: Promise<unknown>): void;
   passThroughOnException?(): void;
+}
+
+export interface VendorDnsHealthEntry {
+  readonly slug: string;
+  readonly host: string;
+  readonly resolver: "cf_1111" | "google_8888";
+  readonly status: "operational" | "degraded" | "major_outage" | "unknown";
+  readonly dns_status: number | null;
+  readonly dnssec_ad: boolean | null;
+  readonly answer_count: number | null;
+  readonly ttl_min: number | null;
+  readonly latency_ms: number | null;
+  readonly checked_at_ms: number;
+}
+
+export interface VendorDnsHealthSnapshot {
+  readonly updated_at_ms: number;
+  readonly cursor: number;
+  readonly entries: Record<string, VendorDnsHealthEntry>;
 }
 
 export interface Env {

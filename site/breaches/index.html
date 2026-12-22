@@ -22,8 +22,8 @@
   <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Network &amp; BGP Health RSS 2.0" href="https://data.eyeeh.ca/network.xml">
   <link rel="alternate" type="application/rss+xml" title="EyeEh Service Status RSS 2.0" href="https://data.eyeeh.ca/rss.xml">
   <link rel="alternate" type="application/atom+xml" title="EyeEh Incident Atom Feed" href="https://data.eyeeh.ca/feed.xml">
-  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=11">
-  <script src="/assets/js/breaches.js?v=11" defer></script>
+  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=12">
+  <script src="/assets/js/breaches.js?v=12" defer></script>
 </head>
 <body>
   <a href="#main-content" class="skip-link visually-hidden" data-i18n="skip_to_main">Skip to main content</a>
@@ -123,59 +123,7 @@
 
     <section class="toolbar" aria-labelledby="breach-filter-heading">
       <h2 id="breach-filter-heading" class="visually-hidden" data-i18n="filter_heading">Filter Breaches and Advisories</h2>
-      <div class="category-bar" role="group" aria-label="Filter by category" data-i18n-aria="cat_group">
-        <button type="button" class="cat-btn" data-cat="all" aria-pressed="true" data-i18n="cat_all">All</button>
-        <button type="button" class="cat-btn" data-cat="canadian" aria-pressed="false" data-i18n="cat_canadian">Canadian Entities</button>
-        <button type="button" class="cat-btn" data-cat="confirmed_breach" aria-pressed="false" data-i18n="cat_confirmed">Breaches &amp; Leaks</button>
-        <button type="button" class="cat-btn" data-cat="ransomware_claim" aria-pressed="false" data-i18n="cat_claims">Ransomware Claims</button>
-        <button type="button" class="cat-btn" data-cat="advisories_kev" aria-pressed="false" data-i18n="cat_advisories">Advisories &amp; KEVs</button>
-        <button type="button" class="cat-btn" data-cat="news_report" aria-pressed="false" data-i18n="cat_news">News Reports</button>
-      </div>
-
-      <div class="control-row">
-        <div class="field">
-          <label for="source-filter" data-i18n="label_source">Source</label>
-          <select id="source-filter">
-            <option value="all" data-i18n="opt_src_all">All 10 sources</option>
-            <option value="ransomfeed" data-i18n="opt_src_ransomfeed">Ransomfeed (CA claims)</option>
-            <option value="ransomware_live" data-i18n="opt_src_ransomware_live">Ransomware.live (CA claims)</option>
-            <option value="hibp" data-i18n="opt_src_hibp">Have I Been Pwned (CA)</option>
-            <option value="xposedornot" data-i18n="opt_src_xposedornot">XposedOrNot (CA)</option>
-            <option value="ransomlook_leaks" data-i18n="opt_src_ransomlook_leaks">CIRCL RansomLook (CA leaks)</option>
-            <option value="databreaches" data-i18n="opt_src_databreaches">DataBreaches.net</option>
-            <option value="therecord" data-i18n="opt_src_therecord">The Record</option>
-            <option value="cccs" data-i18n="opt_src_cccs">CCCS Alerts (cyber.gc.ca)</option>
-            <option value="oipc_ab" data-i18n="opt_src_oipc_ab">OIPC Alberta</option>
-            <option value="cisa_kev" data-i18n="opt_src_cisa_kev">CISA KEV (Exploited CVEs)</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="severity-filter" data-i18n="label_severity">Severity</label>
-          <select id="severity-filter">
-            <option value="all" data-i18n="opt_sev_all">All severities</option>
-            <option value="critical" data-i18n="opt_sev_critical">Critical</option>
-            <option value="high" data-i18n="opt_sev_high">High</option>
-            <option value="medium" data-i18n="opt_sev_medium">Medium</option>
-            <option value="low" data-i18n="opt_sev_low">Low</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="sort-filter" data-i18n="label_sort">Sort</label>
-          <select id="sort-filter">
-            <option value="reported" data-i18n="opt_sort_reported">Newest reported</option>
-            <option value="severity" data-i18n="opt_sort_severity">Highest severity</option>
-            <option value="pwn_count" data-i18n="opt_sort_pwn_count">Most affected accounts</option>
-            <option value="breach_date" data-i18n="opt_sort_breach_date">Breach date (newest)</option>
-          </select>
-        </div>
-
-        <div class="field field-check">
-          <input id="corroborated-filter" type="checkbox">
-          <label for="corroborated-filter" data-i18n="label_corroborated">Corroborated only</label>
-        </div>
-
+      <div class="control-row control-row--primary">
         <div class="field field-search">
           <label for="breach-search">
             <span data-i18n="label_search">Search</span>
@@ -184,8 +132,65 @@
           <input id="breach-search" type="search" placeholder="Entity, domain, CVE, or data" autocomplete="off" data-i18n-placeholder="search_placeholder">
         </div>
 
-        <div class="field field-actions">
+        <div class="field field-actions control-row-actions">
+          <button type="button" id="breach-filters-toggle" class="btn btn-secondary mobile-filters-toggle" aria-expanded="false" aria-controls="breach-filter-drawer" data-i18n="btn_filters">Filters</button>
           <button type="button" id="breach-refresh-btn" class="btn btn-secondary" data-i18n="btn_refresh">Refresh</button>
+        </div>
+      </div>
+
+      <div id="breach-filter-drawer" class="filter-drawer-body" data-mobile-open="false">
+        <div class="category-bar" role="group" aria-label="Filter by category" data-i18n-aria="cat_group">
+          <button type="button" class="cat-btn" data-cat="all" aria-pressed="true" data-i18n="cat_all">All</button>
+          <button type="button" class="cat-btn" data-cat="canadian" aria-pressed="false" data-i18n="cat_canadian">Canadian Entities</button>
+          <button type="button" class="cat-btn" data-cat="confirmed_breach" aria-pressed="false" data-i18n="cat_confirmed">Breaches &amp; Leaks</button>
+          <button type="button" class="cat-btn" data-cat="ransomware_claim" aria-pressed="false" data-i18n="cat_claims">Ransomware Claims</button>
+          <button type="button" class="cat-btn" data-cat="advisories_kev" aria-pressed="false" data-i18n="cat_advisories">Advisories &amp; KEVs</button>
+          <button type="button" class="cat-btn" data-cat="news_report" aria-pressed="false" data-i18n="cat_news">News Reports</button>
+        </div>
+
+        <div class="control-row">
+          <div class="field">
+            <label for="source-filter" data-i18n="label_source">Source</label>
+            <select id="source-filter">
+              <option value="all" data-i18n="opt_src_all">All 10 sources</option>
+              <option value="ransomfeed" data-i18n="opt_src_ransomfeed">Ransomfeed (CA claims)</option>
+              <option value="ransomware_live" data-i18n="opt_src_ransomware_live">Ransomware.live (CA claims)</option>
+              <option value="hibp" data-i18n="opt_src_hibp">Have I Been Pwned (CA)</option>
+              <option value="xposedornot" data-i18n="opt_src_xposedornot">XposedOrNot (CA)</option>
+              <option value="ransomlook_leaks" data-i18n="opt_src_ransomlook_leaks">CIRCL RansomLook (CA leaks)</option>
+              <option value="databreaches" data-i18n="opt_src_databreaches">DataBreaches.net</option>
+              <option value="therecord" data-i18n="opt_src_therecord">The Record</option>
+              <option value="cccs" data-i18n="opt_src_cccs">CCCS Alerts (cyber.gc.ca)</option>
+              <option value="oipc_ab" data-i18n="opt_src_oipc_ab">OIPC Alberta</option>
+              <option value="cisa_kev" data-i18n="opt_src_cisa_kev">CISA KEV (Exploited CVEs)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="severity-filter" data-i18n="label_severity">Severity</label>
+            <select id="severity-filter">
+              <option value="all" data-i18n="opt_sev_all">All severities</option>
+              <option value="critical" data-i18n="opt_sev_critical">Critical</option>
+              <option value="high" data-i18n="opt_sev_high">High</option>
+              <option value="medium" data-i18n="opt_sev_medium">Medium</option>
+              <option value="low" data-i18n="opt_sev_low">Low</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="sort-filter" data-i18n="label_sort">Sort</label>
+            <select id="sort-filter">
+              <option value="reported" data-i18n="opt_sort_reported">Newest reported</option>
+              <option value="severity" data-i18n="opt_sort_severity">Highest severity</option>
+              <option value="pwn_count" data-i18n="opt_sort_pwn_count">Most affected accounts</option>
+              <option value="breach_date" data-i18n="opt_sort_breach_date">Breach date (newest)</option>
+            </select>
+          </div>
+
+          <div class="field field-check">
+            <input id="corroborated-filter" type="checkbox">
+            <label for="corroborated-filter" data-i18n="label_corroborated">Corroborated only</label>
+          </div>
         </div>
       </div>
 

@@ -43,7 +43,10 @@ export class QuarantineError extends Error {
   }
 }
 
+export type QuarantineHttpMethod = "GET" | "HEAD" | "OPTIONS";
+
 export interface QuarantineFetchOptions {
+  method?: QuarantineHttpMethod;
   etag?: string | null;
   lastModified?: string | null;
   accept?: string;
@@ -63,6 +66,7 @@ export interface QuarantineFetchResult {
   lastModified: string | null;
   contentType: string;
   location: string | null;
+  headers: Readonly<Record<string, string>>;
   contentSha256: string | null;
   byteLength: number;
   latencyMs: number;
@@ -234,6 +238,40 @@ function buildSafeHeaders(opts: QuarantineFetchOptions): Record<string, string> 
   return headers;
 }
 
+const ALLOWED_METHODS: ReadonlySet<QuarantineHttpMethod> = new Set(["GET", "HEAD", "OPTIONS"]);
+const BLOCKED_RESPONSE_HEADERS: ReadonlySet<string> = new Set([
+  "set-cookie",
+  "set-cookie2",
+  "authorization",
+  "proxy-authorization",
+  "proxy-authenticate",
+]);
+
+function normalizeHttpMethod(method: unknown): QuarantineHttpMethod {
+  if (method === undefined) {
+    return "GET";
+  }
+  if (typeof method === "string" && ALLOWED_METHODS.has(method as QuarantineHttpMethod)) {
+    return method as QuarantineHttpMethod;
+  }
+  throw new QuarantineError("DISALLOWED_METHOD", `Rejected disallowed HTTP method: ${String(method)}`);
+}
+
+function collectSafeResponseHeaders(raw: Headers): Record<string, string> {
+  const out: Record<string, string> = {};
+  raw.forEach((value, key) => {
+    const lowerKey = key.toLowerCase();
+    if (BLOCKED_RESPONSE_HEADERS.has(lowerKey)) {
+      return;
+    }
+    const cleanVal = String(value).replace(/[\u0000-\u001f\u007f]/g, " ").trim();
+    if (cleanVal.length > 0) {
+      out[lowerKey] = cleanVal.slice(0, 512);
+    }
+  });
+  return out;
+}
+
 /**
  * Fetches an allowlisted HTTPS port-443 vendor endpoint with strict redirect, timeout,
  * latency measurement, streaming byte-cap, and mandatory body.cancel() quarantine rules.
@@ -244,6 +282,7 @@ export async function fetchQuarantined(
   opts: QuarantineFetchOptions = {},
 ): Promise<QuarantineFetchResult> {
   const fetchFn: FetchLike = opts.fetchImpl ?? ((input, init) => fetch(input, init));
+  const method = normalizeHttpMethod(opts.method);
   const timeoutMs = Math.max(100, Math.min(FETCH_TIMEOUT_MS, Math.trunc(opts.timeoutMs ?? FETCH_TIMEOUT_MS)));
   const maxBytes = Math.max(1, Math.min(MAX_LARGE_CATALOG_BYTES, Math.trunc(opts.maxBytes ?? MAX_RESPONSE_BYTES)));
   const maxRedirects = Math.max(0, Math.min(MAX_REDIRECT_HOPS, Math.trunc(opts.maxRedirects ?? MAX_REDIRECT_HOPS)));
@@ -260,7 +299,7 @@ export async function fetchQuarantined(
     }
 
     const res = await fetchFn(validatedUrl, {
-      method: "GET",
+      method,
       headers,
       redirect: "manual",
       signal: AbortSignal.timeout(timeoutMs),
@@ -268,9 +307,13 @@ export async function fetchQuarantined(
     const latencyMs = Math.max(0, Date.now() - startedAtMs);
     const contentType = res.headers.get("content-type") ?? "";
     const location = res.headers.get("location");
+    const safeHeaders = collectSafeResponseHeaders(res.headers);
 
-    // Explicitly accepted redirect or no-content responses (e.g. 204/302 liveness checks).
-    if (acceptedStatuses.has(res.status) && (res.status === 204 || REDIRECT_STATUSES.has(res.status))) {
+    // HEAD responses and accepted 204 / 3xx statuses carry no response body to stream.
+    if (
+      acceptedStatuses.has(res.status) &&
+      (method === "HEAD" || res.status === 204 || REDIRECT_STATUSES.has(res.status))
+    ) {
       await cancelBody(res);
       return {
         kind: "ok",
@@ -281,6 +324,7 @@ export async function fetchQuarantined(
         lastModified: res.headers.get("last-modified"),
         contentType,
         location,
+        headers: safeHeaders,
         contentSha256: null,
         byteLength: 0,
         latencyMs,
@@ -331,6 +375,7 @@ export async function fetchQuarantined(
         lastModified: res.headers.get("last-modified"),
         contentType,
         location,
+        headers: safeHeaders,
         contentSha256: null,
         byteLength: 0,
         latencyMs,
@@ -379,6 +424,7 @@ export async function fetchQuarantined(
       lastModified: res.headers.get("last-modified"),
       contentType,
       location,
+      headers: safeHeaders,
       contentSha256,
       byteLength,
       latencyMs,

@@ -828,11 +828,404 @@
     return count;
   }
 
+  var WALLBOARD_STORAGE_KEY = "eyeeh-wallboards";
+  var WALLBOARD_DENSITIES = ["detailed", "compact", "micro"];
+  var WALLBOARD_COLS = ["auto", "2", "3", "4", "6"];
+  var WALLBOARD_SCALES = ["normal", "large"];
+  var WALLBOARD_SORTS = ["severity", "category", "name", "latency", "uptime"];
+  var WALLBOARD_SCOPES = ["all", "impacted", "pinned", "categories", "custom"];
+
+  function defaultWallboardWidgets() {
+    return {
+      banner: true,
+      kpis: true,
+      network: true,
+      services: true,
+      incidents: true,
+      breaches: false
+    };
+  }
+
+  function defaultWallboardConfig() {
+    return {
+      id: "all",
+      name: "All 33 Services",
+      noc: false,
+      kiosk: false,
+      density: "compact",
+      cols: "auto",
+      scale: "normal",
+      sort: "severity",
+      scope: "all",
+      categories: [],
+      slugs: [],
+      rotateSec: 0,
+      pageSize: 12,
+      refreshSec: 60,
+      widgets: defaultWallboardWidgets()
+    };
+  }
+
+  var WALLBOARD_BUILTINS = [
+    {
+      id: "all",
+      name: "All 33 Services",
+      nameFr: "Tous les 33 services",
+      description: "Full compact overview with status banner, KPIs, network pulse, and incidents.",
+      descriptionFr: "Vue compacte avec banniere, KPI, bande reseau et incidents.",
+      config: defaultWallboardConfig()
+    },
+    {
+      id: "impacted_noc",
+      name: "Incident NOC",
+      nameFr: "NOC Incidents",
+      description: "High-contrast NOC display prioritizing degraded services and active incidents.",
+      descriptionFr: "Affichage NOC contrastant priorisant services degrades et incidents actifs.",
+      config: {
+        id: "impacted_noc",
+        name: "Incident NOC",
+        noc: true,
+        kiosk: false,
+        density: "micro",
+        cols: "4",
+        scale: "large",
+        sort: "severity",
+        scope: "impacted",
+        categories: [],
+        slugs: [],
+        rotateSec: 0,
+        pageSize: 12,
+        refreshSec: 60,
+        widgets: defaultWallboardWidgets()
+      }
+    },
+    {
+      id: "ca_stack",
+      name: "Canadian Sovereign Stack",
+      nameFr: "Pile souveraine canadienne",
+      description: "Telecom, banking, public sector, and courier/transit with Canadian breaches ticker.",
+      descriptionFr: "Telecoms, banques, secteur public et messagerie avec fil des fuites canadiennes.",
+      config: {
+        id: "ca_stack",
+        name: "Canadian Sovereign Stack",
+        noc: true,
+        kiosk: false,
+        density: "compact",
+        cols: "3",
+        scale: "normal",
+        sort: "severity",
+        scope: "categories",
+        categories: [
+          "Canadian Telecom & ISP Backbones",
+          "Canadian POS, Payments & E-Commerce",
+          "Canadian Accounting, Payroll & HR",
+          "Canadian Shipping, Logistics & Gov Portals"
+        ],
+        slugs: [],
+        rotateSec: 0,
+        pageSize: 12,
+        refreshSec: 60,
+        widgets: {
+          banner: true,
+          kpis: true,
+          network: true,
+          services: true,
+          incidents: true,
+          breaches: true
+        }
+      }
+    },
+    {
+      id: "cloud_sec",
+      name: "Cloud, Identity & DNS",
+      nameFr: "Nuage, identite et DNS",
+      description: "Dense NOC tile wall for cloud providers, identity platforms, and DNS/CDN edges.",
+      descriptionFr: "Mur NOC dense pour fournisseurs infonuagiques, identite et DNS/CDN.",
+      config: {
+        id: "cloud_sec",
+        name: "Cloud, Identity & DNS",
+        noc: true,
+        kiosk: false,
+        density: "micro",
+        cols: "4",
+        scale: "normal",
+        sort: "latency",
+        scope: "categories",
+        categories: [
+          "Productivity, Cloud & Identity",
+          "Network, Storage & Physical Security"
+        ],
+        slugs: [],
+        rotateSec: 0,
+        pageSize: 12,
+        refreshSec: 60,
+        widgets: {
+          banner: true,
+          kpis: true,
+          network: false,
+          services: true,
+          incidents: true,
+          breaches: false
+        }
+      }
+    }
+  ];
+
+  function sanitizeWallboardTokenList(rawVal, pattern, maxLen) {
+    var arr = Array.isArray(rawVal)
+      ? rawVal
+      : typeof rawVal === "string"
+        ? rawVal.split(",")
+        : [];
+    var seen = Object.create(null);
+    var out = [];
+    for (var i = 0; i < arr.length; i += 1) {
+      var item = String(arr[i] || "").trim().toLowerCase();
+      if (!item || !pattern.test(item) || seen[item]) continue;
+      seen[item] = true;
+      out.push(item);
+      if (out.length >= maxLen) break;
+    }
+    return out;
+  }
+
+  function sanitizeWallboardCategories(rawVal) {
+    var arr = Array.isArray(rawVal)
+      ? rawVal
+      : typeof rawVal === "string"
+        ? rawVal.split("|")
+        : [];
+    var lookup = Object.create(null);
+    for (var c = 0; c < CATEGORY_ORDER.length; c += 1) {
+      lookup[CATEGORY_ORDER[c].toLowerCase()] = CATEGORY_ORDER[c];
+    }
+    var seen = Object.create(null);
+    var out = [];
+    for (var i = 0; i < arr.length; i += 1) {
+      var key = String(arr[i] || "").trim().toLowerCase();
+      var canonical = lookup[key];
+      if (!canonical || seen[canonical]) continue;
+      seen[canonical] = true;
+      out.push(canonical);
+      if (out.length >= 16) break;
+    }
+    return out;
+  }
+
+  function findBuiltinWallboard(id) {
+    for (var i = 0; i < WALLBOARD_BUILTINS.length; i += 1) {
+      if (WALLBOARD_BUILTINS[i].id === id) return WALLBOARD_BUILTINS[i];
+    }
+    return null;
+  }
+
+  function normalizeWallboardConfig(raw) {
+    var src = raw && typeof raw === "object" ? raw : {};
+    var def = defaultWallboardConfig();
+    var rawId = typeof src.id === "string" ? src.id.trim().toLowerCase() : "";
+    var id = /^[a-z0-9_-]{1,32}$/.test(rawId) ? rawId : def.id;
+    var rawName = typeof src.name === "string" ? src.name.replace(/[<>\r\n\t]/g, " ").trim().slice(0, 48) : "";
+    var density = WALLBOARD_DENSITIES.indexOf(src.density) !== -1 ? src.density : def.density;
+    var colStr = src.cols !== undefined && src.cols !== null ? String(src.cols).trim() : def.cols;
+    var cols = WALLBOARD_COLS.indexOf(colStr) !== -1 ? colStr : def.cols;
+    var scale = WALLBOARD_SCALES.indexOf(src.scale) !== -1 ? src.scale : def.scale;
+    var sort = WALLBOARD_SORTS.indexOf(src.sort) !== -1 ? src.sort : def.sort;
+    var scope = WALLBOARD_SCOPES.indexOf(src.scope) !== -1 ? src.scope : def.scope;
+    var categories = sanitizeWallboardCategories(src.categories);
+    var slugs = sanitizeWallboardTokenList(src.slugs, /^[a-z0-9-]{1,48}$/, 40);
+    var rotNum = Number(src.rotateSec);
+    var rotateSec = !Number.isFinite(rotNum) || rotNum <= 0
+      ? 0
+      : Math.max(10, Math.min(300, Math.round(rotNum)));
+    var psNum = Number(src.pageSize);
+    var pageSize = !Number.isFinite(psNum)
+      ? def.pageSize
+      : Math.max(4, Math.min(33, Math.round(psNum)));
+    var refNum = Number(src.refreshSec);
+    var refreshSec = !Number.isFinite(refNum)
+      ? def.refreshSec
+      : Math.max(60, Math.min(600, Math.round(refNum)));
+    var rw = src.widgets && typeof src.widgets === "object" ? src.widgets : {};
+    var widgets = {
+      banner: rw.banner !== undefined ? Boolean(rw.banner) : true,
+      kpis: rw.kpis !== undefined ? Boolean(rw.kpis) : true,
+      network: rw.network !== undefined ? Boolean(rw.network) : true,
+      services: rw.services !== undefined ? Boolean(rw.services) : true,
+      incidents: rw.incidents !== undefined ? Boolean(rw.incidents) : true,
+      breaches: rw.breaches !== undefined ? Boolean(rw.breaches) : false
+    };
+    if (!widgets.banner && !widgets.kpis && !widgets.network && !widgets.services && !widgets.incidents && !widgets.breaches) {
+      widgets.services = true;
+    }
+    return {
+      id: id,
+      name: rawName || "Custom Wallboard",
+      noc: Boolean(src.noc),
+      kiosk: Boolean(src.kiosk),
+      density: density,
+      cols: cols,
+      scale: scale,
+      sort: sort,
+      scope: scope,
+      categories: categories,
+      slugs: slugs,
+      rotateSec: rotateSec,
+      pageSize: pageSize,
+      refreshSec: refreshSec,
+      widgets: widgets
+    };
+  }
+
+  function parseWallboardHash(rawHash, rawSearch) {
+    var h = String(rawHash || "").trim();
+    var s = String(rawSearch || "").trim();
+    var hasSearchFlag = /(?:^\?|&)(?:wallboard|wb)=1(?:&|$)/i.test(s);
+    var isHashWb = /^#wb(?:=|$)/i.test(h);
+    if (!isHashWb && !hasSearchFlag) {
+      return { active: false, config: null };
+    }
+    if (!isHashWb || /^#wb(?:=1)?$/i.test(h)) {
+      return { active: true, config: defaultWallboardConfig() };
+    }
+    var params = new URLSearchParams(h.slice(4));
+    var presetId = params.get("p") || "all";
+    var builtin = findBuiltinWallboard(presetId);
+    var base = normalizeWallboardConfig(builtin ? builtin.config : defaultWallboardConfig());
+    var patched = Object.assign({}, base, { widgets: Object.assign({}, base.widgets) });
+    if (params.has("p")) patched.id = presetId;
+    if (params.has("name")) patched.name = params.get("name");
+    if (params.has("noc")) patched.noc = params.get("noc") === "1" || params.get("noc") === "true";
+    if (params.has("kiosk")) patched.kiosk = params.get("kiosk") === "1" || params.get("kiosk") === "true";
+    if (params.has("d")) patched.density = params.get("d");
+    if (params.has("c")) patched.cols = params.get("c");
+    if (params.has("sc")) patched.scale = params.get("sc");
+    if (params.has("sort")) patched.sort = params.get("sort");
+    if (params.has("scope")) patched.scope = params.get("scope");
+    if (params.has("cats")) patched.categories = params.get("cats");
+    if (params.has("slugs")) patched.slugs = params.get("slugs");
+    if (params.has("rot")) patched.rotateSec = Number(params.get("rot"));
+    if (params.has("ps")) patched.pageSize = Number(params.get("ps"));
+    if (params.has("ref")) patched.refreshSec = Number(params.get("ref"));
+    if (params.has("w")) {
+      var wTokens = String(params.get("w") || "").split(",").map(function (t) { return t.trim(); });
+      patched.widgets = {
+        banner: wTokens.indexOf("b") !== -1,
+        kpis: wTokens.indexOf("k") !== -1,
+        network: wTokens.indexOf("n") !== -1,
+        services: wTokens.indexOf("s") !== -1,
+        incidents: wTokens.indexOf("i") !== -1,
+        breaches: wTokens.indexOf("r") !== -1
+      };
+    }
+    return { active: true, config: normalizeWallboardConfig(patched) };
+  }
+
+  function buildWallboardHash(rawConfig) {
+    var cfg = normalizeWallboardConfig(rawConfig);
+    var params = new URLSearchParams();
+    params.set("p", cfg.id);
+    params.set("name", cfg.name);
+    params.set("noc", cfg.noc ? "1" : "0");
+    params.set("kiosk", cfg.kiosk ? "1" : "0");
+    params.set("d", cfg.density);
+    params.set("c", cfg.cols);
+    params.set("sc", cfg.scale);
+    params.set("sort", cfg.sort);
+    params.set("scope", cfg.scope);
+    if (cfg.categories.length > 0) params.set("cats", cfg.categories.join("|"));
+    if (cfg.slugs.length > 0) params.set("slugs", cfg.slugs.join(","));
+    params.set("rot", String(cfg.rotateSec));
+    params.set("ps", String(cfg.pageSize));
+    params.set("ref", String(cfg.refreshSec));
+    var wList = [];
+    if (cfg.widgets.banner) wList.push("b");
+    if (cfg.widgets.kpis) wList.push("k");
+    if (cfg.widgets.network) wList.push("n");
+    if (cfg.widgets.services) wList.push("s");
+    if (cfg.widgets.incidents) wList.push("i");
+    if (cfg.widgets.breaches) wList.push("r");
+    params.set("w", wList.join(","));
+    return "#wb=" + params.toString();
+  }
+
+  function getWallboardStatusRank(svc) {
+    var status = svc && (svc.status || svc.effective_status)
+      ? String(svc.status || svc.effective_status)
+      : "unknown";
+    if (status === "major_outage" || status === "down") return 0;
+    if (status === "partial_outage") return 1;
+    if (status === "degraded") return 2;
+    if (status === "rate_limited" || status === "paused_backoff") return 3;
+    if (status === "maintenance") return 4;
+    if (status === "unknown") return 5;
+    if (status === "link_only" || status === "official_link_only") return 6;
+    if (status === "operational" || status === "up") return 7;
+    return 5;
+  }
+
+  function getWallboardServiceName(svc) {
+    return String((svc && (svc.display_name || svc.name || svc.slug)) || "");
+  }
+
+  function sortWallboardServices(list, sortKey, historyGetter) {
+    var arr = Array.isArray(list) ? list.slice() : [];
+    var mode = WALLBOARD_SORTS.indexOf(sortKey) !== -1 ? sortKey : "severity";
+    arr.sort(function (a, b) {
+      if (mode === "name") {
+        return getWallboardServiceName(a).localeCompare(getWallboardServiceName(b));
+      }
+      if (mode === "category") {
+        var ca = CATEGORY_ORDER.indexOf(a.category);
+        var cb = CATEGORY_ORDER.indexOf(b.category);
+        var caRank = ca === -1 ? 99 : ca;
+        var cbRank = cb === -1 ? 99 : cb;
+        if (caRank !== cbRank) return caRank - cbRank;
+        return getWallboardServiceName(a).localeCompare(getWallboardServiceName(b));
+      }
+      if (mode === "latency") {
+        var la = typeof a.latency_ms === "number" && Number.isFinite(a.latency_ms) ? a.latency_ms : -1;
+        var lb = typeof b.latency_ms === "number" && Number.isFinite(b.latency_ms) ? b.latency_ms : -1;
+        if (la !== lb) return lb - la;
+        return getWallboardStatusRank(a) - getWallboardStatusRank(b);
+      }
+      if (mode === "uptime") {
+        var ha = typeof historyGetter === "function" ? historyGetter(a) : null;
+        var hb = typeof historyGetter === "function" ? historyGetter(b) : null;
+        var rawUa = typeof a.uptime_24h_pct === "number" && Number.isFinite(a.uptime_24h_pct)
+          ? a.uptime_24h_pct
+          : ha && typeof ha.uptime_24h === "number" && Number.isFinite(ha.uptime_24h)
+            ? ha.uptime_24h
+            : 101;
+        var rawUb = typeof b.uptime_24h_pct === "number" && Number.isFinite(b.uptime_24h_pct)
+          ? b.uptime_24h_pct
+          : hb && typeof hb.uptime_24h === "number" && Number.isFinite(hb.uptime_24h)
+            ? hb.uptime_24h
+            : 101;
+        if (rawUa !== rawUb) return rawUa - rawUb;
+        return getWallboardStatusRank(a) - getWallboardStatusRank(b);
+      }
+      var ra = getWallboardStatusRank(a);
+      var rb = getWallboardStatusRank(b);
+      if (ra !== rb) return ra - rb;
+      var advA = typeof a.advisory_count === "number"
+        ? a.advisory_count
+        : (Array.isArray(a.active_incidents) ? a.active_incidents.length : 0);
+      var advB = typeof b.advisory_count === "number"
+        ? b.advisory_count
+        : (Array.isArray(b.active_incidents) ? b.active_incidents.length : 0);
+      if (advA !== advB) return advB - advA;
+      return getWallboardServiceName(a).localeCompare(getWallboardServiceName(b));
+    });
+    return arr;
+  }
+
   globalThis.__EYEEH_PURE__ = {
     DATA_ORIGIN: DATA_ORIGIN,
     DEFAULT_DATA_URL: DEFAULT_DATA_URL,
     STALE_THRESHOLD_MS: STALE_THRESHOLD_MS,
     CATEGORY_ORDER: CATEGORY_ORDER.slice(),
+    WALLBOARD_STORAGE_KEY: WALLBOARD_STORAGE_KEY,
+    WALLBOARD_BUILTINS: WALLBOARD_BUILTINS,
     safeHttpsUrl: safeHttpsUrl,
     resolveDataUrl: resolveDataUrl,
     el: el,
@@ -845,6 +1238,11 @@
     parsePinsHash: parsePinsHash,
     buildPinsHash: buildPinsHash,
     parseServiceHash: parseServiceHash,
+    defaultWallboardConfig: defaultWallboardConfig,
+    normalizeWallboardConfig: normalizeWallboardConfig,
+    parseWallboardHash: parseWallboardHash,
+    buildWallboardHash: buildWallboardHash,
+    sortWallboardServices: sortWallboardServices,
     classifyLatency: classifyLatency,
     splitBilingualText: splitBilingualText,
     buildBadgeSnippets: buildBadgeSnippets,
@@ -877,6 +1275,7 @@
     fallbackActive: false,
     dataUrl: resolveDataUrl(window.location.search, window.location.origin),
     filters: parseFilterHash(window.location.hash),
+    mobileDrawerOpen: false,
     statusGroup: null,
     advisoryOnly: false,
     pinned: [],
@@ -896,6 +1295,24 @@
     networkPulseData: null,
     selectedBadgeSlug: "cloudflare",
     openDetailSlug: null,
+    wallboard: {
+      active: false,
+      studioOpen: false,
+      page: 0,
+      rotateTimer: null,
+      clockTimer: null,
+      nextPollAtMs: 0,
+      savedPresets: [],
+      config: defaultWallboardConfig()
+    },
+    wbBreaches: {
+      loaded: false,
+      loading: false,
+      error: false,
+      items: [],
+      counts: null,
+      lastFetchMs: 0
+    },
     pendingServiceSlug: parseServiceHash(window.location.hash)
   };
 
@@ -1266,6 +1683,34 @@
         }
       }
     }
+
+    if (refs.openWallboardBtn) {
+      refs.openWallboardBtn.textContent = state.wallboard.active
+        ? t("Exit Wallboard", "Quitter le mur")
+        : t("Wallboard", "Mur NOC");
+      refs.openWallboardBtn.setAttribute(
+        "title",
+        t("Toggle customizable NOC Wallboard mode (W)", "Basculer en mode mur NOC personnalisable (W)")
+      );
+    }
+    if (refs.wallboardStudioHeading) {
+      refs.wallboardStudioHeading.textContent = t("Wallboard Studio", "Atelier du mur NOC");
+    }
+    if (refs.wallboardStudioNote) {
+      refs.wallboardStudioNote.textContent = t(
+        "Presets save locally in this browser. Shareable #wb= links capture layout, density, filters, and widget choices.",
+        "Les modèles sont enregistrés localement dans ce navigateur. Les liens #wb= partagent la mise en page, la densité, les filtres et les widgets."
+      );
+    }
+    if (refs.wallboardBreachesLink) {
+      refs.wallboardBreachesLink.textContent = t("Open full breaches feed →", "Ouvrir le fil complet des fuites →");
+    }
+    if (refs.wallboardShowStudioBtn) {
+      refs.wallboardShowStudioBtn.textContent = t("Customize", "Personnaliser");
+    }
+    if (refs.wallboardExitKioskBtn) {
+      refs.wallboardExitKioskBtn.textContent = t("Exit Wallboard", "Quitter le mur");
+    }
   }
 
   function applyLang(lang, announceChange) {
@@ -1331,19 +1776,25 @@
 
   var PROBE_TYPE_LABELS = {
     oidc_discovery: "OIDC Discovery",
+    jwks_keys: "JWKS Keyset",
     api_health: "API Health Endpoint",
     api_auth_gateway: "Auth-Gated API Gateway",
     service_ping: "Service Ping",
     auth_portal: "Auth Portal",
+    http_head: "HTTP HEAD Edge Check",
+    cors_preflight: "CORS OPTIONS Preflight",
     bgp_as_overview: "BGP Route Telemetry"
   };
 
   var PROBE_TYPE_SHORT_LABELS = {
     oidc_discovery: "OIDC",
+    jwks_keys: "JWKS",
     api_health: "API Health",
     api_auth_gateway: "API Gateway",
     service_ping: "Service Ping",
     auth_portal: "Auth Portal",
+    http_head: "HTTP HEAD",
+    cors_preflight: "OPTIONS",
     bgp_as_overview: "BGP Route"
   };
 
@@ -1974,6 +2425,16 @@
       state.filters.caOnly ||
       Boolean(state.filters.query.trim());
     refs.clearFiltersBtn.hidden = !hasActive;
+    if (refs.mobileFiltersToggle) {
+      var activeSec = 0;
+      if (state.filters.category !== "all") activeSec += 1;
+      if (state.filters.status !== "all" || state.statusGroup !== null) activeSec += 1;
+      if (state.filters.caOnly) activeSec += 1;
+      if (state.advisoryOnly) activeSec += 1;
+      refs.mobileFiltersToggle.textContent = activeSec > 0
+        ? t("Filters (" + activeSec + ")", "Filtres (" + activeSec + ")")
+        : t("Filters", "Filtres");
+    }
   }
 
   function updateHashFromFilters() {
@@ -2046,9 +2507,10 @@
     var isDaily = history.isDaily;
     var total = entries.length;
     var barNodes = [];
+    var selectedBtn = null;
     var defaultReadout = isDaily
-      ? (state.history90dLoading ? t("Loading 90d history\u2026", "Chargement de l'historique 90 j\u2026") : t("Select or hover a bar for daily UTC stats", "Survolez ou cliquez une barre pour le détail UTC"))
-      : t("Select or hover a bar for hourly UTC stats", "Survolez ou cliquez une barre pour le détail horaire UTC");
+      ? (state.history90dLoading ? t("Loading 90d history\u2026", "Chargement de l'historique 90 j\u2026") : t("Tap, click, or hover a bar for daily UTC stats", "Touchez, cliquez ou survolez une barre pour le détail UTC"))
+      : t("Tap, click, or hover a bar for hourly UTC stats", "Touchez, cliquez ou survolez une barre pour le détail horaire UTC");
     var readoutNode = el("p", { class: "spark-readout" }, defaultReadout);
 
     for (var i = 0; i < total; i += 1) {
@@ -2058,15 +2520,29 @@
         var btn = el("button", {
           type: "button",
           class: "spark-bar spark-bar-btn " + barClass,
+          "aria-pressed": "false",
           "aria-label": textInfo.aria,
           title: textInfo.readout
         });
-        var update = function () {
+        var selectBar = function (pinHighlight) {
+          if (selectedBtn && selectedBtn !== btn) {
+            selectedBtn.classList.remove("is-selected");
+            selectedBtn.setAttribute("aria-pressed", "false");
+          }
+          if (pinHighlight) {
+            selectedBtn = btn;
+            btn.classList.add("is-selected");
+            btn.setAttribute("aria-pressed", "true");
+            readoutNode.classList.add("spark-readout--active");
+          }
           readoutNode.textContent = textInfo.readout;
         };
-        btn.addEventListener("mouseenter", update);
-        btn.addEventListener("focus", update);
-        btn.addEventListener("click", update);
+        btn.addEventListener("mouseenter", function () { selectBar(false); });
+        btn.addEventListener("focus", function () { selectBar(true); });
+        btn.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          selectBar(true);
+        });
         barNodes.push(btn);
       })(entries[i], i);
     }
@@ -2375,16 +2851,16 @@
 
       return el("tr", null, [
         el("th", { scope: "row" }, svc.display_name),
-        el("td", null, categoryLabel(svc.category)),
-        el("td", null, el("span", { class: "status-pill " + meta.pillClass }, [
+        el("td", { "data-label": cols[1].label }, categoryLabel(svc.category)),
+        el("td", { "data-label": cols[2].label }, el("span", { class: "status-pill " + meta.pillClass }, [
           el("span", { class: "status-dot", "aria-hidden": "true" }),
           statusLabel(meta.key)
         ])),
-        el("td", null, advCount > 0 ? el("span", { class: "badge-advisory" }, String(advCount)) : "0"),
-        el("td", null, uptimeStr),
-        el("td", null, svc.latency_ms !== null ? buildLatencyChip(svc.latency_ms) : "\u2014"),
-        el("td", null, checkedNode),
-        el("td", null, el("div", { class: "service-card-actions" }, [
+        el("td", { "data-label": cols[3].label }, advCount > 0 ? el("span", { class: "badge-advisory" }, String(advCount)) : "0"),
+        el("td", { "data-label": cols[4].label }, uptimeStr),
+        el("td", { "data-label": cols[5].label }, svc.latency_ms !== null ? buildLatencyChip(svc.latency_ms) : "\u2014"),
+        el("td", { "data-label": cols[6].label }, checkedNode),
+        el("td", { "data-label": t("Actions", "Actions") }, el("div", { class: "service-card-actions" }, [
           el("button", {
             type: "button",
             class: "pin-btn",
@@ -2407,9 +2883,39 @@
       ]);
     });
 
+    var mobileSortSelect = el("select", {
+      id: "mobile-sort-select",
+      "aria-label": t("Sort services", "Trier les services")
+    }, cols.map(function (c) {
+      return el("option", { value: c.key }, c.label);
+    }));
+    mobileSortSelect.value = state.sortCol;
+    mobileSortSelect.addEventListener("change", function () {
+      state.sortCol = mobileSortSelect.value || "category";
+      state.sortDir = state.sortCol === "uptime" ? "desc" : "asc";
+      renderServiceGrid();
+    });
+    var mobileDirBtn = el("button", {
+      type: "button",
+      class: "btn btn-small btn-secondary",
+      "aria-label": state.sortDir === "asc" ? t("Ascending order", "Ordre croissant") : t("Descending order", "Ordre décroissant")
+    }, state.sortDir === "asc" ? "\u25B2 " + t("Asc", "Croissant") : "\u25BC " + t("Desc", "Décroissant"));
+    mobileDirBtn.addEventListener("click", function () {
+      state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+      renderServiceGrid();
+    });
+
+    refs.serviceGrid.appendChild(
+      el("div", { class: "table-mobile-sort" }, [
+        el("label", { for: "mobile-sort-select", class: "field-label" }, t("Sort by", "Trier par")),
+        mobileSortSelect,
+        mobileDirBtn
+      ])
+    );
+
     refs.serviceGrid.appendChild(
       el("div", { class: "table-wrap" }, [
-        el("table", { class: "service-table" }, [
+        el("table", { class: "service-table service-table--responsive" }, [
           el("thead", null, el("tr", null, headerCells)),
           el("tbody", null, rows)
         ])
@@ -2417,8 +2923,847 @@
     );
   }
 
+  function readStoredWallboards() {
+    var raw = readStorage(WALLBOARD_STORAGE_KEY);
+    if (!raw) {
+      return [];
+    }
+    try {
+      var parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) {
+        return [];
+      }
+      var out = [];
+      var seen = Object.create(null);
+      for (var i = 0; i < parsed.length; i += 1) {
+        var norm = normalizeWallboardConfig(parsed[i]);
+        if (seen[norm.id]) continue;
+        seen[norm.id] = true;
+        out.push(norm);
+        if (out.length >= 12) break;
+      }
+      return out;
+    } catch (_err) {
+      return [];
+    }
+  }
+
+  function saveStoredWallboards() {
+    if (!Array.isArray(state.wallboard.savedPresets) || state.wallboard.savedPresets.length === 0) {
+      writeStorage(WALLBOARD_STORAGE_KEY, null);
+      return;
+    }
+    writeStorage(WALLBOARD_STORAGE_KEY, JSON.stringify(state.wallboard.savedPresets.slice(0, 12)));
+  }
+
+  function syncWallboardUrlHash() {
+    if (!state.wallboard.active) {
+      return;
+    }
+    try {
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + window.location.search + buildWallboardHash(state.wallboard.config)
+      );
+    } catch (_err) {
+      /* Ignore restricted history environments */
+    }
+  }
+
+  function applyWallboardDomAttributes() {
+    var root = document.documentElement;
+    if (!state.wallboard.active) {
+      root.removeAttribute("data-wallboard");
+      root.removeAttribute("data-wb-noc");
+      root.removeAttribute("data-wb-kiosk");
+      root.removeAttribute("data-wb-density");
+      root.removeAttribute("data-wb-cols");
+      root.removeAttribute("data-wb-scale");
+      root.removeAttribute("data-wb-hide-banner");
+      root.removeAttribute("data-wb-hide-kpis");
+      root.removeAttribute("data-wb-hide-network");
+      root.removeAttribute("data-wb-hide-services");
+      root.removeAttribute("data-wb-hide-incidents");
+      if (refs.openWallboardBtn) refs.openWallboardBtn.setAttribute("aria-pressed", "false");
+      if (refs.wallboardHud) refs.wallboardHud.hidden = true;
+      if (refs.wallboardStudio) refs.wallboardStudio.hidden = true;
+      if (refs.wallboardKioskBar) refs.wallboardKioskBar.hidden = true;
+      if (refs.wallboardBreachesSection) refs.wallboardBreachesSection.hidden = true;
+      return;
+    }
+
+    var cfg = state.wallboard.config;
+    root.setAttribute("data-wallboard", "true");
+    if (cfg.noc) root.setAttribute("data-wb-noc", "true"); else root.removeAttribute("data-wb-noc");
+    if (cfg.kiosk) root.setAttribute("data-wb-kiosk", "true"); else root.removeAttribute("data-wb-kiosk");
+    root.setAttribute("data-wb-density", cfg.density);
+    root.setAttribute("data-wb-cols", cfg.cols);
+    root.setAttribute("data-wb-scale", cfg.scale);
+    if (!cfg.widgets.banner) root.setAttribute("data-wb-hide-banner", "true"); else root.removeAttribute("data-wb-hide-banner");
+    if (!cfg.widgets.kpis) root.setAttribute("data-wb-hide-kpis", "true"); else root.removeAttribute("data-wb-hide-kpis");
+    if (!cfg.widgets.network) root.setAttribute("data-wb-hide-network", "true"); else root.removeAttribute("data-wb-hide-network");
+    if (!cfg.widgets.services) root.setAttribute("data-wb-hide-services", "true"); else root.removeAttribute("data-wb-hide-services");
+    if (!cfg.widgets.incidents) root.setAttribute("data-wb-hide-incidents", "true"); else root.removeAttribute("data-wb-hide-incidents");
+
+    if (refs.openWallboardBtn) refs.openWallboardBtn.setAttribute("aria-pressed", "true");
+    if (refs.wallboardHud) refs.wallboardHud.hidden = false;
+    if (refs.wallboardStudio) refs.wallboardStudio.hidden = !state.wallboard.studioOpen || cfg.kiosk;
+    if (refs.wallboardKioskBar) refs.wallboardKioskBar.hidden = !cfg.kiosk;
+    if (refs.wallboardBreachesSection) refs.wallboardBreachesSection.hidden = !cfg.widgets.breaches;
+  }
+
+  function getWallboardServices() {
+    var cfg = state.wallboard.config;
+    var filtered = state.services.filter(function (svc) {
+      if (cfg.scope === "impacted") {
+        var hasInc = Array.isArray(svc.active_incidents) && svc.active_incidents.length > 0;
+        return (svc.status !== "operational" && svc.status !== "link_only") || hasInc;
+      }
+      if (cfg.scope === "pinned") {
+        return isPinned(svc.slug);
+      }
+      if (cfg.scope === "categories") {
+        return cfg.categories.length === 0 || cfg.categories.indexOf(svc.category) !== -1;
+      }
+      if (cfg.scope === "custom") {
+        return cfg.slugs.length === 0 || cfg.slugs.indexOf(svc.slug) !== -1;
+      }
+      return true;
+    });
+
+    var sorted = sortWallboardServices(filtered, cfg.sort, function (svc) {
+      return { uptime_24h: svc.uptime_24h_pct };
+    });
+
+    if (cfg.rotateSec > 0 && sorted.length > cfg.pageSize) {
+      var pageCount = Math.ceil(sorted.length / cfg.pageSize);
+      var pageIdx = ((state.wallboard.page % pageCount) + pageCount) % pageCount;
+      state.wallboard.page = pageIdx;
+      return {
+        total: sorted.length,
+        items: sorted.slice(pageIdx * cfg.pageSize, (pageIdx + 1) * cfg.pageSize),
+        page: pageIdx,
+        pageCount: pageCount
+      };
+    }
+
+    state.wallboard.page = 0;
+    return {
+      total: sorted.length,
+      items: sorted,
+      page: 0,
+      pageCount: 1
+    };
+  }
+
+  function getWallboardClockText() {
+    var now = new Date();
+    var hh = String(now.getUTCHours()).padStart(2, "0");
+    var mm = String(now.getUTCMinutes()).padStart(2, "0");
+    var ss = String(now.getUTCSeconds()).padStart(2, "0");
+    var parts = [hh + ":" + mm + ":" + ss + " UTC"];
+    if (state.wallboard.nextPollAtMs > Date.now()) {
+      var remain = Math.max(0, Math.ceil((state.wallboard.nextPollAtMs - Date.now()) / 1000));
+      parts.push(t("Next poll ", "Prochaine maj ") + remain + "s");
+    }
+    if (state.wallboard.config.rotateSec > 0) {
+      var wbSlice = getWallboardServices();
+      if (wbSlice.pageCount > 1) {
+        parts.push(t("Page ", "Page ") + (wbSlice.page + 1) + "/" + wbSlice.pageCount);
+      }
+    }
+    return parts.join(" \u00B7 ");
+  }
+
+  function updateWallboardClockText() {
+    var clockEl = getEl("wallboard-hud-clock");
+    if (clockEl) {
+      clockEl.textContent = getWallboardClockText();
+    }
+  }
+
+  function syncWallboardTimers() {
+    if (state.wallboard.clockTimer !== null) {
+      window.clearInterval(state.wallboard.clockTimer);
+      state.wallboard.clockTimer = null;
+    }
+    if (state.wallboard.rotateTimer !== null) {
+      window.clearInterval(state.wallboard.rotateTimer);
+      state.wallboard.rotateTimer = null;
+    }
+    if (!state.wallboard.active || document.hidden) {
+      return;
+    }
+    updateWallboardClockText();
+    state.wallboard.clockTimer = window.setInterval(function () {
+      if (!state.wallboard.active || document.hidden) return;
+      updateWallboardClockText();
+    }, 1000);
+    if (state.wallboard.config.rotateSec > 0) {
+      state.wallboard.rotateTimer = window.setInterval(function () {
+        if (!state.wallboard.active || document.hidden) return;
+        state.wallboard.page += 1;
+        renderServiceGrid();
+        updateWallboardClockText();
+      }, state.wallboard.config.rotateSec * 1000);
+    }
+  }
+
+  function toggleWallboardFullscreen() {
+    if (document.fullscreenElement) {
+      if (typeof document.exitFullscreen === "function") {
+        document.exitFullscreen().catch(function () {});
+      }
+    } else if (document.documentElement && typeof document.documentElement.requestFullscreen === "function") {
+      document.documentElement.requestFullscreen().catch(function () {});
+    }
+  }
+
+  function toggleWallboardMode(enable) {
+    var nextActive = Boolean(enable);
+    state.wallboard.active = nextActive;
+    state.wallboard.page = 0;
+    if (nextActive) {
+      var parsed = parseWallboardHash(window.location.hash, window.location.search);
+      state.wallboard.config = parsed.active
+        ? parsed.config
+        : normalizeWallboardConfig(state.wallboard.config);
+      syncWallboardUrlHash();
+      scheduleNextPoll();
+      announce(t("Entered customizable Wallboard mode.", "Mode mur NOC activé."));
+    } else {
+      if (document.fullscreenElement && typeof document.exitFullscreen === "function") {
+        document.exitFullscreen().catch(function () {});
+      }
+      if (/^#wb(?:=|$)/i.test(window.location.hash)) {
+        try {
+          window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        } catch (_err) { /* ignore */ }
+      }
+      scheduleNextPoll();
+      announce(t("Exited Wallboard mode.", "Mode mur NOC quitté."));
+    }
+    applyStaticTranslations();
+    renderAll();
+  }
+
+  function updateWallboardConfig(patch, rebuildStudio) {
+    var merged = Object.assign({}, state.wallboard.config, patch || {});
+    if (patch && patch.widgets) {
+      merged.widgets = Object.assign({}, state.wallboard.config.widgets, patch.widgets);
+    }
+    var prevRef = state.wallboard.config.refreshSec;
+    var prevScope = state.wallboard.config.scope;
+    state.wallboard.config = normalizeWallboardConfig(merged);
+    if (state.wallboard.config.scope !== prevScope || (patch && patch.pageSize !== undefined)) {
+      state.wallboard.page = 0;
+    }
+    syncWallboardUrlHash();
+    applyWallboardDomAttributes();
+    renderWallboardHud();
+    renderServiceGrid();
+    if (state.wallboard.config.widgets.breaches) {
+      ensureWallboardBreachesLoaded();
+      renderWallboardBreaches();
+    }
+    if (state.wallboard.config.refreshSec !== prevRef) {
+      scheduleNextPoll();
+    }
+    syncWallboardTimers();
+    if (rebuildStudio && state.wallboard.studioOpen && !state.wallboard.config.kiosk) {
+      renderWallboardStudio();
+    }
+  }
+
+  function loadWallboardPreset(presetConfig) {
+    var nextCfg = normalizeWallboardConfig(presetConfig);
+    state.wallboard.config = nextCfg;
+    state.wallboard.page = 0;
+    syncWallboardUrlHash();
+    scheduleNextPoll();
+    renderAll();
+    announce(t("Loaded wallboard preset: ", "Modèle chargé : ") + nextCfg.name);
+  }
+
+  function saveCurrentWallboardPreset() {
+    var cfg = normalizeWallboardConfig(state.wallboard.config);
+    var customSlug = cfg.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 22) || "board";
+    var customId = "custom-" + customSlug;
+    var entry = normalizeWallboardConfig(Object.assign({}, cfg, { id: customId }));
+    var nextList = state.wallboard.savedPresets.filter(function (item) {
+      return item.id !== entry.id;
+    });
+    nextList.unshift(entry);
+    state.wallboard.savedPresets = nextList.slice(0, 12);
+    saveStoredWallboards();
+    state.wallboard.config = entry;
+    syncWallboardUrlHash();
+    renderWallboardHud();
+    if (state.wallboard.studioOpen) {
+      renderWallboardStudio();
+    }
+    announce(t("Saved preset locally: ", "Modèle enregistré localement : ") + entry.name);
+  }
+
+  function deleteSavedWallboardPreset(presetId) {
+    state.wallboard.savedPresets = state.wallboard.savedPresets.filter(function (item) {
+      return item.id !== presetId;
+    });
+    saveStoredWallboards();
+    if (state.wallboard.studioOpen) {
+      renderWallboardStudio();
+    }
+    announce(t("Removed saved preset.", "Modèle supprimé."));
+  }
+
+  function buildMicroTile(svc) {
+    var meta = deriveStatusMeta(svc.status);
+    var advCount = getServiceAdvisoryCount(svc) + (Array.isArray(svc.active_incidents) ? svc.active_incidents.length : 0);
+    var latencyTxt = svc.latency_ms !== null ? svc.latency_ms + " ms" : "--";
+    var uptimeTxt = typeof svc.uptime_24h_pct === "number" ? svc.uptime_24h_pct.toFixed(1) + "%" : "--";
+    return el("li", {
+      class: "service-tile-micro service-tile-micro--" + meta.key,
+      "data-slug": svc.slug
+    }, [
+      el("div", { class: "service-tile-micro-head" }, [
+        el("h4", { class: "service-tile-micro-title" }, [
+          el("button", {
+            type: "button",
+            class: "service-tile-micro-btn",
+            "data-details-slug": svc.slug
+          }, svc.display_name)
+        ]),
+        el("span", { class: "status-pill status-pill--" + meta.key }, statusLabel(meta.key))
+      ]),
+      el("div", { class: "service-tile-micro-meta" }, [
+        el("span", null, latencyTxt + " \u00B7 " + uptimeTxt),
+        advCount > 0
+          ? el("span", { class: "advisory-pill" }, advCount + (advCount === 1 ? t(" alert", " alerte") : t(" alerts", " alertes")))
+          : el("span", null, categoryLabel(svc.category).split(" ")[0])
+      ])
+    ]);
+  }
+
+  function renderWallboardHud() {
+    if (!refs.wallboardHud) {
+      return;
+    }
+    clearNode(refs.wallboardHud);
+    if (!state.wallboard.active) {
+      return;
+    }
+    var cfg = state.wallboard.config;
+    var wbInfo = getWallboardServices();
+    var studioBtn = el("button", {
+      type: "button",
+      class: "btn btn-small btn-secondary",
+      "aria-expanded": state.wallboard.studioOpen ? "true" : "false"
+    }, state.wallboard.studioOpen ? t("Hide Studio", "Masquer studio") : t("Customize", "Personnaliser"));
+    studioBtn.addEventListener("click", function () {
+      if (cfg.kiosk) {
+        updateWallboardConfig({ kiosk: false }, false);
+      }
+      state.wallboard.studioOpen = !state.wallboard.studioOpen;
+      applyWallboardDomAttributes();
+      renderWallboardHud();
+      if (state.wallboard.studioOpen) {
+        renderWallboardStudio();
+      }
+    });
+
+    var nocBtn = el("button", {
+      type: "button",
+      class: "btn btn-small btn-secondary",
+      "aria-pressed": cfg.noc ? "true" : "false"
+    }, t("NOC Dark", "Mode NOC"));
+    nocBtn.addEventListener("click", function () {
+      updateWallboardConfig({ noc: !cfg.noc }, true);
+    });
+
+    var kioskBtn = el("button", {
+      type: "button",
+      class: "btn btn-small btn-secondary",
+      "aria-pressed": cfg.kiosk ? "true" : "false"
+    }, t("Kiosk (K)", "Kiosque (K)"));
+    kioskBtn.addEventListener("click", function () {
+      updateWallboardConfig({ kiosk: !cfg.kiosk }, true);
+    });
+
+    var fsBtn = el("button", {
+      type: "button",
+      class: "btn btn-small btn-secondary"
+    }, t("Fullscreen (F)", "Plein écran (F)"));
+    fsBtn.addEventListener("click", toggleWallboardFullscreen);
+
+    var copyBtn = el("button", {
+      type: "button",
+      class: "btn btn-small btn-secondary"
+    }, t("Copy Link", "Copier lien"));
+    copyBtn.addEventListener("click", function (event) {
+      var shareUrl = window.location.origin + window.location.pathname + buildWallboardHash(state.wallboard.config);
+      copyText(shareUrl, t("wallboard URL", "lien du mur NOC"), event.currentTarget);
+    });
+
+    var exitBtn = el("button", {
+      type: "button",
+      class: "btn btn-small btn-primary"
+    }, t("Exit (W)", "Quitter (W)"));
+    exitBtn.addEventListener("click", function () {
+      toggleWallboardMode(false);
+    });
+
+    refs.wallboardHud.appendChild(
+      el("div", { class: "wallboard-hud-title" }, [
+        el("h2", { id: "wallboard-hud-name" }, cfg.name),
+        el("div", { class: "wallboard-hud-meta" }, [
+          el("span", { class: "net-chip" }, wbInfo.total + t(" services", " services")),
+          el("span", { id: "wallboard-hud-clock" }, getWallboardClockText())
+        ])
+      ])
+    );
+    refs.wallboardHud.appendChild(
+      el("div", { class: "wallboard-hud-controls" }, [
+        studioBtn,
+        nocBtn,
+        kioskBtn,
+        fsBtn,
+        copyBtn,
+        exitBtn
+      ])
+    );
+  }
+
+  function renderWallboardStudio() {
+    if (!refs.wallboardStudioActions || !refs.wallboardStudioBody) {
+      return;
+    }
+    clearNode(refs.wallboardStudioActions);
+    clearNode(refs.wallboardStudioBody);
+    if (!state.wallboard.active || !state.wallboard.studioOpen || state.wallboard.config.kiosk) {
+      return;
+    }
+
+    var cfg = state.wallboard.config;
+
+    var saveBtn = el("button", {
+      type: "button",
+      class: "btn btn-small btn-primary"
+    }, t("Save Preset", "Enregistrer"));
+    saveBtn.addEventListener("click", saveCurrentWallboardPreset);
+
+    var copyUrlBtn = el("button", {
+      type: "button",
+      class: "btn btn-small btn-secondary"
+    }, t("Copy Share URL", "Copier URL partage"));
+    copyUrlBtn.addEventListener("click", function (event) {
+      var shareUrl = window.location.origin + window.location.pathname + buildWallboardHash(state.wallboard.config);
+      copyText(shareUrl, t("wallboard share link", "lien du mur NOC"), event.currentTarget);
+    });
+
+    var hideStudioBtn = el("button", {
+      type: "button",
+      class: "btn btn-small btn-secondary"
+    }, t("Done", "Terminer"));
+    hideStudioBtn.addEventListener("click", function () {
+      state.wallboard.studioOpen = false;
+      applyWallboardDomAttributes();
+      renderWallboardHud();
+    });
+
+    refs.wallboardStudioActions.appendChild(saveBtn);
+    refs.wallboardStudioActions.appendChild(copyUrlBtn);
+    refs.wallboardStudioActions.appendChild(hideStudioBtn);
+
+    // 1. Preset chips (built-in + locally saved)
+    var presetNodes = [
+      el("span", { class: "filter-group-label" }, t("Presets:", "Modèles :"))
+    ];
+    for (var b = 0; b < WALLBOARD_BUILTINS.length; b += 1) {
+      (function (preset) {
+        var isCurr = cfg.id === preset.id;
+        var chip = el("button", {
+          type: "button",
+          class: "btn btn-small " + (isCurr ? "btn-primary" : "btn-secondary"),
+          "aria-pressed": isCurr ? "true" : "false",
+          title: isFr() ? preset.descriptionFr : preset.description
+        }, isFr() ? preset.nameFr : preset.name);
+        chip.addEventListener("click", function () {
+          loadWallboardPreset(preset.config);
+        });
+        presetNodes.push(chip);
+      })(WALLBOARD_BUILTINS[b]);
+    }
+    for (var sp = 0; sp < state.wallboard.savedPresets.length; sp += 1) {
+      (function (saved) {
+        var isCurr = cfg.id === saved.id;
+        var loadBtn = el("button", {
+          type: "button",
+          class: "btn btn-small " + (isCurr ? "btn-primary" : "btn-secondary"),
+          "aria-pressed": isCurr ? "true" : "false"
+        }, saved.name);
+        loadBtn.addEventListener("click", function () {
+          loadWallboardPreset(saved);
+        });
+        var delBtn = el("button", {
+          type: "button",
+          class: "btn btn-small btn-secondary",
+          "aria-label": t("Delete preset ", "Supprimer le modèle ") + saved.name
+        }, "\u00D7");
+        delBtn.addEventListener("click", function () {
+          deleteSavedWallboardPreset(saved.id);
+        });
+        presetNodes.push(el("span", { class: "wb-preset-chip" }, [loadBtn, delBtn]));
+      })(state.wallboard.savedPresets[sp]);
+    }
+    refs.wallboardStudioBody.appendChild(el("div", { class: "wb-presets-row" }, presetNodes));
+
+    // 2. Controls grid
+    function makeSelectField(id, labelText, currentVal, options, onChangeFn) {
+      var sel = el("select", { id: id }, options.map(function (opt) {
+        return el("option", { value: opt.value, selected: String(currentVal) === String(opt.value) }, opt.label);
+      }));
+      sel.addEventListener("change", function () {
+        onChangeFn(sel.value);
+      });
+      return el("div", { class: "field" }, [
+        el("label", { for: id }, labelText),
+        sel
+      ]);
+    }
+
+    var nameInput = el("input", {
+      id: "wb-name-input",
+      type: "text",
+      maxlength: "48",
+      value: cfg.name
+    });
+    nameInput.addEventListener("input", function () {
+      state.wallboard.config = normalizeWallboardConfig(
+        Object.assign({}, state.wallboard.config, { name: nameInput.value })
+      );
+      syncWallboardUrlHash();
+      var hudTitle = getEl("wallboard-hud-name");
+      if (hudTitle) {
+        hudTitle.textContent = state.wallboard.config.name;
+      }
+    });
+
+    var gridEl = el("div", { class: "wb-controls-grid" }, [
+      el("div", { class: "field" }, [
+        el("label", { for: "wb-name-input" }, t("Board Name", "Nom du tableau")),
+        nameInput
+      ]),
+      makeSelectField("wb-scope-select", t("Service Scope", "Services affichés"), cfg.scope, [
+        { value: "all", label: t("All 33 services", "Tous les 33 services") },
+        { value: "impacted", label: t("Impacted / active alerts only", "Dégradés / alertes seulement") },
+        { value: "pinned", label: t("Pinned watchlist", "Favoris épinglés") },
+        { value: "categories", label: t("Select categories", "Catégories choisies") },
+        { value: "custom", label: t("Custom service list", "Liste personnalisée") }
+      ], function (val) {
+        updateWallboardConfig({ scope: val }, true);
+      }),
+      makeSelectField("wb-density-select", t("Card Density", "Densité"), cfg.density, [
+        { value: "micro", label: t("Micro NOC tiles", "Tuiles NOC micro") },
+        { value: "compact", label: t("Compact cards", "Cartes compactes") },
+        { value: "detailed", label: t("Detailed cards", "Cartes détaillées") }
+      ], function (val) {
+        updateWallboardConfig({ density: val }, false);
+      }),
+      makeSelectField("wb-cols-select", t("Columns (Desktop)", "Colonnes (bureau)"), cfg.cols, [
+        { value: "auto", label: t("Auto-fit", "Automatique") },
+        { value: "2", label: "2" },
+        { value: "3", label: "3" },
+        { value: "4", label: "4" },
+        { value: "6", label: "6" }
+      ], function (val) {
+        updateWallboardConfig({ cols: val }, false);
+      }),
+      makeSelectField("wb-sort-select", t("Sort Order", "Ordre de tri"), cfg.sort, [
+        { value: "severity", label: t("Severity first", "Gravité d'abord") },
+        { value: "latency", label: t("Slowest latency first", "Latence élevée d'abord") },
+        { value: "uptime", label: t("Lowest 24h uptime", "Disponibilité 24 h") },
+        { value: "category", label: t("By category", "Par catégorie") },
+        { value: "name", label: t("Alphabetical (A-Z)", "Alphabétique (A-Z)") }
+      ], function (val) {
+        updateWallboardConfig({ sort: val }, false);
+      }),
+      makeSelectField("wb-scale-select", t("Display Scale", "Échelle TV"), cfg.scale, [
+        { value: "normal", label: t("Standard", "Standard") },
+        { value: "large", label: t("Large (TV/NOC)", "Grand format TV") }
+      ], function (val) {
+        updateWallboardConfig({ scale: val }, false);
+      }),
+      makeSelectField("wb-refresh-select", t("Auto-Refresh (>= 60s)", "Actualisation (>= 60 s)"), String(cfg.refreshSec), [
+        { value: "60", label: "60 s" },
+        { value: "120", label: "120 s" },
+        { value: "300", label: "300 s" }
+      ], function (val) {
+        updateWallboardConfig({ refreshSec: Number(val) }, false);
+      }),
+      makeSelectField("wb-rotate-select", t("Auto-Rotate Carousel", "Rotation auto"), String(cfg.rotateSec), [
+        { value: "0", label: t("Off", "Désactivé") },
+        { value: "15", label: t("Every 15s", "Chaque 15 s") },
+        { value: "30", label: t("Every 30s", "Chaque 30 s") },
+        { value: "60", label: t("Every 60s", "Chaque 60 s") }
+      ], function (val) {
+        updateWallboardConfig({ rotateSec: Number(val) }, true);
+      }),
+      makeSelectField("wb-pagesize-select", t("Tiles Per Page", "Tuiles / page"), String(cfg.pageSize), [
+        { value: "6", label: "6" },
+        { value: "9", label: "9" },
+        { value: "12", label: "12" },
+        { value: "16", label: "16" },
+        { value: "24", label: "24" },
+        { value: "33", label: "33" }
+      ], function (val) {
+        updateWallboardConfig({ pageSize: Number(val) }, false);
+      })
+    ]);
+    refs.wallboardStudioBody.appendChild(gridEl);
+
+    // 3. Widgets & Mode toggles
+    function makeCheck(id, labelText, checked, onChangeFn) {
+      var cb = el("input", { id: id, type: "checkbox", checked: Boolean(checked) });
+      cb.addEventListener("change", function () {
+        onChangeFn(cb.checked);
+      });
+      return el("div", { class: "field-check" }, [
+        cb,
+        el("label", { for: id }, labelText)
+      ]);
+    }
+
+    refs.wallboardStudioBody.appendChild(
+      el("div", { class: "wb-widgets-row" }, [
+        el("span", { class: "filter-group-label" }, t("Widgets & Mode:", "Widgets et mode :")),
+        makeCheck("wb-chk-noc", t("NOC OLED Dark", "Mode sombre NOC"), cfg.noc, function (v) {
+          updateWallboardConfig({ noc: v }, false);
+        }),
+        makeCheck("wb-chk-kiosk", t("Kiosk Lock", "Mode kiosque"), cfg.kiosk, function (v) {
+          updateWallboardConfig({ kiosk: v }, true);
+        }),
+        makeCheck("wb-chk-banner", t("Global Banner", "Bannière"), cfg.widgets.banner, function (v) {
+          updateWallboardConfig({ widgets: { banner: v } }, false);
+        }),
+        makeCheck("wb-chk-kpis", t("KPI Cards", "Indicateurs KPI"), cfg.widgets.kpis, function (v) {
+          updateWallboardConfig({ widgets: { kpis: v } }, false);
+        }),
+        makeCheck("wb-chk-network", t("CA Network Pulse", "Bande réseau CA"), cfg.widgets.network, function (v) {
+          updateWallboardConfig({ widgets: { network: v } }, false);
+        }),
+        makeCheck("wb-chk-services", t("Services Grid", "Grille des services"), cfg.widgets.services, function (v) {
+          updateWallboardConfig({ widgets: { services: v } }, false);
+        }),
+        makeCheck("wb-chk-incidents", t("Incidents Feed", "Fil d'incidents"), cfg.widgets.incidents, function (v) {
+          updateWallboardConfig({ widgets: { incidents: v } }, false);
+        }),
+        makeCheck("wb-chk-breaches", t("CA Breaches Ticker", "Fil fuites canadiennes"), cfg.widgets.breaches, function (v) {
+          updateWallboardConfig({ widgets: { breaches: v } }, false);
+        })
+      ])
+    );
+
+    // 4. Conditional scope pickers (categories or custom slugs)
+    if (cfg.scope === "categories") {
+      var catItems = CATEGORY_ORDER.map(function (cat, idx) {
+        var cid = "wb-cat-chk-" + idx;
+        var checked = cfg.categories.indexOf(cat) !== -1;
+        return makeCheck(cid, categoryLabel(cat), checked, function (isOn) {
+          var nextCats = cfg.categories.filter(function (c) { return c !== cat; });
+          if (isOn) nextCats.push(cat);
+          updateWallboardConfig({ categories: nextCats }, false);
+        });
+      });
+      refs.wallboardStudioBody.appendChild(
+        el("div", { class: "wb-slug-picker" }, [
+          el("strong", null, t("Choose Categories", "Choisir les catégories")),
+          el("div", { class: "wb-slug-grid" }, catItems)
+        ])
+      );
+    } else if (cfg.scope === "custom") {
+      var sortedCatalog = state.services.slice().sort(function (a, b) {
+        return a.display_name.localeCompare(b.display_name);
+      });
+      var slugItems = sortedCatalog.map(function (svc) {
+        var sid = "wb-slug-chk-" + svc.slug;
+        var checked = cfg.slugs.indexOf(svc.slug) !== -1;
+        return makeCheck(sid, svc.display_name, checked, function (isOn) {
+          var nextSlugs = cfg.slugs.filter(function (s) { return s !== svc.slug; });
+          if (isOn) nextSlugs.push(svc.slug);
+          updateWallboardConfig({ slugs: nextSlugs }, false);
+        });
+      });
+      refs.wallboardStudioBody.appendChild(
+        el("div", { class: "wb-slug-picker" }, [
+          el("strong", null, t("Choose Services", "Choisir les services")),
+          el("div", { class: "wb-slug-grid" }, slugItems)
+        ])
+      );
+    }
+  }
+
+  function ensureWallboardBreachesLoaded() {
+    var now = Date.now();
+    if (state.wbBreaches.loading || (state.wbBreaches.loaded && now - state.wbBreaches.lastFetchMs < 300000)) {
+      return;
+    }
+    state.wbBreaches.loading = true;
+    state.wbBreaches.error = false;
+    window.fetch(DATA_ORIGIN + "/v1/breaches.json", { method: "GET" })
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        if (data && typeof data === "object" && Array.isArray(data.breaches)) {
+          state.wbBreaches.items = data.breaches.slice(0, 10);
+          state.wbBreaches.counts = data.counts || null;
+          state.wbBreaches.loaded = true;
+          state.wbBreaches.lastFetchMs = Date.now();
+        } else {
+          state.wbBreaches.error = true;
+        }
+      })
+      .catch(function () {
+        state.wbBreaches.error = true;
+      })
+      .finally(function () {
+        state.wbBreaches.loading = false;
+        renderWallboardBreaches();
+      });
+  }
+
+  function renderWallboardBreaches() {
+    if (!refs.wallboardBreachesList) {
+      return;
+    }
+    clearNode(refs.wallboardBreachesList);
+    if (!state.wallboard.active || !state.wallboard.config.widgets.breaches) {
+      return;
+    }
+    if (state.wbBreaches.loading && !state.wbBreaches.loaded) {
+      refs.wallboardBreachesList.appendChild(
+        el("p", { class: "dialog-note" }, t("Loading Canadian breaches & KEV feed\u2026", "Chargement des fuites et avis CVE canadiens\u2026"))
+      );
+      return;
+    }
+    if (state.wbBreaches.error && state.wbBreaches.items.length === 0) {
+      refs.wallboardBreachesList.appendChild(
+        el("p", { class: "dialog-note" }, t("Breaches feed temporarily unavailable.", "Fil des fuites temporairement inaccessible."))
+      );
+      return;
+    }
+    var list = state.wbBreaches.items.slice(0, 6);
+    if (list.length === 0) {
+      refs.wallboardBreachesList.appendChild(
+        el("p", { class: "empty-state" }, t("No recent breach or CVE advisories recorded.", "Aucune fuite ni avis récent."))
+      );
+      return;
+    }
+    for (var i = 0; i < list.length; i += 1) {
+      var b = list[i];
+      var refUrl = safeHttpsUrl(b && b.reference_url) || PUBLIC_SITE_URL + "breaches/";
+      var sev = b && b.severity ? String(b.severity) : "medium";
+      var tone = sev === "critical" ? "major_outage" : (sev === "high" ? "partial_outage" : "degraded");
+      var dateStr = b && (b.breach_date || b.reported_at) ? formatTimestamp(b.reported_at || b.breach_date) : null;
+      var metaParts = [b && b.source ? String(b.source) : "feed"];
+      if (b && b.is_canadian) metaParts.push(t("Canada", "Canada"));
+      if (dateStr) metaParts.push(dateStr);
+      refs.wallboardBreachesList.appendChild(
+        el("article", { class: "incident-item incident-item--" + tone }, [
+          el("div", { class: "incident-head" }, [
+            el("h4", { class: "incident-title" }, String((b && (b.title || b.entity_name)) || "Advisory")),
+            el("span", { class: "status-pill status-pill--" + tone }, sev)
+          ]),
+          el("p", { class: "incident-meta" }, metaParts.join(" \u00B7 ")),
+          el("p", { class: "incident-meta" }, [
+            el("a", {
+              href: refUrl,
+              target: "_blank",
+              rel: "noopener noreferrer",
+              class: "ext-link"
+            }, [t("View source notice", "Voir la source"), extHintNode()])
+          ])
+        ])
+      );
+    }
+  }
+
   function renderServiceGrid() {
     clearNode(refs.serviceGrid);
+    if (state.wallboard.active) {
+      var wbCfg = state.wallboard.config;
+      var wbSlice = getWallboardServices();
+      refs.resultsCount.textContent = wbSlice.pageCount > 1
+        ? t(
+            "Wallboard: " + wbSlice.items.length + " of " + wbSlice.total + " services (Page " + (wbSlice.page + 1) + "/" + wbSlice.pageCount + ")",
+            "Mur NOC : " + wbSlice.items.length + " sur " + wbSlice.total + " services (Page " + (wbSlice.page + 1) + "/" + wbSlice.pageCount + ")"
+          )
+        : t(
+            "Wallboard: showing " + wbSlice.items.length + " of " + state.services.length + " services",
+            "Mur NOC : affichage de " + wbSlice.items.length + " sur " + state.services.length + " services"
+          );
+
+      if (wbSlice.total === 0) {
+        refs.serviceGrid.appendChild(
+          el(
+            "p",
+            { class: "empty-state" },
+            wbCfg.scope === "impacted"
+              ? t("All " + state.services.length + " monitored services are nominal — zero impacted services.", "Les " + state.services.length + " services surveillés sont nominaux — aucun incident actif.")
+              : t("No services match this wallboard scope. Adjust filters in Customize.", "Aucun service dans ce mur. Ajustez les filtres dans Personnaliser.")
+          )
+        );
+        return;
+      }
+
+      if (wbCfg.density === "micro") {
+        refs.serviceGrid.appendChild(
+          el("ul", { class: "service-list", role: "list" }, wbSlice.items.map(buildMicroTile))
+        );
+        return;
+      }
+
+      if (state.viewMode === "table") {
+        renderServiceTable(wbSlice.items);
+        return;
+      }
+
+      if (wbCfg.sort !== "category" || wbSlice.pageCount > 1) {
+        refs.serviceGrid.appendChild(
+          el("ul", { class: "service-list", role: "list" }, wbSlice.items.map(buildServiceCard))
+        );
+        return;
+      }
+
+      var wbGrouped = {};
+      for (var wi = 0; wi < wbSlice.items.length; wi += 1) {
+        var wSvc = wbSlice.items[wi];
+        if (!wbGrouped[wSvc.category]) wbGrouped[wSvc.category] = [];
+        wbGrouped[wSvc.category].push(wSvc);
+      }
+      for (var wc = 0; wc < CATEGORY_ORDER.length; wc += 1) {
+        var wCat = CATEGORY_ORDER[wc];
+        var wItems = wbGrouped[wCat];
+        if (!wItems || wItems.length === 0) continue;
+        refs.serviceGrid.appendChild(
+          el("div", { class: "category-group" }, [
+            el("h3", { class: "category-group-title" }, [
+              el("span", null, categoryLabel(wCat)),
+              el("span", { class: "category-count" }, wItems.length + (wItems.length === 1 ? " service" : " services"))
+            ]),
+            el("ul", { class: "service-list", role: "list" }, wItems.map(buildServiceCard))
+          ])
+        );
+      }
+      return;
+    }
+
     var filtered = state.services.filter(serviceMatchesFilters);
     refs.resultsCount.textContent = t(
       "Showing " + filtered.length + " of " + state.services.length + " services",
@@ -2657,11 +4002,21 @@
   }
 
   function renderAll() {
+    applyWallboardDomAttributes();
     syncFilterControls();
+    renderWallboardHud();
+    if (state.wallboard.active && state.wallboard.studioOpen && !state.wallboard.config.kiosk) {
+      renderWallboardStudio();
+    }
     renderBannerAndKpis();
     renderPinnedSection();
     renderServiceGrid();
     renderIncidents();
+    if (state.wallboard.active && state.wallboard.config.widgets.breaches) {
+      ensureWallboardBreachesLoaded();
+      renderWallboardBreaches();
+    }
+    syncWallboardTimers();
   }
 
   function buildInlineCopyBtn(value, label) {
@@ -2921,6 +4276,21 @@
         })))
       );
     }
+    if (state.networkPulseData && Array.isArray(state.networkPulseData.vendor_dns)) {
+      var vdns = state.networkPulseData.vendor_dns.find(function (entry) {
+        return entry && entry.slug === svc.slug;
+      });
+      if (vdns) {
+        var rLabel = vdns.resolver === "google_8888" ? "Google 8.8.8.8" : "Cloudflare 1.1.1.1";
+        var dnsText = (vdns.dns_status === 0 ? "NOERROR" : "RCODE " + String(vdns.dns_status)) +
+          (vdns.answer_count !== null ? " (" + vdns.answer_count + " A)" : "") +
+          (vdns.dnssec_ad === true ? " · DNSSEC AD" : vdns.dnssec_ad === false ? " · unsigned" : "") +
+          (vdns.latency_ms !== null ? " · " + vdns.latency_ms + "ms" : "") +
+          " via " + rLabel;
+        netRows.push(el("dt", null, t("Latest DoH / DNSSEC check", "Dernier test DoH / DNSSEC")));
+        netRows.push(el("dd", null, dnsText));
+      }
+    }
     refs.incidentDialogBody.appendChild(
       el("section", { class: "dialog-section" }, [
         el("h3", null, t("Network, BGP & DNS Metadata", "Métadonnées réseau, BGP et DNS")),
@@ -3120,16 +4490,22 @@
   function scheduleNextPoll(delayMs) {
     clearPollTimer();
     if (document.hidden) {
+      state.wallboard.nextPollAtMs = 0;
       refs.pollStatus.textContent = t("Auto-refresh paused while this tab is hidden.", "Actualisation auto en pause lorsque l'onglet est masqué.");
       return;
     }
+    var baseWait = state.wallboard.active
+      ? Math.max(BASE_POLL_MS, (state.wallboard.config.refreshSec || 60) * 1000)
+      : BASE_POLL_MS;
     var wait = typeof delayMs === "number"
       ? delayMs
-      : BASE_POLL_MS + Math.floor(Math.random() * (POLL_JITTER_MS + 1));
+      : baseWait + Math.floor(Math.random() * (POLL_JITTER_MS + 1));
+    state.wallboard.nextPollAtMs = Date.now() + wait;
     refs.pollStatus.textContent = t(
       "Auto-refreshing every ~" + Math.round(wait / 1000) + "s (pauses when tab is hidden).",
       "Actualisation auto toutes les ~" + Math.round(wait / 1000) + " s (pause si l'onglet est masqué)."
     );
+    updateWallboardClockText();
     state.pollTimer = window.setTimeout(function () {
       fetchSnapshot(false);
     }, wait);
@@ -3384,6 +4760,15 @@
       });
     }
 
+    if (refs.mobileFiltersToggle && refs.filterDrawerBody) {
+      refs.mobileFiltersToggle.addEventListener("click", function () {
+        state.mobileDrawerOpen = !state.mobileDrawerOpen;
+        var next = state.mobileDrawerOpen ? "true" : "false";
+        refs.mobileFiltersToggle.setAttribute("aria-expanded", next);
+        refs.filterDrawerBody.setAttribute("data-mobile-open", next);
+      });
+    }
+
     refs.refreshBtn.addEventListener("click", function () {
       fetchSnapshot(true);
     });
@@ -3478,6 +4863,26 @@
       });
     }
 
+    if (refs.openWallboardBtn) {
+      refs.openWallboardBtn.addEventListener("click", function () {
+        toggleWallboardMode(!state.wallboard.active);
+      });
+    }
+
+    if (refs.wallboardShowStudioBtn) {
+      refs.wallboardShowStudioBtn.addEventListener("click", function () {
+        if (!state.wallboard.active) return;
+        state.wallboard.studioOpen = true;
+        updateWallboardConfig({ kiosk: false }, true);
+      });
+    }
+
+    if (refs.wallboardExitKioskBtn) {
+      refs.wallboardExitKioskBtn.addEventListener("click", function () {
+        toggleWallboardMode(false);
+      });
+    }
+
     document.addEventListener("keydown", function (event) {
       if (anyDialogOpen()) {
         return;
@@ -3489,19 +4894,46 @@
         renderAll();
         return;
       }
+      if (event.key === "Escape" && state.wallboard.active && state.wallboard.config.kiosk) {
+        updateWallboardConfig({ kiosk: false }, false);
+        announce(t("Exited kiosk lock.", "Mode kiosque désactivé."));
+        return;
+      }
       if (event.ctrlKey || event.metaKey || event.altKey || isTypingTarget(event.target)) {
         return;
       }
-      if (event.key === "/") {
+      if (event.key === "/" && !state.wallboard.active) {
         event.preventDefault();
         refs.searchInput.focus();
       } else if (event.key === "r" || event.key === "R") {
         event.preventDefault();
         fetchSnapshot(true);
+      } else if (event.key === "w" || event.key === "W") {
+        event.preventDefault();
+        toggleWallboardMode(!state.wallboard.active);
+      } else if ((event.key === "k" || event.key === "K") && state.wallboard.active) {
+        event.preventDefault();
+        updateWallboardConfig({ kiosk: !state.wallboard.config.kiosk }, true);
+      } else if ((event.key === "f" || event.key === "F") && state.wallboard.active) {
+        event.preventDefault();
+        toggleWallboardFullscreen();
       }
     });
 
     window.addEventListener("hashchange", function () {
+      var wbHash = parseWallboardHash(window.location.hash, window.location.search);
+      if (wbHash.active) {
+        state.wallboard.active = true;
+        state.wallboard.config = wbHash.config;
+        state.wallboard.page = 0;
+        applyStaticTranslations();
+        renderAll();
+        return;
+      }
+      if (state.wallboard.active) {
+        state.wallboard.active = false;
+        applyStaticTranslations();
+      }
       if (window.location.hash === "#feeds") {
         openEmbedDialog(state.selectedBadgeSlug);
         return;
@@ -3535,16 +4967,22 @@
     document.addEventListener("visibilitychange", function () {
       if (document.hidden) {
         clearPollTimer();
+        state.wallboard.nextPollAtMs = 0;
+        syncWallboardTimers();
         refs.pollStatus.textContent = t("Auto-refresh paused while this tab is hidden.", "Actualisation auto en pause lorsque l'onglet est masqué.");
       } else {
         updateRelativeAges();
         var ageSinceFetch = Date.now() - state.lastFetchAttemptMs;
         var staleInfo = computeStale(state.generatedAt, Date.now());
-        if (ageSinceFetch >= BASE_POLL_MS || staleInfo.stale || state.fallbackActive) {
+        var activeWait = state.wallboard.active
+          ? Math.max(BASE_POLL_MS, (state.wallboard.config.refreshSec || 60) * 1000)
+          : BASE_POLL_MS;
+        if (ageSinceFetch >= activeWait || staleInfo.stale || state.fallbackActive) {
           fetchSnapshot(false);
         } else {
-          scheduleNextPoll(BASE_POLL_MS - ageSinceFetch);
+          scheduleNextPoll(activeWait - ageSinceFetch);
         }
+        syncWallboardTimers();
       }
     });
   }
@@ -3623,6 +5061,21 @@
     refs.statusSelect = getEl("status-filter");
     refs.caOnlyCheck = getEl("ca-only-filter");
     refs.searchInput = getEl("search-filter");
+    refs.mobileFiltersToggle = getEl("mobile-filters-toggle");
+    refs.filterDrawerBody = getEl("filter-drawer-body");
+    refs.openWallboardBtn = getEl("open-wallboard-btn");
+    refs.wallboardHud = getEl("wallboard-hud");
+    refs.wallboardStudio = getEl("wallboard-studio");
+    refs.wallboardStudioHeading = getEl("wallboard-studio-heading");
+    refs.wallboardStudioNote = getEl("wallboard-studio-note");
+    refs.wallboardStudioActions = getEl("wallboard-studio-actions");
+    refs.wallboardStudioBody = getEl("wallboard-studio-body");
+    refs.wallboardBreachesSection = getEl("wallboard-breaches-section");
+    refs.wallboardBreachesLink = getEl("wallboard-breaches-link");
+    refs.wallboardBreachesList = getEl("wallboard-breaches-list");
+    refs.wallboardKioskBar = getEl("wallboard-kiosk-bar");
+    refs.wallboardShowStudioBtn = getEl("wallboard-show-studio-btn");
+    refs.wallboardExitKioskBtn = getEl("wallboard-exit-kiosk-btn");
     refs.refreshBtn = getEl("refresh-btn");
     refs.clearFiltersBtn = getEl("clear-filters-btn");
     refs.resultsCount = getEl("results-count");
@@ -3654,8 +5107,15 @@
     refs.copyTableMdBtn = getEl("copy-table-md-btn");
     refs.copyTableHtmlBtn = getEl("copy-table-html-btn");
 
-    // Load stored preferences + merge shareable #pin= hash
+    // Load stored preferences + merge shareable #pin= / #wb= hash
     state.lang = readStoredLang();
+    state.wallboard.savedPresets = readStoredWallboards();
+    var initWb = parseWallboardHash(window.location.hash, window.location.search);
+    if (initWb.active) {
+      state.wallboard.active = true;
+      state.wallboard.config = initWb.config;
+      state.wallboard.studioOpen = false;
+    }
     var storedPins = readStoredPins();
     var hashPins = parsePinsHash(window.location.hash);
     if (hashPins.length > 0) {
@@ -3678,10 +5138,13 @@
     }
 
     applyTheme(readStoredTheme(), false);
+    applyWallboardDomAttributes();
     applyStaticTranslations();
     setupDialogs();
     bindEvents();
     syncFilterControls();
+    renderWallboardHud();
+    syncWallboardTimers();
     fetchSnapshot(false);
     loadNetworkPulse();
     if (window.location.hash === "#feeds") {

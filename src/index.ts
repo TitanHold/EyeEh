@@ -13,6 +13,7 @@ import { fetchDueCanadianNetworkHealth } from "./adapters/network-health.ts";
 import { fetchRadarCaSummary } from "./adapters/radar-ca.ts";
 import { pollPlatformProbe } from "./adapters/platform-probe.ts";
 import { pollVendorAdvisory } from "./adapters/vendor-advisories.ts";
+import { VENDOR_DNS_META_KEY, probeDueVendorDnsBatch } from "./adapters/vendor-doh.ts";
 import {
   MAX_AI_CALLS_PER_TICK,
   analyzeBreachWithAi,
@@ -54,6 +55,7 @@ import {
   loadRecentBreaches,
   loadRecentIncidents,
   loadRecentNetworkEvents,
+  loadTodayQuotaUsage,
   persistShardResults,
   persistVendorAdvisories,
   pruneRetentionTick,
@@ -630,6 +632,21 @@ export async function runPollTick(
           actualWrites += rsUp.rowsWritten;
           syncMap.set("net_radar_ca", radarSyncRow);
           networkDidWork = true;
+        } else if (fetchedNet.fetchCount === 0) {
+          // Staggered idle-slot DoH + DNSSEC validation across 4 vendor hostnames when core network batch is idle.
+          const quotaCheck = await loadTodayQuotaUsage(env.EYEEH_DB, utcDay);
+          actualReads += quotaCheck.rowsRead;
+          actualWrites += quotaCheck.rowsWritten;
+          if (quotaCheck.d1Writes < 23_000) {
+            const dohRes = await probeDueVendorDnsBatch(metaMap.get(VENDOR_DNS_META_KEY), nowMs, fetchImpl);
+            if (dohRes.updatedMeta !== null) {
+              const vmUp = await upsertNetworkMeta(env.EYEEH_DB, [dohRes.updatedMeta]);
+              actualReads += vmUp.rowsRead;
+              actualWrites += vmUp.rowsWritten;
+              metaMap.set(dohRes.updatedMeta.meta_key, dohRes.updatedMeta);
+              networkDidWork = true;
+            }
+          }
         }
       }
 

@@ -23,6 +23,8 @@ const ADAPTER_SET: ReadonlySet<string> = new Set<string>(ADAPTER_KINDS);
 const ADVISORY_ADAPTER_SET: ReadonlySet<string> = new Set<string>(ADVISORY_ADAPTER_KINDS);
 const PROBE_TYPE_SET: ReadonlySet<string> = new Set<string>(PROBE_TYPES);
 const ASN_ROLE_SET: ReadonlySet<string> = new Set<string>(ASN_ROLES);
+const ALLOWED_PROBE_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS"]);
+
 
 const STATUS_PAGE_HOST_SUBSTRINGS = [
   "statuspage.io",
@@ -173,17 +175,35 @@ function validateCatalog(input: unknown): ServicesCatalog {
       if (cfg.secondary_url !== undefined) {
         validateProbeUrl(cfg.secondary_url, allowedHosts, `${slug}.probe_config.secondary_url`);
       }
+      if (typeof cfg.method !== "string" || !ALLOWED_PROBE_METHODS.has(cfg.method)) {
+        throw new Error(`Service ${slug} has invalid probe_config.method: ${String(cfg.method)}`);
+      }
       if (!Array.isArray(cfg.expect_status) || cfg.expect_status.length === 0) {
         throw new Error(`Service ${slug} probe_config.expect_status must be non-empty`);
       }
+      if (
+        cfg.method === "HEAD" &&
+        (cfg.expect_body_contains !== undefined ||
+          cfg.expect_json_keys !== undefined ||
+          cfg.expect_json_nonempty !== undefined ||
+          cfg.expect_json_equals !== undefined)
+      ) {
+        throw new Error(`Service ${slug} HEAD probe cannot define body or JSON assertions`);
+      }
+      const hasExpectHeaders =
+        typeof cfg.expect_headers === "object" &&
+        cfg.expect_headers !== null &&
+        !Array.isArray(cfg.expect_headers) &&
+        Object.keys(cfg.expect_headers as Record<string, unknown>).length > 0;
       const expectsAuth = cfg.expect_status.some((st) => st === 401 || st === 403);
       if (
         expectsAuth &&
         typeof cfg.expect_content_type !== "string" &&
-        typeof cfg.expect_body_contains !== "string"
+        typeof cfg.expect_body_contains !== "string" &&
+        !hasExpectHeaders
       ) {
         throw new Error(
-          `Service ${slug} accepting 401/403 must declare expect_content_type or expect_body_contains`,
+          `Service ${slug} accepting 401/403 must declare expect_content_type, expect_body_contains, or expect_headers`,
         );
       }
     }

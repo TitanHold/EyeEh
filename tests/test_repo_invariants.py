@@ -454,6 +454,81 @@ class TestRepoInvariants(unittest.TestCase):
                 with self.assertRaises(AssertionError):
                     verify_repo._validate_https_url(url, ["status.example.com"], "bad")
 
+    def test_verify_services_probe_diversity_and_head_contract(self) -> None:
+        config, _ = verify_repo.verify_services_config(REPO_ROOT)
+        probe_types = {
+            svc["probe_type"] for svc in config["services"] if svc.get("probe_type")
+        }
+        self.assertGreaterEqual(len(probe_types), 8)
+        for required_type in (
+            "oidc_discovery",
+            "jwks_keys",
+            "api_health",
+            "api_auth_gateway",
+            "cors_preflight",
+            "http_head",
+            "bgp_as_overview",
+        ):
+            self.assertIn(required_type, probe_types)
+
+        def write_and_verify(mutated_services: list[dict]) -> None:
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                mutated = dict(config, services=mutated_services)
+                _write_utf8_lf(
+                    root / "config" / "services.json",
+                    json.dumps(mutated, indent=2) + "\n",
+                )
+                verify_repo.verify_services_config(root)
+
+        # HEAD probes must not carry body or JSON assertions
+        bad_head_cases = [
+            {"expect_body_contains": "ok"},
+            {"expect_json_keys": ["status"]},
+            {"expect_json_nonempty": ["keys"]},
+            {"expect_json_equals": {"ok": True}},
+        ]
+        for extra in bad_head_cases:
+            with self.subTest(extra=extra):
+                mutated = [dict(s) for s in config["services"]]
+                target = dict(mutated[0])
+                target["probe_type"] = "http_head"
+                target["probe_config"] = {
+                    "url": target["probe_endpoint"],
+                    "method": "HEAD",
+                    "expect_status": [200, 204],
+                    "degraded_latency_ms": 2500,
+                    **extra,
+                }
+                mutated[0] = target
+                with self.assertRaises(AssertionError):
+                    write_and_verify(mutated)
+
+        # 401/403 probe with expect_headers passes while naked 401/403 without any content/header check fails
+        mutated_hdr = [dict(s) for s in config["services"]]
+        svc_hdr = dict(mutated_hdr[0])
+        svc_hdr["probe_type"] = "api_auth_gateway"
+        svc_hdr["probe_config"] = {
+            "url": svc_hdr["probe_endpoint"],
+            "method": "GET",
+            "expect_status": [403],
+            "expect_headers": {"x-amzn-errortype": "MissingAuthenticationTokenException"},
+            "degraded_latency_ms": 2500,
+        }
+        mutated_hdr[0] = svc_hdr
+        write_and_verify(mutated_hdr)
+
+        svc_naked = dict(svc_hdr)
+        svc_naked["probe_config"] = {
+            "url": svc_hdr["probe_endpoint"],
+            "method": "GET",
+            "expect_status": [403],
+            "degraded_latency_ms": 2500,
+        }
+        mutated_hdr[0] = svc_naked
+        with self.assertRaises(AssertionError):
+            write_and_verify(mutated_hdr)
+
 
 if __name__ == "__main__":
     unittest.main()

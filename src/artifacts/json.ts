@@ -949,6 +949,45 @@ export function buildNetworkCaJson(input: NetworkCaJsonInput): Record<string, un
     website: ix.website ? validatePublicHttpsUrl(ix.website) : null,
   }));
   const atlasSummary = parseMetaJson<AtlasCaSummary>(metaByKey, "atlas_ca_summary");
+  const rawVendorDns = metaByKey.get("vendor_dns_health");
+  const vendorDnsEntries: Array<{
+    slug: string;
+    host: string;
+    resolver: "cf_1111" | "google_8888";
+    status: string;
+    dns_status: number | null;
+    dnssec_ad: boolean | null;
+    answer_count: number | null;
+    ttl_min: number | null;
+    latency_ms: number | null;
+    checked_at: string | null;
+  }> = [];
+  if (rawVendorDns?.payload_json) {
+    try {
+      const parsed = JSON.parse(rawVendorDns.payload_json) as { entries?: Record<string, Record<string, unknown>> };
+      if (parsed && typeof parsed.entries === "object" && parsed.entries !== null) {
+        for (const [slug, val] of Object.entries(parsed.entries)) {
+          if (!val || typeof val.host !== "string") continue;
+          const checkedMs = typeof val.checked_at_ms === "number" ? val.checked_at_ms : 0;
+          vendorDnsEntries.push({
+            slug,
+            host: val.host,
+            resolver: val.resolver === "google_8888" ? "google_8888" : "cf_1111",
+            status: typeof val.status === "string" ? val.status : "unknown",
+            dns_status: typeof val.dns_status === "number" ? val.dns_status : null,
+            dnssec_ad: typeof val.dnssec_ad === "boolean" ? val.dnssec_ad : null,
+            answer_count: typeof val.answer_count === "number" ? val.answer_count : null,
+            ttl_min: typeof val.ttl_min === "number" ? val.ttl_min : null,
+            latency_ms: typeof val.latency_ms === "number" ? val.latency_ms : null,
+            checked_at: checkedMs > 0 ? toIsoOrNull(checkedMs) : null,
+          });
+        }
+      }
+    } catch {
+      // Ignore malformed vendor_dns_health meta row.
+    }
+  }
+  vendorDnsEntries.sort((a, b) => a.slug.localeCompare(b.slug));
   const radarSummary = parseMetaJson<RadarCaSummary>(metaByKey, "radar_ca_summary") ?? {
     status: "token_required",
     license: "CC BY-NC 4.0",
@@ -985,6 +1024,9 @@ export function buildNetworkCaJson(input: NetworkCaJsonInput): Record<string, un
     networks_unknown: networksOut.filter((n) => n.status === "unknown").length,
     dns_healthy: dnsOut.filter((d) => d.status === "operational").length,
     dns_total: dnsOut.length,
+    vendor_dns_checked: vendorDnsEntries.length,
+    vendor_dns_healthy: vendorDnsEntries.filter((v) => v.status === "operational").length,
+    vendor_dns_dnssec: vendorDnsEntries.filter((v) => v.dnssec_ad === true).length,
     active_events: eventsOut.filter((e) => e.ended_at === null).length,
     recent_events: eventsOut.length,
     ixp_count: ixps.length,
@@ -1008,6 +1050,7 @@ export function buildNetworkCaJson(input: NetworkCaJsonInput): Record<string, un
     atlas_summary: atlasSummary,
     radar: radarSummary,
     dns_resolvers: dnsOut,
+    vendor_dns: vendorDnsEntries,
     networks: networksOut,
     ixps,
     events: eventsOut,

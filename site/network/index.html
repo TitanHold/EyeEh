@@ -22,8 +22,8 @@
   <link rel="alternate" type="application/rss+xml" title="EyeEh Service Status RSS 2.0" href="https://data.eyeeh.ca/rss.xml">
   <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Breaches &amp; Advisories RSS 2.0" href="https://data.eyeeh.ca/breaches.xml">
   <link rel="alternate" type="application/atom+xml" title="EyeEh Incident Atom Feed" href="https://data.eyeeh.ca/feed.xml">
-  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=11">
-  <script src="/assets/js/network.js?v=3" defer></script>
+  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=12">
+  <script src="/assets/js/network.js?v=4" defer></script>
 </head>
 <body>
   <a href="#main-content" class="skip-link visually-hidden" data-i18n="skip_to_main">Skip to main content</a>
@@ -148,6 +148,14 @@
       <div id="dns-grid" class="dns-grid"></div>
     </section>
 
+    <section id="vendor-dns-section" aria-labelledby="vendor-dns-heading">
+      <div class="section-heading-row">
+        <h2 id="vendor-dns-heading" data-i18n="vendor_dns_heading">Monitored Service Host DNS &amp; DNSSEC</h2>
+        <p id="vendor-dns-summary" class="section-note" data-i18n="vendor_dns_note">Staggered DoH A/DNSSEC verification across monitored vendor hostnames (1.1.1.1 &amp; 8.8.8.8).</p>
+      </div>
+      <div id="vendor-dns-wrap" class="table-wrap"></div>
+    </section>
+
     <section id="radar-section" aria-labelledby="radar-heading">
       <div class="section-heading-row">
         <h2 id="radar-heading" data-i18n="radar_heading">Cloudflare Radar Canada Overview</h2>
@@ -170,20 +178,23 @@
       </div>
 
       <div class="toolbar">
-        <div class="category-bar" role="group" aria-label="Filter by network tier" data-i18n-aria="tier_group">
-          <button type="button" class="cat-btn" data-tier="all" aria-pressed="true" data-i18n="tier_all">All</button>
-          <button type="button" class="cat-btn" data-tier="national" aria-pressed="false" data-i18n="tier_national">National Backbones</button>
-          <button type="button" class="cat-btn" data-tier="regional" aria-pressed="false" data-i18n="tier_regional">Regional Carriers</button>
-          <button type="button" class="cat-btn" data-tier="independent" aria-pressed="false" data-i18n="tier_independent">Independent ISPs</button>
-          <button type="button" class="cat-btn" data-tier="satellite_infra" aria-pressed="false" data-i18n="tier_satellite_infra">Satellite &amp; CA Infra</button>
-        </div>
-        <div class="control-row">
+        <div class="control-row control-row--primary">
           <div class="field field-search">
             <label for="isp-search"><span data-i18n="label_search">Search</span> <kbd class="kbd-hint" aria-hidden="true">/</kbd></label>
             <input id="isp-search" type="search" placeholder="Filter by ISP, ASN (e.g. AS5769), region, or holder" autocomplete="off" data-i18n-placeholder="search_placeholder">
           </div>
-          <div class="field field-actions">
+          <div class="field field-actions control-row-actions">
+            <button type="button" id="net-filters-toggle" class="btn btn-secondary mobile-filters-toggle" aria-expanded="false" aria-controls="net-filter-drawer" data-i18n="btn_filters">Filters</button>
             <button type="button" id="net-refresh-btn" class="btn btn-secondary" data-i18n="btn_refresh">Refresh</button>
+          </div>
+        </div>
+        <div id="net-filter-drawer" class="filter-drawer-body" data-mobile-open="false">
+          <div class="category-bar" role="group" aria-label="Filter by network tier" data-i18n-aria="tier_group">
+            <button type="button" class="cat-btn" data-tier="all" aria-pressed="true" data-i18n="tier_all">All</button>
+            <button type="button" class="cat-btn" data-tier="national" aria-pressed="false" data-i18n="tier_national">National Backbones</button>
+            <button type="button" class="cat-btn" data-tier="regional" aria-pressed="false" data-i18n="tier_regional">Regional Carriers</button>
+            <button type="button" class="cat-btn" data-tier="independent" aria-pressed="false" data-i18n="tier_independent">Independent ISPs</button>
+            <button type="button" class="cat-btn" data-tier="satellite_infra" aria-pressed="false" data-i18n="tier_satellite_infra">Satellite &amp; CA Infra</button>
           </div>
         </div>
         <div class="results-meta export-row">

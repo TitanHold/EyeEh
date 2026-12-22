@@ -25,8 +25,10 @@ import {
   toHourBucketMs,
   toUtcDay,
   upsertArtifactDigests,
+  upsertNetworkIspStates,
 } from "../../src/d1-ledger.ts";
 import worker, { computeR2Key, runPollTick } from "../../src/index.ts";
+import { CANADIAN_NETWORKS } from "../../src/network-registry.ts";
 import { publishArtifactsDelta } from "../../src/r2-publisher.ts";
 import type {
   ArtifactDigestRow,
@@ -37,6 +39,7 @@ import type {
   DailyRollupRow,
   Env,
   FeedSyncStateRow,
+  FetchLike,
   HourlyRollupRow,
   IncidentRow,
   PollResult,
@@ -103,6 +106,8 @@ class MockD1Database implements D1LikeDatabase {
   readonly quotaLedger = new Map<string, QuotaLedgerRow>();
   readonly breaches = new Map<string, BreachRow>();
   readonly feedSyncState = new Map<string, FeedSyncStateRow>();
+  readonly networkMeta = new Map<string, { meta_key: string; payload_json: string; updated_at_ms: number }>();
+  readonly networkIsps = new Map<number, Record<string, unknown>>();
   readonly pollCache = new Map<string, { cache_key: string; payload_json: string; updated_at_ms: number }>();
   readonly batchSizes: number[] = [];
   private nextTransitionId = 1;
@@ -871,7 +876,72 @@ class MockD1Database implements D1LikeDatabase {
       return { results: [], success: true, meta: { rows_read: 0, rows_written: 0, changes: 0 } };
     }
 
-    if (sql.includes("FROM network_isp_state") || sql.includes("FROM network_dns_state") || sql.includes("FROM network_events") || sql.includes("FROM network_meta")) {
+    if (sql.includes("FROM quota_ledger")) {
+      const utcDay = params[0] as string;
+      const row = this.quotaLedger.get(utcDay);
+      return {
+        results: row ? [row as unknown as Record<string, unknown>] : [],
+        success: true,
+        meta: { rows_read: row ? 1 : 0, rows_written: 0 },
+      };
+    }
+
+    if (sql.includes("FROM network_meta")) {
+      const rows = [...this.networkMeta.values()];
+      return { results: rows as unknown as Record<string, unknown>[], success: true, meta: { rows_read: rows.length, rows_written: 0 } };
+    }
+
+    if (sql.startsWith("INSERT INTO network_meta")) {
+      const [metaKey, payloadJson, updatedAtMs] = params as [string, string, number];
+      const prev = this.networkMeta.get(metaKey);
+      if (prev && prev.payload_json === payloadJson) {
+        return { results: [], success: true, meta: { rows_read: 1, rows_written: 0, changes: 0 } };
+      }
+      this.networkMeta.set(metaKey, { meta_key: metaKey, payload_json: payloadJson, updated_at_ms: updatedAtMs });
+      return { results: [], success: true, meta: { rows_read: 0, rows_written: 1, changes: 1 } };
+    }
+
+    if (sql.includes("FROM network_isp_state")) {
+      const rows = [...this.networkIsps.values()].sort((a, b) => Number(a.asn) - Number(b.asn));
+      return { results: rows, success: true, meta: { rows_read: rows.length, rows_written: 0 } };
+    }
+
+    if (sql.startsWith("INSERT INTO network_isp_state")) {
+      const asn = Number(params[0]);
+      this.networkIsps.set(asn, {
+        asn,
+        slug: params[1],
+        name: params[2],
+        tier: params[3],
+        region: params[4],
+        announced: params[5],
+        holder: params[6],
+        v4_prefixes_ris: params[7],
+        v6_prefixes_ris: params[8],
+        v4_ips: params[9],
+        v6_48s: params[10],
+        ris_peers_v4_seeing: params[11],
+        ris_peers_v4_total: params[12],
+        ris_peers_v6_seeing: params[13],
+        ris_peers_v6_total: params[14],
+        observed_neighbours: params[15],
+        ioda_bgp_latest: params[16],
+        ioda_bgp_baseline: params[17],
+        ioda_ping_latest: params[18],
+        atlas_probes_connected: params[19],
+        atlas_probes_disconnected: params[20],
+        atlas_anchors: params[21],
+        last_ripestat_at_ms: params[22],
+        last_ioda_at_ms: params[23],
+        last_atlas_at_ms: params[24],
+        status: params[25],
+        status_detail: params[26],
+        updated_at_ms: params[27],
+      });
+      return { results: [], success: true, meta: { rows_read: 0, rows_written: 1, changes: 1 } };
+    }
+
+    if (sql.includes("FROM network_dns_state") || sql.includes("FROM network_events")) {
       return { results: [], success: true, meta: { rows_read: 0, rows_written: 0 } };
     }
 
@@ -906,8 +976,73 @@ class MockR2Bucket implements R2LikeBucket {
   }
 }
 
+function assignDotPath(root: Record<string, unknown> | unknown[], dotPath: string, value: unknown): void {
+  const parts = dotPath.split(".");
+  let cursor: Record<string, unknown> | unknown[] = root;
+  for (let i = 0; i < parts.length; i += 1) {
+    const part = parts[i];
+    const isLast = i === parts.length - 1;
+    const nextPart = parts[i + 1];
+    const nextIsIndex = nextPart !== undefined && /^\d+$/.test(nextPart);
+    if (Array.isArray(cursor)) {
+      const idx = Number(part);
+      if (isLast) {
+        cursor[idx] = value;
+      } else {
+        if (!cursor[idx] || typeof cursor[idx] !== "object") {
+          cursor[idx] = nextIsIndex ? [] : {};
+        }
+        cursor = cursor[idx] as Record<string, unknown> | unknown[];
+      }
+    } else {
+      if (isLast) {
+        cursor[part] = value;
+      } else {
+        if (!cursor[part] || typeof cursor[part] !== "object") {
+          cursor[part] = nextIsIndex ? [] : {};
+        }
+        cursor = cursor[part] as Record<string, unknown> | unknown[];
+      }
+    }
+  }
+}
+
+function buildMockBodyForProbe(pc: NonNullable<(typeof SERVICES)[number]["probe_config"]>, probeType: string | null): string {
+  if (pc.method === "HEAD") {
+    return "";
+  }
+  const needsJson =
+    probeType === "jwks_keys" ||
+    Boolean(pc.expect_json_keys?.length) ||
+    Boolean(pc.expect_json_nonempty?.length) ||
+    Boolean(pc.expect_json_equals && Object.keys(pc.expect_json_equals).length > 0);
+  if (!needsJson) {
+    return pc.expect_body_contains ? `ok ${pc.expect_body_contains}` : "ok";
+  }
+  const startsWithArray =
+    (pc.expect_json_keys ?? []).some((p) => /^\d+\./.test(p)) ||
+    (pc.expect_json_nonempty ?? []).some((p) => /^\d+\./.test(p));
+  const obj: Record<string, unknown> | unknown[] = startsWithArray ? [] : {};
+  if (probeType === "jwks_keys" && !Array.isArray(obj)) {
+    obj.keys = [{ kty: "RSA", kid: "test-kid" }];
+  }
+  for (const p of pc.expect_json_nonempty ?? []) {
+    assignDotPath(obj, p, ["sample"]);
+  }
+  for (const p of pc.expect_json_keys ?? []) {
+    assignDotPath(obj, p, p.endsWith("kty") ? "RSA" : "ok");
+  }
+  for (const [p, v] of Object.entries(pc.expect_json_equals ?? {})) {
+    assignDotPath(obj, p, v);
+  }
+  if (pc.expect_body_contains && !Array.isArray(obj) && pc.expect_body_contains.length > 0) {
+    obj._marker = pc.expect_body_contains;
+  }
+  return JSON.stringify(obj);
+}
+
 function makeFakeFetch(requestedUrls: string[]) {
-  const byUrl = new Map<string, { status: number; ct: string; body: string }>();
+  const byUrl = new Map<string, { status: number; headers: Record<string, string>; body: string }>();
   for (const svc of SERVICES) {
     if (!svc.probe_config) {
       continue;
@@ -917,21 +1052,23 @@ function makeFakeFetch(requestedUrls: string[]) {
     const ct = pc.expect_content_type
       ? (pc.expect_content_type.includes("/") ? pc.expect_content_type : `application/${pc.expect_content_type}`)
       : "text/plain";
-    const body = pc.expect_body_contains
-      ? `ok ${pc.expect_body_contains}`
-      : "ok";
-    byUrl.set(pc.url, { status, ct, body });
+    const headers: Record<string, string> = { "Content-Type": ct };
+    for (const [hk, hv] of Object.entries(pc.expect_headers ?? {})) {
+      headers[hk] = hv || "ok";
+    }
+    const body = buildMockBodyForProbe(pc, svc.probe_type);
+    byUrl.set(pc.url, { status, headers, body });
     if (pc.secondary_url) {
-      byUrl.set(pc.secondary_url, { status, ct, body });
+      byUrl.set(pc.secondary_url, { status, headers, body });
     }
   }
   return async (input: string, _init?: RequestInit): Promise<Response> => {
     requestedUrls.push(input);
     const match = byUrl.get(input);
     if (match) {
-      return new Response(match.body, {
+      return new Response(match.status === 204 ? null : match.body, {
         status: match.status,
-        headers: { "Content-Type": match.ct },
+        headers: match.headers,
       });
     }
     return new Response("not found", { status: 404, headers: { "Content-Type": "text/plain" } });
@@ -1739,5 +1876,186 @@ describe("route-less Worker fetch() and 3-shard runPollTick() (E2, E4, E5, E10)"
     assert.ok(yestRollup);
     assert.equal(yestRollup.checks_total, lateEntry.checks_total);
     assert.equal(yestRollup.worst_status, "degraded");
+  });
+
+  it("D1 budget & idle vendor DoH: skips tick on exhausted quota, protects >= 23k write reserve, and publishes vendor_dns in idle window", async () => {
+    const idleTickMs = Date.parse("2026-12-22T12:18:00.000Z"); // 18 % 15 = 3 > 1, isNetworkWindow (:18)
+    const utcDay = toUtcDay(idleTickMs);
+
+    // 1. Exhausted daily D1 write quota immediately skips tick with 0 external fetches and 0 R2 puts
+    const fullDb = new MockD1Database();
+    const fullR2 = new MockR2Bucket();
+    await reserveQuota(fullDb, utcDay, 0, QUOTA_LIMITS.D1_WRITES, 0, idleTickMs);
+    let blockedFetchCalls = 0;
+    const blockedRes = await runPollTick(
+      {
+        EYEEH_DB: fullDb,
+        EYEEH_SNAPSHOTS: fullR2,
+        PUBLIC_DATA_ORIGIN: "https://data.eyeeh.ca",
+        PUBLIC_SITE_ORIGIN: "https://eyeeh.ca",
+        SHARD_COUNT: "3",
+      },
+      idleTickMs,
+      async () => {
+        blockedFetchCalls += 1;
+        throw new Error("must not fetch");
+      },
+    );
+    assert.equal(blockedRes.skipped, true);
+    assert.equal(blockedRes.reason, "quota_exceeded");
+    assert.equal(blockedFetchCalls, 0);
+    assert.equal(fullR2.putLog.length, 0);
+
+    // Seed all network + breach sync states & breach digests so needBreaches=false and isNetworkWindow triggers cleanly
+    const seedFreshNetSync = async (db: MockD1Database): Promise<void> => {
+      for (const key of [
+        "net_doh_ca",
+        "net_ioda_ca",
+        "net_atlas_ca",
+        "net_ripestat_ca",
+        "net_peeringdb_ixps",
+        "net_radar_ca",
+        "net_ripestat_asns",
+      ]) {
+        await db
+          .prepare(
+            "INSERT INTO feed_sync_state (feed_key, etag, last_modified, content_sha256, last_synced_at_ms, last_status) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+          )
+          .bind(key, null, null, null, idleTickMs - 30_000, 200)
+          .run();
+      }
+      await upsertArtifactDigests(
+        db,
+        [
+          {
+            artifact_key: computeR2Key("/v1/breaches.json"),
+            content_sha256: "seed",
+            cache_control: "public, max-age=300",
+            content_type: "application/json",
+            byte_length: 2,
+            published_at_ms: idleTickMs - 30_000,
+          },
+          {
+            artifact_key: computeR2Key("/breaches.xml"),
+            content_sha256: "seed",
+            cache_control: "public, max-age=300",
+            content_type: "application/rss+xml",
+            byte_length: 2,
+            published_at_ms: idleTickMs - 30_000,
+          },
+        ],
+      );
+      await upsertNetworkIspStates(
+        db,
+        CANADIAN_NETWORKS.map((n) => ({
+          asn: n.asn,
+          slug: n.slug,
+          name: n.name,
+          tier: n.tier,
+          region: n.region,
+          announced: 1,
+          holder: null,
+          v4_prefixes_ris: null,
+          v6_prefixes_ris: null,
+          v4_ips: null,
+          v6_48s: null,
+          ris_peers_v4_seeing: null,
+          ris_peers_v4_total: null,
+          ris_peers_v6_seeing: null,
+          ris_peers_v6_total: null,
+          observed_neighbours: null,
+          ioda_bgp_latest: null,
+          ioda_bgp_baseline: null,
+          ioda_ping_latest: null,
+          atlas_probes_connected: null,
+          atlas_probes_disconnected: null,
+          atlas_anchors: null,
+          last_ripestat_at_ms: idleTickMs - 30_000,
+          last_ioda_at_ms: idleTickMs - 30_000,
+          last_atlas_at_ms: idleTickMs - 30_000,
+          status: "operational",
+          status_detail: "Seeded operational",
+          updated_at_ms: idleTickMs - 30_000,
+        })),
+      );
+    };
+
+    const fetchedUrls: string[] = [];
+    const baseFakeFetch = makeFakeFetch(fetchedUrls);
+    const dohFriendlyFetch: FetchLike = async (input, init) => {
+      const u = String(input);
+      if (u.includes("cloudflare-dns.com") || u.includes("dns.google")) {
+        return new Response(
+          JSON.stringify({
+            Status: 0,
+            AD: true,
+            Answer: [{ type: 1, TTL: 120, data: "198.51.100.42" }],
+          }),
+          { status: 200, headers: { "content-type": "application/dns-json" } },
+        );
+      }
+      return baseFakeFetch(u, init);
+    };
+
+    // 2. Near-ceiling daily D1 writes (>= 23,000) skips vendor_dns_health while completing core service probes
+    const highWriteDb = new MockD1Database();
+    const highWriteR2 = new MockR2Bucket();
+    await seedFreshNetSync(highWriteDb);
+    await reserveQuota(highWriteDb, utcDay, 100, 23_100, 0, idleTickMs);
+    const highWriteSummary = await runPollTick(
+      {
+        EYEEH_DB: highWriteDb,
+        EYEEH_SNAPSHOTS: highWriteR2,
+        PUBLIC_DATA_ORIGIN: "https://data.eyeeh.ca",
+        PUBLIC_SITE_ORIGIN: "https://eyeeh.ca",
+        SHARD_COUNT: "3",
+      },
+      idleTickMs,
+      dohFriendlyFetch,
+    );
+    assert.equal(highWriteSummary.skipped, false);
+    assert.equal(highWriteDb.networkMeta.has("vendor_dns_health"), false);
+
+    // 3. Healthy write headroom inside idle isNetworkWindow polls 4 vendor DoH targets & publishes /v1/network-ca.json
+    const idleDb = new MockD1Database();
+    const idleR2 = new MockR2Bucket();
+    const capturedBodies = new Map<string, string>();
+    const wrappedR2: R2LikeBucket = {
+      async put(key: string, value: string, options?: R2PutOptions) {
+        capturedBodies.set(key, value);
+        return idleR2.put(key, value, options);
+      },
+    };
+    await seedFreshNetSync(idleDb);
+    await reserveQuota(idleDb, utcDay, 50, 100, 0, idleTickMs);
+    const idleSummary = await runPollTick(
+      {
+        EYEEH_DB: idleDb,
+        EYEEH_SNAPSHOTS: wrappedR2,
+        PUBLIC_DATA_ORIGIN: "https://data.eyeeh.ca",
+        PUBLIC_SITE_ORIGIN: "https://eyeeh.ca",
+        SHARD_COUNT: "3",
+      },
+      idleTickMs,
+      dohFriendlyFetch,
+    );
+    assert.equal(idleSummary.skipped, false);
+    assert.equal(idleDb.networkMeta.has("vendor_dns_health"), true);
+    const netBody = capturedBodies.get("v1/network-ca.json");
+    assert.ok(netBody, "Expected v1/network-ca.json published when vendor_dns_health updated");
+    const netPayload = JSON.parse(netBody) as {
+      summary?: {
+        vendor_dns_checked: number;
+        vendor_dns_healthy: number;
+        vendor_dns_dnssec: number;
+      };
+      vendor_dns?: unknown[];
+    };
+    assert.ok(netPayload.summary);
+    assert.equal(netPayload.summary.vendor_dns_checked, 4);
+    assert.equal(netPayload.summary.vendor_dns_healthy, 4);
+    assert.equal(netPayload.summary.vendor_dns_dnssec, 4);
+    assert.ok(Array.isArray(netPayload.vendor_dns));
+    assert.equal(netPayload.vendor_dns.length, 4);
   });
 });

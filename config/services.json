@@ -39,7 +39,13 @@
         ],
         "expect_content_type": "json",
         "expect_body_contains": "token_endpoint",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_keys": [
+          "issuer",
+          "authorization_endpoint",
+          "token_endpoint",
+          "jwks_uri"
+        ]
       },
       "network": {
         "service_hosts": [
@@ -100,7 +106,14 @@
         ],
         "expect_content_type": "json",
         "expect_body_contains": "portal",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_keys": [
+          "0.portal",
+          "0.authentication.loginEndpoint"
+        ],
+        "expect_json_nonempty": [
+          "0.authentication.audiences"
+        ]
       },
       "network": {
         "service_hosts": [
@@ -163,7 +176,13 @@
         ],
         "expect_content_type": "json",
         "expect_body_contains": "token_endpoint",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_keys": [
+          "issuer",
+          "authorization_endpoint",
+          "token_endpoint",
+          "jwks_uri"
+        ]
       },
       "network": {
         "service_hosts": [
@@ -222,7 +241,14 @@
         ],
         "expect_content_type": "json",
         "expect_body_contains": "discovery#directoryList",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_equals": {
+          "kind": "discovery#directoryList",
+          "discoveryVersion": "v1"
+        },
+        "expect_json_nonempty": [
+          "items"
+        ]
       },
       "network": {
         "service_hosts": [
@@ -353,7 +379,14 @@
         ],
         "expect_content_type": "json",
         "expect_body_contains": "\"success\":true",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_equals": {
+          "success": true
+        },
+        "expect_json_nonempty": [
+          "result.ipv4_cidrs",
+          "result.ipv6_cidrs"
+        ]
       },
       "network": {
         "service_hosts": [
@@ -410,18 +443,24 @@
         "token.actions.githubusercontent.com"
       ],
       "adapter": "platform_probe",
-      "probe_endpoint": "https://token.actions.githubusercontent.com/.well-known/openid-configuration",
-      "probe_type": "oidc_discovery",
-      "probe_docs_url": "https://docs.github.com/en/actions/concepts/security/openid-connect",
+      "probe_endpoint": "https://token.actions.githubusercontent.com/.well-known/jwks",
+      "probe_type": "jwks_keys",
+      "probe_docs_url": "https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/about-security-hardening-with-openid-connect",
       "probe_config": {
-        "url": "https://token.actions.githubusercontent.com/.well-known/openid-configuration",
+        "url": "https://token.actions.githubusercontent.com/.well-known/jwks",
         "method": "GET",
         "expect_status": [
           200
         ],
         "expect_content_type": "json",
-        "expect_body_contains": "issuer",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_keys": [
+          "keys.0.kty",
+          "keys.0.kid"
+        ],
+        "expect_json_nonempty": [
+          "keys"
+        ]
       },
       "network": {
         "service_hosts": [
@@ -454,7 +493,7 @@
         "bgp_monitor_ready": true
       },
       "region_filters": [],
-      "notes": "Direct GitHub Actions OIDC discovery endpoint (AS36459, avoids shared-egress REST API 60/hr rate limit); official Statuspage v2 advisories also tracked.",
+      "notes": "Direct GitHub OIDC JWKS signing-key endpoint (AS36459); official status page linked for visitors.",
       "advisory_config": {
         "adapter": "statuspage_incidents",
         "url": "https://www.githubstatus.com/api/v2/incidents/unresolved.json"
@@ -484,7 +523,10 @@
         ],
         "expect_content_type": "json",
         "expect_body_contains": "\"ok\":true",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_equals": {
+          "ok": true
+        }
       },
       "network": {
         "service_hosts": [
@@ -533,18 +575,23 @@
         "status.zoom.us"
       ],
       "adapter": "platform_probe",
-      "probe_endpoint": "https://zoom.us/.well-known/openid-configuration",
-      "probe_type": "oidc_discovery",
+      "probe_endpoint": "https://zoom.us/oauth2/oidc/jwks",
+      "probe_type": "jwks_keys",
       "probe_docs_url": "https://developers.zoom.us/docs/integrations/oauth/",
       "probe_config": {
-        "url": "https://zoom.us/.well-known/openid-configuration",
+        "url": "https://zoom.us/oauth2/oidc/jwks",
         "method": "GET",
         "expect_status": [
           200
         ],
         "expect_content_type": "json",
-        "expect_body_contains": "issuer",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_keys": [
+          "keys.0.kty"
+        ],
+        "expect_json_nonempty": [
+          "keys"
+        ]
       },
       "network": {
         "service_hosts": [
@@ -598,18 +645,24 @@
         "auth.atlassian.com"
       ],
       "adapter": "platform_probe",
-      "probe_endpoint": "https://auth.atlassian.com/.well-known/openid-configuration",
-      "probe_type": "oidc_discovery",
+      "probe_endpoint": "https://auth.atlassian.com/.well-known/jwks.json",
+      "probe_type": "jwks_keys",
       "probe_docs_url": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/",
       "probe_config": {
-        "url": "https://auth.atlassian.com/.well-known/openid-configuration",
+        "url": "https://auth.atlassian.com/.well-known/jwks.json",
         "method": "GET",
         "expect_status": [
           200
         ],
         "expect_content_type": "json",
-        "expect_body_contains": "issuer",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_keys": [
+          "keys.0.kty",
+          "keys.0.kid"
+        ],
+        "expect_json_nonempty": [
+          "keys"
+        ]
       },
       "network": {
         "service_hosts": [
@@ -658,17 +711,19 @@
       ],
       "adapter": "platform_probe",
       "probe_endpoint": "https://my.1password.ca/api/v1/account",
-      "probe_type": "api_auth_gateway",
+      "probe_type": "cors_preflight",
       "probe_docs_url": "https://support.1password.com/regions/",
       "probe_config": {
         "url": "https://my.1password.ca/api/v1/account",
-        "method": "GET",
+        "method": "OPTIONS",
         "expect_status": [
-          401
+          204
         ],
-        "expect_content_type": "text/plain",
-        "expect_body_contains": "{}",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_headers": {
+          "strict-transport-security": "max-age=",
+          "x-content-type-options": "nosniff"
+        }
       },
       "network": {
         "service_hosts": [
@@ -720,18 +775,24 @@
         "feeds.feedburner.com"
       ],
       "adapter": "platform_probe",
-      "probe_endpoint": "https://okta.okta.com/.well-known/openid-configuration",
-      "probe_type": "oidc_discovery",
+      "probe_endpoint": "https://okta.okta.com/oauth2/v1/keys",
+      "probe_type": "jwks_keys",
       "probe_docs_url": "https://developer.okta.com/docs/reference/api/oidc/",
       "probe_config": {
-        "url": "https://okta.okta.com/.well-known/openid-configuration",
+        "url": "https://okta.okta.com/oauth2/v1/keys",
         "method": "GET",
         "expect_status": [
           200
         ],
         "expect_content_type": "json",
-        "expect_body_contains": "issuer",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_keys": [
+          "keys.0.kty",
+          "keys.0.kid"
+        ],
+        "expect_json_nonempty": [
+          "keys"
+        ]
       },
       "network": {
         "service_hosts": [
@@ -795,7 +856,13 @@
         ],
         "expect_content_type": "json",
         "expect_body_contains": "\"OK\"",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_equals": {
+          "stat": "OK"
+        },
+        "expect_json_keys": [
+          "response.time"
+        ]
       },
       "network": {
         "service_hosts": [
@@ -854,7 +921,11 @@
         ],
         "expect_content_type": "json",
         "expect_body_contains": "unauthorized",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_equals": {
+          "code": "unauthorized",
+          "httpStatusCode": 401
+        }
       },
       "network": {
         "service_hosts": [
@@ -969,7 +1040,14 @@
         ],
         "expect_content_type": "json",
         "expect_body_contains": "error",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_keys": [
+          "error",
+          "error_description"
+        ],
+        "expect_headers": {
+          "strict-transport-security": "max-age="
+        }
       },
       "network": {
         "service_hosts": [
@@ -1029,7 +1107,10 @@
         ],
         "expect_content_type": "json",
         "expect_body_contains": "errors",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_nonempty": [
+          "errors"
+        ]
       },
       "network": {
         "service_hosts": [
@@ -1078,17 +1159,18 @@
       ],
       "adapter": "platform_probe",
       "probe_endpoint": "https://api.clover.com/v3/merchants",
-      "probe_type": "api_auth_gateway",
+      "probe_type": "cors_preflight",
       "probe_docs_url": "https://docs.clover.com/dev/reference/api-reference-overview",
       "probe_config": {
         "url": "https://api.clover.com/v3/merchants",
-        "method": "GET",
+        "method": "OPTIONS",
         "expect_status": [
-          401
+          200
         ],
-        "expect_content_type": "json",
-        "expect_body_contains": "401 Unauthorized",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_headers": {
+          "strict-transport-security": "max-age="
+        }
       },
       "network": {
         "service_hosts": [
@@ -1147,7 +1229,13 @@
         ],
         "expect_content_type": "json",
         "expect_body_contains": "authorization_endpoint",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_keys": [
+          "issuer",
+          "authorization_endpoint",
+          "token_endpoint",
+          "jwks_uri"
+        ]
       },
       "network": {
         "service_hosts": [
@@ -1199,18 +1287,24 @@
         "connect.squareup.com"
       ],
       "adapter": "platform_probe",
-      "probe_endpoint": "https://connect.squareup.com/.well-known/openid-configuration",
-      "probe_type": "oidc_discovery",
+      "probe_endpoint": "https://connect.squareup.com/oauth2/users/keys",
+      "probe_type": "jwks_keys",
       "probe_docs_url": "https://developer.squareup.com/docs/oauth-api/overview",
       "probe_config": {
-        "url": "https://connect.squareup.com/.well-known/openid-configuration",
+        "url": "https://connect.squareup.com/oauth2/users/keys",
         "method": "GET",
         "expect_status": [
           200
         ],
         "expect_content_type": "json",
-        "expect_body_contains": "issuer",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_keys": [
+          "keys.0.kty",
+          "keys.0.kid"
+        ],
+        "expect_json_nonempty": [
+          "keys"
+        ]
       },
       "network": {
         "service_hosts": [
@@ -1266,16 +1360,20 @@
       ],
       "adapter": "platform_probe",
       "probe_endpoint": "https://api.stripe.com/healthcheck",
-      "probe_type": "api_health",
+      "probe_type": "http_head",
       "probe_docs_url": "https://docs.stripe.com/ips",
       "probe_config": {
         "url": "https://api.stripe.com/healthcheck",
-        "method": "GET",
+        "method": "HEAD",
         "expect_status": [
           200
         ],
-        "expect_body_contains": "api.stripe.com",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_content_type": "text/plain",
+        "expect_headers": {
+          "access-control-allow-origin": "*",
+          "strict-transport-security": "max-age="
+        }
       },
       "network": {
         "service_hosts": [
@@ -1334,7 +1432,14 @@
         ],
         "expect_content_type": "json",
         "expect_body_contains": "\"response\"",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_keys": [
+          "response.success",
+          "response.error"
+        ],
+        "expect_headers": {
+          "strict-transport-security": "max-age="
+        }
       },
       "network": {
         "service_hosts": [
@@ -1393,7 +1498,13 @@
         ],
         "expect_content_type": "json",
         "expect_body_contains": "issuer",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_keys": [
+          "issuer",
+          "authorization_endpoint",
+          "token_endpoint",
+          "jwks_uri"
+        ]
       },
       "network": {
         "service_hosts": [
@@ -1449,7 +1560,13 @@
         ],
         "expect_content_type": "json",
         "expect_body_contains": "token_endpoint",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_keys": [
+          "issuer",
+          "authorization_endpoint",
+          "token_endpoint",
+          "jwks_uri"
+        ]
       },
       "network": {
         "service_hosts": [
@@ -1497,18 +1614,23 @@
         "identity.xero.com"
       ],
       "adapter": "platform_probe",
-      "probe_endpoint": "https://identity.xero.com/.well-known/openid-configuration",
-      "probe_type": "oidc_discovery",
+      "probe_endpoint": "https://identity.xero.com/.well-known/openid-configuration/jwks",
+      "probe_type": "jwks_keys",
       "probe_docs_url": "https://developer.xero.com/documentation/guides/oauth2/overview/",
       "probe_config": {
-        "url": "https://identity.xero.com/.well-known/openid-configuration",
+        "url": "https://identity.xero.com/.well-known/openid-configuration/jwks",
         "method": "GET",
         "expect_status": [
           200
         ],
         "expect_content_type": "json",
-        "expect_body_contains": "token_endpoint",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_keys": [
+          "keys.0.kty"
+        ],
+        "expect_json_nonempty": [
+          "keys"
+        ]
       },
       "network": {
         "service_hosts": [
@@ -1567,7 +1689,14 @@
         ],
         "expect_content_type": "json",
         "expect_body_contains": "\"openapi\"",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_keys": [
+          "openapi",
+          "info.title"
+        ],
+        "expect_json_nonempty": [
+          "servers"
+        ]
       },
       "network": {
         "service_hosts": [
@@ -1610,18 +1739,23 @@
         "dfid.dayforcehcm.com"
       ],
       "adapter": "platform_probe",
-      "probe_endpoint": "https://dfid.dayforcehcm.com/.well-known/openid-configuration",
-      "probe_type": "oidc_discovery",
+      "probe_endpoint": "https://dfid.dayforcehcm.com/.well-known/openid-configuration/jwks",
+      "probe_type": "jwks_keys",
       "probe_docs_url": "https://developers.dayforce.com/",
       "probe_config": {
-        "url": "https://dfid.dayforcehcm.com/.well-known/openid-configuration",
+        "url": "https://dfid.dayforcehcm.com/.well-known/openid-configuration/jwks",
         "method": "GET",
         "expect_status": [
           200
         ],
         "expect_content_type": "json",
-        "expect_body_contains": "issuer",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_keys": [
+          "keys.0.kty"
+        ],
+        "expect_json_nonempty": [
+          "keys"
+        ]
       },
       "network": {
         "service_hosts": [
@@ -1679,7 +1813,10 @@
         ],
         "expect_content_type": "json",
         "expect_body_contains": "\"announced\":true",
-        "degraded_latency_ms": 3500
+        "degraded_latency_ms": 3500,
+        "expect_json_equals": {
+          "data.announced": true
+        }
       },
       "network": {
         "service_hosts": [
@@ -1754,7 +1891,13 @@
         ],
         "expect_content_type": "json",
         "expect_body_contains": "authorization_endpoint",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_keys": [
+          "issuer",
+          "authorization_endpoint",
+          "token_endpoint",
+          "jwks_uri"
+        ]
       },
       "network": {
         "service_hosts": [
@@ -1806,18 +1949,24 @@
         "auth.telus.com"
       ],
       "adapter": "platform_probe",
-      "probe_endpoint": "https://auth.telus.com/.well-known/openid-configuration",
-      "probe_type": "oidc_discovery",
+      "probe_endpoint": "https://auth.telus.com/am/oauth2/connect/jwk_uri",
+      "probe_type": "jwks_keys",
       "probe_docs_url": "https://www.peeringdb.com/asn/852",
       "probe_config": {
-        "url": "https://auth.telus.com/.well-known/openid-configuration",
+        "url": "https://auth.telus.com/am/oauth2/connect/jwk_uri",
         "method": "GET",
         "expect_status": [
           200
         ],
         "expect_content_type": "json",
-        "expect_body_contains": "authorization_endpoint",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_json_keys": [
+          "keys.0.kty",
+          "keys.0.kid"
+        ],
+        "expect_json_nonempty": [
+          "keys"
+        ]
       },
       "network": {
         "service_hosts": [
@@ -1878,7 +2027,10 @@
         ],
         "expect_content_type": "xml",
         "expect_body_contains": "canadapost.ca/ws/messages",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_headers": {
+          "strict-transport-security": "max-age="
+        }
       },
       "network": {
         "service_hosts": [
@@ -1990,7 +2142,10 @@
         ],
         "expect_content_type": "text/html",
         "expect_body_contains": "cra-arc.gc.ca",
-        "degraded_latency_ms": 2500
+        "degraded_latency_ms": 2500,
+        "expect_headers": {
+          "strict-transport-security": "max-age="
+        }
       },
       "network": {
         "service_hosts": [

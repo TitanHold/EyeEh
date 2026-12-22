@@ -102,12 +102,16 @@ ALLOWED_ADVISORY_ADAPTERS = {
 }
 ALLOWED_PROBE_TYPES = {
     "oidc_discovery",
+    "jwks_keys",
     "api_health",
     "api_auth_gateway",
     "service_ping",
     "auth_portal",
+    "http_head",
+    "cors_preflight",
     "bgp_as_overview",
 }
+ALLOWED_PROBE_METHODS = {"GET", "HEAD", "OPTIONS"}
 ALLOWED_ASN_ROLES = {"origin", "edge", "backbone", "dns", "byoip_origin"}
 STATUS_PAGE_HOST_SUBSTRINGS = (
     "statuspage.io",
@@ -414,17 +418,42 @@ def verify_services_config(repo_root: Path) -> tuple[dict, str]:
                     f"{slug}.probe_config.secondary_url",
                 )
                 shard_fetches[shard] += 1
+            method = probe_config.get("method")
+            if method not in ALLOWED_PROBE_METHODS:
+                raise AssertionError(
+                    f"{slug}.probe_config.method must be one of {sorted(ALLOWED_PROBE_METHODS)}, got {method!r}"
+                )
+            if method == "HEAD" and any(
+                probe_config.get(k) is not None
+                for k in (
+                    "expect_body_contains",
+                    "expect_json_keys",
+                    "expect_json_nonempty",
+                    "expect_json_equals",
+                )
+            ):
+                raise AssertionError(
+                    f"{slug}.probe_config HEAD method must not define body or JSON assertions"
+                )
             expect_status = probe_config.get("expect_status")
             if not isinstance(expect_status, list) or not expect_status:
                 raise AssertionError(
                     f"{slug}.probe_config.expect_status must be non-empty"
                 )
+            expect_headers = probe_config.get("expect_headers")
+            if expect_headers is not None and (
+                not isinstance(expect_headers, dict)
+                or not all(isinstance(k, str) and isinstance(v, str) for k, v in expect_headers.items())
+            ):
+                raise AssertionError(f"{slug}.probe_config.expect_headers must be string map")
             if any(st in (401, 403) for st in expect_status):
-                if not probe_config.get("expect_content_type") and not probe_config.get(
-                    "expect_body_contains"
+                if (
+                    not probe_config.get("expect_content_type")
+                    and not probe_config.get("expect_body_contains")
+                    and not expect_headers
                 ):
                     raise AssertionError(
-                        f"{slug}.probe_config accepting 401/403 must set expect_content_type or expect_body_contains"
+                        f"{slug}.probe_config accepting 401/403 must set expect_content_type, expect_body_contains, or expect_headers"
                     )
         _validate_network_metadata(svc.get("network"), slug)
         adv = svc.get("advisory_config")
