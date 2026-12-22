@@ -157,15 +157,23 @@ export function deriveIspStatus(row: {
   ris_peers_v4_total: number | null;
 }): { status: NetworkHealthStatus; detail: string } {
   if (row.announced === 0) {
-    if (
+    const iodaHealthy =
       row.ioda_bgp_latest !== null &&
       row.ioda_bgp_baseline !== null &&
-      row.ioda_bgp_baseline >= 10 &&
-      row.ioda_bgp_latest / row.ioda_bgp_baseline >= 0.85
-    ) {
+      row.ioda_bgp_baseline >= 1 &&
+      row.ioda_bgp_latest / row.ioda_bgp_baseline >= 0.85;
+    const risHealthy =
+      row.ris_peers_v4_seeing !== null &&
+      row.ris_peers_v4_total !== null &&
+      row.ris_peers_v4_total >= 50 &&
+      row.ris_peers_v4_seeing / row.ris_peers_v4_total >= 0.85;
+    if (iodaHealthy || risHealthy) {
+      const reason = iodaHealthy
+        ? `IODA BGP /24 visibility (${Math.round(row.ioda_bgp_latest!)} vs ${Math.round(row.ioda_bgp_baseline!)})`
+        : `RIS peer visibility (${row.ris_peers_v4_seeing}/${row.ris_peers_v4_total} v4 peers)`;
       return {
         status: "unknown",
-        detail: `RIPEstat reports unannounced, contradicted by IODA BGP /24 visibility (${Math.round(row.ioda_bgp_latest)} vs ${Math.round(row.ioda_bgp_baseline)})`,
+        detail: `RIPEstat reports unannounced, contradicted by ${reason}`,
       };
     }
     return { status: "major_outage", detail: "Not announced in RIPEstat global RIS view" };
@@ -959,6 +967,7 @@ export async function fetchDueCanadianNetworkHealth(
   if (staleAsns.length > 0) {
     result.fetchedSources.push("net_ripestat_asns");
     const batch = staleAsns.slice(0, 3);
+    let anyOk = false;
     let anyFail = false;
     let lastStatus = 200;
 
@@ -974,6 +983,7 @@ export async function fetchDueCanadianNetworkHealth(
           { fetchImpl, maxRedirects: 0, maxBytes: 65_536 },
         );
         lastStatus = ovRes.status;
+        anyOk = true;
         const ov = parseRipestatAsOverviewJson(ovRes.body);
         if (ov.announced !== null) row.announced = ov.announced;
         if (ov.holder) row.holder = ov.holder;
@@ -1018,7 +1028,7 @@ export async function fetchDueCanadianNetworkHealth(
     }
 
     if (anyFail) result.failedSources.push("net_ripestat_asns");
-    pushSync("net_ripestat_asns", anyFail && lastStatus >= 200 && lastStatus < 400 ? 207 : lastStatus);
+    pushSync("net_ripestat_asns", anyFail && anyOk ? 207 : lastStatus);
   }
 
   return result;

@@ -11,7 +11,10 @@ import {
   parseTheRecordRss,
   parseXposedOrNotCanadianBreaches,
 } from "../../src/adapters/breach-feeds.ts";
-import { deriveIspStatus } from "../../src/adapters/network-health.ts";
+import {
+  deriveIspStatus,
+  fetchDueCanadianNetworkHealth,
+} from "../../src/adapters/network-health.ts";
 import { pollPlatformProbe } from "../../src/adapters/platform-probe.ts";
 import { fetchRadarCaSummary } from "../../src/adapters/radar-ca.ts";
 import { sanitizeAiOutageAnalysis } from "../../src/ai-analyzer.ts";
@@ -380,9 +383,14 @@ describe("audit regression fixes (SQL, quota, BGP, breaches, AI, RSS)", () => {
     const tick2 = await runPollTick(env, NOW_MS + 120_000, fakeFetch);
     assert.ok(tick1.d1Reads > 700, `Expected cold cache miss to read past 23h, got ${tick1.d1Reads}`);
     assert.ok(tick2.d1Reads < 200, `Expected cache hit to read <200 rows, got ${tick2.d1Reads}`);
+    const cacheRow = d1.db.prepare("SELECT payload_json FROM poll_cache WHERE cache_key = 'hourly_prev_23h'").all() as Array<{ payload_json: string }>;
+    assert.equal(cacheRow.length, 1);
+    const parsedCache = JSON.parse(cacheRow[0].payload_json) as { v: number; tuples: unknown[] };
+    assert.equal(parsedCache.v, 2);
+    assert.equal(parsedCache.tuples.length, 759);
   });
 
-  it("cross-checks RIPEstat announced=0 against healthy IODA BGP /24 visibility", () => {
+  it("cross-checks RIPEstat announced=0 against healthy IODA BGP /24 visibility (incl. small ASNs) and RIS peers", async () => {
     const contradicted = deriveIspStatus({
       announced: 0,
       ioda_bgp_latest: 22920,
@@ -393,6 +401,26 @@ describe("audit regression fixes (SQL, quota, BGP, breaches, AI, RSS)", () => {
     assert.equal(contradicted.status, "unknown");
     assert.match(contradicted.detail, /contradicted by IODA/i);
 
+    const smallAsn = deriveIspStatus({
+      announced: 0,
+      ioda_bgp_latest: 1,
+      ioda_bgp_baseline: 1,
+      ris_peers_v4_seeing: null,
+      ris_peers_v4_total: null,
+    });
+    assert.equal(smallAsn.status, "unknown");
+    assert.match(smallAsn.detail, /contradicted by IODA/i);
+
+    const risContradicted = deriveIspStatus({
+      announced: 0,
+      ioda_bgp_latest: null,
+      ioda_bgp_baseline: null,
+      ris_peers_v4_seeing: 324,
+      ris_peers_v4_total: 324,
+    });
+    assert.equal(risContradicted.status, "unknown");
+    assert.match(risContradicted.detail, /contradicted by RIS/i);
+
     const confirmedDown = deriveIspStatus({
       announced: 0,
       ioda_bgp_latest: 100,
@@ -401,6 +429,32 @@ describe("audit regression fixes (SQL, quota, BGP, breaches, AI, RSS)", () => {
       ris_peers_v4_total: null,
     });
     assert.equal(confirmedDown.status, "major_outage");
+
+    // Partial failure in net_ripestat_asns records HTTP 207 instead of overwriting 200 with 0.
+    const freshSync = new Map([
+      ["net_doh_ca", { feed_key: "net_doh_ca", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: NOW_MS, last_status: 200 }],
+      ["net_ioda_ca", { feed_key: "net_ioda_ca", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: NOW_MS, last_status: 200 }],
+      ["net_atlas_ca", { feed_key: "net_atlas_ca", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: NOW_MS, last_status: 200 }],
+      ["net_ripestat_ca", { feed_key: "net_ripestat_ca", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: NOW_MS, last_status: 200 }],
+      ["net_peeringdb_ixps", { feed_key: "net_peeringdb_ixps", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: NOW_MS, last_status: 200 }],
+    ]);
+    let callIdx = 0;
+    const netRes = await fetchDueCanadianNetworkHealth(freshSync, new Map(), NOW_MS, async (url) => {
+      if (url.includes("/routing-status/")) {
+        return new Response('{"data":{}}', { status: 200, headers: { "content-type": "application/json" } });
+      }
+      callIdx += 1;
+      if (callIdx === 3) {
+        throw new Error("timeout");
+      }
+      return new Response('{"data":{"announced":true,"holder":"TEST"}}', {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    const ripeSync = netRes.syncUpdates.find((s) => s.feed_key === "net_ripestat_asns");
+    assert.ok(ripeSync);
+    assert.equal(ripeSync.last_status, 207);
   });
 
   it("accepts whitespace-formatted announced JSON, ignores slow RIPEstat latency, and backs off partial 429", async () => {
