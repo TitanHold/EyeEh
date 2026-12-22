@@ -189,10 +189,10 @@ export async function fetchRadarCaSummary(
   let succeededCount = 0;
 
   const [outagesS, dnssecS, rcodeS, hijacksS] = await Promise.allSettled([
-    radarGetJson(`${RADAR_BASE}/annotations/outages?location=CA&dateRange=7d&limit=10&format=json`, token, fetchFn),
-    radarGetJson(`${RADAR_BASE}/dns/summary/dnssec?location=CA&dateRange=1d&format=json`, token, fetchFn),
-    radarGetJson(`${RADAR_BASE}/dns/summary/response_code?location=CA&dateRange=1d&format=json`, token, fetchFn),
-    radarGetJson(`${RADAR_BASE}/bgp/hijacks/events?involvedCountry=CA&dateRange=7d&minConfidence=5&sortBy=TIME&sortOrder=DESC&per_page=10&format=json`, token, fetchFn),
+    radarGetJson(`${RADAR_BASE}/annotations/outages?location=CA&dateRange=7d&limit=10&format=JSON`, token, fetchFn),
+    radarGetJson(`${RADAR_BASE}/dns/summary/dnssec?location=CA&dateRange=1d&format=JSON`, token, fetchFn),
+    radarGetJson(`${RADAR_BASE}/dns/summary/response_code?location=CA&dateRange=1d&format=JSON`, token, fetchFn),
+    radarGetJson(`${RADAR_BASE}/bgp/hijacks/events?involvedCountry=CA&dateRange=7d&minConfidence=5&sortBy=TIME&sortOrder=DESC&per_page=10&format=JSON`, token, fetchFn),
   ]);
 
   if (outagesS.status === "fulfilled") {
@@ -226,19 +226,24 @@ export async function fetchRadarCaSummary(
     for (const raw of hijackList.slice(0, 5)) {
       if (typeof raw !== "object" || raw === null) continue;
       const h = raw as Record<string, unknown>;
-      const id = String(h.id ?? "");
-      const hijacker = Number(h.hijacker_asn ?? 0);
-      const startMs = Date.parse(String(h.min_hijack_ts ?? ""));
+      const id = typeof h.id === "string" || typeof h.id === "number" ? String(h.id) : "";
+      const rawHijacker = Number(h.hijacker_asn);
+      const hijacker = Number.isInteger(rawHijacker) && rawHijacker > 0 ? rawHijacker : 0;
+      const startMs = Date.parse(typeof h.min_hijack_ts === "string" ? h.min_hijack_ts : "");
       if (!Number.isFinite(startMs) || startMs <= 0) continue;
-      const conf = typeof h.confidence_score === "number" ? h.confidence_score : 0;
+      const conf =
+        typeof h.confidence_score === "number" && Number.isFinite(h.confidence_score)
+          ? h.confidence_score
+          : 0;
+      const entityLabel = hijacker > 0 ? `AS${hijacker}` : "Canada ASN";
       events.push({
-        event_id: `radar:hijack:${safeRfc4151IdSync(id || `${hijacker}:${startMs}`)}`,
+        event_id: `radar:hijack:${safeRfc4151IdSync(id || `${hijacker || "CA"}:${startMs}`)}`,
         source: "radar",
-        entity_type: "asn",
-        entity_code: String(hijacker || "CA"),
-        entity_name: hijacker > 0 ? `AS${hijacker}` : "Canada ASN",
+        entity_type: hijacker > 0 ? "asn" : "country",
+        entity_code: hijacker > 0 ? String(hijacker) : "CA",
+        entity_name: entityLabel,
         datasource: "radar_bgp_hijack",
-        title: stripHtmlAndControl(`Possible BGP origin hijack (confidence ${conf}) involving AS${hijacker}`, MAX_TITLE_LEN),
+        title: stripHtmlAndControl(`Possible BGP origin hijack (confidence ${conf}) involving ${entityLabel}`, MAX_TITLE_LEN),
         summary: stripHtmlAndControl("Cloudflare Radar BGP anomaly detection event involving Canadian routing.", MAX_SUMMARY_LEN),
         severity: conf >= 8 ? "critical" : conf >= 5 ? "high" : "medium",
         score: conf,

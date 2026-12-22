@@ -713,6 +713,7 @@
     generatedAt: null,
     loaded: false,
     error: false,
+    inFlight: false,
     lang: readLang(),
     theme: readTheme(),
     filters: parseHash(),
@@ -771,7 +772,7 @@
   function applyLang(langChoice, shouldAnnounce) {
     var lang = langChoice === "fr" ? "fr" : "en";
     state.lang = lang;
-    document.documentElement.lang = lang;
+    document.documentElement.lang = lang === "fr" ? "fr-CA" : "en";
     document.title = t("doc_title");
 
     for (var i = 0; i < refs.langBtns.length; i += 1) {
@@ -1025,8 +1026,8 @@
           || rawStatus === "err"
           || rawStatus === "error"
           || rawStatus === "failed"
-          || (httpCode !== null && httpCode >= 400);
-        var isStale = syncMs === null || (nowMs - syncMs > STALE_THRESHOLD_MS);
+          || (httpCode !== null && (httpCode === 0 || httpCode >= 400));
+        var isStale = syncMs === null || (nowMs - syncMs > STALE_THRESHOLD_MS + 60 * 60 * 1000);
         var isWarn = !hasErr && (
           rawStatus === "warn"
           || rawStatus === "stale"
@@ -1047,7 +1048,11 @@
           statusText = t("health_ok");
         }
 
-        if (httpCode !== null) detailParts.push("HTTP " + httpCode);
+        if (httpCode !== null) {
+          detailParts.push(httpCode === 0
+            ? (state.lang === "fr" ? "Erreur réseau" : "Network error")
+            : "HTTP " + httpCode);
+        }
         detailParts.push(syncMs !== null
           ? t("health_last_sync", { age: formatAge(nowMs - syncMs, state.lang) })
           : t("health_no_sync"));
@@ -1243,7 +1248,7 @@
       return;
     }
 
-    if (state.error) {
+    if (state.error && state.items.length === 0) {
       state.lastVisible = [];
       if (refs.exportCsvBtn) refs.exportCsvBtn.disabled = true;
       if (refs.exportJsonBtn) refs.exportJsonBtn.disabled = true;
@@ -1446,6 +1451,8 @@
   }
 
   function loadData(isManual) {
+    if (state.inFlight) return;
+    state.inFlight = true;
     refs.refreshBtn.disabled = true;
     if (isManual) announce(t("ann_refresh_start"));
     window.fetch(BREACHES_URL, { method: "GET" })
@@ -1464,15 +1471,17 @@
         if (isManual) announce(t("ann_refresh_done", { count: state.items.length }));
       })
       .catch(function () {
-        state.items = [];
-        state.counts = {};
-        state.feedHealth = null;
+        if (state.items.length === 0) {
+          state.counts = {};
+          state.feedHealth = null;
+        }
         state.error = true;
         state.loaded = true;
         render();
         if (isManual) announce(t("ann_refresh_err"));
       })
       .finally(function () {
+        state.inFlight = false;
         refs.refreshBtn.disabled = false;
       });
   }

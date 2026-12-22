@@ -84,11 +84,11 @@ interface ParsedTag {
   endPos: number;
 }
 
-function readTag(xml: string, start: number): ParsedTag | null {
+function readTag(xml: string, start: number): ParsedTag | "eof" | null {
   const len = xml.length;
   let pos = start + 1;
   if (pos >= len) {
-    return null;
+    return "eof";
   }
   let isEnd = false;
   if (xml[pos] === "/") {
@@ -98,6 +98,9 @@ function readTag(xml: string, start: number): ParsedTag | null {
   while (pos < len && isWhitespace(xml[pos])) {
     pos += 1;
   }
+  if (pos >= len) {
+    return "eof";
+  }
   const nameStart = pos;
   while (pos < len) {
     const ch = xml[pos];
@@ -105,6 +108,9 @@ function readTag(xml: string, start: number): ParsedTag | null {
       break;
     }
     pos += 1;
+  }
+  if (pos >= len) {
+    return "eof";
   }
   const rawName = xml.slice(nameStart, pos);
   if (rawName.length === 0) {
@@ -119,7 +125,7 @@ function readTag(xml: string, start: number): ParsedTag | null {
       pos += 1;
     }
     if (pos >= len) {
-      return null;
+      return "eof";
     }
     const ch = xml[pos];
     if (ch === ">") {
@@ -170,7 +176,7 @@ function readTag(xml: string, start: number): ParsedTag | null {
         const valStart = pos;
         const closeQuote = xml.indexOf(quote, pos);
         if (closeQuote === -1) {
-          return null;
+          return "eof";
         }
         attrVal = decodeXmlEntities(xml.slice(valStart, closeQuote));
         pos = closeQuote + 1;
@@ -186,7 +192,7 @@ function readTag(xml: string, start: number): ParsedTag | null {
       attrs[attrName] = attrVal;
     }
   }
-  return null;
+  return "eof";
 }
 
 type FieldName = "id" | "title" | "summary" | "content" | "link" | "updated" | "published";
@@ -342,6 +348,9 @@ export function parseFeedXml(xmlText: string, maxEntries = MAX_FEED_ENTRIES): Pa
     }
 
     const tag = readTag(xmlText, lt);
+    if (tag === "eof") {
+      break;
+    }
     if (tag === null) {
       pos = lt + 1;
       continue;

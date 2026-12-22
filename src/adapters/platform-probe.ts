@@ -88,10 +88,30 @@ function formatErrorReason(err: unknown): {
   };
 }
 
+function matchesExpectedBody(
+  body: string,
+  marker: string,
+  probeType: ServiceConfig["probe_type"],
+): boolean {
+  if (body.includes(marker)) {
+    return true;
+  }
+  if (probeType === "bgp_as_overview" && marker === '"announced":true') {
+    try {
+      const parsed = JSON.parse(body) as { data?: { announced?: unknown } };
+      return parsed?.data?.announced === true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 async function probeSingleTarget(
   url: string,
   label: string,
   config: ProbeConfig,
+  probeType: ServiceConfig["probe_type"],
   allowedHosts: readonly string[],
   fetchImpl: AdapterPollOptions["fetchImpl"],
 ): Promise<TargetProbeOutcome> {
@@ -122,7 +142,7 @@ async function probeSingleTarget(
       }
     }
 
-    if (config.expect_body_contains && !res.body.includes(config.expect_body_contains)) {
+    if (config.expect_body_contains && !matchesExpectedBody(res.body, config.expect_body_contains, probeType)) {
       return {
         label,
         host,
@@ -231,7 +251,14 @@ export async function pollPlatformProbe(
   const outcomes: TargetProbeOutcome[] = [];
   for (const target of targets) {
     outcomes.push(
-      await probeSingleTarget(target.url, target.label, config, service.allowed_hosts, fetchImpl),
+      await probeSingleTarget(
+        target.url,
+        target.label,
+        config,
+        service.probe_type,
+        service.allowed_hosts,
+        fetchImpl,
+      ),
     );
   }
 
@@ -304,7 +331,11 @@ export async function pollPlatformProbe(
   }
 
   // Never treat 429 rate limits as outages (E10); back off and preserve prior status.
-  if (rateLimitedOutcome && healthyCount === 0) {
+  if (
+    rateLimitedOutcome &&
+    failedOutcomes.length > 0 &&
+    failedOutcomes.every((o) => o.rateLimited)
+  ) {
     const consecutiveFailures = (prevState?.consecutive_failures ?? 0) + 1;
     const preservedStatus: CanonicalStatus =
       prevState && prevState.status !== "link_only" ? prevState.status : "unknown";
@@ -333,6 +364,29 @@ export async function pollPlatformProbe(
   if (failedOutcomes.length === 0) {
     const threshold = Math.max(100, config.degraded_latency_ms || 2500);
     if (maxLatencyMs !== null && maxLatencyMs > threshold) {
+      // Third-party BGP telemetry API latency does not indicate a vendor ISP outage.
+      if (service.probe_type === "bgp_as_overview") {
+        const asnLabel = extractAsnLabel(config.url);
+        return {
+          slug: service.slug,
+          shard: service.shard,
+          status: "operational",
+          status_detail: `BGP ${asnLabel} announced (RIPEstat response slow: ${maxLatencyMs}ms)`,
+          region_summary: regionSummary,
+          incidents: [],
+          etag: null,
+          last_modified: null,
+          content_sha256: primary.contentSha256,
+          checked_at_ms: nowMs,
+          latency_ms: maxLatencyMs,
+          http_status: primaryHttpStatus,
+          not_modified: false,
+          failed: false,
+          consecutive_failures: 0,
+          backoff_until_ms: 0,
+          incidents_authoritative: true,
+        };
+      }
       return {
         slug: service.slug,
         shard: service.shard,
