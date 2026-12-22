@@ -1,0 +1,45 @@
+EyeEh verify_live (DRY-RUN): 22 probe(s)
+  [PLAN] site_home: GET https://eyeeh.ca/ (UA: EyeEh-VerifyLive/1.0 (+https://eyeeh.ca))
+         expect: HTTP 200 HTML with nosniff, frame-ancestors 'none', X-Frame-Options: DENY, Referrer-Policy: no-referrer
+  [PLAN] breaches_page: GET https://eyeeh.ca/breaches/ (UA: EyeEh-VerifyLive/1.0 (+https://eyeeh.ca))
+         expect: HTTP 200 HTML dedicated breaches page with security headers and breaches.js
+  [PLAN] network_page: GET https://eyeeh.ca/network/ (UA: EyeEh-VerifyLive/1.0 (+https://eyeeh.ca))
+         expect: HTTP 200 HTML dedicated Canadian network health page with security headers and network.js
+  [PLAN] pages_dev_redirect: GET https://eyeeh.pages.dev/ (UA: EyeEh-VerifyLive/1.0 (+https://eyeeh.ca))
+         expect: HTTP 301 Location starting with https://eyeeh.ca/
+  [PLAN] status_json_get_1: GET https://data.eyeeh.ca/v1/status.json (UA: EyeEh-VerifyLive/1.0 (+https://eyeeh.ca))
+         expect: HTTP 200 JSON (schema_version=4, 33 services, network.asns present, 33/33 platform_probe), RFC 9111 Cache-Control (max-age=60, stale-while-revalidate=300, stale-if-error=86400, no s-maxage), CORS/CORP/CSP/nosniff/Referrer-Policy
+  [PLAN] status_json_get_2_hit: GET https://data.eyeeh.ca/v1/status.json (UA: EyeEh-VerifyLive/1.0 (+https://eyeeh.ca))
+         expect: HTTP 200 Cf-Cache-Status: HIT
+  [PLAN] status_json_bust_collapse: GET https://data.eyeeh.ca/v1/status.json?bust=999 (UA: EyeEh-VerifyLive/1.0 (+https://eyeeh.ca))
+         expect: HTTP 200 Cf-Cache-Status: HIT (query string stripped / collapsed)
+  [PLAN] unknown_path_shield: GET https://data.eyeeh.ca/random-nonexistent-path (UA: EyeEh-VerifyLive/1.0 (+https://eyeeh.ca))
+         expect: HTTP 403 (WAF inline allowlist) OR HTTP 302 Location: https://eyeeh.ca/404 (Single Redirect fallback)
+  [PLAN] method_lock_post: POST https://data.eyeeh.ca/v1/status.json (UA: EyeEh-VerifyLive/1.0 (+https://eyeeh.ca))
+         expect: HTTP 403 (GET/HEAD method lock)
+  [PLAN] badge_security_and_camo_ua: GET https://data.eyeeh.ca/badges/microsoft-365.svg (UA: github-camo (eyeeh-verify))
+         expect: HTTP 200 image/svg+xml, max-age=300, stale-while-revalidate=900, no s-maxage, CSP default-src 'none'; sandbox, CORP: cross-origin, ACAO: *, no <script>
+  [PLAN] feed_xml_python_requests_ua: GET https://data.eyeeh.ca/feed.xml (UA: python-requests/2.32.0)
+         expect: HTTP 200 Atom XML (skip_hosts bypassed ceh_waf_4), max-age=60, stale-while-revalidate=300, no s-maxage
+  [PLAN] feed_xml_rss_reader_ua: GET https://data.eyeeh.ca/feed.xml (UA: FreshRSS/1.24.0)
+         expect: HTTP 200 Atom XML
+  [PLAN] rss_xml_status: GET https://data.eyeeh.ca/rss.xml (UA: FreshRSS/1.24.0)
+         expect: HTTP 200 RSS 2.0 XML, max-age=60, stale-while-revalidate=300, no s-maxage
+  [PLAN] breaches_xml_rss: GET https://data.eyeeh.ca/breaches.xml (UA: FreshRSS/1.24.0)
+         expect: HTTP 200 RSS 2.0 XML, max-age=300, stale-while-revalidate=900, no s-maxage
+  [PLAN] network_ca_json: GET https://data.eyeeh.ca/v1/network-ca.json (UA: EyeEh-VerifyLive/1.0 (+https://eyeeh.ca))
+         expect: HTTP 200 JSON (schema_version=1, 26 CA ASNs, DNS resolvers, IODA attribution), max-age=300, CORS/CORP/CSP/nosniff
+  [PLAN] network_xml_rss: GET https://data.eyeeh.ca/network.xml (UA: FreshRSS/1.24.0)
+         expect: HTTP 200 RSS 2.0 XML, max-age=300, stale-while-revalidate=900, no s-maxage
+  [PLAN] breaches_json: GET https://data.eyeeh.ca/v1/breaches.json (UA: EyeEh-VerifyLive/1.0 (+https://eyeeh.ca))
+         expect: HTTP 200 JSON (schema_version=4, non-empty breaches, HIBP CC BY 4.0 attribution), max-age=300, CORS/CORP/CSP/nosniff
+  [PLAN] www_redirect: GET https://www.eyeeh.ca/ (UA: EyeEh-VerifyLive/1.0 (+https://eyeeh.ca))
+         expect: HTTP 301 Location starting with https://eyeeh.ca/
+  [PLAN] discovery_robots_txt: GET https://eyeeh.ca/robots.txt (UA: EyeEh-VerifyLive/1.0 (+https://eyeeh.ca))
+         expect: HTTP 200 containing Sitemap: https://eyeeh.ca/sitemap.xml
+  [PLAN] discovery_sitemap_xml: GET https://eyeeh.ca/sitemap.xml (UA: EyeEh-VerifyLive/1.0 (+https://eyeeh.ca))
+         expect: HTTP 200 containing https://eyeeh.ca/
+  [PLAN] discovery_llms_txt: GET https://eyeeh.ca/llms.txt (UA: EyeEh-VerifyLive/1.0 (+https://eyeeh.ca))
+         expect: HTTP 200 containing https://data.eyeeh.ca/v1/status.json
+  [PLAN] discovery_security_txt: GET https://eyeeh.ca/.well-known/security.txt (UA: EyeEh-VerifyLive/1.0 (+https://eyeeh.ca))
+         expect: HTTP 200 containing Canonical: https://eyeeh.ca/.well-known/security.txt
