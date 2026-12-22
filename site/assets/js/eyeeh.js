@@ -158,8 +158,8 @@
     },
     aws: {
       card: false,
-      en: "Checks DynamoDB ca-central-1 (Montreal) API endpoint.",
-      fr: "Vérifie le point d'API DynamoDB ca-central-1 (Montréal)."
+      en: "Checks DynamoDB ca-central-1 (Montreal) and ca-west-1 (Calgary) API endpoints.",
+      fr: "Vérifie les points d'API DynamoDB ca-central-1 (Montréal) et ca-west-1 (Calgary)."
     },
     cloudflare: {
       card: false,
@@ -2578,7 +2578,11 @@
           return false;
         }
       } else if (state.filters.status !== "all") {
-        if (inc.impact !== state.filters.status && (!svc || svc.status !== state.filters.status)) {
+        if (state.filters.status === "operational" || state.incScope === "all") {
+          if (inc.impact !== state.filters.status) {
+            return false;
+          }
+        } else if (inc.impact !== state.filters.status && (!svc || svc.status !== state.filters.status)) {
           return false;
         }
       }

@@ -1663,7 +1663,8 @@
       "official_status_url": "https://www.rogers.com/support/outage",
       "allowed_hosts": [
         "www.rogers.com",
-        "stat.ripe.net"
+        "stat.ripe.net",
+        "api.ioda.inetintel.cc.gatech.edu"
       ],
       "adapter": "platform_probe",
       "probe_endpoint": "https://stat.ripe.net/data/as-overview/data.json?resource=AS812&sourceapp=eyeeh-titanhold",

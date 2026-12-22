@@ -777,6 +777,7 @@ export async function fetchDueCanadianBreachFeeds(
   nowMs: number,
   fetchImpl?: FetchLike,
   maxFeedsPerTick = MAX_BREACH_FEEDS_PER_TICK,
+  enrichedRansomLookIds?: ReadonlySet<string>,
 ): Promise<BreachSyncResult> {
   const due = BREACH_SOURCES.filter((src) => {
     const prev = existingSync.get(src.key);
@@ -849,9 +850,12 @@ export async function fetchDueCanadianBreachFeeds(
         case "ransomlook_leaks": {
           const candidates = parseRansomLookLeaksList(res.body, nowMs);
           parsedRows = [];
+          let detailsFetched = 0;
           for (let i = 0; i < candidates.length; i += 1) {
             const candidate = candidates[i];
-            if (i < MAX_RANSOMLOOK_DETAILS_PER_SYNC) {
+            const alreadyEnriched = enrichedRansomLookIds?.has(candidate.row.breach_id) ?? false;
+            if (!alreadyEnriched && detailsFetched < MAX_RANSOMLOOK_DETAILS_PER_SYNC) {
+              detailsFetched += 1;
               try {
                 const detail = await fetchQuarantined(
                   `https://www.ransomlook.io/api/leaks/leaks/${candidate.id}`,

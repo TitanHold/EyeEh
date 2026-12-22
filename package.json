@@ -11,13 +11,16 @@
   ],
   "dependencies": {},
   "devDependencies": {
+    "@types/node": "^24.19.5",
     "cf": "^1.1.0",
+    "typescript": "^5.9.3",
     "wrangler": "^4.173.1"
   },
   "scripts": {
     "verify": "python3 scripts/verify_repo.py",
     "test": "python3 -m unittest discover -s tests -v",
     "test:ts": "node --test tests/ts/*.test.ts",
+    "typecheck": "tsc --noEmit",
     "build:dry-run": "cf deploy --dry-run"
   }
 }

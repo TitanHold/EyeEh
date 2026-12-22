@@ -36,11 +36,14 @@ export interface AdvisoryPollResult {
   incidents: NormalizedIncident[];
   etag: string | null;
   lastModified: string | null;
+  contentSha256?: string | null;
+  httpStatus?: number | null;
 }
 
 export interface AdvisoryPollOptions {
   etag?: string | null;
   lastModified?: string | null;
+  contentSha256?: string | null;
   nowMs: number;
   fetchImpl?: FetchLike;
 }
@@ -298,6 +301,8 @@ export async function pollVendorAdvisory(
       incidents: [],
       etag: null,
       lastModified: null,
+      contentSha256: null,
+      httpStatus: null,
     };
   }
 
@@ -319,6 +324,28 @@ export async function pollVendorAdvisory(
         incidents: [],
         etag: res.etag ?? options.etag ?? null,
         lastModified: res.lastModified ?? options.lastModified ?? null,
+        contentSha256: options.contentSha256 ?? null,
+        httpStatus: 304,
+      };
+    }
+
+    if (
+      options.contentSha256 &&
+      res.contentSha256 &&
+      res.contentSha256 === options.contentSha256
+    ) {
+      return {
+        slug: service.slug,
+        fetched: true,
+        notModified: true,
+        failed: false,
+        authoritative: false,
+        isRssWindowed: cfg.adapter === "rss_atom",
+        incidents: [],
+        etag: res.etag ?? options.etag ?? null,
+        lastModified: res.lastModified ?? options.lastModified ?? null,
+        contentSha256: res.contentSha256,
+        httpStatus: res.status,
       };
     }
 
@@ -351,6 +378,8 @@ export async function pollVendorAdvisory(
       incidents,
       etag: res.etag,
       lastModified: res.lastModified,
+      contentSha256: res.contentSha256,
+      httpStatus: res.status,
     };
   } catch {
     return {
@@ -363,6 +392,8 @@ export async function pollVendorAdvisory(
       incidents: [],
       etag: options.etag ?? null,
       lastModified: options.lastModified ?? null,
+      contentSha256: options.contentSha256 ?? null,
+      httpStatus: null,
     };
   }
 }

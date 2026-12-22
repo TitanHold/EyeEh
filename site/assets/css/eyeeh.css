@@ -1450,7 +1450,7 @@ html[data-theme="dark"] .brand-eye-iris {
   grid-template-columns: repeat(24, minmax(3px, 1fr));
   gap: 2px;
   flex: 1 1 auto;
-  height: 18px;
+  height: 24px;
   align-items: stretch;
 }
 

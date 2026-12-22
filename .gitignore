@@ -1,6 +1,7 @@
 node_modules/
 .wrangler/
 .cf/
+.cloudflare/
 wrangler.deploy.jsonc
 .dev.vars*
 .env*
