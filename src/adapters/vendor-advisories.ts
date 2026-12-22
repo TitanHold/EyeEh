@@ -78,26 +78,38 @@ function extractRegionsFromText(filters: readonly string[], text: string): strin
   return filters.filter((token) => lower.includes(token.toLowerCase()));
 }
 
+function asString(val: unknown): string {
+  return typeof val === "string" ? val : typeof val === "number" && Number.isFinite(val) ? String(val) : "";
+}
+
+function asPlainObject(raw: unknown): Record<string, unknown> | null {
+  return typeof raw === "object" && raw !== null && !Array.isArray(raw)
+    ? (raw as Record<string, unknown>)
+    : null;
+}
+
 function parseStatuspageIncidents(service: ServiceConfig, body: string, nowMs: number): NormalizedIncident[] {
-  const parsed = JSON.parse(body) as { incidents?: unknown[] };
-  const rawList = Array.isArray(parsed.incidents) ? parsed.incidents : [];
+  const parsed = asPlainObject(JSON.parse(body));
+  const rawList = parsed && Array.isArray(parsed.incidents) ? parsed.incidents : [];
   const out: NormalizedIncident[] = [];
   for (const item of rawList.slice(0, 20)) {
-    if (typeof item !== "object" || item === null) continue;
-    const obj = item as Record<string, unknown>;
+    const obj = asPlainObject(item);
+    if (!obj) continue;
     const statusStr = typeof obj.status === "string" ? obj.status.toLowerCase() : "investigating";
     if (statusStr === "resolved" || statusStr === "postmortem" || statusStr === "completed") continue;
-    const rawId = typeof obj.id === "string" && obj.id ? obj.id : String(obj.name ?? "inc");
+    const rawId = typeof obj.id === "string" && obj.id ? obj.id : asString(obj.name) || "inc";
     const { vendorId, incidentId } = makeIncidentId(service.slug, rawId);
-    const title = stripHtmlAndControl(String(obj.name ?? "Service advisory"), MAX_TITLE_LEN) || "Service advisory";
+    const title = stripHtmlAndControl(asString(obj.name) || "Service advisory", MAX_TITLE_LEN) || "Service advisory";
     const updates = Array.isArray(obj.incident_updates) ? obj.incident_updates : [];
-    const latestUpdate = updates[0] && typeof updates[0] === "object"
-      ? (updates[0] as Record<string, unknown>).body
-      : "";
-    const summary = stripHtmlAndControl(String(latestUpdate ?? ""), MAX_SUMMARY_LEN);
+    const latestUpdateObj = asPlainObject(updates[0]);
+    const latestUpdate = latestUpdateObj ? asString(latestUpdateObj.body) : "";
+    const summary = stripHtmlAndControl(latestUpdate, MAX_SUMMARY_LEN);
     const comps = Array.isArray(obj.components)
       ? obj.components
-          .map((c) => (c && typeof c === "object" ? String((c as Record<string, unknown>).name ?? "") : ""))
+          .map((c) => {
+            const co = asPlainObject(c);
+            return co ? asString(co.name) : "";
+          })
           .filter(Boolean)
       : [];
     const regions = comps.length > 0 ? comps : extractRegionsFromText(service.region_filters, `${title} ${summary}`);
@@ -124,10 +136,11 @@ function parseStatuspageIncidents(service: ServiceConfig, body: string, nowMs: n
 }
 
 function parseStatuspageStatus(service: ServiceConfig, body: string, nowMs: number): NormalizedIncident[] {
-  const parsed = JSON.parse(body) as { status?: { indicator?: unknown; description?: unknown } };
-  const indicator = typeof parsed.status?.indicator === "string" ? parsed.status.indicator.toLowerCase() : "none";
+  const parsed = asPlainObject(JSON.parse(body));
+  const statusObj = parsed ? asPlainObject(parsed.status) : null;
+  const indicator = statusObj && typeof statusObj.indicator === "string" ? statusObj.indicator.toLowerCase() : "none";
   if (indicator === "none" || indicator === "") return [];
-  const desc = stripHtmlAndControl(String(parsed.status?.description ?? "Service advisory"), MAX_TITLE_LEN);
+  const desc = stripHtmlAndControl(statusObj ? asString(statusObj.description) || "Service advisory" : "Service advisory", MAX_TITLE_LEN);
   const { vendorId, incidentId } = makeIncidentId(service.slug, `status-${indicator}`);
   return [
     {
@@ -198,29 +211,30 @@ function parseRssAtomAdvisories(service: ServiceConfig, body: string, nowMs: num
 }
 
 function parseSlackJson(service: ServiceConfig, body: string, nowMs: number): NormalizedIncident[] {
-  const parsed = JSON.parse(body) as { active_incidents?: unknown[] };
-  const list = Array.isArray(parsed.active_incidents) ? parsed.active_incidents : [];
+  const parsed = asPlainObject(JSON.parse(body));
+  const list = parsed && Array.isArray(parsed.active_incidents) ? parsed.active_incidents : [];
   const out: NormalizedIncident[] = [];
   for (const item of list.slice(0, 20)) {
-    if (typeof item !== "object" || item === null) continue;
-    const obj = item as Record<string, unknown>;
-    const rawId = String(obj.id ?? obj.title ?? "slack");
+    const obj = asPlainObject(item);
+    if (!obj) continue;
+    const statusStr = asString(obj.status).toLowerCase() || "active";
+    if (statusStr === "resolved" || statusStr === "completed" || statusStr === "ok") continue;
+    const rawId = asString(obj.id) || asString(obj.title) || "slack";
     const { vendorId, incidentId } = makeIncidentId(service.slug, rawId);
-    const title = stripHtmlAndControl(String(obj.title ?? "Slack advisory"), MAX_TITLE_LEN) || "Slack advisory";
+    const title = stripHtmlAndControl(asString(obj.title) || "Slack advisory", MAX_TITLE_LEN) || "Slack advisory";
     const notes = Array.isArray(obj.notes) ? obj.notes : [];
-    const latestNote = notes[0] && typeof notes[0] === "object"
-      ? String((notes[0] as Record<string, unknown>).body ?? "")
-      : "";
+    const latestNoteObj = asPlainObject(notes[0]);
+    const latestNote = latestNoteObj ? asString(latestNoteObj.body) : "";
     const summary = stripHtmlAndControl(latestNote, MAX_SUMMARY_LEN);
-    const vendorUrl = validateHttpsUrl(String(obj.url ?? ""), service.allowed_hosts) ?? service.official_status_url;
+    const vendorUrl = validateHttpsUrl(asString(obj.url), service.allowed_hosts) ?? service.official_status_url;
     out.push({
       incident_id: incidentId,
       slug: service.slug,
       vendor_incident_id: vendorId,
       title,
       summary,
-      impact: String(obj.type ?? "").toLowerCase() === "outage" ? "partial_outage" : "degraded",
-      status: stripHtmlAndControl(String(obj.status ?? "active"), 40) || "active",
+      impact: asString(obj.type).toLowerCase() === "outage" ? "partial_outage" : "degraded",
+      status: stripHtmlAndControl(statusStr, 40) || "active",
       vendor_url: vendorUrl,
       regions: [],
       ca_impacted: true,
@@ -234,18 +248,14 @@ function parseSlackJson(service: ServiceConfig, body: string, nowMs: number): No
 }
 
 function parseStripeJson(service: ServiceConfig, body: string, nowMs: number): NormalizedIncident[] {
-  const parsed = JSON.parse(body) as {
-    largestatus?: unknown;
-    message?: unknown;
-    time?: unknown;
-    statuses?: Record<string, unknown>;
-  };
+  const parsed = asPlainObject(JSON.parse(body));
+  if (!parsed) return [];
   const large = typeof parsed.largestatus === "string" ? parsed.largestatus.toLowerCase() : "up";
-  const statuses = parsed.statuses && typeof parsed.statuses === "object" ? parsed.statuses : {};
+  const statuses = asPlainObject(parsed.statuses) ?? {};
   const impacted = Object.entries(statuses).filter(([, v]) => typeof v === "string" && v.toLowerCase() !== "up");
   if (large === "up" && impacted.length === 0) return [];
-  const msg = stripHtmlAndControl(String(parsed.message ?? "Stripe service advisory"), MAX_SUMMARY_LEN);
-  const compList = impacted.map(([k, v]) => `${k}: ${String(v)}`).join(", ");
+  const msg = stripHtmlAndControl(asString(parsed.message) || "Stripe service advisory", MAX_SUMMARY_LEN);
+  const compList = impacted.map(([k, v]) => `${k}: ${asString(v)}`).join(", ");
   const { vendorId, incidentId } = makeIncidentId(service.slug, `stripe-${large}-${impacted.map(([k]) => k).sort().join("-") || "global"}`);
   const impact: IncidentImpact = large === "down" ? "major_outage" : "degraded";
   const ts = parseTimestampMs(parsed.time, nowMs);

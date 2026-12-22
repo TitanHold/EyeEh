@@ -457,6 +457,20 @@
     var genMs = Date.parse(String(data.generated_at || ""));
     var stale = !Number.isFinite(genMs) || (Date.now() - genMs) > STALE_THRESHOLD_MS;
     refs.staleBanner.hidden = !stale;
+    if (stale && refs.staleBannerText) {
+      if (Number.isFinite(genMs)) {
+        var ageMins = Math.max(0, Math.floor((Date.now() - genMs) / 60000));
+        var ageLabel = ageMins < 60
+          ? (isFr() ? "il y a " + ageMins + " min" : ageMins + "m ago")
+          : (isFr() ? "il y a " + Math.floor(ageMins / 60) + " h" : Math.floor(ageMins / 60) + "h ago");
+        refs.staleBannerText.textContent = t(
+          "Canadian network snapshot may be stale (generated " + ageLabel + ").",
+          "L'instantané réseau canadien peut être obsolète (généré " + ageLabel + ")."
+        );
+      } else {
+        refs.staleBannerText.textContent = t(I18N.stale_default[0], I18N.stale_default[1]);
+      }
+    }
     if (Number.isFinite(genMs)) {
       refs.lastUpdated.textContent = formatTimestamp(data.generated_at);
       refs.lastUpdated.setAttribute("datetime", String(data.generated_at));
@@ -564,8 +578,22 @@
       var dir = state.sortDir === "desc" ? -1 : 1;
       if (state.sortCol === "asn") return ((a.asn || 0) - (b.asn || 0)) * dir;
       if (state.sortCol === "name") return String(a.name || "").localeCompare(String(b.name || "")) * dir;
-      if (state.sortCol === "atlas") return ((a.atlas_probes_connected || 0) - (b.atlas_probes_connected || 0)) * dir;
-      if (state.sortCol === "ioda") return ((a.ioda_bgp_latest || 0) - (b.ioda_bgp_latest || 0)) * dir;
+      if (state.sortCol === "atlas") {
+        var aa = isFiniteNum(a.atlas_probes_connected) ? a.atlas_probes_connected : null;
+        var ab = isFiniteNum(b.atlas_probes_connected) ? b.atlas_probes_connected : null;
+        if (aa === null && ab === null) return 0;
+        if (aa === null) return 1;
+        if (ab === null) return -1;
+        return (aa - ab) * dir;
+      }
+      if (state.sortCol === "ioda") {
+        var ia = isFiniteNum(a.ioda_bgp_latest) ? a.ioda_bgp_latest : null;
+        var ib = isFiniteNum(b.ioda_bgp_latest) ? b.ioda_bgp_latest : null;
+        if (ia === null && ib === null) return 0;
+        if (ia === null) return 1;
+        if (ib === null) return -1;
+        return (ia - ib) * dir;
+      }
       var ta = Object.prototype.hasOwnProperty.call(tierOrder, a.tier) ? tierOrder[a.tier] : 9;
       var tb = Object.prototype.hasOwnProperty.call(tierOrder, b.tier) ? tierOrder[b.tier] : 9;
       var diff = ta - tb;
@@ -623,7 +651,7 @@
         ? " \u00B7 " + n.ris_peers_v4_seeing + "/" + n.ris_peers_v4_total + t(" peers", " pairs")
         : "";
       var atlasStr = isFiniteNum(n.atlas_probes_connected)
-        ? n.atlas_probes_connected + t(" up", " actives") + (isFiniteNum(n.atlas_probes_disconnected) && n.atlas_probes_disconnected > 0 ? " / " + n.atlas_probes_disconnected + t(" down", " hors ligne") : "") + (isFiniteNum(n.atlas_anchors) && n.atlas_anchors > 0 ? " \u00B7 " + n.atlas_anchors + "A" : "")
+        ? n.atlas_probes_connected + t(" up", " actives") + (isFiniteNum(n.atlas_probes_disconnected) && n.atlas_probes_disconnected > 0 ? " / " + n.atlas_probes_disconnected + t(" down", " hors ligne") : "") + (isFiniteNum(n.atlas_anchors) && n.atlas_anchors > 0 ? " \u00B7 " + n.atlas_anchors + (n.atlas_anchors === 1 ? t(" anchor", " ancre") : t(" anchors", " ancres")) : "")
         : "\u2014";
       var links = n.links || {};
       var toolLinks = [];
@@ -831,6 +859,12 @@
       .catch(function () {
         if (state.payload) {
           refs.staleBanner.hidden = false;
+          if (refs.staleBannerText) {
+            refs.staleBannerText.textContent = t(
+              "Unable to refresh network snapshot — displaying previously loaded data.",
+              "Impossible d'actualiser l'instantané réseau — affichage des données précédentes."
+            );
+          }
           if (manual) {
             announce(t("Unable to refresh network snapshot; keeping previous data.", "Impossible d'actualiser l'instantané; conservation des données précédentes."));
           }
@@ -859,6 +893,7 @@
     refs.bannerTitle = getEl("net-banner-title");
     refs.bannerDetail = getEl("net-banner-detail");
     refs.staleBanner = getEl("net-stale-banner");
+    refs.staleBannerText = getEl("net-stale-banner-text");
     refs.announcer = getEl("announcer");
     refs.kpiAsns = getEl("kpi-ca-asns");
     refs.kpiPrefixes = getEl("kpi-ca-prefixes");
@@ -941,6 +976,9 @@
       if (ev.key === "/") {
         ev.preventDefault();
         refs.searchInput.focus();
+      } else if (ev.key === "r" || ev.key === "R") {
+        ev.preventDefault();
+        fetchData(true);
       }
     });
     document.addEventListener("visibilitychange", function () {

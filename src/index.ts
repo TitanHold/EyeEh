@@ -45,9 +45,11 @@ import {
   loadDailyRollups90d,
   loadFeedSyncStates,
   loadHourlyRollups24h,
+  loadHourlyRollupsForBucket,
   loadNetworkDnsStates,
   loadNetworkIspStates,
   loadNetworkMeta,
+  loadPollCache,
   loadRecentBreaches,
   loadRecentIncidents,
   loadRecentNetworkEvents,
@@ -58,6 +60,7 @@ import {
   reserveAiQuota,
   reserveQuota,
   seedMissingServices,
+  toHourBucketMs,
   toUtcDay,
   updateBreachAiSummary,
   updateIncidentAiAnalysis,
@@ -68,6 +71,7 @@ import {
   upsertNetworkEvents,
   upsertNetworkIspStates,
   upsertNetworkMeta,
+  upsertPollCache,
 } from "./d1-ledger.ts";
 import { MAX_CONCURRENCY, mapWithConcurrency } from "./quarantine-fetch.ts";
 import { computeR2Key, publishArtifactsDelta } from "./r2-publisher.ts";
@@ -90,9 +94,10 @@ export { computeR2Key };
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
 const SHARD_INTERVAL_MS = 120_000;
-const EST_TICK_READS = 600;
-const EST_TICK_WRITES = 30;
+const EST_TICK_READS = 200;
+const EST_TICK_WRITES = 26;
 const EST_TICK_R2_A = 6;
+const HOURLY_CACHE_KEY = "hourly_prev_23h";
 const CONTENT_TYPE_JSON = "application/json; charset=utf-8";
 const CONTENT_TYPE_ATOM = "application/atom+xml; charset=utf-8";
 const CONTENT_TYPE_RSS = "application/rss+xml; charset=utf-8";
@@ -279,7 +284,24 @@ export async function runPollTick(
     (svc) => pollByAdapter(svc, statesMap.get(svc.slug), nowMs, fetchImpl),
   );
 
-  const persistRes = await persistShardResults(env.EYEEH_DB, statesMap, pollResults, nowMs);
+  // Load recent incidents before persisting so openProbeSlugs lets persistShardResults skip
+  // no-op UPDATE incidents statements when no platform_probe incidents are open.
+  let incidentsRes = await loadRecentIncidents(env.EYEEH_DB, nowMs - 90 * DAY_MS, 200);
+  actualReads += incidentsRes.rowsRead;
+  actualWrites += incidentsRes.rowsWritten;
+  const openProbeSlugs = new Set<string>(
+    incidentsRes.rows
+      .filter((inc) => inc.resolved_at_ms === null && inc.source !== "vendor_advisory")
+      .map((inc) => inc.slug),
+  );
+
+  const persistRes = await persistShardResults(
+    env.EYEEH_DB,
+    statesMap,
+    pollResults,
+    nowMs,
+    openProbeSlugs,
+  );
   actualReads += persistRes.rowsRead;
   actualWrites += persistRes.rowsWritten;
 
@@ -308,9 +330,11 @@ export async function runPollTick(
   const isQuarterHour = minuteOfHour % 15 <= 1;
   const isTopOfHour = minuteOfHour <= 1;
 
-  const incidentsRes = await loadRecentIncidents(env.EYEEH_DB, nowMs - 90 * DAY_MS, 200);
-  actualReads += incidentsRes.rowsRead;
-  actualWrites += incidentsRes.rowsWritten;
+  if (persistRes.incidentsMutated || advPersistRes.incidentsMutated) {
+    incidentsRes = await loadRecentIncidents(env.EYEEH_DB, nowMs - 90 * DAY_MS, 200);
+    actualReads += incidentsRes.rowsRead;
+    actualWrites += incidentsRes.rowsWritten;
+  }
 
   // Event-driven Cloudflare Workers AI outage analysis (0 neurons on quiet ticks, <=25/day).
   if (env.AI) {
@@ -534,9 +558,49 @@ export async function runPollTick(
     }
   }
 
-  const hourlyRes = await loadHourlyRollups24h(env.EYEEH_DB, nowMs - 24 * HOUR_MS);
-  actualReads += hourlyRes.rowsRead;
-  actualWrites += hourlyRes.rowsWritten;
+  // Use poll_cache for immutable past 23 hours so normal ticks only read the current hour (~33 rows vs ~792).
+  const currentBucketMs = toHourBucketMs(nowMs);
+  let hourlyRows: Awaited<ReturnType<typeof loadHourlyRollups24h>>["rows"];
+  const cacheLoad = await loadPollCache(env.EYEEH_DB, HOURLY_CACHE_KEY);
+  actualReads += cacheLoad.rowsRead;
+  actualWrites += cacheLoad.rowsWritten;
+  let cachedPastRows: typeof hourlyRows | null = null;
+  if (cacheLoad.row) {
+    try {
+      const parsed = JSON.parse(cacheLoad.row.payload_json) as {
+        end_bucket_ms?: unknown;
+        rows?: unknown;
+      };
+      if (parsed.end_bucket_ms === currentBucketMs && Array.isArray(parsed.rows)) {
+        cachedPastRows = parsed.rows as typeof hourlyRows;
+      }
+    } catch {
+      cachedPastRows = null;
+    }
+  }
+  if (cachedPastRows !== null) {
+    const curRes = await loadHourlyRollupsForBucket(env.EYEEH_DB, currentBucketMs);
+    actualReads += curRes.rowsRead;
+    actualWrites += curRes.rowsWritten;
+    hourlyRows = [...cachedPastRows, ...curRes.rows];
+  } else {
+    const hourlyRes = await loadHourlyRollups24h(env.EYEEH_DB, currentBucketMs - 23 * HOUR_MS);
+    actualReads += hourlyRes.rowsRead;
+    actualWrites += hourlyRes.rowsWritten;
+    hourlyRows = hourlyRes.rows;
+    if (cacheLoad.available) {
+      const pastRows = hourlyRows.filter((row) => row.hour_bucket_ms < currentBucketMs);
+      const cacheSave = await upsertPollCache(
+        env.EYEEH_DB,
+        HOURLY_CACHE_KEY,
+        JSON.stringify({ end_bucket_ms: currentBucketMs, rows: pastRows }),
+        nowMs,
+      );
+      actualReads += cacheSave.rowsRead;
+      actualWrites += cacheSave.rowsWritten;
+    }
+  }
+  const hourlyRes = { rows: hourlyRows };
 
   const needHistory24h =
     isQuarterHour ||

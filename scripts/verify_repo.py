@@ -577,6 +577,13 @@ def verify_d1_migration(repo_root: Path) -> None:
     ):
         if token not in mig6:
             raise AssertionError(f"Missing token {token!r} in 0006_network_health.sql")
+    mig7_path = repo_root / "migrations" / "d1" / "0007_audit_optimizations.sql"
+    if not mig7_path.is_file():
+        raise AssertionError("Missing migrations/d1/0007_audit_optimizations.sql")
+    mig7 = mig7_path.read_text(encoding="utf-8")
+    for token in ("poll_cache", "idx_incidents_updated"):
+        if token not in mig7:
+            raise AssertionError(f"Missing token {token!r} in 0007_audit_optimizations.sql")
 
 
 def verify_canadian_networks_config(repo_root: Path) -> None:

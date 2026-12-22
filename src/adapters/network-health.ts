@@ -87,9 +87,9 @@ export interface CaIxpEntry {
 
 export interface AtlasCaSummary {
   connected_total: number;
-  disconnected_total: number;
+  disconnected_total: number | null;
   anchors_connected: number;
-  anchors_disconnected: number;
+  anchors_disconnected: number | null;
   top_asns: Array<{ asn: number; connected: number; disconnected: number; anchors: number }>;
 }
 
@@ -157,6 +157,17 @@ export function deriveIspStatus(row: {
   ris_peers_v4_total: number | null;
 }): { status: NetworkHealthStatus; detail: string } {
   if (row.announced === 0) {
+    if (
+      row.ioda_bgp_latest !== null &&
+      row.ioda_bgp_baseline !== null &&
+      row.ioda_bgp_baseline >= 10 &&
+      row.ioda_bgp_latest / row.ioda_bgp_baseline >= 0.85
+    ) {
+      return {
+        status: "unknown",
+        detail: `RIPEstat reports unannounced, contradicted by IODA BGP /24 visibility (${Math.round(row.ioda_bgp_latest)} vs ${Math.round(row.ioda_bgp_baseline)})`,
+      };
+    }
     return { status: "major_outage", detail: "Not announced in RIPEstat global RIS view" };
   }
   if (
@@ -365,7 +376,7 @@ export function parseIodaSignalsJson(
         out.set(asn, { latest: null, baseline: null });
         continue;
       }
-      // Use median of last 2 non-null buckets to damp single partially-populated IODA bucket blips.
+      // Use mean of last 2 non-null buckets to damp single partially-populated IODA bucket blips.
       const latest = values.length >= 2
         ? (values[values.length - 1] + values[values.length - 2]) / 2
         : values[values.length - 1];
@@ -733,10 +744,10 @@ export async function fetchDueCanadianNetworkHealth(
       const bgpSignals = parseIodaSignalsJson(bgpRes.body);
       for (const n of CANADIAN_NETWORKS) {
         const sig = bgpSignals.get(n.asn);
-        if (!sig) continue;
+        if (!sig || (sig.latest === null && sig.baseline === null)) continue;
         const row = updatedMap.get(n.asn) ?? getOrInitIsp(n.asn);
-        row.ioda_bgp_latest = sig.latest;
-        row.ioda_bgp_baseline = sig.baseline;
+        if (sig.latest !== null) row.ioda_bgp_latest = sig.latest;
+        if (sig.baseline !== null) row.ioda_bgp_baseline = sig.baseline;
         row.last_ioda_at_ms = nowMs;
         updatedMap.set(n.asn, row);
       }
@@ -755,7 +766,7 @@ export async function fetchDueCanadianNetworkHealth(
       const pingSignals = parseIodaSignalsJson(pingRes.body);
       for (const n of CANADIAN_NETWORKS) {
         const sig = pingSignals.get(n.asn);
-        if (!sig) continue;
+        if (!sig || sig.latest === null) continue;
         const row = updatedMap.get(n.asn) ?? getOrInitIsp(n.asn);
         row.ioda_ping_latest = sig.latest;
         row.last_ioda_at_ms = nowMs;
@@ -846,9 +857,9 @@ export async function fetchDueCanadianNetworkHealth(
 
       const summary: AtlasCaSummary = {
         connected_total: conn.total,
-        disconnected_total: discOk ? disc.total : 0,
+        disconnected_total: discOk ? disc.total : null,
         anchors_connected: conn.anchors,
-        anchors_disconnected: discOk ? disc.anchors : 0,
+        anchors_disconnected: discOk ? disc.anchors : null,
         top_asns: topAsns,
       };
       result.metaUpdates.push({
@@ -954,6 +965,7 @@ export async function fetchDueCanadianNetworkHealth(
     for (const entry of batch) {
       if (result.fetchCount >= MAX_NETWORK_FETCHES_PER_TICK) break;
       const row = getOrInitIsp(entry.asn);
+      let overviewOk = false;
       try {
         result.fetchCount += 1;
         const ovRes = await fetchQuarantined(
@@ -963,9 +975,10 @@ export async function fetchDueCanadianNetworkHealth(
         );
         lastStatus = ovRes.status;
         const ov = parseRipestatAsOverviewJson(ovRes.body);
-        row.announced = ov.announced;
+        if (ov.announced !== null) row.announced = ov.announced;
         if (ov.holder) row.holder = ov.holder;
         row.last_ripestat_at_ms = nowMs;
+        overviewOk = true;
       } catch (err) {
         anyFail = true;
         lastStatus = errorStatus(err);
@@ -973,8 +986,8 @@ export async function fetchDueCanadianNetworkHealth(
         row.last_ripestat_at_ms = nowMs;
       }
 
-      // Enrich the oldest ASN in the batch with routing-status (best-effort; skips cleanly on timeout).
-      if (entry === batch[0] && result.fetchCount < MAX_NETWORK_FETCHES_PER_TICK) {
+      // Enrich the oldest ASN in the batch with routing-status (best-effort; skip if as-overview just failed).
+      if (overviewOk && entry === batch[0] && result.fetchCount < MAX_NETWORK_FETCHES_PER_TICK) {
         try {
           result.fetchCount += 1;
           const rsRes = await fetchQuarantined(

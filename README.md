@@ -1,7 +1,7 @@
 # EyeEh
 
 > [!WARNING]
-> **Schema v4 Dual-Signal Advisories, Workers AI & Breaches Tracker:** Service catalog (`schema_version: 4`), private D1 schema (`eyeeh-db` + `0002` + `0003`), private R2 bucket (`eyeeh-snapshots`, `40` allowlisted paths), sharded `eyeeh-poller` Worker (`src/`) with Workers AI (`@cf/ibm-granite/granite-4.0-h-micro`, `<= 25 calls/day`), pure-static Zero-XSS dashboard (`site/`), and Canadian entity breaches feed (`/v1/breaches.json`).
+> **Schema v4 Dual-Signal Advisories, Workers AI & Breaches Tracker:** Service catalog (`schema_version: 4`), private D1 schema (`eyeeh-db` migrations `0001`–`0007`), private R2 bucket (`eyeeh-snapshots`, `44` allowlisted paths), sharded `eyeeh-poller` Worker (`src/`) with Workers AI (`@cf/ibm-granite/granite-4.0-h-micro`, `<= 25 calls/day`), pure-static Zero-XSS dashboard (`site/`), and Canadian entity breaches feed (`/v1/breaches.json`).
 
 **EyeEh** (`https://eyeeh.ca`) is a zero-cost (`\$0/month` on Cloudflare Free tier) public status page monitoring **33 essential web services** for Canadian business operations — directly probing publicly documented platform/API/OIDC/gateway endpoints (never externally hosted status pages or marketing homepages), retaining official vendor status links for visitors, and publishing ASN, BGP prefix, IP-range feed, authoritative DNS, and TLS target metadata.
 
@@ -18,8 +18,8 @@
 | [Home](https://github.com/TitanHold/EyeEh/wiki/Home) | Project vision, architecture diagram, and `E1`–`E12` invariants |
 | [Architecture & Quota Design](https://github.com/TitanHold/EyeEh/wiki/Architecture-and-Quota-Design) | CQRS topology, D1/R2 schemas, RFC 9111 caching, Free-tier budget matrix |
 | [UI & Data Contracts](https://github.com/TitanHold/EyeEh/wiki/UI-and-Data-Contracts) | Canonical status enum, JSON/Atom/SVG schemas, WCAG 2.2 AA Zero-XSS dashboard spec |
-| [Security & Edge Hardening](https://github.com/TitanHold/EyeEh/wiki/Security-and-Edge-Hardening) | `eyeeh.ca` `ceh_*` hardening, 40-path WAF shield, Zero-XSS pipeline |
-| [Canadian Service Catalog](https://github.com/TitanHold/EyeEh/wiki/Canadian-Service-Catalog) | All 33 services (`schema_version: 3`), direct probe endpoints, ASNs/prefixes/NS, 3-shard schedule |
+| [Security & Edge Hardening](https://github.com/TitanHold/EyeEh/wiki/Security-and-Edge-Hardening) | `eyeeh.ca` `ceh_*` hardening, 44-path WAF shield, Zero-XSS pipeline |
+| [Canadian Service Catalog](https://github.com/TitanHold/EyeEh/wiki/Canadian-Service-Catalog) | All 33 services (`schema_version: 4`), direct probe endpoints, ASNs/prefixes/NS, 3-shard schedule |
 | [Implementation Roadmap & Runbook](https://github.com/TitanHold/EyeEh/wiki/Implementation-Roadmap-and-Runbook) | Wave 1–4 execution runbook, rollback procedure, and live verification |
 | [ADRs & Audits](https://github.com/TitanHold/EyeEh/wiki/Architecture-Decision-Records-and-Audits) | `ADR-001`–`ADR-010`, Multi-Gemini consensus, Wave 1 audit, `Gemini Neon (High)` Round-1 audit, and pending Opus slot |
 
