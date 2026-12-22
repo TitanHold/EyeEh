@@ -32,6 +32,14 @@
   ! Cache-Control
   Cache-Control: public, max-age=300, stale-while-revalidate=3600, stale-if-error=86400
 
+/region-unavailable/
+  ! Cache-Control
+  Cache-Control: private, no-store
+
+/region-unavailable/index.html
+  ! Cache-Control
+  Cache-Control: private, no-store
+
 /404.html
   ! Cache-Control
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400

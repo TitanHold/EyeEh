@@ -37,6 +37,7 @@ REQUIRED_SITE_FILES = {
     "index.html",
     "breaches/index.html",
     "network/index.html",
+    "region-unavailable/index.html",
     "404.html",
     "assets/css/eyeeh.css",
     "assets/js/eyeeh.js",

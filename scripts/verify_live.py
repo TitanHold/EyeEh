@@ -262,53 +262,132 @@ def _check_cache_control(hdrs: dict[str, str], max_age: int, swr: int) -> list[s
     return errs
 
 
+def _detect_geo_from_trace(site_origin: str, timeout: int) -> str:
+    trace_url = f"{site_origin.rstrip('/')}/cdn-cgi/trace"
+    try:
+        status, _hdrs, raw = _perform_request(
+            "GET",
+            trace_url,
+            "EyeEh-VerifyLive/1.0 (+https://eyeeh.ca)",
+            timeout,
+        )
+        if status == 200:
+            for line in raw.decode("utf-8", errors="replace").splitlines():
+                if line.startswith("loc="):
+                    loc = line.split("=", 1)[1].strip().upper()
+                    return "ca" if loc == "CA" else "non-ca"
+    except Exception:
+        pass
+    return "non-ca"
+
+
+def _check_html_security_headers(hdrs: dict[str, str]) -> list[str]:
+    errs: list[str] = []
+    if hdrs.get("x-content-type-options", "").lower() != "nosniff":
+        errs.append("missing X-Content-Type-Options: nosniff")
+    if hdrs.get("x-frame-options", "").upper() != "DENY":
+        errs.append(
+            f"expected X-Frame-Options: DENY, got {hdrs.get('x-frame-options')!r}"
+        )
+    if hdrs.get("referrer-policy", "").lower() != "no-referrer":
+        errs.append(
+            f"expected Referrer-Policy: no-referrer, got {hdrs.get('referrer-policy')!r}"
+        )
+    if "frame-ancestors 'none'" not in hdrs.get("content-security-policy", "").lower():
+        errs.append("CSP missing frame-ancestors 'none'")
+    return errs
+
+
+def _check_region_notice_response(
+    status: int, hdrs: dict[str, str], raw: bytes
+) -> list[str]:
+    errs: list[str] = []
+    if status != 200:
+        errs.append(f"expected HTTP 200 regional notice, got {status}")
+    errs.extend(_check_html_security_headers(hdrs))
+    cc = hdrs.get("cache-control", "").lower()
+    if "no-store" not in cc:
+        errs.append(f"expected Cache-Control containing no-store, got {cc!r}")
+    if b"data-eyeeh-region-unavailable" not in raw or b"isn't meant for your region" not in raw:
+        errs.append("missing EyeEh regional notice markers in response body")
+    for blocked_script in (b"eyeeh.js", b"breaches.js", b"network.js"):
+        if blocked_script in raw:
+            errs.append(f"unexpected dashboard script reference {blocked_script!r} in regional notice")
+    return errs
+
+
 def _evaluate_probe(
     spec: ProbeSpec,
     status: int,
     hdrs: dict[str, str],
     raw: bytes,
     site_origin: str,
+    effective_geo: str = "ca",
 ) -> list[str]:
     errs: list[str] = []
     site = site_origin.rstrip("/")
+    is_non_ca = effective_geo == "non-ca"
+
+    if spec.name in ("site_home", "breaches_page", "network_page") and is_non_ca:
+        return _check_region_notice_response(status, hdrs, raw)
+    if spec.name == "region_notice_page":
+        return _check_region_notice_response(status, hdrs, raw)
+    if spec.name == "region_notice_css":
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        if "text/css" not in hdrs.get("content-type", "").lower():
+            errs.append(f"expected text/css Content-Type, got {hdrs.get('content-type')!r}")
+        return errs
+    if spec.name == "region_notice_favicon":
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        if "svg" not in hdrs.get("content-type", "").lower():
+            errs.append(f"expected SVG Content-Type, got {hdrs.get('content-type')!r}")
+        return errs
+    if spec.name == "exploit_env_blocked":
+        if status != 403:
+            errs.append(f"expected HTTP 403 for /.env exploit probe, got {status}")
+        return errs
+    if spec.name == "non_ca_js_blocked":
+        expected_code = 403 if is_non_ca else 200
+        if status != expected_code:
+            errs.append(f"expected HTTP {expected_code} for /assets/js/eyeeh.js, got {status}")
+        return errs
+
+    non_ca_data_blocked_probes = {
+        "status_json_get_1",
+        "status_json_get_2_hit",
+        "status_json_bust_collapse",
+        "unknown_path_shield",
+        "method_lock_post",
+        "badge_security_and_camo_ua",
+        "feed_xml_python_requests_ua",
+        "feed_xml_rss_reader_ua",
+        "rss_xml_status",
+        "breaches_xml_rss",
+        "network_ca_json",
+        "network_xml_rss",
+        "breaches_json",
+    }
+    if is_non_ca and spec.name in non_ca_data_blocked_probes:
+        if status != 403:
+            errs.append(f"expected HTTP 403 for non-CA data.eyeeh.ca request, got {status}")
+        return errs
+
     if spec.name == "site_home":
         if status != 200:
             errs.append(f"expected HTTP 200, got {status}")
-        if hdrs.get("x-content-type-options", "").lower() != "nosniff":
-            errs.append("missing X-Content-Type-Options: nosniff")
-        if hdrs.get("x-frame-options", "").upper() != "DENY":
-            errs.append(
-                f"expected X-Frame-Options: DENY, got {hdrs.get('x-frame-options')!r}"
-            )
-        if hdrs.get("referrer-policy", "").lower() != "no-referrer":
-            errs.append(
-                f"expected Referrer-Policy: no-referrer, got {hdrs.get('referrer-policy')!r}"
-            )
-        if (
-            "frame-ancestors 'none'"
-            not in hdrs.get("content-security-policy", "").lower()
-        ):
-            errs.append("CSP missing frame-ancestors 'none'")
+        errs.extend(_check_html_security_headers(hdrs))
     elif spec.name == "breaches_page":
         if status != 200:
             errs.append(f"expected HTTP 200, got {status}")
-        if hdrs.get("x-content-type-options", "").lower() != "nosniff":
-            errs.append("missing X-Content-Type-Options: nosniff")
-        if hdrs.get("x-frame-options", "").upper() != "DENY":
-            errs.append(
-                f"expected X-Frame-Options: DENY, got {hdrs.get('x-frame-options')!r}"
-            )
+        errs.extend(_check_html_security_headers(hdrs))
         if b"breaches.js" not in raw:
             errs.append("missing breaches.js script reference")
     elif spec.name == "network_page":
         if status != 200:
             errs.append(f"expected HTTP 200, got {status}")
-        if hdrs.get("x-content-type-options", "").lower() != "nosniff":
-            errs.append("missing X-Content-Type-Options: nosniff")
-        if hdrs.get("x-frame-options", "").upper() != "DENY":
-            errs.append(
-                f"expected X-Frame-Options: DENY, got {hdrs.get('x-frame-options')!r}"
-            )
+        errs.extend(_check_html_security_headers(hdrs))
         if b"network.js" not in raw:
             errs.append("missing network.js script reference")
     elif spec.name == "pages_dev_redirect":
@@ -474,8 +553,56 @@ def run_probes(
     pages_origin: str,
     timeout: int,
     dry_run: bool,
+    geo: str = "auto",
 ) -> tuple[bool, list[dict[str, Any]]]:
-    specs = build_probe_matrix(site_origin, data_origin, pages_origin)
+    site = site_origin.rstrip("/")
+    ua = "EyeEh-VerifyLive/1.0 (+https://eyeeh.ca)"
+    specs = list(build_probe_matrix(site_origin, data_origin, pages_origin))
+    specs.extend(
+        [
+            ProbeSpec(
+                "region_notice_page",
+                "GET",
+                f"{site}/region-unavailable/",
+                ua,
+                "HTTP 200 regional notice HTML with private, no-store and security headers",
+            ),
+            ProbeSpec(
+                "region_notice_css",
+                "GET",
+                f"{site}/assets/css/eyeeh.css?v=12",
+                ua,
+                "HTTP 200 text/css stylesheet for dashboard and regional notice",
+            ),
+            ProbeSpec(
+                "region_notice_favicon",
+                "GET",
+                f"{site}/favicon.svg",
+                ua,
+                "HTTP 200 image/svg+xml favicon for dashboard and regional notice",
+            ),
+            ProbeSpec(
+                "exploit_env_blocked",
+                "GET",
+                f"{site}/.env",
+                ua,
+                "HTTP 403 blocked by ceh_waf_1 even from non-CA regions",
+            ),
+            ProbeSpec(
+                "non_ca_js_blocked",
+                "GET",
+                f"{site}/assets/js/eyeeh.js",
+                ua,
+                "HTTP 403 outside Canada (ceh_waf_5) / HTTP 200 inside Canada",
+            ),
+        ]
+    )
+
+    if geo == "auto":
+        effective_geo = "ca" if dry_run else _detect_geo_from_trace(site_origin, timeout)
+    else:
+        effective_geo = geo
+
     results: list[dict[str, Any]] = []
     all_ok = True
 
@@ -488,6 +615,7 @@ def run_probes(
                     "url": spec.url,
                     "user_agent": spec.user_agent,
                     "expected": spec.expected,
+                    "geo": effective_geo,
                     "status": "dry-run",
                     "ok": True,
                     "errors": [],
@@ -495,19 +623,22 @@ def run_probes(
             )
             continue
 
-        if spec.name == "status_json_get_2_hit":
+        if spec.name == "status_json_get_2_hit" and effective_geo == "ca":
             time.sleep(0.5)
         try:
             status, hdrs, raw = _perform_request(
                 spec.method, spec.url, spec.user_agent, timeout
             )
-            errs = _evaluate_probe(spec, status, hdrs, raw, site_origin)
+            errs = _evaluate_probe(
+                spec, status, hdrs, raw, site_origin, effective_geo=effective_geo
+            )
             ok = len(errs) == 0
             results.append(
                 {
                     "name": spec.name,
                     "method": spec.method,
                     "url": spec.url,
+                    "geo": effective_geo,
                     "http_status": status,
                     "cf_cache_status": hdrs.get("cf-cache-status"),
                     "ok": ok,
@@ -521,6 +652,7 @@ def run_probes(
                     "name": spec.name,
                     "method": spec.method,
                     "url": spec.url,
+                    "geo": effective_geo,
                     "http_status": None,
                     "ok": False,
                     "errors": [str(exc)],
@@ -539,6 +671,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--pages-origin", default=DEFAULT_PAGES_ORIGIN)
     parser.add_argument("--timeout", type=int, default=10)
     parser.add_argument(
+        "--geo",
+        choices=("auto", "ca", "non-ca"),
+        default="auto",
+        help="Expected caller region (auto checks /cdn-cgi/trace loc=CA).",
+    )
+    parser.add_argument(
         "--dry-run", action="store_true", help="Print probe matrix without network I/O."
     )
     parser.add_argument("--json", action="store_true", help="Emit JSON output.")
@@ -550,15 +688,19 @@ def main(argv: list[str] | None = None) -> int:
         pages_origin=args.pages_origin,
         timeout=args.timeout,
         dry_run=args.dry_run,
+        geo=args.geo,
     )
 
     if args.json:
         print(
-            json.dumps({"ok": ok, "dry_run": args.dry_run, "probes": results}, indent=2)
+            json.dumps(
+                {"ok": ok, "dry_run": args.dry_run, "geo": args.geo, "probes": results},
+                indent=2,
+            )
         )
     else:
         mode = "DRY-RUN" if args.dry_run else "LIVE"
-        print(f"EyeEh verify_live ({mode}): {len(results)} probe(s)")
+        print(f"EyeEh verify_live ({mode}, geo={args.geo}): {len(results)} probe(s)")
         for item in results:
             if args.dry_run:
                 print(
