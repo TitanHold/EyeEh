@@ -529,6 +529,57 @@ class TestRepoInvariants(unittest.TestCase):
         with self.assertRaises(AssertionError):
             write_and_verify(mutated_hdr)
 
+    def test_verify_live_geo_probe_evaluation(self) -> None:
+        import importlib.util
+        import sys
+
+        verify_live_spec = importlib.util.spec_from_file_location(
+            "verify_live", REPO_ROOT / "scripts" / "verify_live.py"
+        )
+        assert verify_live_spec is not None and verify_live_spec.loader is not None
+        verify_live = importlib.util.module_from_spec(verify_live_spec)
+        sys.modules["verify_live"] = verify_live
+        verify_live_spec.loader.exec_module(verify_live)
+
+        sec_headers = {
+            "x-content-type-options": "nosniff",
+            "x-frame-options": "DENY",
+            "referrer-policy": "no-referrer",
+            "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+            "cache-control": "private, no-store",
+        }
+        notice_html = (
+            REPO_ROOT / "site" / "region-unavailable" / "index.html"
+        ).read_bytes()
+        home_spec = verify_live.ProbeSpec(
+            "site_home", "GET", "https://eyeeh.ca/", "ua", "home"
+        )
+        self.assertEqual(
+            verify_live._evaluate_probe(
+                home_spec, 200, sec_headers, notice_html, "https://eyeeh.ca", "non-ca"
+            ),
+            [],
+        )
+        bad_home = verify_live._evaluate_probe(
+            home_spec, 200, sec_headers, b"<html><script src=\"/assets/js/eyeeh.js\"></script></html>", "https://eyeeh.ca", "non-ca"
+        )
+        self.assertTrue(bad_home)
+
+        data_spec = verify_live.ProbeSpec(
+            "status_json_get_1", "GET", "https://data.eyeeh.ca/v1/status.json", "ua", "json"
+        )
+        self.assertEqual(
+            verify_live._evaluate_probe(
+                data_spec, 403, {}, b"blocked", "https://eyeeh.ca", "non-ca"
+            ),
+            [],
+        )
+        self.assertTrue(
+            verify_live._evaluate_probe(
+                data_spec, 200, {}, b"{}", "https://eyeeh.ca", "non-ca"
+            )
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
