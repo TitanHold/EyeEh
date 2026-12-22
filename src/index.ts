@@ -375,11 +375,12 @@ export async function runPollTick(
     }
   }
 
-  // Scheduled Canadian & global breach / cyber advisory sync (<=4 feeds/tick at :00-:05 or cold start).
-  const needBreaches =
-    minuteOfHour <= 5 ||
-    !existingDigests.has(computeR2Key("/v1/breaches.json")) ||
-    !existingDigests.has(computeR2Key("/breaches.xml"));
+  // Scheduled Canadian & global breach / cyber advisory sync (<=3 feeds/tick at :00-:05 or cold start).
+  const hasBreachDigests =
+    existingDigests.has(computeR2Key("/v1/breaches.json")) &&
+    existingDigests.has(computeR2Key("/breaches.xml"));
+  const needBreaches = minuteOfHour <= 5 || !hasBreachDigests;
+  let needBreachPublish = !hasBreachDigests;
   let breachRows = [] as Awaited<ReturnType<typeof loadRecentBreaches>>["rows"];
   let feedSyncRows: FeedSyncStateRow[] = [];
   if (needBreaches) {
@@ -405,34 +406,41 @@ export async function runPollTick(
       }
     }
     feedSyncRows = [...syncMap.values()];
-    const loadedBreaches = await loadRecentBreaches(env.EYEEH_DB, 250);
-    actualReads += loadedBreaches.rowsRead;
-    actualWrites += loadedBreaches.rowsWritten;
-    breachRows = loadedBreaches.rows;
+    needBreachPublish =
+      !hasBreachDigests ||
+      fetchedBreaches.breaches.length > 0 ||
+      fetchedBreaches.syncUpdates.length > 0;
 
-    if (env.AI && breachRows.length > 0) {
-      const candidate = breachRows.find(
-        (b) =>
-          !b.ai_summary &&
-          b.is_canadian === 1 &&
-          (b.source === "hibp" ||
-            b.source === "xposedornot" ||
-            b.source === "ransomfeed" ||
-            b.source === "ransomware_live" ||
-            b.source === "ransomlook_leaks" ||
-            b.source === "databreaches"),
-      );
-      if (candidate) {
-        const aiQuota = await reserveAiQuota(env.EYEEH_DB, utcDay, 1, nowMs);
-        actualReads += aiQuota.rowsRead;
-        actualWrites += aiQuota.rowsWritten;
-        if (aiQuota.allowed) {
-          const summary = await analyzeBreachWithAi(env.AI, candidate);
-          if (summary) {
-            const upd = await updateBreachAiSummary(env.EYEEH_DB, candidate.breach_id, summary, nowMs);
-            actualReads += upd.rowsRead;
-            actualWrites += upd.rowsWritten;
-            candidate.ai_summary = summary;
+    if (needBreachPublish) {
+      const loadedBreaches = await loadRecentBreaches(env.EYEEH_DB, 250);
+      actualReads += loadedBreaches.rowsRead;
+      actualWrites += loadedBreaches.rowsWritten;
+      breachRows = loadedBreaches.rows;
+
+      if (env.AI && breachRows.length > 0) {
+        const candidate = breachRows.find(
+          (b) =>
+            !b.ai_summary &&
+            b.is_canadian === 1 &&
+            (b.source === "hibp" ||
+              b.source === "xposedornot" ||
+              b.source === "ransomfeed" ||
+              b.source === "ransomware_live" ||
+              b.source === "ransomlook_leaks" ||
+              b.source === "databreaches"),
+        );
+        if (candidate) {
+          const aiQuota = await reserveAiQuota(env.EYEEH_DB, utcDay, 1, nowMs);
+          actualReads += aiQuota.rowsRead;
+          actualWrites += aiQuota.rowsWritten;
+          if (aiQuota.allowed) {
+            const summary = await analyzeBreachWithAi(env.AI, candidate);
+            if (summary) {
+              const upd = await updateBreachAiSummary(env.EYEEH_DB, candidate.breach_id, summary, nowMs);
+              actualReads += upd.rowsRead;
+              actualWrites += upd.rowsWritten;
+              candidate.ai_summary = summary;
+            }
           }
         }
       }
@@ -558,7 +566,7 @@ export async function runPollTick(
     }
   }
 
-  // Use poll_cache for immutable past 23 hours so normal ticks only read the current hour (~33 rows vs ~792).
+  // Use poll_cache (compact v2 tuples) for immutable past 23 hours so normal ticks only read the current hour (~33 rows vs ~792).
   const currentBucketMs = toHourBucketMs(nowMs);
   let hourlyRows: Awaited<ReturnType<typeof loadHourlyRollups24h>>["rows"];
   const cacheLoad = await loadPollCache(env.EYEEH_DB, HOURLY_CACHE_KEY);
@@ -568,11 +576,24 @@ export async function runPollTick(
   if (cacheLoad.row) {
     try {
       const parsed = JSON.parse(cacheLoad.row.payload_json) as {
+        v?: unknown;
         end_bucket_ms?: unknown;
-        rows?: unknown;
+        tuples?: unknown;
       };
-      if (parsed.end_bucket_ms === currentBucketMs && Array.isArray(parsed.rows)) {
-        cachedPastRows = parsed.rows as typeof hourlyRows;
+      if (parsed.v === 2 && parsed.end_bucket_ms === currentBucketMs && Array.isArray(parsed.tuples)) {
+        cachedPastRows = (parsed.tuples as Array<[string, number, number, number, number, number, number, number, CanonicalStatus]>).map(
+          (t) => ({
+            slug: t[0],
+            hour_bucket_ms: t[1],
+            checks_total: t[2],
+            checks_operational: t[3],
+            checks_degraded: t[4],
+            checks_outage: t[5],
+            checks_maintenance: t[6],
+            checks_unknown: t[7],
+            worst_status: t[8],
+          }),
+        );
       }
     } catch {
       cachedPastRows = null;
@@ -589,11 +610,23 @@ export async function runPollTick(
     actualWrites += hourlyRes.rowsWritten;
     hourlyRows = hourlyRes.rows;
     if (cacheLoad.available) {
-      const pastRows = hourlyRows.filter((row) => row.hour_bucket_ms < currentBucketMs);
+      const tuples = hourlyRows
+        .filter((row) => row.hour_bucket_ms < currentBucketMs)
+        .map((r) => [
+          r.slug,
+          r.hour_bucket_ms,
+          r.checks_total,
+          r.checks_operational,
+          r.checks_degraded,
+          r.checks_outage,
+          r.checks_maintenance,
+          r.checks_unknown,
+          r.worst_status,
+        ]);
       const cacheSave = await upsertPollCache(
         env.EYEEH_DB,
         HOURLY_CACHE_KEY,
-        JSON.stringify({ end_bucket_ms: currentBucketMs, rows: pastRows }),
+        JSON.stringify({ v: 2, end_bucket_ms: currentBucketMs, tuples }),
         nowMs,
       );
       actualReads += cacheSave.rowsRead;
@@ -606,8 +639,10 @@ export async function runPollTick(
     isQuarterHour ||
     persistRes.statusChanged ||
     !existingDigests.has(computeR2Key("/v1/history-24h.json"));
+  // Refresh daily rollups & 90d snapshot every 3 hours (plus 00:00 UTC fold & cold start) to keep D1 writes well under 25k/day.
   const needHistory90d =
-    isTopOfHour || !existingDigests.has(computeR2Key("/v1/history-90d.json"));
+    (isTopOfHour && hourOfDay % 3 === 0) ||
+    !existingDigests.has(computeR2Key("/v1/history-90d.json"));
 
   let dailyRows = [] as Awaited<ReturnType<typeof loadDailyRollups90d>>["rows"];
   if (needHistory90d) {
@@ -688,7 +723,7 @@ export async function runPollTick(
     },
   ];
 
-  if (needBreaches) {
+  if (needBreachPublish) {
     artifacts.push(
       {
         key: computeR2Key("/v1/breaches.json"),
