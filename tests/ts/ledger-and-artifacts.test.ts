@@ -840,6 +840,19 @@ class MockD1Database implements D1LikeDatabase {
     }
 
     if (sql.includes("FROM breaches")) {
+      if (sql.includes("WHERE source = 'ransomlook_leaks'")) {
+        const rows = [...this.breaches.values()].filter(
+          (b: any) =>
+            b.source === "ransomlook_leaks" &&
+            (b.pwn_count !== null && b.pwn_count !== undefined ||
+              (typeof b.data_classes_json === "string" && b.data_classes_json !== "[]")),
+        );
+        return {
+          results: rows.map((b: any) => ({ breach_id: b.breach_id })) as Record<string, unknown>[],
+          success: true,
+          meta: { rows_read: rows.length, rows_written: 0 },
+        };
+      }
       const limit = (params[0] as number) ?? 100;
       const rows = [...this.breaches.values()].sort((a, b) => b.reported_at_ms - a.reported_at_ms).slice(0, limit);
       return { results: rows as unknown as Record<string, unknown>[], success: true, meta: { rows_read: rows.length, rows_written: 0 } };

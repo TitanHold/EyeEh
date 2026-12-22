@@ -5,6 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, it } from "node:test";
 
 import {
+  BREACH_SOURCES,
   fetchDueCanadianBreachFeeds,
   parseCisaKevJson,
   parseHibpCanadianBreaches,
@@ -14,14 +15,17 @@ import {
 import {
   deriveIspStatus,
   fetchDueCanadianNetworkHealth,
+  parseRipeAtlasProbesJson,
 } from "../../src/adapters/network-health.ts";
 import { pollPlatformProbe } from "../../src/adapters/platform-probe.ts";
+import { pollVendorAdvisory } from "../../src/adapters/vendor-advisories.ts";
 import { fetchRadarCaSummary } from "../../src/adapters/radar-ca.ts";
 import { sanitizeAiOutageAnalysis } from "../../src/ai-analyzer.ts";
 import { buildBreachesJson } from "../../src/artifacts/json.ts";
 import { buildBreachesRssXml } from "../../src/artifacts/rss.ts";
 import { SERVICES_BY_SLUG } from "../../src/catalog.ts";
 import {
+  loadEnrichedRansomLookIds,
   loadRecentIncidents,
   persistShardResults,
   persistVendorAdvisories,
@@ -29,12 +33,16 @@ import {
   upsertBreaches,
 } from "../../src/d1-ledger.ts";
 import { runPollTick } from "../../src/index.ts";
+import { CANADIAN_NETWORKS } from "../../src/network-registry.ts";
 import type {
   BreachRow,
   D1LikeDatabase,
   D1LikePreparedStatement,
   D1Result,
   Env,
+  FeedSyncStateRow,
+  NetworkIspStateRow,
+  NetworkMetaRow,
   R2LikeBucket,
   ServiceStateRow,
 } from "../../src/types.ts";
@@ -55,6 +63,7 @@ class SqliteD1Adapter implements D1LikeDatabase {
       "0005_leak_ransom_feeds.sql",
       "0006_network_health.sql",
       "0007_audit_optimizations.sql",
+      "0008_audit_indexes.sql",
     ]) {
       this.db.exec(readFileSync(join(REPO_ROOT, "migrations", "d1", file), "utf8"));
     }
@@ -646,5 +655,320 @@ describe("audit regression fixes (SQL, quota, BGP, breaches, AI, RSS)", () => {
     const rssXml = buildBreachesRssXml({ breaches: dupRows, generatedAtMs: NOW_MS });
     assert.equal(jsonDoc.counts.total, 1);
     assert.equal((rssXml.match(/<item>/g) ?? []).length, 1);
+  });
+});
+
+describe("remediation regression coverage (H1, M1-M3, L2, L3, 0008)", () => {
+  it("enforces migration 0008 query plan indexes and ai_calls quota triggers", () => {
+    const d1 = new SqliteD1Adapter();
+
+    const planTransitions = d1.db
+      .prepare("EXPLAIN QUERY PLAN SELECT * FROM state_transitions WHERE observed_at_ms > ?1")
+      .all(0) as Array<{ detail: string }>;
+    assert.ok(
+      planTransitions.some((r) => r.detail.includes("idx_transitions_observed")),
+      JSON.stringify(planTransitions),
+    );
+
+    const planBreaches = d1.db
+      .prepare(
+        "EXPLAIN QUERY PLAN SELECT breach_id FROM breaches WHERE source = 'ransomlook_leaks' AND (pwn_count IS NOT NULL OR data_classes_json != '[]') LIMIT 100",
+      )
+      .all() as Array<{ detail: string }>;
+    assert.ok(
+      planBreaches.some((r) => r.detail.includes("idx_breaches_source_reported")),
+      JSON.stringify(planBreaches),
+    );
+
+    assert.throws(
+      () =>
+        d1.db.exec(
+          `INSERT INTO quota_ledger (utc_day, d1_reads, d1_writes, r2_class_a, ai_calls, updated_at_ms) VALUES ('2026-12-22', 0, 0, 0, 26, ${NOW_MS});`,
+        ),
+      /CHECK constraint failed: quota_ledger\.ai_calls/,
+    );
+    d1.db.exec(
+      `INSERT INTO quota_ledger (utc_day, d1_reads, d1_writes, r2_class_a, ai_calls, updated_at_ms) VALUES ('2026-12-22', 0, 0, 0, 25, ${NOW_MS});`,
+    );
+    assert.throws(
+      () => d1.db.exec("UPDATE quota_ledger SET ai_calls = 26 WHERE utc_day = '2026-12-22';"),
+      /CHECK constraint failed: quota_ledger\.ai_calls/,
+    );
+  });
+
+  it("H1: rotates net_ripestat_asns routing-status across all Canadian ASNs without starving batch[1..2]", async () => {
+    const isps = new Map<number, NetworkIspStateRow>();
+    const meta = new Map<string, NetworkMetaRow>();
+    const routedAsns = new Set<number>();
+    const callsPerRound = Math.ceil(CANADIAN_NETWORKS.length / 3);
+
+    for (let round = 0; round < 3; round += 1) {
+      for (let step = 0; step < callsPerRound; step += 1) {
+        const t = NOW_MS + round * 3 * 3_600_000 + step * 120_000;
+        const freshSync = new Map<string, FeedSyncStateRow>([
+          ["net_doh_ca", { feed_key: "net_doh_ca", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: t, last_status: 200 }],
+          ["net_ioda_ca", { feed_key: "net_ioda_ca", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: t, last_status: 200 }],
+          ["net_atlas_ca", { feed_key: "net_atlas_ca", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: t, last_status: 200 }],
+          ["net_ripestat_ca", { feed_key: "net_ripestat_ca", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: t, last_status: 200 }],
+          ["net_peeringdb_ixps", { feed_key: "net_peeringdb_ixps", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: t, last_status: 200 }],
+        ]);
+        const res = await fetchDueCanadianNetworkHealth(
+          freshSync,
+          isps,
+          t,
+          async (url) => {
+            if (url.includes("/routing-status/data.json")) {
+              const m = url.match(/resource=AS(\d+)/);
+              if (m) routedAsns.add(Number(m[1]));
+              return new Response(
+                '{"data":{"announced_prefixes":{"v4":12,"v6":4},"visibility":{"v4":{"ris_peers_seeing":310,"ris_peers_total":320}}}}',
+                { status: 200, headers: { "content-type": "application/json" } },
+              );
+            }
+            return new Response('{"data":{"announced":true,"holder":"CA-TEST"}}', {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            });
+          },
+          meta,
+        );
+        for (const row of res.ispUpdates) isps.set(row.asn, row);
+        for (const mRow of res.metaUpdates) meta.set(mRow.meta_key, mRow);
+      }
+    }
+
+    assert.equal(routedAsns.size, CANADIAN_NETWORKS.length);
+    const cursorRow = meta.get("ripestat_routing_status_ts");
+    assert.ok(cursorRow);
+    const cursorMap = JSON.parse(cursorRow.payload_json) as Record<string, number>;
+    assert.equal(Object.keys(cursorMap).length, CANADIAN_NETWORKS.length);
+  });
+
+  it("L2: validates RIPE Atlas nextUrl host/scheme and paginates net_atlas_ca", async () => {
+    const validPage = parseRipeAtlasProbesJson(
+      JSON.stringify({
+        count: 2,
+        next: "https://atlas.ripe.net/api/v2/probes/?country_code=CA&status=1&page=2",
+        results: [{ asn_v4: 812, is_anchor: false }],
+      }),
+    );
+    assert.equal(validPage.nextUrl, "https://atlas.ripe.net/api/v2/probes/?country_code=CA&status=1&page=2");
+
+    const evilNext = parseRipeAtlasProbesJson(
+      JSON.stringify({ count: 1, next: "https://evil.example/probes", results: [] }),
+    );
+    assert.equal(evilNext.nextUrl, null);
+
+    const httpNext = parseRipeAtlasProbesJson(
+      JSON.stringify({ count: 1, next: "http://atlas.ripe.net/api/v2/probes/?page=2", results: [] }),
+    );
+    assert.equal(httpNext.nextUrl, null);
+
+    const syncMap = new Map<string, FeedSyncStateRow>([
+      ["net_doh_ca", { feed_key: "net_doh_ca", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: NOW_MS, last_status: 200 }],
+      ["net_ioda_ca", { feed_key: "net_ioda_ca", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: NOW_MS, last_status: 200 }],
+    ]);
+    const res = await fetchDueCanadianNetworkHealth(syncMap, new Map(), NOW_MS, async (url) => {
+      if (url.includes("status=1") && url.includes("page=2")) {
+        return new Response(
+          JSON.stringify({
+            count: 2,
+            next: null,
+            results: [{ asn_v4: 812, is_anchor: true }],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      if (url.includes("status=1")) {
+        return new Response(
+          JSON.stringify({
+            count: 2,
+            next: "https://atlas.ripe.net/api/v2/probes/?country_code=CA&status=1&page=2",
+            results: [{ asn_v4: 812, is_anchor: false }],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response(JSON.stringify({ count: 0, next: null, results: [] }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+
+    const atlasSummary = res.metaUpdates.find((m) => m.meta_key === "atlas_ca_summary");
+    assert.ok(atlasSummary);
+    const parsedSummary = JSON.parse(atlasSummary.payload_json) as { anchors_connected: number; connected_total: number };
+    assert.equal(parsedSummary.connected_total, 2);
+    assert.equal(parsedSummary.anchors_connected, 1);
+    const rogersRow = res.ispUpdates.find((r) => r.asn === 812);
+    assert.equal(rogersRow?.atlas_probes_connected, 2);
+    assert.equal(rogersRow?.atlas_anchors, 1);
+  });
+
+  it("M1: deduplicates unchanged vendor advisories via SHA-256 / 304 and skips idle incident resolution updates", async () => {
+    const msft = SERVICES_BY_SLUG.get("microsoft-365")!;
+    const emptyAtom = '<feed xmlns="http://www.w3.org/2005/Atom"></feed>';
+
+    const first = await pollVendorAdvisory(msft, {
+      nowMs: NOW_MS,
+      fetchImpl: async () =>
+        new Response(emptyAtom, {
+          status: 200,
+          headers: { "content-type": "application/atom+xml", etag: '"v1"' },
+        }),
+    });
+    assert.equal(first.fetched, true);
+    assert.equal(first.notModified, false);
+    assert.equal(first.httpStatus, 200);
+    assert.equal(first.etag, '"v1"');
+    assert.match(first.contentSha256 ?? "", /^[0-9a-f]{64}$/);
+
+    const hashMatch = await pollVendorAdvisory(msft, {
+      nowMs: NOW_MS + 360_000,
+      etag: first.etag,
+      contentSha256: first.contentSha256,
+      fetchImpl: async () =>
+        new Response(emptyAtom, {
+          status: 200,
+          headers: { "content-type": "application/atom+xml", etag: '"v1"' },
+        }),
+    });
+    assert.equal(hashMatch.notModified, true);
+    assert.equal(hashMatch.httpStatus, 200);
+
+    const notMod304 = await pollVendorAdvisory(msft, {
+      nowMs: NOW_MS + 720_000,
+      etag: first.etag,
+      contentSha256: first.contentSha256,
+      fetchImpl: async () => new Response(null, { status: 304, headers: { etag: '"v1"' } }),
+    });
+    assert.equal(notMod304.notModified, true);
+    assert.equal(notMod304.httpStatus, 304);
+
+    const d1 = new SqliteD1Adapter();
+    const skippedRes = await persistVendorAdvisories(d1, [notMod304], NOW_MS + 720_000, new Set());
+    assert.equal(skippedRes.rowsWritten, 0);
+
+    const oldMs = NOW_MS - 30 * 86_400_000;
+    d1.db.exec(
+      `INSERT INTO incidents (incident_id, slug, vendor_incident_id, title, summary, impact, status, vendor_url, regions_json, started_at_ms, updated_at_ms, resolved_at_ms, source)
+       VALUES ('msft:adv:1', 'microsoft-365', 'adv:1', 'Old advisory', 'Done', 'degraded', 'monitoring', 'https://status.cloud.microsoft/', '[]', ${oldMs}, ${oldMs}, NULL, 'vendor_advisory');`,
+    );
+    const resolvedRes = await persistVendorAdvisories(
+      d1,
+      [{ ...notMod304, isRssWindowed: true }],
+      NOW_MS,
+      new Set(["microsoft-365"]),
+    );
+    assert.equal(resolvedRes.rowsWritten, 1);
+    const openLeft = d1.db
+      .prepare("SELECT resolved_at_ms FROM incidents WHERE incident_id = 'msft:adv:1'")
+      .all() as Array<{ resolved_at_ms: number | null }>;
+    assert.equal(openLeft[0].resolved_at_ms, NOW_MS);
+  });
+
+  it("M2: loads enriched RansomLook IDs and skips already-enriched candidates while backfilling", async () => {
+    const d1 = new SqliteD1Adapter();
+    d1.db.exec(
+      `INSERT INTO breaches (breach_id, source, entity_name, domain, title, summary, reported_at_ms, pwn_count, data_classes_json, sector, severity, verification, is_canadian, reference_url, attribution, updated_at_ms)
+       VALUES ('rlook:9001', 'ransomlook_leaks', 'acme.ca', 'acme.ca', 'acme.ca leak', 's', ${NOW_MS}, 42000, '["email"]', 'Indexed Data Leak (Canada)', 'critical', 'data_leak', 1, 'https://www.ransomlook.io/leaks', 'CIRCL', ${NOW_MS}),
+              ('rlook:9002', 'ransomlook_leaks', 'beta.ca', 'beta.ca', 'beta.ca leak', 's', ${NOW_MS}, NULL, '[]', 'Indexed Data Leak (Canada)', 'high', 'data_leak', 1, 'https://www.ransomlook.io/leaks', 'CIRCL', ${NOW_MS});`,
+    );
+    const loaded = await loadEnrichedRansomLookIds(d1);
+    assert.deepEqual(
+      loaded.rows.map((r) => r.breach_id),
+      ["rlook:9001"],
+    );
+
+    const syncMap = new Map<string, FeedSyncStateRow>(
+      BREACH_SOURCES.filter((s) => s.key !== "ransomlook_leaks").map((s) => [
+        s.key,
+        {
+          feed_key: s.key,
+          etag: null,
+          last_modified: null,
+          content_sha256: null,
+          last_synced_at_ms: NOW_MS,
+          last_status: 200,
+        },
+      ]),
+    );
+    const detailIdsFetched: number[] = [];
+    const syncRes = await fetchDueCanadianBreachFeeds(
+      syncMap,
+      NOW_MS,
+      async (url) => {
+        const detailMatch = url.match(/\/api\/leaks\/leaks\/(\d+)$/);
+        if (detailMatch) {
+          const id = Number(detailMatch[1]);
+          detailIdsFetched.push(id);
+          return new Response(JSON.stringify({ records: "1234", columns: ["email", "name"] }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        return new Response(
+          JSON.stringify(
+            [9005, 9004, 9003, 9002, 9001].map((id) => ({ id, name: `corp${id}.ca` })),
+          ),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      },
+      1,
+      new Set(["rlook:9005"]),
+    );
+
+    assert.deepEqual(detailIdsFetched, [9004, 9003, 9002]);
+    assert.equal(syncRes.breaches.find((b) => b.breach_id === "rlook:9004")?.pwn_count, 1234);
+    assert.equal(syncRes.breaches.find((b) => b.breach_id === "rlook:9005")?.pwn_count, null);
+  });
+
+  it("M3: preserves open probe incident ID and started_at_ms across partial_outage <-> major_outage shifts", async () => {
+    const aws = SERVICES_BY_SLUG.get("aws")!;
+    const prevPartial: ServiceStateRow = {
+      slug: "aws",
+      shard: aws.shard,
+      status: "partial_outage",
+      status_detail: "ca-central-1 HTTP 503",
+      region_summary_json: "{}",
+      etag: null,
+      last_modified: null,
+      content_sha256: null,
+      last_checked_at_ms: NOW_MS - 360_000,
+      last_changed_at_ms: NOW_MS - 600_000,
+      consecutive_failures: 2,
+      backoff_until_ms: 0,
+      last_latency_ms: 100,
+      last_http_status: 503,
+    };
+    const res = await pollPlatformProbe(aws, {
+      prevState: prevPartial,
+      openProbeIncident: {
+        incident_id: "aws:probe:existing-1",
+        vendor_incident_id: "probe:existing-1",
+        started_at_ms: NOW_MS - 600_000,
+      },
+      nowMs: NOW_MS,
+      fetchImpl: async () => new Response("down", { status: 503 }),
+    });
+    assert.equal(res.status, "major_outage");
+    assert.equal(res.incidents.length, 1);
+    assert.equal(res.incidents[0].incident_id, "aws:probe:existing-1");
+    assert.equal(res.incidents[0].vendor_incident_id, "probe:existing-1");
+    assert.equal(res.incidents[0].started_at_ms, NOW_MS - 600_000);
+  });
+
+  it("L3: verifies UI and static asset remediations", () => {
+    const css = readFileSync(join(REPO_ROOT, "site", "assets", "css", "eyeeh.css"), "utf8");
+    const breachesHtml = readFileSync(join(REPO_ROOT, "site", "breaches", "index.html"), "utf8");
+    const eyeehJs = readFileSync(join(REPO_ROOT, "site", "assets", "js", "eyeeh.js"), "utf8");
+    const networkJs = readFileSync(join(REPO_ROOT, "site", "assets", "js", "network.js"), "utf8");
+
+    assert.match(css, /\.sparkline\s*\{[^}]*height:\s*24px/s);
+    assert.match(breachesHtml, /class="[^"]*\blang-switch\b/);
+    assert.match(eyeehJs, /ca-west-1/);
+    assert.match(networkJs, /\blastFetchAttemptMs\b/);
+    assert.match(networkJs, /\bbuildRadarLinksRow\b/);
+    assert.match(networkJs, /ageSinceFetch >= BASE_POLL_MS/);
   });
 });

@@ -14,9 +14,11 @@ import {
   fetchQuarantined,
 } from "../quarantine-fetch.ts";
 import { MAX_SUMMARY_LEN, MAX_TITLE_LEN, stripHtmlAndControl } from "../sanitize.ts";
+import { parseIodaSignalsJson } from "./network-health.ts";
 import type {
   AdapterPollOptions,
   CanonicalStatus,
+  FetchLike,
   NormalizedIncident,
   PollResult,
   ProbeConfig,
@@ -24,6 +26,8 @@ import type {
 } from "../types.ts";
 
 const PROBE_MAX_BYTES = 131_072;
+const IODA_HOST = "api.ioda.inetintel.cc.gatech.edu";
+const IODA_LOOKBACK_SEC = 6 * 3600;
 
 interface TargetProbeOutcome {
   label: string;
@@ -49,6 +53,46 @@ function getHostname(url: string): string {
 function extractAsnLabel(url: string): string {
   const match = url.match(/[?&]resource=(AS\d+)/i);
   return match ? match[1].toUpperCase() : "BGP";
+}
+
+function extractAsnNumber(url: string): number | null {
+  const match = url.match(/[?&]resource=AS(\d+)/i);
+  if (!match) return null;
+  const num = Number.parseInt(match[1], 10);
+  return Number.isInteger(num) && num > 0 ? num : null;
+}
+
+async function verifyAsnViaIoda(
+  asn: number,
+  allowedHosts: readonly string[],
+  nowMs: number,
+  fetchImpl: FetchLike | undefined,
+): Promise<{ healthy: boolean; latencyMs: number | null; ratioPct: number | null }> {
+  const nowSec = Math.floor(nowMs / 1000);
+  const fromSec = nowSec - IODA_LOOKBACK_SEC;
+  try {
+    const res = await fetchQuarantined(
+      `https://${IODA_HOST}/v2/signals/raw/asn/${asn}?from=${fromSec}&until=${nowSec}&datasource=bgp`,
+      allowedHosts,
+      {
+        fetchImpl,
+        maxRedirects: 0,
+        maxBytes: 65_536,
+      },
+    );
+    const sig = parseIodaSignalsJson(res.body).get(asn);
+    if (!sig || sig.latest === null || sig.baseline === null || sig.baseline < 1) {
+      return { healthy: false, latencyMs: res.latencyMs, ratioPct: null };
+    }
+    const ratio = sig.latest / sig.baseline;
+    return {
+      healthy: ratio >= 0.85,
+      latencyMs: res.latencyMs,
+      ratioPct: Math.round(ratio * 100),
+    };
+  } catch {
+    return { healthy: false, latencyMs: null, ratioPct: null };
+  }
 }
 
 function isThirdPartyTelemetryError(outcome: TargetProbeOutcome): boolean {
@@ -287,8 +331,51 @@ export async function pollPlatformProbe(
   ) {
     const firstFail = failedOutcomes[0];
     const asnLabel = extractAsnLabel(config.url);
+    const asnNum = extractAsnNumber(config.url);
+    const canIodaFallback =
+      !firstFail.rateLimited &&
+      asnNum !== null &&
+      service.allowed_hosts.some((h) => h.toLowerCase() === IODA_HOST);
     const isTimeout =
       firstFail.errorCode === "TIMEOUT" || /timeout|abort/i.test(firstFail.reason);
+
+    if (canIodaFallback) {
+      const ioda = await verifyAsnViaIoda(asnNum, service.allowed_hosts, nowMs, fetchImpl);
+      if (ioda.healthy) {
+        const failKind = isTimeout
+          ? "timeout"
+          : firstFail.httpStatus !== null && firstFail.httpStatus >= 500
+            ? `HTTP ${firstFail.httpStatus}`
+            : "error";
+        const fallbackSummary: Record<string, string> = {};
+        for (const o of outcomes) {
+          fallbackSummary[o.label] = `IODA verified (${ioda.ratioPct ?? 100}% BGP baseline; RIPEstat ${failKind})`;
+        }
+        return {
+          slug: service.slug,
+          shard: service.shard,
+          status: "operational",
+          status_detail: stripHtmlAndControl(
+            `BGP ${asnLabel} verified via IODA fallback (${ioda.ratioPct ?? 100}% baseline; RIPEstat ${failKind})`,
+            MAX_TITLE_LEN,
+          ),
+          region_summary: fallbackSummary,
+          incidents: [],
+          etag: null,
+          last_modified: null,
+          content_sha256: null,
+          checked_at_ms: nowMs,
+          latency_ms: ioda.latencyMs ?? firstFail.latencyMs,
+          http_status: 200,
+          not_modified: false,
+          failed: false,
+          consecutive_failures: 0,
+          backoff_until_ms: 0,
+          incidents_authoritative: true,
+        };
+      }
+    }
+
     const telemetryRegionSummary: Record<string, string> = {};
     for (const o of outcomes) {
       telemetryRegionSummary[o.label] = `telemetry unavailable: ${o.reason}`;
@@ -428,6 +515,43 @@ export async function pollPlatformProbe(
     };
   }
 
+  // Third-party BGP unannounced check: cross-check IODA before escalating to major_outage (H2).
+  if (
+    service.probe_type === "bgp_as_overview" &&
+    healthyCount === 0 &&
+    failedOutcomes.length > 0
+  ) {
+    const asnNum = extractAsnNumber(config.url);
+    const asnLabel = extractAsnLabel(config.url);
+    if (asnNum !== null && service.allowed_hosts.some((h) => h.toLowerCase() === IODA_HOST)) {
+      const ioda = await verifyAsnViaIoda(asnNum, service.allowed_hosts, nowMs, fetchImpl);
+      if (ioda.healthy) {
+        return {
+          slug: service.slug,
+          shard: service.shard,
+          status: "unknown",
+          status_detail: stripHtmlAndControl(
+            `RIPEstat reports ${asnLabel} unannounced, contradicted by IODA BGP (${ioda.ratioPct ?? 100}% baseline)`,
+            MAX_TITLE_LEN,
+          ),
+          region_summary: regionSummary,
+          incidents: [],
+          etag: null,
+          last_modified: null,
+          content_sha256: null,
+          checked_at_ms: nowMs,
+          latency_ms: ioda.latencyMs ?? maxLatencyMs,
+          http_status: primaryHttpStatus,
+          not_modified: false,
+          failed: true,
+          consecutive_failures: 0,
+          backoff_until_ms: 0,
+          incidents_authoritative: false,
+        };
+      }
+    }
+  }
+
   // One or more targets failed: flap-resistant ladder.
   const consecutiveFailures = (prevState?.consecutive_failures ?? 0) + 1;
   const firstFail = failedOutcomes[0];
@@ -462,14 +586,16 @@ export async function pollPlatformProbe(
 
   const outageStatus: "partial_outage" | "major_outage" =
     healthyCount > 0 ? "partial_outage" : "major_outage";
-  const outageAnchorMs =
-    prevState &&
-    (prevState.status === "major_outage" || prevState.status === "partial_outage") &&
-    prevState.last_changed_at_ms > 0
+  const openInc = options.openProbeIncident ?? null;
+  const outageAnchorMs = openInc
+    ? Math.trunc(openInc.started_at_ms)
+    : prevState &&
+        (prevState.status === "major_outage" || prevState.status === "partial_outage") &&
+        prevState.last_changed_at_ms > 0
       ? Math.trunc(prevState.last_changed_at_ms)
       : nowMs;
-  const vendorIncidentId = `probe-${Math.trunc(outageAnchorMs / 60_000)}`;
-  const incidentId = `${service.slug}:${vendorIncidentId}`;
+  const vendorIncidentId = openInc ? openInc.vendor_incident_id : `probe-${Math.trunc(outageAnchorMs / 60_000)}`;
+  const incidentId = openInc ? openInc.incident_id : `${service.slug}:${vendorIncidentId}`;
   const incident: NormalizedIncident = {
     incident_id: incidentId,
     slug: service.slug,

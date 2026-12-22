@@ -993,6 +993,7 @@ export async function persistVendorAdvisories(
   db: D1LikeDatabase,
   results: readonly AdvisoryPollResult[],
   nowMs: number,
+  openAdvisorySlugs?: ReadonlySet<string>,
 ): Promise<PersistShardResult> {
   const statements: D1LikePreparedStatement[] = [];
   let statusChanged = false;
@@ -1003,8 +1004,9 @@ export async function persistVendorAdvisories(
     if (!res.fetched || res.failed) {
       continue;
     }
+    const hasOpenAdvisory = openAdvisorySlugs === undefined || openAdvisorySlugs.has(res.slug);
     if (res.notModified) {
-      if (res.isRssWindowed) {
+      if (res.isRssWindowed && hasOpenAdvisory) {
         incidentsMutated = true;
         statements.push(
           db
@@ -1072,7 +1074,7 @@ export async function persistVendorAdvisories(
       );
     }
 
-    if (res.authoritative && res.incidents.length <= MAX_NOT_IN_PARAMS) {
+    if (res.authoritative && res.incidents.length <= MAX_NOT_IN_PARAMS && hasOpenAdvisory) {
       const presentIds = res.incidents.map((inc) => inc.incident_id);
       const conds = [
         "resolved_at_ms IS NULL",
@@ -1099,7 +1101,7 @@ export async function persistVendorAdvisories(
           )
           .bind(...params),
       );
-    } else if (res.isRssWindowed) {
+    } else if (res.isRssWindowed && hasOpenAdvisory) {
       incidentsMutated = true;
       statements.push(
         db
@@ -1311,6 +1313,25 @@ export async function loadRecentBreaches(
     )
     .bind(safeLimit)
     .all<BreachRow>();
+  return {
+    rows: res.results,
+    rowsRead: res.meta?.rows_read ?? 0,
+    rowsWritten: res.meta?.rows_written ?? 0,
+  };
+}
+
+export async function loadEnrichedRansomLookIds(
+  db: D1LikeDatabase,
+): Promise<D1RowsResult<{ breach_id: string }>> {
+  const res = await db
+    .prepare(
+      `SELECT breach_id
+       FROM breaches
+       WHERE source = 'ransomlook_leaks'
+         AND (pwn_count IS NOT NULL OR data_classes_json != '[]')
+       LIMIT 100`,
+    )
+    .all<{ breach_id: string }>();
   return {
     rows: res.results,
     rowsRead: res.meta?.rows_read ?? 0,

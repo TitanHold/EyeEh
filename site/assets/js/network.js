@@ -217,7 +217,8 @@
     lang: "en",
     theme: "system",
     pollTimer: null,
-    inFlight: false
+    inFlight: false,
+    lastFetchAttemptMs: 0
   };
 
   var refs = {};
@@ -516,6 +517,14 @@
     }
   }
 
+  function buildRadarLinksRow() {
+    return el("div", { class: "service-card-actions" }, [
+      el("a", { class: "btn btn-small btn-secondary ext-link", href: "https://radar.cloudflare.com/ca", target: "_blank", rel: "noopener noreferrer" }, [t("Open Radar Canada", "Ouvrir Radar Canada"), extHintNode()]),
+      el("a", { class: "btn btn-small btn-secondary ext-link", href: "https://radar.cloudflare.com/routing/bgp", target: "_blank", rel: "noopener noreferrer" }, [t("Radar BGP Dashboard", "Tableau BGP Radar"), extHintNode()]),
+      el("a", { class: "btn btn-small btn-secondary ext-link", href: "https://radar.cloudflare.com/dns", target: "_blank", rel: "noopener noreferrer" }, [t("Radar DNS Insights", "Aperçus DNS Radar"), extHintNode()])
+    ]);
+  }
+
   function renderRadarPanel(radar) {
     clearNode(refs.radarPanel);
     if (!radar || radar.status === "token_required") {
@@ -526,18 +535,13 @@
           "L'ingestion directe de l'API Cloudflare Radar est facultative et pas encore activée. En attendant, EyeEh publie les données en direct depuis RIPEstat, IODA, RIPE Atlas, PeeringDB et DoH."
         ))
       );
-      refs.radarPanel.appendChild(
-        el("div", { class: "service-card-actions" }, [
-          el("a", { class: "btn btn-small btn-secondary ext-link", href: "https://radar.cloudflare.com/ca", target: "_blank", rel: "noopener noreferrer" }, [t("Open Radar Canada", "Ouvrir Radar Canada"), extHintNode()]),
-          el("a", { class: "btn btn-small btn-secondary ext-link", href: "https://radar.cloudflare.com/routing/bgp", target: "_blank", rel: "noopener noreferrer" }, [t("Radar BGP Dashboard", "Tableau BGP Radar"), extHintNode()]),
-          el("a", { class: "btn btn-small btn-secondary ext-link", href: "https://radar.cloudflare.com/dns", target: "_blank", rel: "noopener noreferrer" }, [t("Radar DNS Insights", "Aperçus DNS Radar"), extHintNode()])
-        ])
-      );
+      refs.radarPanel.appendChild(buildRadarLinksRow());
       return;
     }
     if (radar.status === "error") {
       refs.radarPill.textContent = t("Error", "Erreur");
       refs.radarPanel.appendChild(el("p", { class: "empty-state" }, String(radar.note || t("Radar API unavailable.", "API Radar indisponible."))));
+      refs.radarPanel.appendChild(buildRadarLinksRow());
       return;
     }
     refs.radarPill.textContent = t("Live \u00B7 CC BY-NC 4.0", "En direct \u00B7 CC BY-NC 4.0");
@@ -822,7 +826,7 @@
     window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
 
-  function scheduleNextPoll() {
+  function scheduleNextPoll(overrideMs) {
     if (state.pollTimer !== null) window.clearTimeout(state.pollTimer);
     if (document.hidden) {
       refs.pollStatus.textContent = t(
@@ -831,10 +835,13 @@
       );
       return;
     }
-    var wait = BASE_POLL_MS + Math.floor(Math.random() * POLL_JITTER_MS);
+    var wait = typeof overrideMs === "number" && overrideMs >= 0
+      ? Math.round(overrideMs)
+      : BASE_POLL_MS + Math.floor(Math.random() * POLL_JITTER_MS);
+    var mins = Math.max(1, Math.round(wait / 60000));
     refs.pollStatus.textContent = t(
-      "Auto-refreshing every ~" + Math.round(wait / 60000) + "m (pauses when tab is hidden).",
-      "Actualisation auto toutes les ~" + Math.round(wait / 60000) + " min (pause si l'onglet est masqué)."
+      "Auto-refreshing every ~" + mins + "m (pauses when tab is hidden).",
+      "Actualisation auto toutes les ~" + mins + " min (pause si l'onglet est masqué)."
     );
     state.pollTimer = window.setTimeout(function () { fetchData(false); }, wait);
   }
@@ -842,6 +849,7 @@
   function fetchData(manual) {
     if (state.inFlight) return;
     state.inFlight = true;
+    state.lastFetchAttemptMs = Date.now();
     if (manual) refs.refreshBtn.disabled = true;
     window.fetch(NETWORK_DATA_URL, { method: "GET" })
       .then(function (res) {
@@ -990,7 +998,14 @@
           "Actualisation auto en pause lorsque l'onglet est masqué."
         );
       } else if (!document.hidden) {
-        scheduleNextPoll();
+        var ageSinceFetch = state.lastFetchAttemptMs > 0
+          ? Date.now() - state.lastFetchAttemptMs
+          : BASE_POLL_MS;
+        if (state.loadError || ageSinceFetch >= BASE_POLL_MS) {
+          fetchData(false);
+        } else {
+          scheduleNextPoll(BASE_POLL_MS - ageSinceFetch);
+        }
       }
     });
 

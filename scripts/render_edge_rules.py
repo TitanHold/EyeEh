@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Compose titanhold.ca phase entrypoints for EyeEh without deleting ceh_* rules.
+"""Compose legacy titanhold.ca phase entrypoints for EyeEh without deleting ceh_* rules.
+
+NOTE (E8): Live eyeeh.ca zone hardening is managed via
+`TitanHold/cloudflare-edge-hardening/zones/eyeeh.ca.d/` and
+`compile_zone_entrypoints.py`; this script is retained as legacy fallback only.
 
 Zero-dependency Python 3.10+ stdlib script enforcing EyeEh invariants E4 and E8:
 - Preserves live ceh_waf_5 verbatim at rules[4]

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# EyeEh Wave 4 scoped titanhold.ca edge cutover script for TitanHold-Cloudflare-agy.
+# EyeEh Wave 4 legacy scoped titanhold.ca edge cutover script for TitanHold-Cloudflare-agy.
+# NOTE (E8): Live eyeeh.ca zone hardening uses TitanHold/cloudflare-edge-hardening/zones/eyeeh.ca.d/.
 # Uses native `cf 1.1.0` OAuth directly; NEVER reads, extracts, or prints OAuth tokens.
 # Defaults to dry-run / --validate-only unless --apply is explicitly passed.
 

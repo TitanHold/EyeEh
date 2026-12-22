@@ -16,7 +16,7 @@ Every contributor, maintainer, and automated agent working on **EyeEh** (`https:
    - `33` services are partitioned across `3` deterministic shards of `11` services per tick (`6`-minute full cycle).
    - Max `4` concurrent outbound fetches (of Cloudflare's `6` simultaneous connection limit), each with `AbortSignal.timeout(4000)`.
    - Mandatory `await res.body?.cancel()` on unused, `304`, non-`200`, or oversized response bodies.
-   - Each shard performs `<= 12` external fetches (`<= 24` subrequests including one redirect hop each); probe lightweight documented platform/API/OIDC/gateway endpoints directly with `<= 128 KB` streaming body caps so parsing stays inside the `10 ms` Free CPU limit.
+   - Each shard performs `20`/`19`/`18` service + advisory fetches (`<= 40` worst-case external subrequests including scheduled `:00`/`:02`/`:04` breach or `:12`–`:58` network batches and redirect hops, within the `50` subrequest cap); probe lightweight documented platform/API/OIDC/gateway endpoints directly with `<= 128 KB` streaming probe caps (`<= 512 KB` advisories) so parsing stays inside the `10 ms` Free CPU limit.
    - **Zero** Cloudflare Workflows (to avoid the `3,000` steps/day Free-tier cap).
 
 4. **`E4` — Edge Cache-Busting, RFC 9111 `Cache-Control` & Random-Path `404` R2 Class B Shield:**
@@ -36,7 +36,7 @@ Every contributor, maintainer, and automated agent working on **EyeEh** (`https:
 6. **`E6` — Strict Upstream Fetch & Parser Quarantine:**
    - Static HTTPS port-443 vendor allowlist; no IP literals, RFC 1918, link-local, or ULA addresses.
    - `redirect: "manual"` with at most 1 allowlisted HTTPS hop.
-   - `<= 512 KB` streaming byte cap, zero auth/cookie headers, `User-Agent: EyeEh-StatusMonitor/1.0 (+https://eyeeh.ca)`.
+   - `<= 512 KB` default streaming byte cap (`<= 3 MiB` strictly for conditional-`GET` cached bulk JSON breach catalogs `hibp_ca`, `cisa_kev`, `xposedornot_ca`), zero auth/cookie headers, `User-Agent: EyeEh-StatusMonitor/1.0 (+https://eyeeh.ca)`.
    - `429` / `Retry-After` exponential backoff (`6m -> 18m -> 60m`).
    - Linear non-DTD XML token parser capped at 20 entries per feed.
 
@@ -50,7 +50,7 @@ Every contributor, maintainer, and automated agent working on **EyeEh** (`https:
 8. **`E8` — `eyeeh.ca` Edge Hardening & `ceh_*` Preservation:**
    - Never add a 6th WAF rule or run bare `apply_hardening.py` / `build_blocklist.py`.
    - Use scoped `cloudflare-edge-hardening` `zones/eyeeh.ca.d/` config + live backup to `~/backups/` + `cf rulesets entrypoint replace --validate-only`, preserving `ceh_waf_1..4`, `ceh_hdr_1..2`, `ceh_cfg_1` (`disable_rum: true`), `ceh_rw_eyeeh_strip_qs`, `ceh_cache_eyeeh_data`, `ceh_redir_www_to_root`, and `ceh_rl_1`.
-   - Add `data.eyeeh.ca` `GET`/`HEAD` + 44-path lock to `ceh_waf_1`, `skip_hosts` to `ceh_waf_2..4`, and `ceh_hdr_2` ordered after `ceh_hdr_1` setting `Cross-Origin-Resource-Policy: cross-origin`, `Access-Control-Allow-Origin: *`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`, and `Referrer-Policy: no-referrer`.
+   - Add `data.eyeeh.ca` `GET`/`HEAD`/`OPTIONS` (`allow_options: true` CORS preflight) + 44-path lock to `ceh_waf_1`, `skip_hosts` to `ceh_waf_2..4`, and `ceh_hdr_2` ordered after `ceh_hdr_1` setting `Cross-Origin-Resource-Policy: cross-origin`, `Access-Control-Allow-Origin: *`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`, and `Referrer-Policy: no-referrer`.
 
 9. **`E9` — RUM & Frontend Poll Hygiene:**
    - Preserve `ceh_cfg_1` `disable_rum: true`.
@@ -58,7 +58,7 @@ Every contributor, maintainer, and automated agent working on **EyeEh** (`https:
    - Auto-refresh `>= 60s` with jitter + `document.hidden` pause; simple `GET` only with zero CORS preflights.
 
 10. **`E10` — IP, Trademark, ToS & Contact Policy:**
-   - Direct `platform_probe` endpoints only (never externally hosted status pages or bare marketing homepages), retaining `official_status_url` as visitor links. Any `401`/`403` liveness probe MUST verify structured vendor `Content-Type` or body markers so generic CDN WAF HTML `403`s fail cleanly. Honest `official_link_only` entries (e.g. `rogers` `AS812`) are never probed and never shown as outages; `429` rate limits back off and are not outages; zero Downdetector scraping; no redistributed vendor logos; explicit non-affiliation disclaimer.
+   - Direct `platform_probe` endpoints only (never externally hosted status pages or bare marketing homepages), retaining `official_status_url` as visitor links. All `33` catalog services use `platform_probe` (`32` direct probes + `rogers` monitored via RIPEstat/IODA BGP telemetry); any `401`/`403` liveness probe MUST verify structured vendor `Content-Type` or body markers so generic CDN WAF HTML `403`s fail cleanly, while any `official_link_only` fallback entry is never probed or shown as an outage. `429` rate limits back off and are not outages; zero Downdetector scraping; no redistributed vendor logos; explicit non-affiliation disclaimer.
     - Public contact: `+1 (437) 332-1211` (Telegram `TitanHoldCA` / Signal) and `security@titanhold.ca` only.
 
 11. **`E11` — Zero Raw IDs, SHA-256 Git & Supply-Chain Hygiene:**

@@ -225,6 +225,11 @@ export interface AdapterPollOptions {
   prevState?: ServiceStateRow | null;
   nowMs: number;
   fetchImpl?: FetchLike;
+  openProbeIncident?: {
+    incident_id: string;
+    vendor_incident_id: string;
+    started_at_ms: number;
+  } | null;
 }
 
 /* Exact D1 row contracts matching migrations/d1/0001..0003 */

@@ -475,12 +475,26 @@ export function parseRipeAtlasProbesJson(
   total: number;
   anchors: number;
   byAsn: Map<number, { count: number; anchors: number }>;
+  nextUrl: string | null;
 } {
-  const parsed = JSON.parse(jsonBody) as { count?: unknown; results?: unknown };
+  const parsed = JSON.parse(jsonBody) as { count?: unknown; next?: unknown; results?: unknown };
   const results = Array.isArray(parsed.results) ? parsed.results : [];
   const total = typeof parsed.count === "number" && Number.isFinite(parsed.count)
     ? Math.trunc(parsed.count)
     : results.length;
+  let nextUrl: string | null = null;
+  if (typeof parsed.next === "string" && parsed.next.trim()) {
+    const safeNext = validatePublicHttpsUrl(parsed.next.trim());
+    if (safeNext) {
+      try {
+        if (new URL(safeNext).hostname.toLowerCase() === "atlas.ripe.net") {
+          nextUrl = safeNext;
+        }
+      } catch {
+        nextUrl = null;
+      }
+    }
+  }
   let anchors = 0;
   const byAsn = new Map<number, { count: number; anchors: number }>();
   for (const item of results) {
@@ -498,7 +512,7 @@ export function parseRipeAtlasProbesJson(
       byAsn.set(asn, prev);
     }
   }
-  return { total, anchors, byAsn };
+  return { total, anchors, byAsn, nextUrl };
 }
 
 export function parseRipestatCountryStatsJson(jsonBody: string): CaCountryStats | null {
@@ -612,6 +626,7 @@ export async function fetchDueCanadianNetworkHealth(
   existingIsps: ReadonlyMap<number, NetworkIspStateRow>,
   nowMs: number,
   fetchImpl?: FetchLike,
+  existingMeta?: ReadonlyMap<string, NetworkMetaRow>,
 ): Promise<NetworkSyncResult> {
   const result: NetworkSyncResult = {
     ispUpdates: [],
@@ -622,6 +637,39 @@ export async function fetchDueCanadianNetworkHealth(
     fetchedSources: [],
     failedSources: [],
     fetchCount: 0,
+  };
+
+  const routingTsMap: Record<string, number> = {};
+  const rawRsMeta = existingMeta?.get("ripestat_routing_status_ts")?.payload_json;
+  if (rawRsMeta) {
+    try {
+      const parsed = JSON.parse(rawRsMeta) as unknown;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+          if (/^\d+$/.test(k) && typeof v === "number" && Number.isFinite(v) && v > 0) {
+            routingTsMap[k] = Math.trunc(v);
+          }
+        }
+      }
+    } catch {
+      // Ignore corrupt cached cursor map; reconstruct cleanly from ISP rows.
+    }
+  }
+
+  const getRoutingStatusTs = (asn: number): number => {
+    const recorded = routingTsMap[String(asn)];
+    if (typeof recorded === "number" && Number.isFinite(recorded) && recorded > 0) {
+      return recorded;
+    }
+    const prev = existingIsps.get(asn);
+    if (
+      prev &&
+      ((prev.v4_prefixes_ris !== null && prev.v4_prefixes_ris !== undefined) ||
+        (prev.ris_peers_v4_total !== null && prev.ris_peers_v4_total !== undefined))
+    ) {
+      return prev.last_ripestat_at_ms ?? 0;
+    }
+    return 0;
   };
 
   const isDue = (key: string, cadenceMs: number): boolean => {
@@ -828,6 +876,41 @@ export async function fetchDueCanadianNetworkHealth(
     let anyFail = false;
     let lastStatus = 200;
     try {
+      const mergeProbePages = async (
+        firstPage: ReturnType<typeof parseRipeAtlasProbesJson>,
+        maxBytes: number,
+      ): Promise<ReturnType<typeof parseRipeAtlasProbesJson>> => {
+        const mergedByAsn = new Map(firstPage.byAsn);
+        let anchors = firstPage.anchors;
+        let next = firstPage.nextUrl;
+        let pages = 0;
+        while (next && pages < 2 && result.fetchCount < MAX_NETWORK_FETCHES_PER_TICK) {
+          pages += 1;
+          result.fetchCount += 1;
+          const pageRes = await fetchQuarantined(next, ATLAS_HOSTS, {
+            fetchImpl,
+            maxRedirects: 0,
+            maxBytes,
+          });
+          const parsedPage = parseRipeAtlasProbesJson(pageRes.body);
+          anchors += parsedPage.anchors;
+          for (const [asn, counts] of parsedPage.byAsn.entries()) {
+            const prev = mergedByAsn.get(asn) ?? { count: 0, anchors: 0 };
+            mergedByAsn.set(asn, {
+              count: prev.count + counts.count,
+              anchors: prev.anchors + counts.anchors,
+            });
+          }
+          next = parsedPage.nextUrl;
+        }
+        return {
+          total: firstPage.total,
+          anchors,
+          byAsn: mergedByAsn,
+          nextUrl: next,
+        };
+      };
+
       result.fetchCount += 1;
       const connRes = await fetchQuarantined(
         "https://atlas.ripe.net/api/v2/probes/?country_code=CA&status=1&page_size=500&fields=id,asn_v4,asn_v6,is_anchor",
@@ -835,20 +918,29 @@ export async function fetchDueCanadianNetworkHealth(
         { fetchImpl, maxRedirects: 0, maxBytes: 262_144 },
       );
       lastStatus = connRes.status;
-      const conn = parseRipeAtlasProbesJson(connRes.body);
+      const conn = await mergeProbePages(parseRipeAtlasProbesJson(connRes.body), 262_144);
 
       let discOk = false;
-      let disc = { total: 0, anchors: 0, byAsn: new Map<number, { count: number; anchors: number }>() };
-      try {
-        result.fetchCount += 1;
-        const discRes = await fetchQuarantined(
-          "https://atlas.ripe.net/api/v2/probes/?country_code=CA&status=2&page_size=500&fields=id,asn_v4,asn_v6,is_anchor",
-          ATLAS_HOSTS,
-          { fetchImpl, maxRedirects: 0, maxBytes: 131_072 },
-        );
-        disc = parseRipeAtlasProbesJson(discRes.body);
-        discOk = true;
-      } catch {
+      let disc: ReturnType<typeof parseRipeAtlasProbesJson> = {
+        total: 0,
+        anchors: 0,
+        byAsn: new Map<number, { count: number; anchors: number }>(),
+        nextUrl: null,
+      };
+      if (result.fetchCount < MAX_NETWORK_FETCHES_PER_TICK) {
+        try {
+          result.fetchCount += 1;
+          const discRes = await fetchQuarantined(
+            "https://atlas.ripe.net/api/v2/probes/?country_code=CA&status=2&page_size=500&fields=id,asn_v4,asn_v6,is_anchor",
+            ATLAS_HOSTS,
+            { fetchImpl, maxRedirects: 0, maxBytes: 131_072 },
+          );
+          disc = await mergeProbePages(parseRipeAtlasProbesJson(discRes.body), 131_072);
+          discOk = true;
+        } catch {
+          anyFail = true;
+        }
+      } else {
         anyFail = true;
       }
 
@@ -961,12 +1053,23 @@ export async function fetchDueCanadianNetworkHealth(
   }).sort((a, b) => {
     const ta = existingIsps.get(a.asn)?.last_ripestat_at_ms ?? 0;
     const tb = existingIsps.get(b.asn)?.last_ripestat_at_ms ?? 0;
-    return ta - tb;
+    if (ta !== tb) return ta - tb;
+    return getRoutingStatusTs(a.asn) - getRoutingStatusTs(b.asn);
   });
 
   if (staleAsns.length > 0) {
     result.fetchedSources.push("net_ripestat_asns");
     const batch = staleAsns.slice(0, 3);
+    let rsTargetAsn = batch[0].asn;
+    let oldestRsTs = getRoutingStatusTs(rsTargetAsn);
+    for (const candidate of batch) {
+      const candidateTs = getRoutingStatusTs(candidate.asn);
+      if (candidateTs < oldestRsTs) {
+        oldestRsTs = candidateTs;
+        rsTargetAsn = candidate.asn;
+      }
+    }
+    let rsMetaUpdated = false;
     let anyOk = false;
     let anyFail = false;
     let lastStatus = 200;
@@ -996,8 +1099,10 @@ export async function fetchDueCanadianNetworkHealth(
         row.last_ripestat_at_ms = nowMs;
       }
 
-      // Enrich the oldest ASN in the batch with routing-status (best-effort; skip if as-overview just failed).
-      if (overviewOk && entry === batch[0] && result.fetchCount < MAX_NETWORK_FETCHES_PER_TICK) {
+      // Enrich the ASN in the batch with the stalest/missing routing-status (best-effort; skip if as-overview just failed).
+      if (overviewOk && entry.asn === rsTargetAsn && result.fetchCount < MAX_NETWORK_FETCHES_PER_TICK) {
+        routingTsMap[String(entry.asn)] = nowMs;
+        rsMetaUpdated = true;
         try {
           result.fetchCount += 1;
           const rsRes = await fetchQuarantined(
@@ -1025,6 +1130,14 @@ export async function fetchDueCanadianNetworkHealth(
       row.status_detail = derived.detail;
       row.updated_at_ms = nowMs;
       result.ispUpdates.push(row);
+    }
+
+    if (rsMetaUpdated) {
+      result.metaUpdates.push({
+        meta_key: "ripestat_routing_status_ts",
+        payload_json: JSON.stringify(routingTsMap),
+        updated_at_ms: nowMs,
+      });
     }
 
     if (anyFail) result.failedSources.push("net_ripestat_asns");

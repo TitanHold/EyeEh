@@ -386,6 +386,69 @@ describe("platform-probe adapter (direct API/OIDC/gateway probing)", () => {
     assert.notEqual(failRes.status, "operational");
   });
 
+  it("uses IODA BGP fallback on RIPEstat timeouts and contradicts announced=false false positives for rogers", async () => {
+    const rogers = mustService("rogers");
+    const healthyIodaBody = JSON.stringify({
+      data: [
+        [{ entityCode: "812", values: [100, 100, 100, 99] }],
+        [{ entityCode: "6327", values: [100, 100, 100, 99] }],
+      ],
+    });
+
+    const fallbackOk = await pollPlatformProbe(rogers, {
+      nowMs: NOW_MS,
+      fetchImpl: async (url) => {
+        if (String(url).includes("api.ioda.inetintel.cc.gatech.edu")) {
+          return new Response(healthyIodaBody, {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        throw new Error("RIPEstat timeout");
+      },
+    });
+    assert.equal(fallbackOk.status, "operational");
+    assert.equal(fallbackOk.failed, false);
+    assert.equal(fallbackOk.incidents.length, 0);
+
+    const contradicted = await pollPlatformProbe(rogers, {
+      nowMs: NOW_MS,
+      prevState: {
+        slug: rogers.slug,
+        shard: rogers.shard,
+        status: "operational",
+        status_detail: "ok",
+        region_summary_json: "{}",
+        etag: null,
+        last_modified: null,
+        content_sha256: null,
+        last_checked_at_ms: NOW_MS - 360_000,
+        last_changed_at_ms: NOW_MS - 3_600_000,
+        consecutive_failures: 2,
+        backoff_until_ms: 0,
+        last_latency_ms: 120,
+        last_http_status: 200,
+      },
+      fetchImpl: async (url) => {
+        const u = String(url);
+        if (u.includes("api.ioda.inetintel.cc.gatech.edu")) {
+          return new Response(healthyIodaBody, {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        return new Response('{"status":"ok","data":{"announced":false,"resource":"812"}}', {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      },
+    });
+    assert.equal(contradicted.status, "unknown");
+    assert.equal(contradicted.failed, true);
+    assert.equal(contradicted.consecutive_failures, 0);
+    assert.equal(contradicted.incidents.length, 0);
+  });
+
   it("passes structured vendor 200/401/403 JSON/XML responses and rejects generic CDN WAF HTML 403", async () => {
     const cf = mustService("cloudflare");
     const cfOk = await pollPlatformProbe(cf, {
