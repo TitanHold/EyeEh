@@ -103,6 +103,7 @@ class MockD1Database implements D1LikeDatabase {
   readonly quotaLedger = new Map<string, QuotaLedgerRow>();
   readonly breaches = new Map<string, BreachRow>();
   readonly feedSyncState = new Map<string, FeedSyncStateRow>();
+  readonly pollCache = new Map<string, { cache_key: string; payload_json: string; updated_at_ms: number }>();
   readonly batchSizes: number[] = [];
   private nextTransitionId = 1;
 
@@ -658,6 +659,30 @@ class MockD1Database implements D1LikeDatabase {
     }
 
     if (sql.includes("FROM incidents")) {
+      if (sql.includes("WHERE resolved_at_ms IS NULL")) {
+        const limit = params[0] as number;
+        const rows = [...this.incidents.values()]
+          .filter((row) => row.resolved_at_ms === null)
+          .sort((a, b) => b.updated_at_ms - a.updated_at_ms)
+          .slice(0, limit);
+        return {
+          results: rows as unknown as Record<string, unknown>[],
+          success: true,
+          meta: { rows_read: rows.length, rows_written: 0 },
+        };
+      }
+      if (sql.includes("WHERE updated_at_ms >=")) {
+        const [sinceMs, limit] = params as [number, number];
+        const rows = [...this.incidents.values()]
+          .filter((row) => row.updated_at_ms >= sinceMs)
+          .sort((a, b) => b.updated_at_ms - a.updated_at_ms)
+          .slice(0, limit);
+        return {
+          results: rows as unknown as Record<string, unknown>[],
+          success: true,
+          meta: { rows_read: rows.length, rows_written: 0 },
+        };
+      }
       const [sinceMs, limit] = params as [number, number];
       const rows = [...this.incidents.values()]
         .filter((row) => row.resolved_at_ms === null || row.updated_at_ms >= sinceMs)
@@ -671,6 +696,17 @@ class MockD1Database implements D1LikeDatabase {
     }
 
     if (sql.includes("FROM hourly_rollups")) {
+      if (sql.includes("WHERE hour_bucket_ms = ?")) {
+        const bucketMs = params[0] as number;
+        const rows = [...this.hourlyRollups.values()].filter(
+          (row) => row.hour_bucket_ms === bucketMs,
+        );
+        return {
+          results: rows as unknown as Record<string, unknown>[],
+          success: true,
+          meta: { rows_read: rows.length, rows_written: 0 },
+        };
+      }
       const sinceMs = params[0] as number;
       const rows = [...this.hourlyRollups.values()]
         .filter((row) => row.hour_bucket_ms >= sinceMs)
@@ -679,6 +715,47 @@ class MockD1Database implements D1LikeDatabase {
         results: rows as unknown as Record<string, unknown>[],
         success: true,
         meta: { rows_read: rows.length, rows_written: 0 },
+      };
+    }
+
+    if (sql.includes("FROM poll_cache")) {
+      const key = params[0] as string;
+      const row = this.pollCache.get(key);
+      return {
+        results: row ? [row as unknown as Record<string, unknown>] : [],
+        success: true,
+        meta: { rows_read: 1, rows_written: 0 },
+      };
+    }
+
+    if (sql.startsWith("INSERT INTO poll_cache")) {
+      const [cacheKey, payloadJson, updatedAtMs] = params as [string, string, number];
+      const prev = this.pollCache.get(cacheKey);
+      if (prev && prev.payload_json === payloadJson) {
+        return { results: [], success: true, meta: { rows_read: 1, rows_written: 0, changes: 0 } };
+      }
+      this.pollCache.set(cacheKey, {
+        cache_key: cacheKey,
+        payload_json: payloadJson,
+        updated_at_ms: updatedAtMs,
+      });
+      return { results: [], success: true, meta: { rows_read: 0, rows_written: 1, changes: 1 } };
+    }
+
+    if (sql.startsWith("DELETE FROM breaches")) {
+      const cutoff = params[0] as number;
+      const toDelete: string[] = [];
+      for (const [k, row] of this.breaches.entries()) {
+        if (row.source !== "hibp" && row.source !== "xposedornot" && row.reported_at_ms < cutoff) {
+          toDelete.push(k);
+          if (toDelete.length >= RETENTION_DELETE_LIMIT) break;
+        }
+      }
+      for (const k of toDelete) this.breaches.delete(k);
+      return {
+        results: [],
+        success: true,
+        meta: { rows_read: toDelete.length, rows_written: toDelete.length, changes: toDelete.length },
       };
     }
 

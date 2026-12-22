@@ -5,6 +5,8 @@
 
 import rawRegistry from "../config/canadian-networks.json" with { type: "json" };
 
+import { validateHttpsUrl } from "./sanitize.ts";
+
 export const CANADIAN_NETWORK_TIERS = [
   "national",
   "regional",
@@ -99,20 +101,8 @@ function validateRegistry(input: unknown): CanadianNetworksConfig {
     if (hosts.length !== r.allowed_hosts.length) {
       throw new Error(`Resolver ${r.key} contains invalid allowed_hosts entry`);
     }
-    if (typeof r.endpoint_url !== "string" || !r.endpoint_url.startsWith("https://")) {
-      throw new Error(`Resolver ${r.key} endpoint_url must use https://`);
-    }
-    let parsedUrl: URL;
-    try {
-      parsedUrl = new URL(r.endpoint_url);
-    } catch {
-      throw new Error(`Resolver ${r.key} has invalid endpoint_url`);
-    }
-    if (parsedUrl.port !== "" && parsedUrl.port !== "443") {
-      throw new Error(`Resolver ${r.key} endpoint_url must use port 443`);
-    }
-    if (!hosts.map((h) => h.toLowerCase()).includes(parsedUrl.hostname.toLowerCase())) {
-      throw new Error(`Resolver ${r.key} host ${parsedUrl.hostname} not in allowed_hosts`);
+    if (typeof r.endpoint_url !== "string" || validateHttpsUrl(r.endpoint_url, hosts) === null) {
+      throw new Error(`Resolver ${r.key} endpoint_url rejected by HTTPS allowlist`);
     }
   }
   return input as CanadianNetworksConfig;

@@ -42,7 +42,15 @@ const DAILY_RETENTION_DAYS = 95;
 const INCIDENT_RETENTION_MS = 90 * DAY_MS;
 const TRANSITION_RETENTION_MS = 90 * DAY_MS;
 const LEDGER_RETENTION_DAYS = 90;
+const NETWORK_EVENT_OPEN_MAX_MS = 180 * DAY_MS;
+const BREACH_RETENTION_MS = 365 * DAY_MS;
 const MAX_NOT_IN_PARAMS = 80;
+
+export interface PollCacheRow {
+  cache_key: string;
+  payload_json: string;
+  updated_at_ms: number;
+}
 
 export interface QuotaReservationResult {
   allowed: boolean;
@@ -61,6 +69,7 @@ export interface D1RowsResult<T> extends D1UsageTotals {
 
 export interface PersistShardResult extends D1UsageTotals {
   statusChanged: boolean;
+  incidentsMutated: boolean;
   persistedCount: number;
 }
 
@@ -284,9 +293,11 @@ export async function persistShardResults(
   prevStates: ReadonlyMap<string, ServiceStateRow>,
   results: readonly PollResult[],
   nowMs: number,
+  openProbeSlugs?: ReadonlySet<string>,
 ): Promise<PersistShardResult> {
   const statements: D1LikePreparedStatement[] = [];
   let statusChanged = false;
+  let incidentsMutated = false;
 
   for (const result of results) {
     const prev = prevStates.get(result.slug);
@@ -372,6 +383,7 @@ export async function persistShardResults(
       }
 
       for (const inc of result.incidents) {
+        incidentsMutated = true;
         statements.push(
           db
             .prepare(
@@ -407,6 +419,41 @@ export async function persistShardResults(
               inc.resolved_at_ms === null ? null : Math.trunc(inc.resolved_at_ms),
               inc.source ?? "platform_probe",
             ),
+        );
+      }
+
+      const openProbeIds = result.incidents
+        .filter((inc) => (inc.source ?? "platform_probe") === "platform_probe" && inc.resolved_at_ms === null)
+        .map((inc) => inc.incident_id);
+      const runAuthoritativeSweep =
+        !result.not_modified &&
+        !result.failed &&
+        result.incidents_authoritative !== false &&
+        result.incidents.length <= MAX_NOT_IN_PARAMS &&
+        (openProbeSlugs === undefined || openProbeSlugs.has(result.slug));
+      // Also prevent duplicate open platform_probe incidents when a service bounces through unknown/degraded.
+      if (
+        !runAuthoritativeSweep &&
+        !result.not_modified &&
+        openProbeIds.length > 0 &&
+        openProbeIds.length <= MAX_NOT_IN_PARAMS &&
+        (openProbeSlugs === undefined || openProbeSlugs.has(result.slug))
+      ) {
+        const placeholders = openProbeIds.map((_, idx) => `?${3 + idx}`).join(", ");
+        incidentsMutated = true;
+        statements.push(
+          db
+            .prepare(
+              `UPDATE incidents
+               SET resolved_at_ms = ?1,
+                   updated_at_ms = MAX(updated_at_ms, ?1),
+                   status = 'resolved'
+               WHERE resolved_at_ms IS NULL
+                 AND slug = ?2
+                 AND source = 'platform_probe'
+                 AND incident_id NOT IN (${placeholders})`,
+            )
+            .bind(lastCheckedAtMs, result.slug, ...openProbeIds),
         );
       }
 
@@ -468,11 +515,11 @@ export async function persistShardResults(
       if (
         !result.not_modified &&
         !result.failed &&
-        result.incidents_authoritative !== false
+        result.incidents_authoritative !== false &&
+        result.incidents.length <= MAX_NOT_IN_PARAMS &&
+        (openProbeSlugs === undefined || openProbeSlugs.has(result.slug))
       ) {
-        const presentIds = result.incidents
-          .map((inc) => inc.incident_id)
-          .slice(0, MAX_NOT_IN_PARAMS);
+        const presentIds = result.incidents.map((inc) => inc.incident_id);
         const conditions: string[] = [
           "resolved_at_ms IS NULL",
           "slug = ?2",
@@ -489,6 +536,7 @@ export async function persistShardResults(
           }
         }
 
+        incidentsMutated = true;
         statements.push(
           db
             .prepare(
@@ -506,7 +554,7 @@ export async function persistShardResults(
 
   const batchResults = await runChunkedBatch(db, statements);
   const usage = sumD1Meta(batchResults);
-  return { statusChanged, persistedCount: results.length, ...usage };
+  return { statusChanged, incidentsMutated, persistedCount: results.length, ...usage };
 }
 
 /**
@@ -566,7 +614,14 @@ export async function refreshDailyRollups(
          checks_outage = excluded.checks_outage,
          checks_maintenance = excluded.checks_maintenance,
          checks_unknown = excluded.checks_unknown,
-         worst_status = excluded.worst_status`,
+         worst_status = excluded.worst_status
+       WHERE daily_rollups.checks_total IS NOT excluded.checks_total
+          OR daily_rollups.checks_operational IS NOT excluded.checks_operational
+          OR daily_rollups.checks_degraded IS NOT excluded.checks_degraded
+          OR daily_rollups.checks_outage IS NOT excluded.checks_outage
+          OR daily_rollups.checks_maintenance IS NOT excluded.checks_maintenance
+          OR daily_rollups.checks_unknown IS NOT excluded.checks_unknown
+          OR daily_rollups.worst_status IS NOT excluded.worst_status`,
     )
     .bind(utcDay, dayStartMs, dayEndMs)
     .run();
@@ -590,6 +645,8 @@ export async function pruneRetentionTick(
   const incidentCutoffMs = Math.trunc(nowMs - INCIDENT_RETENTION_MS);
   const transitionCutoffMs = Math.trunc(nowMs - TRANSITION_RETENTION_MS);
   const ledgerCutoffDay = toUtcDay(nowMs - LEDGER_RETENTION_DAYS * DAY_MS);
+  const openNetworkEventCutoffMs = Math.trunc(nowMs - NETWORK_EVENT_OPEN_MAX_MS);
+  const breachCutoffMs = Math.trunc(nowMs - BREACH_RETENTION_MS);
 
   const statements: D1LikePreparedStatement[] = [
     db
@@ -639,11 +696,22 @@ export async function pruneRetentionTick(
         `DELETE FROM network_events
          WHERE rowid IN (
            SELECT rowid FROM network_events
-           WHERE ended_at_ms IS NOT NULL AND started_at_ms < ?1
+           WHERE (ended_at_ms IS NOT NULL AND started_at_ms < ?1)
+              OR started_at_ms < ?2
            LIMIT ${RETENTION_DELETE_LIMIT}
          )`,
       )
-      .bind(incidentCutoffMs),
+      .bind(incidentCutoffMs, openNetworkEventCutoffMs),
+    db
+      .prepare(
+        `DELETE FROM breaches
+         WHERE rowid IN (
+           SELECT rowid FROM breaches
+           WHERE source NOT IN ('hibp', 'xposedornot') AND reported_at_ms < ?1
+           LIMIT ${RETENTION_DELETE_LIMIT}
+         )`,
+      )
+      .bind(breachCutoffMs),
   ];
 
   const batchResults = await runChunkedBatch(db, statements);
@@ -712,24 +780,48 @@ export async function loadRecentIncidents(
   limit = 200,
 ): Promise<D1RowsResult<IncidentRow>> {
   const safeLimit = Math.max(1, Math.min(200, Math.trunc(limit)));
-  const res = await db
-    .prepare(
-      `SELECT incident_id, slug, vendor_incident_id, title, summary,
-              impact, status, vendor_url, regions_json,
-              started_at_ms, updated_at_ms, resolved_at_ms,
-              source, ai_analysis_json, ai_analyzed_at_ms
-       FROM incidents
-       WHERE resolved_at_ms IS NULL OR updated_at_ms >= ?1
-       ORDER BY updated_at_ms DESC
-       LIMIT ?2`,
+  const [activeRes, recentRes] = await db.batch<IncidentRow>([
+    db
+      .prepare(
+        `SELECT incident_id, slug, vendor_incident_id, title, summary,
+                impact, status, vendor_url, regions_json,
+                started_at_ms, updated_at_ms, resolved_at_ms,
+                source, ai_analysis_json, ai_analyzed_at_ms
+         FROM incidents
+         WHERE resolved_at_ms IS NULL
+         ORDER BY updated_at_ms DESC
+         LIMIT ?1`,
+      )
+      .bind(safeLimit),
+    db
+      .prepare(
+        `SELECT incident_id, slug, vendor_incident_id, title, summary,
+                impact, status, vendor_url, regions_json,
+                started_at_ms, updated_at_ms, resolved_at_ms,
+                source, ai_analysis_json, ai_analyzed_at_ms
+         FROM incidents
+         WHERE updated_at_ms >= ?1
+         ORDER BY updated_at_ms DESC
+         LIMIT ?2`,
+      )
+      .bind(Math.trunc(sinceMs), safeLimit),
+  ]);
+  const merged = new Map<string, IncidentRow>();
+  for (const row of activeRes.results ?? []) {
+    merged.set(row.incident_id, row);
+  }
+  for (const row of recentRes.results ?? []) {
+    merged.set(row.incident_id, row);
+  }
+  const rows = [...merged.values()]
+    .sort((a, b) =>
+      b.updated_at_ms !== a.updated_at_ms
+        ? b.updated_at_ms - a.updated_at_ms
+        : a.incident_id.localeCompare(b.incident_id),
     )
-    .bind(Math.trunc(sinceMs), safeLimit)
-    .all<IncidentRow>();
-  return {
-    rows: res.results,
-    rowsRead: res.meta?.rows_read ?? 0,
-    rowsWritten: res.meta?.rows_written ?? 0,
-  };
+    .slice(0, safeLimit);
+  const usage = sumD1Meta([activeRes, recentRes]);
+  return { rows, ...usage };
 }
 
 export async function loadHourlyRollups24h(
@@ -749,6 +841,78 @@ export async function loadHourlyRollups24h(
     .all<HourlyRollupRow>();
   return {
     rows: res.results,
+    rowsRead: res.meta?.rows_read ?? 0,
+    rowsWritten: res.meta?.rows_written ?? 0,
+  };
+}
+
+export async function loadHourlyRollupsForBucket(
+  db: D1LikeDatabase,
+  bucketMs: number,
+): Promise<D1RowsResult<HourlyRollupRow>> {
+  const res = await db
+    .prepare(
+      `SELECT slug, hour_bucket_ms, checks_total,
+              checks_operational, checks_degraded, checks_outage,
+              checks_maintenance, checks_unknown, worst_status
+       FROM hourly_rollups
+       WHERE hour_bucket_ms = ?1`,
+    )
+    .bind(Math.trunc(bucketMs))
+    .all<HourlyRollupRow>();
+  return {
+    rows: res.results,
+    rowsRead: res.meta?.rows_read ?? 0,
+    rowsWritten: res.meta?.rows_written ?? 0,
+  };
+}
+
+export async function loadPollCache(
+  db: D1LikeDatabase,
+  cacheKey: string,
+): Promise<{ row: PollCacheRow | null; rowsRead: number; rowsWritten: number; available: boolean }> {
+  try {
+    const res = await db
+      .prepare(
+        `SELECT cache_key, payload_json, updated_at_ms
+         FROM poll_cache
+         WHERE cache_key = ?1`,
+      )
+      .bind(cacheKey)
+      .all<PollCacheRow>();
+    return {
+      row: res.results[0] ?? null,
+      rowsRead: res.meta?.rows_read ?? 0,
+      rowsWritten: res.meta?.rows_written ?? 0,
+      available: true,
+    };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (/no such table/i.test(msg)) {
+      return { row: null, rowsRead: 0, rowsWritten: 0, available: false };
+    }
+    throw err;
+  }
+}
+
+export async function upsertPollCache(
+  db: D1LikeDatabase,
+  cacheKey: string,
+  payloadJson: string,
+  nowMs: number,
+): Promise<D1UsageTotals> {
+  const res = await db
+    .prepare(
+      `INSERT INTO poll_cache (cache_key, payload_json, updated_at_ms)
+       VALUES (?1, ?2, ?3)
+       ON CONFLICT(cache_key) DO UPDATE SET
+         payload_json = excluded.payload_json,
+         updated_at_ms = excluded.updated_at_ms
+       WHERE poll_cache.payload_json IS NOT excluded.payload_json`,
+    )
+    .bind(cacheKey, payloadJson, Math.trunc(nowMs))
+    .run();
+  return {
     rowsRead: res.meta?.rows_read ?? 0,
     rowsWritten: res.meta?.rows_written ?? 0,
   };
@@ -832,14 +996,36 @@ export async function persistVendorAdvisories(
 ): Promise<PersistShardResult> {
   const statements: D1LikePreparedStatement[] = [];
   let statusChanged = false;
+  let incidentsMutated = false;
   const checkedMs = Math.trunc(nowMs);
 
   for (const res of results) {
-    if (!res.fetched || res.failed || res.notModified) {
+    if (!res.fetched || res.failed) {
+      continue;
+    }
+    if (res.notModified) {
+      if (res.isRssWindowed) {
+        incidentsMutated = true;
+        statements.push(
+          db
+            .prepare(
+              `UPDATE incidents
+               SET resolved_at_ms = ?1,
+                   updated_at_ms = MAX(updated_at_ms, ?1),
+                   status = 'resolved'
+               WHERE resolved_at_ms IS NULL
+                 AND slug = ?2
+                 AND source = 'vendor_advisory'
+                 AND updated_at_ms < ?3`,
+            )
+            .bind(checkedMs, res.slug, checkedMs - 24 * HOUR_MS),
+        );
+      }
       continue;
     }
     for (const inc of res.incidents) {
       statusChanged = true;
+      incidentsMutated = true;
       statements.push(
         db
           .prepare(
@@ -858,7 +1044,16 @@ export async function persistVendorAdvisories(
                started_at_ms = MIN(incidents.started_at_ms, excluded.started_at_ms),
                updated_at_ms = MAX(incidents.updated_at_ms, excluded.updated_at_ms),
                resolved_at_ms = NULL,
-               source = 'vendor_advisory'`,
+               source = 'vendor_advisory'
+             WHERE incidents.title IS NOT excluded.title
+                OR incidents.summary IS NOT excluded.summary
+                OR incidents.impact IS NOT excluded.impact
+                OR incidents.status IS NOT excluded.status
+                OR incidents.vendor_url IS NOT excluded.vendor_url
+                OR incidents.regions_json IS NOT excluded.regions_json
+                OR incidents.resolved_at_ms IS NOT NULL
+                OR incidents.updated_at_ms < excluded.updated_at_ms
+                OR incidents.started_at_ms > excluded.started_at_ms`,
           )
           .bind(
             inc.incident_id,
@@ -877,8 +1072,8 @@ export async function persistVendorAdvisories(
       );
     }
 
-    if (res.authoritative) {
-      const presentIds = res.incidents.map((inc) => inc.incident_id).slice(0, MAX_NOT_IN_PARAMS);
+    if (res.authoritative && res.incidents.length <= MAX_NOT_IN_PARAMS) {
+      const presentIds = res.incidents.map((inc) => inc.incident_id);
       const conds = [
         "resolved_at_ms IS NULL",
         "slug = ?2",
@@ -892,6 +1087,7 @@ export async function persistVendorAdvisories(
           params.push(id);
         }
       }
+      incidentsMutated = true;
       statements.push(
         db
           .prepare(
@@ -904,6 +1100,7 @@ export async function persistVendorAdvisories(
           .bind(...params),
       );
     } else if (res.isRssWindowed) {
+      incidentsMutated = true;
       statements.push(
         db
           .prepare(
@@ -923,7 +1120,10 @@ export async function persistVendorAdvisories(
 
   const batchResults = await runChunkedBatch(db, statements);
   const usage = sumD1Meta(batchResults);
-  return { statusChanged, persistedCount: results.length, ...usage };
+  const actuallyMutated =
+    incidentsMutated &&
+    batchResults.some((r) => (r.meta?.changes ?? 0) > 0 || (r.meta?.rows_written ?? 0) > 0);
+  return { statusChanged, incidentsMutated: actuallyMutated, persistedCount: results.length, ...usage };
 }
 
 export async function updateIncidentAiAnalysis(
@@ -1007,21 +1207,68 @@ export async function upsertBreaches(
          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)
          ON CONFLICT(breach_id) DO UPDATE SET
            entity_name = excluded.entity_name,
-           domain = excluded.domain,
+           domain = COALESCE(excluded.domain, breaches.domain),
            title = excluded.title,
-           summary = excluded.summary,
-           breach_date = excluded.breach_date,
-           reported_at_ms = excluded.reported_at_ms,
-           pwn_count = excluded.pwn_count,
-           data_classes_json = excluded.data_classes_json,
+           summary = CASE
+             WHEN excluded.source = 'ransomlook_leaks' AND excluded.pwn_count IS NULL AND breaches.pwn_count IS NOT NULL
+             THEN breaches.summary
+             ELSE excluded.summary
+           END,
+           breach_date = COALESCE(excluded.breach_date, breaches.breach_date),
+           reported_at_ms = CASE
+             WHEN excluded.source = 'ransomlook_leaks' AND excluded.breach_date IS NULL AND breaches.breach_date IS NOT NULL
+             THEN breaches.reported_at_ms
+             ELSE excluded.reported_at_ms
+           END,
+           pwn_count = COALESCE(excluded.pwn_count, breaches.pwn_count),
+           data_classes_json = CASE
+             WHEN excluded.data_classes_json = '[]' AND breaches.data_classes_json != '[]'
+             THEN breaches.data_classes_json
+             ELSE excluded.data_classes_json
+           END,
            sector = excluded.sector,
-           severity = excluded.severity,
+           severity = CASE
+             WHEN excluded.source = 'ransomlook_leaks' AND excluded.pwn_count IS NULL AND breaches.pwn_count IS NOT NULL
+             THEN breaches.severity
+             ELSE excluded.severity
+           END,
            verification = excluded.verification,
            is_canadian = excluded.is_canadian,
            reference_url = excluded.reference_url,
            attribution = excluded.attribution,
            ai_summary = COALESCE(breaches.ai_summary, excluded.ai_summary),
-           updated_at_ms = excluded.updated_at_ms`,
+           updated_at_ms = excluded.updated_at_ms
+         WHERE breaches.entity_name IS NOT excluded.entity_name
+            OR breaches.domain IS NOT COALESCE(excluded.domain, breaches.domain)
+            OR breaches.title IS NOT excluded.title
+            OR breaches.summary IS NOT (
+              CASE
+                WHEN excluded.source = 'ransomlook_leaks' AND excluded.pwn_count IS NULL AND breaches.pwn_count IS NOT NULL
+                THEN breaches.summary
+                ELSE excluded.summary
+              END
+            )
+            OR breaches.breach_date IS NOT COALESCE(excluded.breach_date, breaches.breach_date)
+            OR breaches.pwn_count IS NOT COALESCE(excluded.pwn_count, breaches.pwn_count)
+            OR breaches.data_classes_json IS NOT (
+              CASE
+                WHEN excluded.data_classes_json = '[]' AND breaches.data_classes_json != '[]'
+                THEN breaches.data_classes_json
+                ELSE excluded.data_classes_json
+              END
+            )
+            OR breaches.sector IS NOT excluded.sector
+            OR breaches.severity IS NOT (
+              CASE
+                WHEN excluded.source = 'ransomlook_leaks' AND excluded.pwn_count IS NULL AND breaches.pwn_count IS NOT NULL
+                THEN breaches.severity
+                ELSE excluded.severity
+              END
+            )
+            OR breaches.verification IS NOT excluded.verification
+            OR breaches.is_canadian IS NOT excluded.is_canadian
+            OR breaches.reference_url IS NOT excluded.reference_url
+            OR breaches.attribution IS NOT excluded.attribution`,
       )
       .bind(
         b.breach_id,
@@ -1373,7 +1620,8 @@ export async function upsertNetworkMeta(
          VALUES (?1, ?2, ?3)
          ON CONFLICT(meta_key) DO UPDATE SET
            payload_json = excluded.payload_json,
-           updated_at_ms = excluded.updated_at_ms`,
+           updated_at_ms = excluded.updated_at_ms
+         WHERE network_meta.payload_json IS NOT excluded.payload_json`,
       )
       .bind(m.meta_key, m.payload_json, Math.trunc(m.updated_at_ms)),
   );

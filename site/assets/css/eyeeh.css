@@ -2083,7 +2083,7 @@ dialog::backdrop {
 }
 
 .net-mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-family: var(--font-mono);
   font-size: 0.76rem;
 }
 
@@ -2762,15 +2762,31 @@ dialog::backdrop {
 @media print {
   :root,
   html[data-theme="dark"] {
+    color-scheme: light;
     --bg: var(--bg-light);
     --surface: var(--surface-light);
     --surface-subtle: var(--surface-subtle-light);
+    --surface-hover: var(--surface-hover-light);
     --fg: var(--fg-light);
     --fg-secondary: var(--fg-secondary-light);
     --muted: var(--muted-light);
     --border: var(--border-light);
     --border-strong: var(--border-strong-light);
     --accent: var(--accent-light);
+    --banner-op-bg: #f0fdf4;
+    --banner-op-fg: #14532d;
+    --banner-deg-bg: #fefce8;
+    --banner-deg-fg: #713f12;
+    --banner-part-bg: #fff7ed;
+    --banner-part-fg: #7c2d12;
+    --banner-maj-bg: #fef2f2;
+    --banner-maj-fg: #7f1d1d;
+    --banner-maint-bg: #eff6ff;
+    --banner-maint-fg: #1e3a8a;
+    --banner-unk-bg: #f1f5f9;
+    --banner-unk-fg: #0f172a;
+    --banner-stale-bg: #fef3c7;
+    --banner-stale-fg: #78350f;
   }
 
   .site-header {

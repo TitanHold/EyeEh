@@ -148,8 +148,18 @@ const CRITICAL_SECTOR_RE = /health|hospital|government|administration|utility|en
 const CA_DOMAIN_RE = /(?:^|\.)[a-z0-9-]+\.ca$/i;
 const HOSTNAME_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/i;
 
+const CVE_ID_RE = /^CVE-\d{4}-\d{4,}$/i;
+
 const CANADIAN_ENTITY_RE =
-  /\b(canada|canadian|albertan?s?|ontario|quebec|québec|alberta|british columbia|manitoba|saskatchewan|nova scotia|new brunswick|newfoundland|prince edward island|yukon|nunavut|toronto|montreal|montréal|vancouver|ottawa|calgary|edmonton|winnipeg|halifax|desjardins|lifelabs|sobeys|loblaws|london drugs|canadian ?tire|canada ?goose|canada ?life|golf ?canada|indigo books|sun ?life|manulife|westjet|air ?canada|bell|rogers|telus|cra|shopify|wattpad|500px|ashley ?madison|giant ?tiger|scotiabank|rbc|cibc|bmo|td bank|wealthsimple|kijiji|cineplex|lululemon|aritzia|tim ?hortons|aldo|stantec|blackberry|ncix|hootsuite|canada post|purolator|icbc|saaq|metrolinx|translink|bc hydro|hydro-qu[eé]bec|enbridge|suncor|cenovus|bombardier|magna|opentext|postmillennial|levitt-safety|radiologie|shopperplus|fair ?vote canada|school district 42)\b/i;
+  /\b(canada|canadian|albertan?s?|ontario|quebec|québec|alberta|british columbia|manitoba|saskatchewan|nova scotia|new brunswick|newfoundland|prince edward island|yukon|nunavut|toronto|montreal|montréal|vancouver|ottawa|calgary|edmonton|winnipeg|halifax|desjardins|lifelabs|sobeys|loblaws|london drugs|canadian ?tire|canada ?goose|canada ?life|golf ?canada|indigo books|sun ?life|manulife|westjet|air ?canada|bell (?:canada|mts|media|mobility|aliant)|rogers (?:communications|wireless|media|bank)|rogers\.com|telus|canada revenue agency|cra-arc|agence du revenu du canada|shopify|wattpad|500px|ashley ?madison|giant ?tiger|scotiabank|rbc|cibc|bmo|td bank|wealthsimple|kijiji|cineplex|lululemon|aritzia|tim ?hortons|aldo|stantec|blackberry|ncix|hootsuite|canada post|purolator|icbc|saaq|metrolinx|translink|bc hydro|hydro-qu[eé]bec|enbridge|suncor|cenovus|bombardier|magna|opentext|postmillennial|levitt-safety|radiologie|shopperplus|fair ?vote canada|school district 42)\b/i;
+
+function asString(val: unknown): string {
+  return typeof val === "string"
+    ? val
+    : typeof val === "number" && Number.isFinite(val)
+      ? String(val)
+      : "";
+}
 
 function parseDateMs(raw: unknown, fallbackMs: number): number {
   if (typeof raw === "string" && raw.trim().length > 0) {
@@ -185,6 +195,7 @@ const NON_CANADIAN_FP_DOMAINS: ReadonlySet<string> = new Set([
   "eyeem.com",
   "pipingrock.com",
   "blackberryfans.org",
+  "cannabis.com",
 ]);
 
 const INCIDENTAL_CA_MENTION_RE =
@@ -374,28 +385,28 @@ export function parseRansomfeedCanadaJson(jsonBody: string, nowMs: number): Brea
   for (const entry of raw) {
     if (typeof entry !== "object" || entry === null) continue;
     const item = entry as Record<string, unknown>;
-    const victim = stripHtmlAndControl(String(item.victim ?? ""), 120);
+    const victim = stripHtmlAndControl(asString(item.victim), 120);
     if (!victim || PLACEHOLDER_VICTIM_RE.test(victim)) continue;
-    const gang = stripHtmlAndControl(String(item.gang ?? ""), 60) || "Ransomware actor";
+    const gang = stripHtmlAndControl(asString(item.gang), 60) || "Ransomware actor";
     const domain = normalizeBareHostname(item.website);
     const idNum = Number(item.id);
     const hasNumericId = Number.isInteger(idNum) && idNum > 0;
     const idKey = hasNumericId
       ? String(Math.trunc(idNum))
-      : String(item.hash ?? `${gang}:${victim}`);
+      : asString(item.hash) || `${gang}:${victim}`;
     const refUrl = hasNumericId
       ? `https://www.ransomfeed.it/index.php?page=post_details&id_post=${Math.trunc(idNum)}`
       : "https://www.ransomfeed.it/";
     const ts = parseDateMs(item.date, nowMs);
     const breachDate = new Date(ts).toISOString().slice(0, 10);
-    const workSectorRaw = stripHtmlAndControl(String(item.work_sector ?? ""), 80);
+    const workSectorRaw = stripHtmlAndControl(asString(item.work_sector), 80);
     const sector =
       workSectorRaw && workSectorRaw.toLowerCase() !== "unknown"
         ? workSectorRaw
         : "Ransomware Leak Claim (Canada)";
-    const city = stripHtmlAndControl(String(item.city ?? ""), 60);
-    const region = stripHtmlAndControl(String(item.region ?? ""), 60);
-    const desc = stripHtmlAndControl(String(item.description ?? ""), 320);
+    const city = stripHtmlAndControl(asString(item.city), 60);
+    const region = stripHtmlAndControl(asString(item.region), 60);
+    const desc = stripHtmlAndControl(asString(item.description), 320);
     const locParts = [city, region].filter((p) => p.length > 0).join(", ");
     const summaryParts: string[] = [];
     if (desc) summaryParts.push(desc);
@@ -442,7 +453,8 @@ export function parseRansomwareLiveRss(xml: string, nowMs: number): BreachRow[] 
     const rawTitle = stripHtmlAndControl(entry.title, MAX_TITLE_LEN);
     const rawSummary = stripHtmlAndControl(entry.summary, MAX_SUMMARY_LEN);
     if (!rawTitle || !isCanadianText(`${rawTitle} ${rawSummary}`)) continue;
-    const match = rawTitle.match(/^(?:.*?)\s*([A-Za-z0-9._-]+)\s+has just published a new victim\s*:\s*(.+)$/i);
+    const match = rawTitle.match(/^([A-Za-z0-9._-]+)\s+has just published a new victim\s*:\s*(.+)$/i)
+      ?? rawTitle.match(/\s([A-Za-z0-9._-]+)\s+has just published a new victim\s*:\s*(.+)$/i);
     const group = match ? match[1].trim() : "Ransomware actor";
     const victim = match ? match[2].trim() : rawTitle;
     const cleanSummary = rawSummary.replace(/^\[AI generated\]\s*/i, "").trim();
@@ -710,18 +722,21 @@ export function parseCisaKevJson(jsonBody: string, nowMs: number): BreachRow[] {
 
   const out: BreachRow[] = [];
   for (const v of sorted) {
-    const cve = stripHtmlAndControl(String(v.cveID ?? ""), 40);
+    const cve = stripHtmlAndControl(asString(v.cveID), 40);
     if (!cve) continue;
-    const vendor = stripHtmlAndControl(String(v.vendorProject ?? ""), 60);
-    const product = stripHtmlAndControl(String(v.product ?? ""), 60);
-    const vName = stripHtmlAndControl(String(v.vulnerabilityName ?? cve), 120);
-    const desc = stripHtmlAndControl(String(v.shortDescription ?? ""), 240);
-    const action = stripHtmlAndControl(String(v.requiredAction ?? ""), 140);
+    const vendor = stripHtmlAndControl(asString(v.vendorProject), 60);
+    const product = stripHtmlAndControl(asString(v.product), 60);
+    const vName = stripHtmlAndControl(asString(v.vulnerabilityName) || cve, 120);
+    const desc = stripHtmlAndControl(asString(v.shortDescription), 240);
+    const action = stripHtmlAndControl(asString(v.requiredAction), 140);
     const dateAdded = typeof v.dateAdded === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.dateAdded)
       ? v.dateAdded
       : null;
     const reportedAtMs = parseDateMs(dateAdded, nowMs);
-    const ransomwareKnown = String(v.knownRansomwareCampaignUse ?? "").toLowerCase() === "known";
+    const ransomwareKnown = asString(v.knownRansomwareCampaignUse).toLowerCase() === "known";
+    const refUrl = CVE_ID_RE.test(cve)
+      ? `https://nvd.nist.gov/vuln/detail/${encodeURIComponent(cve.toUpperCase())}`
+      : BREACH_SOURCES[9].homepage;
     out.push({
       breach_id: `cisa_kev:${safeRfc4151IdSync(cve.toLowerCase())}`,
       source: "cisa_kev",
@@ -737,7 +752,7 @@ export function parseCisaKevJson(jsonBody: string, nowMs: number): BreachRow[] {
       severity: ransomwareKnown ? "critical" : "high",
       verification: "exploited_cve",
       is_canadian: 0,
-      reference_url: `https://nvd.nist.gov/vuln/detail/${encodeURIComponent(cve)}`,
+      reference_url: refUrl,
       attribution: "CISA Known Exploited Vulnerabilities (cisa.gov)",
       ai_summary: null,
       updated_at_ms: nowMs,
@@ -886,12 +901,14 @@ export async function fetchDueCanadianBreachFeeds(
       failedFeeds.push(src.key);
       const httpStatus =
         err instanceof QuarantineError && typeof err.status === "number" ? err.status : 0;
+      // Retry transient failures within ~1 hour instead of stalling 6-hour cadence feeds.
+      const retryBackoffMs = nowMs - Math.max(0, src.cadence_ms - 60 * 60_000);
       syncUpdates.push({
         feed_key: src.key,
         etag: prev?.etag ?? null,
         last_modified: prev?.last_modified ?? null,
         content_sha256: prev?.content_sha256 ?? null,
-        last_synced_at_ms: nowMs,
+        last_synced_at_ms: retryBackoffMs,
         last_status: httpStatus,
       });
     }

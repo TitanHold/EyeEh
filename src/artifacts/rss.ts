@@ -4,6 +4,7 @@
  * HTTPS-only links, RFC 822 UTC dates, and deterministic RFC 4151 tag GUIDs.
  */
 
+import { deduplicateBreaches } from "./json.ts";
 import {
   MAX_SUMMARY_LEN,
   MAX_TITLE_LEN,
@@ -145,7 +146,8 @@ export function buildBreachesRssXml(input: {
   const dataOrigin = (input.dataOrigin ?? DEFAULT_DATA_ORIGIN).replace(/\/+$/, "");
   const siteOrigin = (input.siteOrigin ?? DEFAULT_SITE_ORIGIN).replace(/\/+$/, "");
 
-  const sorted = [...input.breaches]
+  const sorted = deduplicateBreaches(input.breaches)
+    .map((entry) => entry.row)
     .sort((a, b) =>
       b.reported_at_ms !== a.reported_at_ms
         ? b.reported_at_ms - a.reported_at_ms

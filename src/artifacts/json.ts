@@ -163,13 +163,35 @@ function toIsoOrNull(epochMs: number): string | null {
   return new Date(epochMs).toISOString();
 }
 
+function toIsoStrict(epochMs: number, fallbackIso = STABLE_EMPTY_ISO): string {
+  if (!Number.isFinite(epochMs) || epochMs <= 0 || epochMs > 8_640_000_000_000_000) {
+    return fallbackIso;
+  }
+  return new Date(epochMs).toISOString();
+}
+
 function parseAiAnalysis(raw: string | null | undefined): AiOutageAnalysis | null {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as unknown;
-    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
-      ? (parsed as AiOutageAnalysis)
-      : null;
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      return null;
+    }
+    const obj = parsed as Record<string, unknown>;
+    if (typeof obj.summary !== "string" || obj.summary.trim().length === 0) {
+      return null;
+    }
+    return {
+      summary: obj.summary,
+      likely_layer: (typeof obj.likely_layer === "string" ? obj.likely_layer : "Unknown") as AiOutageAnalysis["likely_layer"],
+      canadian_smb_impact: typeof obj.canadian_smb_impact === "string" ? obj.canadian_smb_impact : "",
+      mitigations: Array.isArray(obj.mitigations)
+        ? obj.mitigations.filter((m): m is string => typeof m === "string")
+        : [],
+      model: typeof obj.model === "string" ? obj.model : "unknown",
+      analyzed_at: typeof obj.analyzed_at === "string" ? obj.analyzed_at : STABLE_EMPTY_ISO,
+      source_hash: typeof obj.source_hash === "string" ? obj.source_hash : "",
+    };
   } catch {
     return null;
   }
@@ -198,9 +220,9 @@ function toPublicIncident(
     vendor_url: vendorUrl,
     regions,
     ca_impacted: caImpacted,
-    started_at: new Date(inc.started_at_ms).toISOString(),
-    updated_at: new Date(inc.updated_at_ms).toISOString(),
-    resolved_at: inc.resolved_at_ms === null ? null : new Date(inc.resolved_at_ms).toISOString(),
+    started_at: toIsoStrict(inc.started_at_ms),
+    updated_at: toIsoStrict(inc.updated_at_ms),
+    resolved_at: inc.resolved_at_ms === null ? null : toIsoStrict(inc.resolved_at_ms),
     ai_analysis: parseAiAnalysis(inc.ai_analysis_json),
   };
 }
@@ -571,25 +593,16 @@ function normalizeDomainKey(raw: string | null | undefined): string {
   return raw.trim().toLowerCase().replace(/^www\./, "").replace(/\/.*$/, "");
 }
 
-/**
- * Builds public Canadian entity breaches & cyber advisories feed (/v1/breaches.json).
- * Deduplicates overlapping incidents across sources while recording corroborated_by.
- * Includes mandatory CC BY 4.0 attribution for Have I Been Pwned.
- */
-export function buildBreachesJson(input: BreachesJsonInput): Record<string, unknown> {
-  const { breaches, generatedAtMs, feedSyncStates } = input;
-  const maxUpdatedMs = breaches.reduce(
-    (max, b) => (b.reported_at_ms > max ? b.reported_at_ms : max),
-    0,
-  );
-  const generatedAt =
-    generatedAtMs !== undefined
-      ? new Date(generatedAtMs).toISOString()
-      : maxUpdatedMs > 0
-        ? new Date(maxUpdatedMs).toISOString()
-        : STABLE_EMPTY_ISO;
+export interface DeduplicatedBreach {
+  row: BreachRow;
+  corroboratedBy: string[];
+}
 
-  // First pass: merge overlapping entries across sources, tracking corroborated_by.
+/**
+ * Deduplicates overlapping breach, leak, and ransomware claim entries across sources
+ * while preserving the highest-priority record and sorted corroborated_by source keys.
+ */
+export function deduplicateBreaches(breaches: readonly BreachRow[]): DeduplicatedBreach[] {
   interface MergedBreach {
     row: BreachRow;
     corroboratedBy: Set<string>;
@@ -609,7 +622,7 @@ export function buildBreachesJson(input: BreachesJsonInput): Record<string, unkn
   });
 
   for (const b of sortOrder) {
-    const isoDate = new Date(b.reported_at_ms).toISOString();
+    const isoDate = toIsoStrict(b.reported_at_ms);
     const dateStr = b.breach_date || isoDate.slice(0, 10);
     let dedupKey: string | null = null;
     const domKey = normalizeDomainKey(b.domain);
@@ -658,6 +671,31 @@ export function buildBreachesJson(input: BreachesJsonInput): Record<string, unkn
   }
 
   mergedList.sort((a, b) => b.row.reported_at_ms - a.row.reported_at_ms);
+  return mergedList.map((entry) => ({
+    row: entry.row,
+    corroboratedBy: [...entry.corroboratedBy].sort(),
+  }));
+}
+
+/**
+ * Builds public Canadian entity breaches & cyber advisories feed (/v1/breaches.json).
+ * Deduplicates overlapping incidents across sources while recording corroborated_by.
+ * Includes mandatory CC BY 4.0 attribution for Have I Been Pwned.
+ */
+export function buildBreachesJson(input: BreachesJsonInput): Record<string, unknown> {
+  const { breaches, generatedAtMs, feedSyncStates } = input;
+  const maxUpdatedMs = breaches.reduce(
+    (max, b) => (b.reported_at_ms > max ? b.reported_at_ms : max),
+    0,
+  );
+  const generatedAt =
+    generatedAtMs !== undefined
+      ? toIsoStrict(generatedAtMs)
+      : maxUpdatedMs > 0
+        ? toIsoStrict(maxUpdatedMs)
+        : STABLE_EMPTY_ISO;
+
+  const mergedList = deduplicateBreaches(breaches);
 
   let canadianTotal = 0;
   let confirmedBreaches = 0;
@@ -680,13 +718,13 @@ export function buildBreachesJson(input: BreachesJsonInput): Record<string, unkn
     return {
       breach_id: b.breach_id,
       source: b.source,
-      corroborated_by: [...corroboratedBy].sort(),
+      corroborated_by: corroboratedBy,
       entity_name: b.entity_name,
       domain: b.domain,
       title: b.title,
       summary: b.summary,
       breach_date: b.breach_date,
-      reported_at: new Date(b.reported_at_ms).toISOString(),
+      reported_at: toIsoStrict(b.reported_at_ms),
       pwn_count: b.pwn_count,
       data_classes: parseJsonStringArray(b.data_classes_json),
       sector: b.sector,
@@ -899,8 +937,8 @@ export function buildNetworkCaJson(input: NetworkCaJsonInput): Record<string, un
       summary: e.summary,
       severity: e.severity,
       score: e.score,
-      started_at: new Date(e.started_at_ms).toISOString(),
-      ended_at: e.ended_at_ms ? new Date(e.ended_at_ms).toISOString() : null,
+      started_at: toIsoStrict(e.started_at_ms),
+      ended_at: e.ended_at_ms ? toIsoStrict(e.ended_at_ms) : null,
       reference_url: validatePublicHttpsUrl(e.reference_url) ?? "https://eyeeh.ca/network/",
     }));
 

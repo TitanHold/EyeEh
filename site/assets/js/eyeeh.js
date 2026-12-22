@@ -2464,7 +2464,7 @@
         el("div", { class: "category-group" }, [
           el("h3", { class: "category-group-title" }, [
             el("span", null, categoryLabel(category)),
-            el("span", { class: "category-count" }, items.length + (isFr() ? (items.length === 1 ? " service" : " services") : (items.length === 1 ? " service" : " services")))
+            el("span", { class: "category-count" }, items.length + (items.length === 1 ? " service" : " services"))
           ]),
           el("ul", { class: "service-list", role: "list" }, cards)
         ])
