@@ -14,11 +14,15 @@
 - Sector Edition — Education & Research: https://eyeeh.ca/sectors/education-research/
 - Sector Edition — Energy, Resources & Utilities: https://eyeeh.ca/sectors/energy-utilities/
 - Sector Edition — SaaS, Cloud & Digital Commerce: https://eyeeh.ca/sectors/saas-digital-commerce/
+- Regulated-Industry Knowledgebase Hub: https://eyeeh.ca/knowledge/
+- Medical IT, PHIPA & Clinical AI Knowledgebase: https://eyeeh.ca/knowledge/medical-it/
 - Custom Monitoring Edition Builder (BYOS): https://eyeeh.ca/builder/
 - Canadian Network & BGP Health: https://eyeeh.ca/network/
 - Breaches & Cyber Advisories Page: https://eyeeh.ca/breaches/
 - Static Sectors Catalog (Pages): https://eyeeh.ca/assets/data/sectors.json
 - Static Canadian Regions Catalog (Pages): https://eyeeh.ca/assets/data/regions-ca.json
+- Static Knowledgebase Registry (Pages): https://eyeeh.ca/assets/data/knowledgebase.json
+- Static Medical IT & PHIPA Dataset (Pages): https://eyeeh.ca/assets/data/kb-medical-it.json
 - Data Plane (R2 Custom Domain): https://data.eyeeh.ca/
 - Status JSON: https://data.eyeeh.ca/v1/status.json
 - 24h History JSON: https://data.eyeeh.ca/v1/history-24h.json

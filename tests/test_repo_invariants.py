@@ -49,6 +49,12 @@ def _populate_valid_site(root: Path, config: dict) -> None:
                 '<!DOCTYPE html><html lang="en"><head></head><body><h1>Builder</h1>'
                 '<script src="/assets/js/builder.js?v=1" defer></script></body></html>\n',
             )
+        elif rel in verify_repo.KNOWLEDGE_HTML_REL_PATHS:
+            _write_utf8_lf(
+                target,
+                '<!DOCTYPE html><html lang="en"><head></head><body><h1>Knowledge</h1>'
+                '<script src="/assets/js/knowledge.js?v=1" defer></script></body></html>\n',
+            )
         elif rel in ("404.html", "region-unavailable/index.html"):
             _write_utf8_lf(
                 target, "<!DOCTYPE html><html><body>Static Notice</body></html>\n"

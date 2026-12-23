@@ -447,7 +447,16 @@
           "notes_en": "Official link-only entry per E10 (no unauthenticated public API health endpoint).",
           "notes_fr": "Entrée lien officiel uniquement selon E10 (aucune API de santé publique sans authentification)."
         }
-      ]
+      ],
+      "knowledgebase": {
+        "url": "/knowledge/medical-it/",
+        "title_en": "Medical IT, PHIPA & Clinical AI Knowledgebase",
+        "title_fr": "Base de connaissances TI médicales, LPRPS (PHIPA) et IA clinique",
+        "summary_en": "Plain-English Ontario clinic IT & PHIPA (O. Reg. 329/04) playbook: 8 modules, 5-minute self-assessment, IT provider sign-off sheet, breach playbook, templates, legal footnotes, and Canadian AI healthcare funding tracker.",
+        "summary_fr": "Guide pratique TI et LPRPS (PHIPA) : 8 modules, auto-évaluation de 5 minutes, attestation TI, plan d'incident, modèles, notes juridiques et financement IA en santé.",
+        "cta_en": "Open Medical IT Playbook →",
+        "cta_fr": "Ouvrir le guide TI médicales →"
+      }
     },
     {
       "slug": "retail-hospitality",

@@ -173,6 +173,7 @@ def render_primary_nav(active_mode: str) -> str:
           <li><a id="nav-sectors" href="/sectors/" class="nav-link" data-i18n="nav_sectors"{sectors_attr}>Sectors</a></li>
           <li><a id="nav-network" href="/network/" class="nav-link" data-i18n="nav_network">Network (CA)</a></li>
           <li><a id="nav-breaches" href="/breaches/" class="nav-link" data-i18n="nav_breaches">Breaches</a></li>
+          <li><a id="nav-knowledge" href="/knowledge/" class="nav-link" data-i18n="nav_knowledge">Knowledge</a></li>
           <li><a id="nav-builder" href="/builder/" class="nav-link" data-i18n="nav_builder"{builder_attr}>Custom Builder</a></li>
         </ul>
       </nav>"""
@@ -307,6 +308,8 @@ def render_footer() -> str:
           <span aria-hidden="true">&middot;</span>
           <a href="/breaches/" data-i18n="nav_breaches">Breaches</a>
           <span aria-hidden="true">&middot;</span>
+          <a href="/knowledge/" data-i18n="nav_knowledge">Knowledge</a>
+          <span aria-hidden="true">&middot;</span>
           <a href="/builder/" data-i18n="nav_builder">Custom Builder</a>
           <span aria-hidden="true">&middot;</span>
           <a href="mailto:security@titanhold.ca">security@titanhold.ca</a>
@@ -433,6 +436,29 @@ def render_hub_page(sectors: list[dict]) -> str:
 </body>
 </html>
 """
+
+
+def render_kb_cta(sector: dict | None) -> str:
+    if not sector:
+        return ""
+    kb = sector.get("knowledgebase")
+    if not isinstance(kb, dict):
+        return ""
+    url = kb.get("url")
+    if not isinstance(url, str) or not url.startswith("/knowledge/"):
+        return ""
+    title_en = esc(kb.get("title_en", "Industry Knowledgebase"))
+    summary_en = esc(kb.get("summary_en", ""))
+    cta_en = esc(kb.get("cta_en", "Open Playbook →"))
+    return (
+        '\n      <section class="sector-kb-cta" aria-labelledby="sector-kb-cta-heading">\n'
+        '        <div class="sector-kb-cta-copy">\n'
+        f'          <h2 id="sector-kb-cta-heading">{title_en}</h2>\n'
+        f'          <p>{summary_en}</p>\n'
+        '        </div>\n'
+        f'        <a class="btn btn-small btn-primary" href="{esc(url)}">{cta_en}</a>\n'
+        '      </section>'
+    )
 
 
 def render_edition_page(
@@ -570,6 +596,7 @@ def render_edition_page(
       </div>
 
       <aside id="sector-callout" class="ed-callout" aria-labelledby="callout-heading"></aside>
+{render_kb_cta(sector)}
 
       <section class="kpi-section" aria-labelledby="sector-kpi-heading">
         <h2 id="sector-kpi-heading" class="visually-hidden" data-i18n="kpi_heading">Sector Status Summary</h2>

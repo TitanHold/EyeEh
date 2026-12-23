@@ -353,19 +353,27 @@ class TestPrimaryNavShell(unittest.TestCase):
 
         sitemap = (REPO_ROOT / "site" / "sitemap.xml").read_text(encoding="utf-8")
         locs = re.findall(r"<loc>([^<]+)</loc>", sitemap)
-        self.assertEqual(len(locs), 15)
+        self.assertEqual(len(locs), 17)
         self.assertNotIn("https://eyeeh.ca/sectors/custom/", locs)
         self.assertNotIn("https://eyeeh.ca/region-unavailable/", locs)
         self.assertIn("https://eyeeh.ca/sectors/", locs)
+        self.assertIn("https://eyeeh.ca/knowledge/", locs)
+        self.assertIn("https://eyeeh.ca/knowledge/medical-it/", locs)
         self.assertIn("https://eyeeh.ca/builder/", locs)
 
         headers = (REPO_ROOT / "site" / "_headers").read_text(encoding="utf-8")
-        for path_rule in ("/sectors/", "/sectors/*", "/builder/", "/builder/index.html"):
+        for path_rule in ("/sectors/", "/sectors/*", "/knowledge/", "/knowledge/*", "/builder/", "/builder/index.html"):
             self.assertIn(path_rule, headers)
         self.assertNotIn("s-maxage", headers.lower())
 
         llms = (REPO_ROOT / "site" / "llms.txt").read_text(encoding="utf-8")
-        for url in ("https://eyeeh.ca/sectors/", "https://eyeeh.ca/builder/", "https://data.eyeeh.ca/v1/status.json"):
+        for url in (
+            "https://eyeeh.ca/sectors/",
+            "https://eyeeh.ca/knowledge/",
+            "https://eyeeh.ca/knowledge/medical-it/",
+            "https://eyeeh.ca/builder/",
+            "https://data.eyeeh.ca/v1/status.json",
+        ):
             self.assertIn(url, llms)
 
 
