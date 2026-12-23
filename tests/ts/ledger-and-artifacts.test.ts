@@ -1234,6 +1234,9 @@ function assignDotPath(root: Record<string, unknown> | unknown[], dotPath: strin
   let cursor: Record<string, unknown> | unknown[] = root;
   for (let i = 0; i < parts.length; i += 1) {
     const part = parts[i];
+    if (part === "__proto__" || part === "constructor" || part === "prototype") {
+      throw new Error(`Disallowed property key: ${part}`);
+    }
     const isLast = i === parts.length - 1;
     const nextPart = parts[i + 1];
     const nextIsIndex = nextPart !== undefined && /^\d+$/.test(nextPart);
@@ -1251,7 +1254,7 @@ function assignDotPath(root: Record<string, unknown> | unknown[], dotPath: strin
       if (isLast) {
         cursor[part] = value;
       } else {
-        if (!cursor[part] || typeof cursor[part] !== "object") {
+        if (!Object.hasOwn(cursor, part) || !cursor[part] || typeof cursor[part] !== "object") {
           cursor[part] = nextIsIndex ? [] : {};
         }
         cursor = cursor[part] as Record<string, unknown> | unknown[];
@@ -1916,7 +1919,13 @@ describe("JSON, Atom, and SVG artifact generators (E7, E10)", () => {
     assert.equal(xml.includes("evil.example"), false);
     assert.equal(xml.includes('type="text"'), true);
     assert.equal(xml.includes("&amp;"), true);
-    assert.equal(xml.includes("https://www.githubstatus.com/"), true);
+    const alternateHrefs = [
+      ...xml.matchAll(/<link rel="alternate" type="text\/html" href="([^"]+)"\/>/g),
+    ].map((m) => m[1]);
+    assert.equal(
+      alternateHrefs.some((href) => new URL(href).href === "https://www.githubstatus.com/"),
+      true,
+    );
     assert.match(xml, /<id>tag:eyeeh\.ca,2026:incident:github:[0-9a-f]{16}:investigating<\/id>/);
     const entryCount = (xml.match(/<entry>/g) ?? []).length;
     assert.equal(entryCount, 50);
@@ -2237,7 +2246,8 @@ describe("route-less Worker fetch() and 3-shard runPollTick() (E2, E4, E5, E10)"
     const baseFakeFetch = makeFakeFetch(fetchedUrls);
     const dohFriendlyFetch: FetchLike = async (input, init) => {
       const u = String(input);
-      if (u.includes("cloudflare-dns.com") || u.includes("dns.google")) {
+      const parsed = new URL(u);
+      if (parsed.hostname === "cloudflare-dns.com" || parsed.hostname === "dns.google") {
         return new Response(
           JSON.stringify({
             Status: 0,

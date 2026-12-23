@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from html.parser import HTMLParser
 import ipaddress
 import json
 import re
@@ -120,24 +121,12 @@ REQUIRED_SITE_FILES = {
 }
 
 ALLOWED_INDEX_SCRIPT_TAG = '<script src="/assets/js/eyeeh.js" defer></script>'
-ALLOWED_INDEX_SCRIPT_TAG_RE = re.compile(
-    r'^<script src="/assets/js/eyeeh\.js(?:\?v=\d+)?" defer></script>$'
-)
-ALLOWED_BREACHES_SCRIPT_TAG_RE = re.compile(
-    r'^<script src="/assets/js/breaches\.js(?:\?v=\d+)?" defer></script>$'
-)
-ALLOWED_NETWORK_SCRIPT_TAG_RE = re.compile(
-    r'^<script src="/assets/js/network\.js(?:\?v=\d+)?" defer></script>$'
-)
-ALLOWED_SECTOR_SCRIPT_TAG_RE = re.compile(
-    r'^<script src="/assets/js/sector\.js(?:\?v=\d+)?" defer></script>$'
-)
-ALLOWED_BUILDER_SCRIPT_TAG_RE = re.compile(
-    r'^<script src="/assets/js/builder\.js(?:\?v=\d+)?" defer></script>$'
-)
-ALLOWED_KNOWLEDGE_SCRIPT_TAG_RE = re.compile(
-    r'^<script src="/assets/js/knowledge\.js(?:\?v=\d+)?" defer></script>$'
-)
+ALLOWED_INDEX_SCRIPT_SRC_RE = re.compile(r"^/assets/js/eyeeh\.js(?:\?v=\d+)?$")
+ALLOWED_BREACHES_SCRIPT_SRC_RE = re.compile(r"^/assets/js/breaches\.js(?:\?v=\d+)?$")
+ALLOWED_NETWORK_SCRIPT_SRC_RE = re.compile(r"^/assets/js/network\.js(?:\?v=\d+)?$")
+ALLOWED_SECTOR_SCRIPT_SRC_RE = re.compile(r"^/assets/js/sector\.js(?:\?v=\d+)?$")
+ALLOWED_BUILDER_SCRIPT_SRC_RE = re.compile(r"^/assets/js/builder\.js(?:\?v=\d+)?$")
+ALLOWED_KNOWLEDGE_SCRIPT_SRC_RE = re.compile(r"^/assets/js/knowledge\.js(?:\?v=\d+)?$")
 CATALOG_INTERNAL_FIELDS = frozenset(
     {"shard", "allowed_hosts", "probe_config", "advisory_config", "notes"}
 )
@@ -159,9 +148,88 @@ CATALOG_PUBLIC_FIELDS = frozenset(
         "slug",
     }
 )
-SCRIPT_TAG_BLOCK_RE = re.compile(
-    r"<script\b[^>]*>.*?</script\s*>", re.IGNORECASE | re.DOTALL
-)
+class _ScriptTagCollector(HTMLParser):
+    """Collects <script> elements via stdlib HTMLParser without regex tag filtering."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.scripts: list[tuple[str, list[tuple[str, str | None]], str, bool]] = []
+        self.unmatched_end_tags = 0
+        self._in_script = False
+        self._start_text = ""
+        self._attrs: list[tuple[str, str | None]] = []
+        self._body_parts: list[str] = []
+
+    def handle_starttag(
+        self, tag: str, attrs: list[tuple[str, str | None]]
+    ) -> None:
+        if tag.lower() == "script":
+            if self._in_script:
+                self.scripts.append(
+                    (self._start_text, self._attrs, "".join(self._body_parts), False)
+                )
+            self._in_script = True
+            self._start_text = self.get_starttag_text() or ""
+            self._attrs = list(attrs)
+            self._body_parts = []
+
+    def handle_startendtag(
+        self, tag: str, attrs: list[tuple[str, str | None]]
+    ) -> None:
+        if tag.lower() == "script":
+            self.scripts.append(
+                (self.get_starttag_text() or "", list(attrs), "", False)
+            )
+
+    def handle_data(self, data: str) -> None:
+        if self._in_script:
+            self._body_parts.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() == "script":
+            if self._in_script:
+                self.scripts.append(
+                    (self._start_text, self._attrs, "".join(self._body_parts), True)
+                )
+                self._in_script = False
+                self._start_text = ""
+                self._attrs = []
+                self._body_parts = []
+            else:
+                self.unmatched_end_tags += 1
+
+    def close(self) -> None:
+        super().close()
+        if self._in_script:
+            self.scripts.append(
+                (self._start_text, self._attrs, "".join(self._body_parts), False)
+            )
+            self._in_script = False
+
+
+def _has_single_allowed_script(
+    html: str, allowed_src_re: re.Pattern[str]
+) -> bool:
+    lower = html.lower()
+    if lower.count("<script") != 1 or lower.count("</script") != 1:
+        return False
+    parser = _ScriptTagCollector()
+    parser.feed(html)
+    parser.close()
+    if parser.unmatched_end_tags != 0 or len(parser.scripts) != 1:
+        return False
+    start_text, attrs, body, closed = parser.scripts[0]
+    if not closed or body != "" or len(attrs) != 2:
+        return False
+    (k0, v0), (k1, v1) = attrs
+    if k0 != "src" or v0 is None or not allowed_src_re.fullmatch(v0):
+        return False
+    if k1 != "defer" or v1 is not None:
+        return False
+    expected_start = f'<script src="{v0}" defer>'
+    return start_text == expected_start and f"{expected_start}</script>" in html
+
+
 INLINE_STYLE_ATTR_RE = re.compile(r"<[a-zA-Z][^>]*\s+style\s*=", re.IGNORECASE)
 INLINE_EVENT_ATTR_RE = re.compile(r"<[a-zA-Z][^>]*\s+on[a-zA-Z]+\s*=", re.IGNORECASE)
 UNSAFE_SINKS = ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write")
@@ -1154,68 +1222,32 @@ def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
         text = path.read_text(encoding="utf-8")
         lower = text.lower()
         if rel_posix == "index.html":
-            blocks = SCRIPT_TAG_BLOCK_RE.findall(text)
-            if (
-                len(blocks) != 1
-                or not ALLOWED_INDEX_SCRIPT_TAG_RE.match(blocks[0])
-                or lower.count("<script") != 1
-                or lower.count("</script") != 1
-            ):
+            if not _has_single_allowed_script(text, ALLOWED_INDEX_SCRIPT_SRC_RE):
                 raise AssertionError(
                     f"{path} must contain only {ALLOWED_INDEX_SCRIPT_TAG} (or ?v=<n>, no inline or extra <script>)"
                 )
         elif rel_posix == "breaches/index.html":
-            blocks = SCRIPT_TAG_BLOCK_RE.findall(text)
-            if (
-                len(blocks) != 1
-                or not ALLOWED_BREACHES_SCRIPT_TAG_RE.match(blocks[0])
-                or lower.count("<script") != 1
-                or lower.count("</script") != 1
-            ):
+            if not _has_single_allowed_script(text, ALLOWED_BREACHES_SCRIPT_SRC_RE):
                 raise AssertionError(
                     f"{path} must contain only external deferred breaches.js (no inline or extra <script>)"
                 )
         elif rel_posix == "network/index.html":
-            blocks = SCRIPT_TAG_BLOCK_RE.findall(text)
-            if (
-                len(blocks) != 1
-                or not ALLOWED_NETWORK_SCRIPT_TAG_RE.match(blocks[0])
-                or lower.count("<script") != 1
-                or lower.count("</script") != 1
-            ):
+            if not _has_single_allowed_script(text, ALLOWED_NETWORK_SCRIPT_SRC_RE):
                 raise AssertionError(
                     f"{path} must contain only external deferred network.js (no inline or extra <script>)"
                 )
         elif rel_posix in SECTOR_HTML_REL_PATHS:
-            blocks = SCRIPT_TAG_BLOCK_RE.findall(text)
-            if (
-                len(blocks) != 1
-                or not ALLOWED_SECTOR_SCRIPT_TAG_RE.match(blocks[0])
-                or lower.count("<script") != 1
-                or lower.count("</script") != 1
-            ):
+            if not _has_single_allowed_script(text, ALLOWED_SECTOR_SCRIPT_SRC_RE):
                 raise AssertionError(
                     f"{path} must contain only external deferred sector.js (no inline or extra <script>)"
                 )
         elif rel_posix == "builder/index.html":
-            blocks = SCRIPT_TAG_BLOCK_RE.findall(text)
-            if (
-                len(blocks) != 1
-                or not ALLOWED_BUILDER_SCRIPT_TAG_RE.match(blocks[0])
-                or lower.count("<script") != 1
-                or lower.count("</script") != 1
-            ):
+            if not _has_single_allowed_script(text, ALLOWED_BUILDER_SCRIPT_SRC_RE):
                 raise AssertionError(
                     f"{path} must contain only external deferred builder.js (no inline or extra <script>)"
                 )
         elif rel_posix in KNOWLEDGE_HTML_REL_PATHS:
-            blocks = SCRIPT_TAG_BLOCK_RE.findall(text)
-            if (
-                len(blocks) != 1
-                or not ALLOWED_KNOWLEDGE_SCRIPT_TAG_RE.match(blocks[0])
-                or lower.count("<script") != 1
-                or lower.count("</script") != 1
-            ):
+            if not _has_single_allowed_script(text, ALLOWED_KNOWLEDGE_SCRIPT_SRC_RE):
                 raise AssertionError(
                     f"{path} must contain only external deferred knowledge.js (no inline or extra <script>)"
                 )

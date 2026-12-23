@@ -177,6 +177,7 @@ class TestRepoInvariants(unittest.TestCase):
         bad_index_cases = [
             ("<script>alert(1)</script>", "inline or extra"),
             ('<script src="/assets/js/eyeeh.js"></script>', "inline or extra"),
+            ('<script src="/assets/js/eyeeh.js" defer></script\t\n bar>', "inline or extra"),
             (
                 '<script src="/assets/js/eyeeh.js" defer></script><script src="/other.js" defer></script>',
                 "inline or extra",

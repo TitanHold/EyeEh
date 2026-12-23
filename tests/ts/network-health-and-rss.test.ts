@@ -239,7 +239,11 @@ describe("RSS 2.0 feeds & /v1/network-ca.json (E4, E7)", () => {
     assert.equal(statusRss.includes("CDATA"), false);
     assert.equal(statusRss.includes("<script>"), false);
     assert.equal(statusRss.includes("evil.example"), false);
-    assert.equal(statusRss.includes("https://www.githubstatus.com/"), true);
+    const statusRssLinks = [...statusRss.matchAll(/<link>([^<]+)<\/link>/g)].map((m) => m[1]);
+    assert.equal(
+      statusRssLinks.some((href) => new URL(href).href === "https://www.githubstatus.com/"),
+      true,
+    );
 
     const breach: BreachRow = {
       breach_id: "hibp:testca",

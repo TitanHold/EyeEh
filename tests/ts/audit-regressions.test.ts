@@ -141,6 +141,9 @@ function setDotPath(root: Record<string, unknown> | unknown[], dotPath: string, 
   let cursor: Record<string, unknown> | unknown[] = root;
   for (let i = 0; i < parts.length; i += 1) {
     const part = parts[i];
+    if (part === "__proto__" || part === "constructor" || part === "prototype") {
+      throw new Error(`Disallowed property key: ${part}`);
+    }
     const isLast = i === parts.length - 1;
     const nextPart = parts[i + 1];
     const nextIsIndex = nextPart !== undefined && /^\d+$/.test(nextPart);
@@ -154,7 +157,7 @@ function setDotPath(root: Record<string, unknown> | unknown[], dotPath: string, 
     } else if (isLast) {
       cursor[part] = value;
     } else {
-      if (!cursor[part] || typeof cursor[part] !== "object") cursor[part] = nextIsIndex ? [] : {};
+      if (!Object.hasOwn(cursor, part) || !cursor[part] || typeof cursor[part] !== "object") cursor[part] = nextIsIndex ? [] : {};
       cursor = cursor[part] as Record<string, unknown> | unknown[];
     }
   }

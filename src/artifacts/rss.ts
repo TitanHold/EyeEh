@@ -36,6 +36,14 @@ export interface RssItemSpec {
   pubDateMs: number;
 }
 
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) {
+    end -= 1;
+  }
+  return end === value.length ? value : value.slice(0, end);
+}
+
 function toRfc822Utc(epochMs: number): string {
   const safe =
     Number.isFinite(epochMs) && epochMs > 0 && epochMs <= 8_640_000_000_000_000
@@ -91,8 +99,8 @@ export function buildStatusRssXml(input: {
   dataOrigin?: string;
   siteOrigin?: string;
 }): string {
-  const dataOrigin = (input.dataOrigin ?? DEFAULT_DATA_ORIGIN).replace(/\/+$/, "");
-  const siteOrigin = (input.siteOrigin ?? DEFAULT_SITE_ORIGIN).replace(/\/+$/, "");
+  const dataOrigin = trimTrailingSlashes(input.dataOrigin ?? DEFAULT_DATA_ORIGIN);
+  const siteOrigin = trimTrailingSlashes(input.siteOrigin ?? DEFAULT_SITE_ORIGIN);
   const serviceMap = new Map<string, ServiceConfig>(
     input.catalog.services.map((svc) => [svc.slug, svc]),
   );
@@ -143,8 +151,8 @@ export function buildBreachesRssXml(input: {
   dataOrigin?: string;
   siteOrigin?: string;
 }): string {
-  const dataOrigin = (input.dataOrigin ?? DEFAULT_DATA_ORIGIN).replace(/\/+$/, "");
-  const siteOrigin = (input.siteOrigin ?? DEFAULT_SITE_ORIGIN).replace(/\/+$/, "");
+  const dataOrigin = trimTrailingSlashes(input.dataOrigin ?? DEFAULT_DATA_ORIGIN);
+  const siteOrigin = trimTrailingSlashes(input.siteOrigin ?? DEFAULT_SITE_ORIGIN);
 
   const sorted = deduplicateBreaches(input.breaches)
     .map((entry) => entry.row)
@@ -194,8 +202,8 @@ export function buildNetworkRssXml(input: {
   dataOrigin?: string;
   siteOrigin?: string;
 }): string {
-  const dataOrigin = (input.dataOrigin ?? DEFAULT_DATA_ORIGIN).replace(/\/+$/, "");
-  const siteOrigin = (input.siteOrigin ?? DEFAULT_SITE_ORIGIN).replace(/\/+$/, "");
+  const dataOrigin = trimTrailingSlashes(input.dataOrigin ?? DEFAULT_DATA_ORIGIN);
+  const siteOrigin = trimTrailingSlashes(input.siteOrigin ?? DEFAULT_SITE_ORIGIN);
 
   const sorted = [...input.events]
     .sort((a, b) =>
