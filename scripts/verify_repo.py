@@ -70,24 +70,36 @@ SECTOR_HTML_REL_PATHS = frozenset(
     }
 )
 
+KNOWLEDGE_HTML_REL_PATHS = frozenset(
+    {
+        "knowledge/index.html",
+        "knowledge/medical-it/index.html",
+    }
+)
+
 REQUIRED_SITE_FILES = {
     "index.html",
     "breaches/index.html",
     "network/index.html",
     "builder/index.html",
     *SECTOR_HTML_REL_PATHS,
+    *KNOWLEDGE_HTML_REL_PATHS,
     "region-unavailable/index.html",
     "404.html",
     "assets/css/eyeeh.css",
     "assets/css/editions.css",
+    "assets/css/knowledge.css",
     "assets/js/eyeeh.js",
     "assets/js/breaches.js",
     "assets/js/network.js",
     "assets/js/sector.js",
     "assets/js/builder.js",
+    "assets/js/knowledge.js",
     "assets/data/catalog-fallback.json",
     "assets/data/sectors.json",
     "assets/data/regions-ca.json",
+    "assets/data/knowledgebase.json",
+    "assets/data/kb-medical-it.json",
     "sitemap.xml",
     "_headers",
     "robots.txt",
@@ -110,6 +122,9 @@ ALLOWED_SECTOR_SCRIPT_TAG_RE = re.compile(
 )
 ALLOWED_BUILDER_SCRIPT_TAG_RE = re.compile(
     r'^<script src="/assets/js/builder\.js(?:\?v=\d+)?" defer></script>$'
+)
+ALLOWED_KNOWLEDGE_SCRIPT_TAG_RE = re.compile(
+    r'^<script src="/assets/js/knowledge\.js(?:\?v=\d+)?" defer></script>$'
 )
 CATALOG_INTERNAL_FIELDS = frozenset(
     {"shard", "allowed_hosts", "probe_config", "advisory_config", "notes"}
@@ -1089,6 +1104,24 @@ def verify_sectors_and_regions_config(
             detail = (proc.stderr or proc.stdout).strip()
             raise AssertionError(f"build_sector_editions.py --check failed: {detail}")
 
+    kb_script = repo_root / "scripts" / "build_knowledgebase.py"
+    if kb_script.is_file():
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(kb_script),
+                "--check",
+                "--repo-root",
+                str(repo_root),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode != 0:
+            detail = (proc.stderr or proc.stdout).strip()
+            raise AssertionError(f"build_knowledgebase.py --check failed: {detail}")
+
 
 def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
     site_dir = repo_root / "site"
@@ -1162,6 +1195,17 @@ def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
             ):
                 raise AssertionError(
                     f"{path} must contain only external deferred builder.js (no inline or extra <script>)"
+                )
+        elif rel_posix in KNOWLEDGE_HTML_REL_PATHS:
+            blocks = SCRIPT_TAG_BLOCK_RE.findall(text)
+            if (
+                len(blocks) != 1
+                or not ALLOWED_KNOWLEDGE_SCRIPT_TAG_RE.match(blocks[0])
+                or lower.count("<script") != 1
+                or lower.count("</script") != 1
+            ):
+                raise AssertionError(
+                    f"{path} must contain only external deferred knowledge.js (no inline or extra <script>)"
                 )
         elif "<script" in lower:
             raise AssertionError(f"Inline/external <script> not allowed in {path}")

@@ -1,0 +1,228 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-22",
+  "disclaimer_en": "Informational context only — not legal, medical, financial, or regulatory advice. EyeEh does not certify compliance and is not affiliated with any monitored vendor, regulator, or funding agency. Always verify current statutes, proclamations, policies, and program deadlines at official primary sources.",
+  "disclaimer_fr": "Contexte informatif uniquement — ne constitue pas un avis juridique, médical, financier ou réglementaire. EyeEh ne certifie pas la conformité et n'est affilié à aucun fournisseur, organisme de réglementation ou programme de financement.",
+  "module_blueprint": [
+    {
+      "id": "executive-risk",
+      "title_en": "Regulatory Risk Brief",
+      "title_fr": "Synthèse des risques réglementaires",
+      "summary_en": "Plain-language statutory accountability, enforcement powers, and real-world penalty ceilings for non-technical operators."
+    },
+    {
+      "id": "core-modules",
+      "title_en": "Operational IT Modules",
+      "title_fr": "Modules TI opérationnels",
+      "summary_en": "Actionable endpoint, identity, vendor, backup, communications, AI, retention, and incident-readiness standards."
+    },
+    {
+      "id": "translator",
+      "title_en": "Operator-to-IT Translator",
+      "title_fr": "Traducteur gestionnaire-TI",
+      "summary_en": "Side-by-side table mapping technical jargon to plain-English meaning, verification questions, and red-flag answers."
+    },
+    {
+      "id": "self-assessment",
+      "title_en": "5-Minute Self-Assessment",
+      "title_fr": "Auto-évaluation de 5 minutes",
+      "summary_en": "Client-side diagnostic checklist producing a prioritized 7-, 30-, and 60-day remediation list with zero data leaving the browser."
+    },
+    {
+      "id": "vendor-audit",
+      "title_en": "IT Provider Sign-Off & Vendor Contracts",
+      "title_fr": "Attestation fournisseur TI et contrats",
+      "summary_en": "Printable infrastructure evidence checklist, statutory vendor role definitions, and mandatory contract addendum terms."
+    },
+    {
+      "id": "breach-playbook",
+      "title_en": "First-Hour Breach Playbook",
+      "title_fr": "Plan de première heure en cas d'incident",
+      "summary_en": "Laminated emergency escalation directory, isolation checklist, notification clocks, and blank internal incident log."
+    },
+    {
+      "id": "templates",
+      "title_en": "Governance Templates & Scripts",
+      "title_fr": "Modèles de gouvernance et scripts",
+      "summary_en": "Copy-ready public notices, staff confidentiality pledges, consent scripts, and workflow macros."
+    },
+    {
+      "id": "funding-policy",
+      "title_en": "Sector Policy & Public Funding",
+      "title_fr": "Politiques sectorielles et financement public",
+      "summary_en": "Curated Canadian public policy envelopes, open funding intakes, and verified award datasets linked to primary sources."
+    },
+    {
+      "id": "legal-directory",
+      "title_en": "Legal Footnotes & Verification",
+      "title_fr": "Notes juridiques et vérification",
+      "summary_en": "Section-by-section rule-to-statute matrix citing binding laws, regulations, tribunal decisions, and regulator guidance."
+    },
+    {
+      "id": "sources",
+      "title_en": "Authoritative Sources Directory",
+      "title_fr": "Répertoire des sources officielles",
+      "summary_en": "Direct HTTPS links to official e-Laws, courts, regulators, professional colleges, and standards bodies."
+    }
+  ],
+  "industries": [
+    {
+      "slug": "medical-it",
+      "sector_slug": "healthcare",
+      "code": "HC",
+      "status": "active",
+      "order": 1,
+      "title_en": "Medical IT, PHIPA & Clinical AI",
+      "title_fr": "TI médicales, LPRPS (PHIPA) et IA clinique",
+      "tagline_en": "Plain-English Ontario PHIPA clinic IT toolkit, interactive self-assessment, vendor contract checklist, breach playbook, and Canadian AI healthcare funding tracker.",
+      "tagline_fr": "Guide pratique TI et LPRPS (PHIPA) pour cliniques de l'Ontario, auto-évaluation, contrats fournisseurs, plan d'incident et suivi canadien du financement IA en santé.",
+      "jurisdiction_en": "Ontario (PHIPA / O. Reg. 329/04) + Pan-Canadian AI Funding & Standards",
+      "jurisdiction_fr": "Ontario (LPRPS / Règl. 329/04) + financement et normes IA pancanadiens",
+      "frameworks": [
+        "PHIPA (S.O. 2004, c. 3, Sched. A)",
+        "O. Reg. 329/04",
+        "IPC AI Scribes (Jan 2026)",
+        "CPSO Privacy & AI Policies",
+        "CMPA Retention Guidance",
+        "OntarioMD / Infoway CA Core+"
+      ],
+      "data_file": "kb-medical-it.json",
+      "sector_url": "/sectors/healthcare/",
+      "updated_at": "2026-12-22"
+    },
+    {
+      "slug": "financial-services",
+      "sector_slug": "financial-services",
+      "code": "FS",
+      "status": "planned",
+      "order": 2,
+      "title_en": "Financial Services & Fintech IT",
+      "title_fr": "Services financiers et TI fintech",
+      "tagline_en": "Planned operational resilience, third-party cloud risk, and incident-reporting playbook for Canadian banks, credit unions, advisors, and payment operators.",
+      "tagline_fr": "Guide prévu sur la résilience opérationnelle, les risques infonuagiques et la déclaration d'incidents pour le secteur financier canadien.",
+      "jurisdiction_en": "Federal (OSFI / FINTRAC / PIPEDA) + Provincial Securities & Credit Unions",
+      "jurisdiction_fr": "Fédéral (BSIF / CANAFE / LPRPDE) + régulateurs provinciaux",
+      "frameworks": [
+        "OSFI Guideline B-13",
+        "OSFI Guideline B-10",
+        "FINTRAC",
+        "PIPEDA",
+        "Payments Canada"
+      ],
+      "data_file": null,
+      "sector_url": "/sectors/financial-services/",
+      "updated_at": "2026-12-22"
+    },
+    {
+      "slug": "public-sector",
+      "sector_slug": "public-sector",
+      "code": "PS",
+      "status": "planned",
+      "order": 3,
+      "title_en": "Public Sector & Municipal IT",
+      "title_fr": "Secteur public et TI municipales",
+      "tagline_en": "Planned security-control, procurement, accessibility, and automated decision-making guide for Canadian municipalities, Crown agencies, and public programs.",
+      "tagline_fr": "Guide prévu sur les contrôles de sécurité, l'approvisionnement, l'accessibilité et l'IA pour le secteur public canadien.",
+      "jurisdiction_en": "Federal (ITSG-33 / ATIP) + Provincial FIPPA / MFIPPA",
+      "jurisdiction_fr": "Fédéral (ITSG-33 / AIPRP) + lois provinciales LAIPVP / LAIMPVP",
+      "frameworks": [
+        "CCCS ITSG-33",
+        "ATIP / FIPPA / MFIPPA",
+        "TBS Algorithmic Impact Assessment",
+        "WCAG 2.2 / AODA / ACA"
+      ],
+      "data_file": null,
+      "sector_url": "/sectors/public-sector/",
+      "updated_at": "2026-12-22"
+    },
+    {
+      "slug": "legal-accounting",
+      "sector_slug": "professional-services",
+      "code": "PR",
+      "status": "planned",
+      "order": 4,
+      "title_en": "Legal, Accounting & Advisory IT",
+      "title_fr": "TI juridiques, comptables et conseil",
+      "tagline_en": "Planned confidentiality, client trust protection, AI verification, and Québec Law 25 / PIPEDA playbook for Canadian law firms, CPAs, and advisory practices.",
+      "tagline_fr": "Guide prévu sur la confidentialité, la protection des fiducies, la Loi 25 et l'IA pour cabinets juridiques et comptables canadiens.",
+      "jurisdiction_en": "Provincial Law Societies & CPA Bodies + PIPEDA / Québec Law 25 / PIPA",
+      "jurisdiction_fr": "Barreaux et ordres CPA provinciaux + LPRPDE / Loi 25 / PIPA",
+      "frameworks": [
+        "Law Society Technology Competence",
+        "Québec Law 25",
+        "PIPEDA / AB & BC PIPA",
+        "CPA Canada Data Governance",
+        "CASL"
+      ],
+      "data_file": null,
+      "sector_url": "/sectors/professional-services/",
+      "updated_at": "2026-12-22"
+    },
+    {
+      "slug": "energy-utilities",
+      "sector_slug": "energy-utilities",
+      "code": "EU",
+      "status": "planned",
+      "order": 5,
+      "title_en": "Energy, Utilities & OT Cyber",
+      "title_fr": "Énergie, services publics et cybersécurité TO",
+      "tagline_en": "Planned IT/OT segmentation, supply-chain vendor review, and critical-infrastructure incident playbook for Canadian utilities and resource operators.",
+      "tagline_fr": "Guide prévu sur la segmentation TI/TO et la résilience des infrastructures essentielles au Canada.",
+      "jurisdiction_en": "NERC CIP (applicable bulk electric) + Federal Critical Infrastructure & Provincial Regulators",
+      "jurisdiction_fr": "NERC CIP + cadre fédéral d'infrastructures essentielles et régulateurs provinciaux",
+      "frameworks": [
+        "NERC CIP",
+        "CCCS OT Guidance",
+        "Critical Cyber Systems Frameworks",
+        "Provincial Energy Regulators"
+      ],
+      "data_file": null,
+      "sector_url": "/sectors/energy-utilities/",
+      "updated_at": "2026-12-22"
+    },
+    {
+      "slug": "telecom-msp",
+      "sector_slug": "telecom-msp",
+      "code": "TM",
+      "status": "planned",
+      "order": 6,
+      "title_en": "Telecom, MSP & Cloud Providers",
+      "title_fr": "Télécoms, FGS et fournisseurs infonuagiques",
+      "tagline_en": "Planned multi-tenant RMM hardening, BGP/DNS hygiene, breach flow-down clauses, and Canadian client-assurance guide for MSPs and carriers.",
+      "tagline_fr": "Guide prévu sur la sécurisation RMM multilocataire, l'hygiène BGP/DNS et les clauses contractuelles pour FGS canadiens.",
+      "jurisdiction_en": "CRTC + PIPEDA / Québec Law 25 + CCCS Baseline Controls",
+      "jurisdiction_fr": "CRTC + LPRPDE / Loi 25 + contrôles de base du CCC",
+      "frameworks": [
+        "CCCS Baseline Cyber Controls",
+        "PIPEDA / Law 25 Processor Rules",
+        "CRTC Outage Reporting",
+        "RPKI / MANRS & DNSSEC"
+      ],
+      "data_file": null,
+      "sector_url": "/sectors/telecom-msp/",
+      "updated_at": "2026-12-22"
+    },
+    {
+      "slug": "education-research",
+      "sector_slug": "education-research",
+      "code": "ER",
+      "status": "planned",
+      "order": 7,
+      "title_en": "Education & Research IT",
+      "title_fr": "TI en éducation et recherche",
+      "tagline_en": "Planned student-data privacy, research ethics (TCPS 2), lab ransomware resilience, and Tri-Agency data-management guide for Canadian institutions.",
+      "tagline_fr": "Guide prévu sur la confidentialité étudiante, l'éthique (EPTC 2) et la résilience des laboratoires au Canada.",
+      "jurisdiction_en": "Provincial FIPPA / MFIPPA + Tri-Agency / TCPS 2",
+      "jurisdiction_fr": "Lois provinciales LAIPVP / LAIMPVP + Trois organismes / EPTC 2",
+      "frameworks": [
+        "TCPS 2 Research Ethics",
+        "Tri-Agency RDM Policy",
+        "FIPPA / MFIPPA",
+        "CANARIE / National Research Security"
+      ],
+      "data_file": null,
+      "sector_url": "/sectors/education-research/",
+      "updated_at": "2026-12-22"
+    }
+  ]
+}

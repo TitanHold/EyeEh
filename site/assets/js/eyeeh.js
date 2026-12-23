@@ -1549,6 +1549,7 @@
     setText("nav-sectors", "Sectors", "Secteurs");
     setText("nav-network", "Network (CA)", "Réseau (CA)");
     setText("nav-breaches", "Breaches", "Fuites");
+    setText("nav-knowledge", "Knowledge", "Guides");
     setText("nav-builder", "Custom Builder", "Concepteur");
     setText("network-pulse-title", "Canadian Network & BGP Pulse:", "Pouls réseau et BGP du Canada :");
     setText("network-pulse-link", "Explore Network Health \u2192", "Explorer la santé réseau \u2192");
@@ -1610,6 +1611,7 @@
     setText("footer-sectors-link", "Sectors", "Secteurs");
     setText("footer-network-link", "Network (CA)", "Réseau (CA)");
     setText("footer-breaches-link", "Breaches", "Fuites");
+    setText("footer-knowledge-link", "Knowledge", "Guides");
     setText("footer-builder-link", "Custom Builder", "Concepteur");
 
     if (refs.searchInput) {

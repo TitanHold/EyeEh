@@ -233,6 +233,17 @@ describe("EyeEh pure-static frontend security & invariants", () => {
       );
     }
 
+    for (const filePath of walkFiles(join(SITE_DIR, "knowledge"))) {
+      if (!filePath.endsWith(".html")) continue;
+      const html = readFileSync(filePath, "utf8");
+      const scripts = [...html.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi)];
+      assert.equal(scripts.length, 1, `${filePath} must include exactly one script tag`);
+      assert.match(
+        scripts[0][0],
+        /^<script src="\/assets\/js\/knowledge\.js(?:\?v=\d+)?" defer><\/script>$/,
+      );
+    }
+
     const notFoundHtml = readFileSync(NOT_FOUND_PATH, "utf8");
     assert.equal(/<script\b/i.test(notFoundHtml), false, "404.html must contain zero script tags");
     const regionUnavailableHtml = readFileSync(join(SITE_DIR, "region-unavailable", "index.html"), "utf8");
@@ -255,6 +266,8 @@ describe("EyeEh pure-static frontend security & invariants", () => {
       "https://eyeeh.ca/sectors/saas-digital-commerce/",
       "https://eyeeh.ca/network/",
       "https://eyeeh.ca/breaches/",
+      "https://eyeeh.ca/knowledge/",
+      "https://eyeeh.ca/knowledge/medical-it/",
       "https://eyeeh.ca/builder/",
     ]);
     assert.equal(locMatches.includes("https://eyeeh.ca/sectors/custom/"), false);
@@ -304,7 +317,7 @@ describe("EyeEh pure-static frontend security & invariants", () => {
     ]) {
       assert.ok(headers.includes(directive), `Missing CSP directive: ${directive}`);
     }
-    for (const routeRule of ["/sectors/", "/sectors/*", "/builder/", "/builder/index.html"]) {
+    for (const routeRule of ["/sectors/", "/sectors/*", "/knowledge/", "/knowledge/*", "/builder/", "/builder/index.html"]) {
       assert.ok(headers.includes(routeRule), `Missing _headers route rule: ${routeRule}`);
     }
     assert.equal(headers.includes("'unsafe-inline'"), false, "CSP must not allow 'unsafe-inline'");

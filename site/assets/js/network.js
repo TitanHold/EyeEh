@@ -316,6 +316,7 @@
     nav_sectors: ["Sectors", "Secteurs"],
     nav_network: ["Network (CA)", "Réseau (CA)"],
     nav_breaches: ["Breaches", "Fuites"],
+    nav_knowledge: ["Knowledge", "Guides"],
     nav_builder: ["Custom Builder", "Concepteur"],
     nav_feeds: ["Feeds & Badges", "Flux et badges"],
     lang_group: ["Language", "Langue"],
