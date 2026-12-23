@@ -21,6 +21,8 @@
     "test": "python3 -m unittest discover -s tests -v",
     "test:ts": "node --test tests/ts/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "build:dry-run": "cf deploy --dry-run"
+    "build:dry-run": "cf deploy --dry-run",
+    "build:sectors": "python3 scripts/build_sector_editions.py",
+    "generate:edition": "python3 scripts/generate_edition.py"
   }
 }

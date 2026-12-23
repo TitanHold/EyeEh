@@ -3,6 +3,16 @@
  * Zero runtime dependencies; Node 24 native-TS-strippable syntax only.
  */
 
+import type {
+  ConfidenceLevel,
+  FailureClass,
+  LatencyModelState,
+  OnDemandDnsCheck,
+  ProbeCheckAttempt,
+  ProbePhase,
+  SubrequestBudget,
+} from "./accuracy/types.ts";
+
 export const CANONICAL_STATUSES = [
   "operational",
   "degraded",
@@ -144,11 +154,26 @@ export interface ServiceNetworkMetadata {
   readonly bgp_monitor_ready: boolean;
 }
 
+export interface ProbeTargetConfig {
+  readonly url: string;
+  readonly label?: string;
+  readonly method: ProbeHttpMethod;
+  readonly expect_status: readonly number[];
+  readonly expect_content_type?: string;
+  readonly expect_body_contains?: string;
+  readonly expect_location_contains?: string;
+  readonly expect_headers?: Readonly<Record<string, string>>;
+  readonly expect_json_keys?: readonly string[];
+  readonly expect_json_nonempty?: readonly string[];
+  readonly expect_json_equals?: Readonly<Record<string, ProbeJsonPrimitive>>;
+}
+
 export interface ProbeConfig {
   readonly url: string;
   readonly primary_label?: string;
   readonly secondary_url?: string;
   readonly secondary_label?: string;
+  readonly confirm?: ProbeTargetConfig;
   readonly method: ProbeHttpMethod;
   readonly expect_status: readonly number[];
   readonly expect_content_type?: string;
@@ -179,6 +204,8 @@ export interface ServiceConfig {
   readonly advisory_config: AdvisoryConfig | null;
   readonly network: ServiceNetworkMetadata;
   readonly region_filters: readonly string[];
+  readonly sector_tags?: readonly string[];
+  readonly ca_cloud_regions?: readonly string[];
   readonly notes: string;
 }
 
@@ -189,6 +216,7 @@ export interface ServicesCatalog {
   readonly published_artifacts: readonly string[];
   readonly services: readonly ServiceConfig[];
   readonly link_only_policy: string;
+  readonly edition_profile?: Readonly<Record<string, unknown>>;
 }
 
 export interface NormalizedIncident {
@@ -208,6 +236,9 @@ export interface NormalizedIncident {
   source: IncidentSource;
   ai_analysis_json?: string | null;
   ai_analyzed_at_ms?: number | null;
+  confidence_level?: ConfidenceLevel | null;
+  suspected_cause?: string | null;
+  corroboration_json?: string | null;
 }
 
 export interface PollResult {
@@ -228,12 +259,30 @@ export interface PollResult {
   consecutive_failures: number;
   backoff_until_ms: number;
   incidents_authoritative?: boolean;
+  probe_phase?: ProbePhase;
+  failure_class?: FailureClass;
+  consecutive_successes?: number;
+  first_failure_at_ms?: number | null;
+  recovery_started_at_ms?: number | null;
+  held_ticks?: number;
+  probe_attempts?: number;
+  colo?: string | null;
+  checks?: ProbeCheckAttempt[];
+  dns_check?: OnDemandDnsCheck | null;
+  latency_model?: LatencyModelState;
+  latency_anomalous?: boolean;
+  relearned_latency?: boolean;
+  flap?: boolean;
 }
 
 export interface AdapterPollOptions {
   prevState?: ServiceStateRow | null;
   nowMs: number;
   fetchImpl?: FetchLike;
+  budget?: SubrequestBudget;
+  retryDelayMs?: number;
+  activeAdvisoryImpaired?: boolean;
+  prevColo?: string | null;
   openProbeIncident?: {
     incident_id: string;
     vendor_incident_id: string;
@@ -241,7 +290,7 @@ export interface AdapterPollOptions {
   } | null;
 }
 
-/* Exact D1 row contracts matching migrations/d1/0001..0003 */
+/* Exact D1 row contracts matching migrations/d1/0001..0009 */
 
 export interface ServiceStateRow {
   slug: string;
@@ -258,6 +307,34 @@ export interface ServiceStateRow {
   backoff_until_ms: number;
   last_latency_ms: number | null;
   last_http_status: number | null;
+  lat_ewma_mu?: number | null;
+  lat_ewma_var?: number | null;
+  lat_ewma_fast?: number | null;
+  lat_samples?: number;
+  lat_anomaly_streak?: number;
+  lat_relearn_streak?: number;
+  lat_last_colo?: string | null;
+  probe_phase?: ProbePhase;
+  failure_class?: FailureClass;
+  consecutive_successes?: number;
+  first_failure_at_ms?: number | null;
+  recovery_started_at_ms?: number | null;
+  probe_attempts?: number;
+  checks_json?: string;
+  dns_check_json?: string | null;
+  held_ticks?: number;
+  hr_bucket_ms?: number;
+  hr_total?: number;
+  hr_op?: number;
+  hr_deg?: number;
+  hr_out?: number;
+  hr_maint?: number;
+  hr_unk?: number;
+  hr_worst?: CanonicalStatus;
+  hr_lat_sum?: number;
+  hr_lat_cnt?: number;
+  hr_lat_max?: number | null;
+  hr_flaps?: number;
 }
 
 export interface IncidentRow {
@@ -276,6 +353,9 @@ export interface IncidentRow {
   source: IncidentSource;
   ai_analysis_json: string | null;
   ai_analyzed_at_ms: number | null;
+  confidence_level?: ConfidenceLevel | null;
+  suspected_cause?: string | null;
+  corroboration_json?: string | null;
 }
 
 export interface StateTransitionRow {
@@ -285,6 +365,10 @@ export interface StateTransitionRow {
   to_status: CanonicalStatus;
   observed_at_ms: number;
   incident_id: string | null;
+  failure_class?: FailureClass | null;
+  probe_phase?: ProbePhase | null;
+  colo?: string | null;
+  confidence_score?: number | null;
 }
 
 export interface HourlyRollupRow {
@@ -297,6 +381,11 @@ export interface HourlyRollupRow {
   checks_maintenance: number;
   checks_unknown: number;
   worst_status: CanonicalStatus;
+  avg_latency_ms?: number | null;
+  max_latency_ms?: number | null;
+  checks_flap?: number;
+  latency_sum_ms?: number;
+  latency_count?: number;
 }
 
 export interface DailyRollupRow {
@@ -309,6 +398,9 @@ export interface DailyRollupRow {
   checks_maintenance: number;
   checks_unknown: number;
   worst_status: CanonicalStatus;
+  avg_latency_ms?: number | null;
+  max_latency_ms?: number | null;
+  checks_flap?: number;
 }
 
 export interface ArtifactDigestRow {

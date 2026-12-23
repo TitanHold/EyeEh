@@ -2,14 +2,62 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://eyeeh.ca/</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://eyeeh.ca/sectors/</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://eyeeh.ca/sectors/financial-services/</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://eyeeh.ca/sectors/healthcare/</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://eyeeh.ca/sectors/retail-hospitality/</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://eyeeh.ca/sectors/public-sector/</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://eyeeh.ca/sectors/logistics-supply-chain/</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://eyeeh.ca/sectors/professional-services/</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://eyeeh.ca/sectors/telecom-msp/</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://eyeeh.ca/sectors/education-research/</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://eyeeh.ca/sectors/energy-utilities/</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://eyeeh.ca/sectors/saas-digital-commerce/</loc>
+    <lastmod>2026-12-23</lastmod>
   </url>
   <url>
     <loc>https://eyeeh.ca/network/</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-23</lastmod>
   </url>
   <url>
     <loc>https://eyeeh.ca/breaches/</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://eyeeh.ca/builder/</loc>
+    <lastmod>2026-12-23</lastmod>
   </url>
 </urlset>

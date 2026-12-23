@@ -8,6 +8,7 @@
       "name": "Rogers Communications",
       "tier": "national",
       "region": "National (ON, Atlantic, West)",
+      "provinces": ["ON", "NB", "NS", "PE", "NL", "BC", "AB", "SK", "MB", "QC"],
       "notes": "Primary Rogers core cable and enterprise backbone. AS3602 (Rogers Wireless) is unannounced in global RIS tables."
     },
     {
@@ -16,6 +17,7 @@
       "name": "Shaw Communications (Rogers West)",
       "tier": "national",
       "region": "Western Canada (BC, AB, SK, MB)",
+      "provinces": ["BC", "AB", "SK", "MB"],
       "notes": "Western Canadian cable and broadband backbone operated under Rogers Communications."
     },
     {
@@ -24,15 +26,26 @@
       "name": "Bell Canada",
       "tier": "national",
       "region": "National (ON, QC, Atlantic, West)",
+      "provinces": ["ON", "QC", "NB", "NS", "PE", "NL", "MB", "BC", "AB", "SK"],
       "notes": "Primary Bell Canada telco, fibre, and enterprise transit backbone (BACOM)."
     },
     {
       "asn": 855,
       "slug": "bell-canet",
-      "name": "Bell Canada (CANet / Enterprise)",
+      "name": "Bell Canada / Bell Aliant (CANet & Atlantic)",
       "tier": "national",
-      "region": "National",
-      "notes": "Secondary Bell Canada backbone AS serving enterprise and legacy regional networks."
+      "region": "Atlantic Canada (NB, NS, PE, NL) & National Enterprise",
+      "provinces": ["NB", "NS", "PE", "NL", "ON", "QC"],
+      "notes": "Bell Canada secondary backbone carrying Bell Aliant / FibreOp networks across Atlantic Canada (NB, NS, PE, NL) and enterprise regional networks."
+    },
+    {
+      "asn": 36522,
+      "slug": "bell-mobility",
+      "name": "Bell Mobility",
+      "tier": "national",
+      "region": "National Wireless",
+      "provinces": ["BC", "AB", "SK", "MB", "ON", "QC", "NB", "NS", "PE", "NL"],
+      "notes": "Bell Canada national wireless mobility backbone serving mobile broadband and enterprise wireless links across Canada."
     },
     {
       "asn": 7122,
@@ -40,6 +53,7 @@
       "name": "Bell MTS",
       "tier": "regional",
       "region": "Manitoba",
+      "provinces": ["MB"],
       "notes": "Regional Manitoba broadband and enterprise carrier operated by Bell Canada."
     },
     {
@@ -48,6 +62,7 @@
       "name": "TELUS Communications",
       "tier": "national",
       "region": "National (BC, AB, QC, ON)",
+      "provinces": ["BC", "AB", "QC", "ON", "SK", "MB", "YT"],
       "notes": "Primary TELUS national fibre, mobility, and enterprise backbone."
     },
     {
@@ -56,6 +71,7 @@
       "name": "Vidéotron (Quebecor)",
       "tier": "national",
       "region": "Québec & Eastern Ontario",
+      "provinces": ["QC", "ON"],
       "notes": "Major Québec cable, broadband, and enterprise carrier operated by Quebecor."
     },
     {
@@ -64,7 +80,26 @@
       "name": "Freedom Mobile (Quebecor)",
       "tier": "national",
       "region": "ON, BC, AB, MB",
+      "provinces": ["ON", "BC", "AB", "MB"],
       "notes": "National wireless carrier network operated under Vidéotron / Quebecor."
+    },
+    {
+      "asn": 22995,
+      "slug": "xplore",
+      "name": "Xplore Inc.",
+      "tier": "national",
+      "region": "Rural Canada (All 10 Provinces)",
+      "provinces": ["BC", "AB", "SK", "MB", "ON", "QC", "NB", "NS", "PE", "NL"],
+      "notes": "National rural fixed-wireless, fibre, and satellite ISP serving communities across all 10 Canadian provinces."
+    },
+    {
+      "asn": 15290,
+      "slug": "zayo-canada",
+      "name": "Zayo Canada (Allstream)",
+      "tier": "national",
+      "region": "National Enterprise Fibre",
+      "provinces": ["ON", "QC", "BC", "AB", "MB", "SK", "NS", "NB"],
+      "notes": "National Canadian enterprise fibre and legacy Allstream transit backbone."
     },
     {
       "asn": 7992,
@@ -72,6 +107,7 @@
       "name": "Cogeco Connexion",
       "tier": "regional",
       "region": "Ontario & Québec",
+      "provinces": ["ON", "QC"],
       "notes": "Major regional cable broadband and business ISP across Ontario and Québec."
     },
     {
@@ -80,6 +116,7 @@
       "name": "Eastlink",
       "tier": "regional",
       "region": "Atlantic Canada, ON, AB, BC",
+      "provinces": ["NS", "NB", "PE", "NL", "ON", "AB", "BC"],
       "notes": "Largest privately owned regional cable and wireless provider in Atlantic Canada."
     },
     {
@@ -88,6 +125,7 @@
       "name": "SaskTel",
       "tier": "regional",
       "region": "Saskatchewan",
+      "provinces": ["SK"],
       "notes": "Saskatchewan provincial Crown telecommunications and fibre carrier."
     },
     {
@@ -95,8 +133,27 @@
       "slug": "northwestel",
       "name": "Northwestel",
       "tier": "regional",
-      "region": "YK, NT, NU & Northern BC",
-      "notes": "Primary broadband and telecom carrier serving Canada's North."
+      "region": "YT, NT, NU & Northern BC",
+      "provinces": ["YT", "NT", "NU", "BC"],
+      "notes": "Primary broadband and telecom carrier serving Yukon, Northwest Territories, Nunavut, and Northern BC."
+    },
+    {
+      "asn": 22684,
+      "slug": "ssi-canada",
+      "name": "SSi Canada (Qiniq)",
+      "tier": "regional",
+      "region": "Nunavut & Northwest Territories",
+      "provinces": ["NU", "NT"],
+      "notes": "Primary Arctic broadband and satellite carrier serving all 25 Nunavut communities (Qiniq) and Northwest Territories."
+    },
+    {
+      "asn": 18988,
+      "slug": "citywest",
+      "name": "CityWest",
+      "tier": "regional",
+      "region": "Northern & Coastal BC",
+      "provinces": ["BC"],
+      "notes": "Regional fibre and cable carrier serving Northern and Coastal British Columbia communities."
     },
     {
       "asn": 32277,
@@ -104,6 +161,7 @@
       "name": "Tbaytel",
       "tier": "regional",
       "region": "Northern Ontario",
+      "provinces": ["ON"],
       "notes": "Thunder Bay and Northwestern Ontario municipal telecom carrier."
     },
     {
@@ -112,6 +170,7 @@
       "name": "Access Communications",
       "tier": "regional",
       "region": "Saskatchewan",
+      "provinces": ["SK"],
       "notes": "Saskatchewan regional co-operative broadband and cable ISP."
     },
     {
@@ -120,6 +179,7 @@
       "name": "TekSavvy Solutions",
       "tier": "independent",
       "region": "National (ON, QC, BC, AB)",
+      "provinces": ["ON", "QC", "BC", "AB", "MB", "SK", "NS", "NB"],
       "notes": "Major independent Canadian residential and business ISP."
     },
     {
@@ -128,6 +188,7 @@
       "name": "EBOX",
       "tier": "independent",
       "region": "Québec & Ontario",
+      "provinces": ["QC", "ON"],
       "notes": "Independent fibre and broadband ISP across Québec and Ontario (Bell subsidiary)."
     },
     {
@@ -136,6 +197,7 @@
       "name": "Beanfield Technologies",
       "tier": "independent",
       "region": "Toronto, Montréal & Vancouver",
+      "provinces": ["ON", "QC", "BC"],
       "notes": "Urban independent fibre network operator for SMBs, residential towers, and data centres."
     },
     {
@@ -144,6 +206,7 @@
       "name": "Distributel",
       "tier": "independent",
       "region": "National",
+      "provinces": ["ON", "QC", "BC", "AB"],
       "notes": "Independent Canadian broadband and business telecom provider (Bell subsidiary)."
     },
     {
@@ -152,6 +215,7 @@
       "name": "Execulink Telecom",
       "tier": "independent",
       "region": "Southwestern Ontario",
+      "provinces": ["ON"],
       "notes": "Independent Southwestern Ontario fibre, cable, and wireless ISP."
     },
     {
@@ -160,6 +224,7 @@
       "name": "Novus Entertainment",
       "tier": "independent",
       "region": "Metro Vancouver",
+      "provinces": ["BC"],
       "notes": "Independent Metro Vancouver urban fibre ISP."
     },
     {
@@ -168,14 +233,34 @@
       "name": "oxio",
       "tier": "independent",
       "region": "National",
+      "provinces": ["ON", "QC", "BC", "AB", "SK", "MB"],
       "notes": "Digital-first Canadian independent ISP (Cogeco subsidiary)."
+    },
+    {
+      "asn": 20161,
+      "slug": "terago",
+      "name": "TeraGo Networks",
+      "tier": "independent",
+      "region": "National Business Fixed-Wireless & Cloud",
+      "provinces": ["ON", "QC", "BC", "AB", "MB"],
+      "notes": "Canadian business fixed-wireless, fibre, and cloud connectivity provider across major metro markets."
+    },
+    {
+      "asn": 33164,
+      "slug": "iristel",
+      "name": "Iristel",
+      "tier": "independent",
+      "region": "National & Northern Canada (YT, NT, NU)",
+      "provinces": ["ON", "QC", "BC", "AB", "YT", "NT", "NU"],
+      "notes": "Facilities-based Canadian carrier and VoIP/wireless network serving northern, remote, and enterprise customers."
     },
     {
       "asn": 14593,
       "slug": "starlink",
       "name": "SpaceX Starlink",
       "tier": "satellite_infra",
-      "region": "Rural & Remote Canada",
+      "region": "Rural & Remote Canada (All 10+3)",
+      "provinces": ["BC", "AB", "SK", "MB", "ON", "QC", "NB", "NS", "PE", "NL", "YT", "NT", "NU"],
       "notes": "Low-Earth-orbit satellite broadband widely used across rural and northern Canada."
     },
     {
@@ -183,7 +268,8 @@
       "slug": "shared-services-canada",
       "name": "Shared Services Canada",
       "tier": "satellite_infra",
-      "region": "Federal Government",
+      "region": "Federal Government (National)",
+      "provinces": ["ON", "QC", "BC", "AB", "SK", "MB", "NB", "NS", "PE", "NL", "YT", "NT", "NU"],
       "notes": "Government of Canada enterprise IT and network backbone (hosts CRA and federal portals)."
     },
     {
@@ -192,6 +278,7 @@
       "name": "CIRA Anycast / Canadian Shield",
       "tier": "satellite_infra",
       "region": "National (.ca DNS)",
+      "provinces": ["BC", "AB", "SK", "MB", "ON", "QC", "NB", "NS", "PE", "NL", "YT", "NT", "NU"],
       "notes": "Canadian Internet Registration Authority authoritative and Canadian Shield DNS infrastructure."
     },
     {
@@ -200,6 +287,7 @@
       "name": "CIRA .ca Registry",
       "tier": "satellite_infra",
       "region": "National (.ca Registry)",
+      "provinces": ["BC", "AB", "SK", "MB", "ON", "QC", "NB", "NS", "PE", "NL", "YT", "NT", "NU"],
       "notes": "Canadian Internet Registration Authority registry operations network."
     },
     {
@@ -208,7 +296,71 @@
       "name": "CANARIE",
       "tier": "satellite_infra",
       "region": "National Research & Education",
+      "provinces": ["BC", "AB", "SK", "MB", "ON", "QC", "NB", "NS", "PE", "NL", "YT", "NT", "NU"],
       "notes": "Canada's national research and education backbone interconnecting universities and provincial RENs."
+    },
+    {
+      "asn": 26677,
+      "slug": "orion",
+      "name": "ORION (Ontario REN)",
+      "tier": "satellite_infra",
+      "region": "Ontario Research & Education",
+      "provinces": ["ON"],
+      "notes": "Ontario Research and Innovation Optical Network interconnecting universities, colleges, hospitals, and school boards."
+    },
+    {
+      "asn": 376,
+      "slug": "risq",
+      "name": "RISQ (Québec REN)",
+      "tier": "satellite_infra",
+      "region": "Québec Research & Education",
+      "provinces": ["QC"],
+      "notes": "Réseau d'informations scientifiques du Québec interconnecting Québec universities, cégeps, and research centres."
+    },
+    {
+      "asn": 271,
+      "slug": "bcnet",
+      "name": "BCNET (BC REN)",
+      "tier": "satellite_infra",
+      "region": "British Columbia Research & Education",
+      "provinces": ["BC"],
+      "notes": "British Columbia higher-education and research optical backbone interconnecting BC universities and colleges."
+    },
+    {
+      "asn": 15296,
+      "slug": "cybera",
+      "name": "Cybera (Alberta REN)",
+      "tier": "satellite_infra",
+      "region": "Alberta Research & Education",
+      "provinces": ["AB"],
+      "notes": "Alberta's non-profit research and education network interconnecting post-secondary institutions, schools, and municipalities."
+    },
+    {
+      "asn": 8111,
+      "slug": "acorn-ns",
+      "name": "ACORN-NS / Dalhousie REN",
+      "tier": "satellite_infra",
+      "region": "Nova Scotia Research & Education",
+      "provinces": ["NS"],
+      "notes": "Nova Scotia higher-education and research network anchored at Dalhousie University."
+    },
+    {
+      "asn": 6579,
+      "slug": "mun-nl-ren",
+      "name": "Memorial University / NL REN",
+      "tier": "satellite_infra",
+      "region": "Newfoundland & Labrador Research & Education",
+      "provinces": ["NL"],
+      "notes": "Newfoundland and Labrador primary higher-education and research network anchored at Memorial University."
+    },
+    {
+      "asn": 7860,
+      "slug": "upei-pe",
+      "name": "UPEI / PEI Research Network",
+      "tier": "satellite_infra",
+      "region": "Prince Edward Island Research & Education",
+      "provinces": ["PE"],
+      "notes": "Prince Edward Island higher-education and research network anchored at the University of Prince Edward Island."
     }
   ],
   "dns_resolvers": [
@@ -241,6 +393,16 @@
       "target_qname": "ca",
       "target_qtype": "DNSKEY",
       "allowed_hosts": ["private.canadianshield.cira.ca"]
+    },
+    {
+      "key": "quad9_9999",
+      "label": "Quad9 DNS (9.9.9.9)",
+      "provider": "Quad9",
+      "endpoint_url": "https://dns.quad9.net/dns-query?dns=AAABIAABAAAAAAAAAmNhAAAwAAE",
+      "protocol": "doh_wire",
+      "target_qname": "ca",
+      "target_qtype": "DNSKEY",
+      "allowed_hosts": ["dns.quad9.net"]
     }
   ]
 }

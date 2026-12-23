@@ -80,7 +80,23 @@
       "advisory_config": {
         "adapter": "rss_atom",
         "url": "https://status.cloud.microsoft/api/feed/mac"
-      }
+      },
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": [
+        "azure:canadacentral",
+        "azure:canadaeast"
+      ]
     },
     {
       "slug": "microsoft-azure",
@@ -151,7 +167,23 @@
       "advisory_config": {
         "adapter": "rss_atom",
         "url": "https://rssfeed.azure.status.microsoft/en-us/status/feed/"
-      }
+      },
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": [
+        "azure:canadacentral",
+        "azure:canadaeast"
+      ]
     },
     {
       "slug": "google-workspace",
@@ -216,7 +248,20 @@
       "advisory_config": {
         "adapter": "rss_atom",
         "url": "https://www.google.com/appsstatus/dashboard/en/feed.atom"
-      }
+      },
+      "sector_tags": [
+        "healthcare",
+        "retail-hospitality",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": [
+        "gcp:northamerica-northeast1",
+        "gcp:northamerica-northeast2"
+      ]
     },
     {
       "slug": "google-cloud",
@@ -286,7 +331,22 @@
       "advisory_config": {
         "adapter": "rss_atom",
         "url": "https://status.cloud.google.com/en/feed.atom"
-      }
+      },
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": [
+        "gcp:northamerica-northeast1",
+        "gcp:northamerica-northeast2"
+      ]
     },
     {
       "slug": "aws",
@@ -354,7 +414,23 @@
       "advisory_config": {
         "adapter": "rss_atom",
         "url": "https://status.aws.amazon.com/rss/all.rss"
-      }
+      },
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": [
+        "aws:ca-central-1",
+        "aws:ca-west-1"
+      ]
     },
     {
       "slug": "cloudflare",
@@ -422,13 +498,27 @@
         "YYC",
         "YOW",
         "YWG",
-        "YHZ"
+        "YHZ",
+        "YXE"
       ],
       "notes": "Direct Cloudflare v4 API /ips endpoint (AS13335); official status page linked for visitors.",
       "advisory_config": {
         "adapter": "statuspage_incidents",
         "url": "https://www.cloudflarestatus.com/api/v2/incidents/unresolved.json"
-      }
+      },
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "github",
@@ -497,7 +587,15 @@
       "advisory_config": {
         "adapter": "statuspage_incidents",
         "url": "https://www.githubstatus.com/api/v2/incidents/unresolved.json"
-      }
+      },
+      "sector_tags": [
+        "financial-services",
+        "public-sector",
+        "telecom-msp",
+        "education-research",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "slack",
@@ -560,7 +658,16 @@
       "advisory_config": {
         "adapter": "slack_json",
         "url": "https://slack-status.com/api/v2.0.0/current"
-      }
+      },
+      "sector_tags": [
+        "financial-services",
+        "retail-hospitality",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "zoom",
@@ -631,7 +738,17 @@
       "advisory_config": {
         "adapter": "statuspage_incidents",
         "url": "https://www.zoomstatus.com/api/v2/incidents/unresolved.json"
-      }
+      },
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "public-sector",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "atlassian",
@@ -696,7 +813,15 @@
       "advisory_config": {
         "adapter": "statuspage_incidents",
         "url": "https://status.atlassian.com/api/v2/incidents/unresolved.json"
-      }
+      },
+      "sector_tags": [
+        "financial-services",
+        "public-sector",
+        "telecom-msp",
+        "education-research",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "1password",
@@ -760,7 +885,22 @@
       "advisory_config": {
         "adapter": "statuspage_incidents",
         "url": "https://status.1password.com/api/v2/incidents/unresolved.json"
-      }
+      },
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": [
+        "aws:ca-central-1"
+      ]
     },
     {
       "slug": "okta",
@@ -831,7 +971,20 @@
       "advisory_config": {
         "adapter": "rss_atom",
         "url": "https://feeds.feedburner.com/OktaTrustRSS"
-      }
+      },
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "cisco-duo",
@@ -896,7 +1049,20 @@
       "advisory_config": {
         "adapter": "statuspage_incidents",
         "url": "https://status.duo.com/api/v2/incidents/unresolved.json"
-      }
+      },
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "ubiquiti",
@@ -959,7 +1125,17 @@
       "advisory_config": {
         "adapter": "statuspage_incidents",
         "url": "https://status.ui.com/api/v2/incidents/unresolved.json"
-      }
+      },
+      "sector_tags": [
+        "healthcare",
+        "retail-hospitality",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "synology",
@@ -1014,7 +1190,17 @@
       },
       "region_filters": [],
       "notes": "Direct Synology QuickConnect global relay discovery endpoint; official status portal linked.",
-      "advisory_config": null
+      "advisory_config": null,
+      "sector_tags": [
+        "healthcare",
+        "retail-hospitality",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "ring",
@@ -1081,7 +1267,14 @@
       "advisory_config": {
         "adapter": "statuspage_incidents",
         "url": "https://status.ring.com/api/v2/incidents/unresolved.json"
-      }
+      },
+      "sector_tags": [
+        "retail-hospitality",
+        "logistics-supply-chain",
+        "telecom-msp",
+        "energy-utilities"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "cisco-meraki",
@@ -1144,7 +1337,19 @@
       "advisory_config": {
         "adapter": "statuspage_incidents",
         "url": "https://status.meraki.net/api/v2/incidents/unresolved.json"
-      }
+      },
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "clover",
@@ -1204,7 +1409,13 @@
       "advisory_config": {
         "adapter": "statuspage_incidents",
         "url": "https://status.clover.com/api/v2/incidents/unresolved.json"
-      }
+      },
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "shopify",
@@ -1273,7 +1484,15 @@
       "advisory_config": {
         "adapter": "statuspage_incidents",
         "url": "https://www.shopifystatus.com/api/v2/incidents/unresolved.json"
-      }
+      },
+      "sector_tags": [
+        "financial-services",
+        "retail-hospitality",
+        "logistics-supply-chain",
+        "professional-services",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "square",
@@ -1345,7 +1564,14 @@
       "advisory_config": {
         "adapter": "statuspage_status",
         "url": "https://www.issquareup.com/api/v2/status.json"
-      }
+      },
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "professional-services"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "stripe",
@@ -1407,7 +1633,17 @@
       "advisory_config": {
         "adapter": "stripe_json",
         "url": "https://status.stripe.com/current"
-      }
+      },
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "logistics-supply-chain",
+        "professional-services",
+        "education-research",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "moneris",
@@ -1473,7 +1709,17 @@
       "advisory_config": {
         "adapter": "statuspage_incidents",
         "url": "https://status.moneris.com/api/v2/incidents/unresolved.json"
-      }
+      },
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "education-research"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "interac",
@@ -1535,7 +1781,19 @@
       },
       "region_filters": [],
       "notes": "Direct Interac Hub Verify OIDC discovery endpoint (AWS ca-central-1 Montreal); official site linked.",
-      "advisory_config": null
+      "advisory_config": null,
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "intuit-quickbooks",
@@ -1600,7 +1858,18 @@
       "advisory_config": {
         "adapter": "statuspage_incidents",
         "url": "https://status.developer.intuit.com/api/v2/incidents/unresolved.json"
-      }
+      },
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "xero",
@@ -1664,7 +1933,14 @@
       "advisory_config": {
         "adapter": "statuspage_incidents",
         "url": "https://status.xero.com/api/v2/incidents/unresolved.json"
-      }
+      },
+      "sector_tags": [
+        "retail-hospitality",
+        "professional-services",
+        "telecom-msp",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "wagepoint",
@@ -1725,7 +2001,16 @@
       },
       "region_filters": [],
       "notes": "Direct Wagepoint API OpenAPI specification endpoint (~44 KB); trust portal linked.",
-      "advisory_config": null
+      "advisory_config": null,
+      "sector_tags": [
+        "healthcare",
+        "retail-hospitality",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "dayforce",
@@ -1786,7 +2071,20 @@
       },
       "region_filters": [],
       "notes": "Direct Dayforce Identity OIDC discovery endpoint on own AS21787; official homepage linked.",
-      "advisory_config": null
+      "advisory_config": null,
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "rogers",
@@ -1866,7 +2164,20 @@
       },
       "region_filters": [],
       "notes": "RIPE NCC RIPEstat BGP route-announcement probe for Rogers AS812 (Core); Shaw/Rogers AS6327 & AS3602 tracked in network metadata; official outage portal linked.",
-      "advisory_config": null
+      "advisory_config": null,
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "bell",
@@ -1935,7 +2246,20 @@
       },
       "region_filters": [],
       "notes": "Direct Bell Canada OIDC discovery endpoint (Dorval QC cluster on AS577); official outage-check portal linked.",
-      "advisory_config": null
+      "advisory_config": null,
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "telus",
@@ -2002,7 +2326,20 @@
       },
       "region_filters": [],
       "notes": "Direct TELUS OIDC discovery endpoint (AS13335 edge, AS852 backbone); official status article linked.",
-      "advisory_config": null
+      "advisory_config": null,
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "canada-post",
@@ -2061,7 +2398,18 @@
       },
       "region_filters": [],
       "notes": "Direct Canada Post SOAP/REST shipping API gateway liveness probe (structured 401 XML); official alerts page linked.",
-      "advisory_config": null
+      "advisory_config": null,
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "education-research",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "purolator",
@@ -2117,7 +2465,17 @@
       },
       "region_filters": [],
       "notes": "Direct Purolator API Gateway liveness probe (structured 403 JSON, bypasses WAF-blocked www.purolator.com); alerts page linked.",
-      "advisory_config": null
+      "advisory_config": null,
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "logistics-supply-chain",
+        "professional-services",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "cra",
@@ -2176,7 +2534,20 @@
       },
       "region_filters": [],
       "notes": "Direct CRA Authentication Management System endpoint on Shared Services Canada AS2675; Canada.ca login portal linked.",
-      "advisory_config": null
+      "advisory_config": null,
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     }
   ],
   "link_only_policy": "official_link_only services are never probed; they render as 'See vendor' with network/BGP metadata and link to the official vendor portal."

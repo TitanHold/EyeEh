@@ -280,6 +280,34 @@ class MockD1Database implements D1LikeDatabase {
         backoffUntilMs,
         lastLatencyMs,
         lastHttpStatus,
+        latEwmaMu,
+        latEwmaVar,
+        latEwmaFast,
+        latSamples,
+        latAnomalyStreak,
+        latRelearnStreak,
+        latLastColo,
+        probePhase,
+        failureClass,
+        consecutiveSuccesses,
+        firstFailureAtMs,
+        recoveryStartedAtMs,
+        probeAttempts,
+        checksJson,
+        dnsCheckJson,
+        heldTicks,
+        hrBucketMs,
+        hrTotal,
+        hrOp,
+        hrDeg,
+        hrOut,
+        hrMaint,
+        hrUnk,
+        hrWorst,
+        hrLatSum,
+        hrLatCnt,
+        hrLatMax,
+        hrFlaps,
       ] = params as [
         string,
         number,
@@ -295,6 +323,34 @@ class MockD1Database implements D1LikeDatabase {
         number,
         number | null,
         number | null,
+        number | null | undefined,
+        number | null | undefined,
+        number | null | undefined,
+        number | undefined,
+        number | undefined,
+        number | undefined,
+        string | null | undefined,
+        ServiceStateRow["probe_phase"],
+        ServiceStateRow["failure_class"],
+        number | undefined,
+        number | null | undefined,
+        number | null | undefined,
+        number | undefined,
+        string | undefined,
+        string | null | undefined,
+        number | undefined,
+        number | undefined,
+        number | undefined,
+        number | undefined,
+        number | undefined,
+        number | undefined,
+        number | undefined,
+        number | undefined,
+        ServiceStateRow["status"] | undefined,
+        number | undefined,
+        number | undefined,
+        number | null | undefined,
+        number | undefined,
       ];
       this.serviceState.set(slug, {
         slug,
@@ -311,17 +367,59 @@ class MockD1Database implements D1LikeDatabase {
         backoff_until_ms: backoffUntilMs,
         last_latency_ms: lastLatencyMs ?? null,
         last_http_status: lastHttpStatus ?? null,
+        lat_ewma_mu: latEwmaMu ?? null,
+        lat_ewma_var: latEwmaVar ?? null,
+        lat_ewma_fast: latEwmaFast ?? null,
+        lat_samples: latSamples ?? 0,
+        lat_anomaly_streak: latAnomalyStreak ?? 0,
+        lat_relearn_streak: latRelearnStreak ?? 0,
+        lat_last_colo: latLastColo ?? null,
+        probe_phase: probePhase ?? "ok",
+        failure_class: failureClass ?? "none",
+        consecutive_successes: consecutiveSuccesses ?? 0,
+        first_failure_at_ms: firstFailureAtMs ?? null,
+        recovery_started_at_ms: recoveryStartedAtMs ?? null,
+        probe_attempts: probeAttempts ?? 1,
+        checks_json: checksJson ?? "[]",
+        dns_check_json: dnsCheckJson ?? null,
+        held_ticks: heldTicks ?? 0,
+        hr_bucket_ms: hrBucketMs ?? 0,
+        hr_total: hrTotal ?? 0,
+        hr_op: hrOp ?? 0,
+        hr_deg: hrDeg ?? 0,
+        hr_out: hrOut ?? 0,
+        hr_maint: hrMaint ?? 0,
+        hr_unk: hrUnk ?? 0,
+        hr_worst: hrWorst ?? "unknown",
+        hr_lat_sum: hrLatSum ?? 0,
+        hr_lat_cnt: hrLatCnt ?? 0,
+        hr_lat_max: hrLatMax ?? null,
+        hr_flaps: hrFlaps ?? 0,
       });
       return { results: [], success: true, meta: { rows_read: 0, rows_written: 1, changes: 1 } };
     }
 
     if (sql.startsWith("INSERT INTO state_transitions")) {
-      const [slug, fromStatus, toStatus, observedAtMs, incidentId] = params as [
+      const [
+        slug,
+        fromStatus,
+        toStatus,
+        observedAtMs,
+        incidentId,
+        failureClass,
+        probePhase,
+        colo,
+        confidenceScore,
+      ] = params as [
         string,
         StateTransitionRow["from_status"],
         StateTransitionRow["to_status"],
         number,
         string | null,
+        StateTransitionRow["failure_class"],
+        StateTransitionRow["probe_phase"],
+        string | null | undefined,
+        number | null | undefined,
       ];
       this.transitions.push({
         id: this.nextTransitionId,
@@ -330,6 +428,10 @@ class MockD1Database implements D1LikeDatabase {
         to_status: toStatus,
         observed_at_ms: observedAtMs,
         incident_id: incidentId,
+        failure_class: failureClass ?? null,
+        probe_phase: probePhase ?? null,
+        colo: colo ?? null,
+        confidence_score: confidenceScore ?? null,
       });
       this.nextTransitionId += 1;
       return { results: [], success: true, meta: { rows_read: 0, rows_written: 1, changes: 1 } };
@@ -350,6 +452,9 @@ class MockD1Database implements D1LikeDatabase {
         updatedAtMs,
         resolvedAtMs,
         sourceOpt,
+        confidenceLevel,
+        suspectedCause,
+        corroborationJson,
       ] = params as [
         string,
         string,
@@ -364,6 +469,9 @@ class MockD1Database implements D1LikeDatabase {
         number,
         number | null,
         IncidentRow["source"] | undefined,
+        IncidentRow["confidence_level"],
+        string | null | undefined,
+        string | null | undefined,
       ];
       const source: IncidentRow["source"] = sourceOpt === "vendor_advisory" || sql.includes("'vendor_advisory'") ? "vendor_advisory" : "platform_probe";
       const existing = this.incidents.get(incidentId);
@@ -384,6 +492,9 @@ class MockD1Database implements D1LikeDatabase {
           source,
           ai_analysis_json: null,
           ai_analyzed_at_ms: null,
+          confidence_level: confidenceLevel ?? null,
+          suspected_cause: suspectedCause ?? null,
+          corroboration_json: corroborationJson ?? null,
         });
       } else {
         existing.title = title;
@@ -396,6 +507,15 @@ class MockD1Database implements D1LikeDatabase {
         existing.updated_at_ms = Math.max(existing.updated_at_ms, updatedAtMs);
         existing.resolved_at_ms = resolvedAtMs;
         existing.source = source;
+        if (confidenceLevel !== undefined && confidenceLevel !== null) {
+          existing.confidence_level = confidenceLevel;
+        }
+        if (suspectedCause !== undefined && suspectedCause !== null) {
+          existing.suspected_cause = suspectedCause;
+        }
+        if (corroborationJson !== undefined && corroborationJson !== null) {
+          existing.corroboration_json = corroborationJson;
+        }
       }
       return { results: [], success: true, meta: { rows_read: 0, rows_written: 1, changes: 1 } };
     }
@@ -459,7 +579,22 @@ class MockD1Database implements D1LikeDatabase {
     }
 
     if (sql.startsWith("INSERT INTO hourly_rollups")) {
-      const [slug, hourBucketMs, op, deg, out, maint, unk, worstStatus] = params as [
+      const [
+        slug,
+        hourBucketMs,
+        total,
+        op,
+        deg,
+        out,
+        maint,
+        unk,
+        worstStatus,
+        avgLat,
+        maxLat,
+        flaps,
+        latSum,
+        latCnt,
+      ] = params as [
         string,
         number,
         number,
@@ -467,7 +602,13 @@ class MockD1Database implements D1LikeDatabase {
         number,
         number,
         number,
+        number,
         HourlyRollupRow["worst_status"],
+        number | null,
+        number | null,
+        number,
+        number,
+        number,
       ];
       const key = `${slug}::${hourBucketMs}`;
       const existing = this.hourlyRollups.get(key);
@@ -475,16 +616,21 @@ class MockD1Database implements D1LikeDatabase {
         this.hourlyRollups.set(key, {
           slug,
           hour_bucket_ms: hourBucketMs,
-          checks_total: 1,
+          checks_total: total,
           checks_operational: op,
           checks_degraded: deg,
           checks_outage: out,
           checks_maintenance: maint,
           checks_unknown: unk,
           worst_status: worstStatus,
+          avg_latency_ms: avgLat ?? null,
+          max_latency_ms: maxLat ?? null,
+          checks_flap: flaps ?? 0,
+          latency_sum_ms: latSum ?? 0,
+          latency_count: latCnt ?? 0,
         });
       } else {
-        existing.checks_total += 1;
+        existing.checks_total += total;
         existing.checks_operational += op;
         existing.checks_degraded += deg;
         existing.checks_outage += out;
@@ -493,50 +639,148 @@ class MockD1Database implements D1LikeDatabase {
         if (statusRank(worstStatus) > statusRank(existing.worst_status)) {
           existing.worst_status = worstStatus;
         }
+        const nextSum = (existing.latency_sum_ms ?? 0) + (latSum ?? 0);
+        const nextCnt = (existing.latency_count ?? 0) + (latCnt ?? 0);
+        existing.latency_sum_ms = nextSum;
+        existing.latency_count = nextCnt;
+        existing.avg_latency_ms = nextCnt > 0 ? Math.round(nextSum / nextCnt) : (avgLat ?? existing.avg_latency_ms ?? null);
+        existing.max_latency_ms =
+          existing.max_latency_ms === null || existing.max_latency_ms === undefined
+            ? (maxLat ?? null)
+            : maxLat === null || maxLat === undefined
+              ? existing.max_latency_ms
+              : Math.max(existing.max_latency_ms, maxLat);
+        existing.checks_flap = (existing.checks_flap ?? 0) + (flaps ?? 0);
       }
       return { results: [], success: true, meta: { rows_read: 0, rows_written: 1, changes: 1 } };
     }
 
     if (sql.startsWith("INSERT INTO daily_rollups")) {
       const [utcDay, dayStartMs, dayEndMs] = params as [string, number, number];
-      const agg = new Map<string, DailyRollupRow>();
+      const agg = new Map<string, DailyRollupRow & { _latSum: number; _latCnt: number }>();
       let readCount = 0;
+      const accumulate = (
+        slug: string,
+        total: number,
+        op: number,
+        deg: number,
+        out: number,
+        maint: number,
+        unk: number,
+        worst: DailyRollupRow["worst_status"],
+        latSum: number,
+        latCnt: number,
+        latMax: number | null,
+        flaps: number,
+      ) => {
+        const prev = agg.get(slug);
+        if (!prev) {
+          agg.set(slug, {
+            slug,
+            utc_day: utcDay,
+            checks_total: total,
+            checks_operational: op,
+            checks_degraded: deg,
+            checks_outage: out,
+            checks_maintenance: maint,
+            checks_unknown: unk,
+            worst_status: worst,
+            avg_latency_ms: latCnt > 0 ? Math.round(latSum / latCnt) : null,
+            max_latency_ms: latMax,
+            checks_flap: flaps,
+            _latSum: latSum,
+            _latCnt: latCnt,
+          });
+        } else {
+          prev.checks_total += total;
+          prev.checks_operational += op;
+          prev.checks_degraded += deg;
+          prev.checks_outage += out;
+          prev.checks_maintenance += maint;
+          prev.checks_unknown += unk;
+          prev.worst_status = rankToStatus(Math.max(statusRank(prev.worst_status), statusRank(worst)));
+          prev._latSum += latSum;
+          prev._latCnt += latCnt;
+          prev.avg_latency_ms = prev._latCnt > 0 ? Math.round(prev._latSum / prev._latCnt) : null;
+          prev.max_latency_ms =
+            prev.max_latency_ms === null || prev.max_latency_ms === undefined
+              ? latMax
+              : latMax === null
+                ? prev.max_latency_ms
+                : Math.max(prev.max_latency_ms, latMax);
+          prev.checks_flap = (prev.checks_flap ?? 0) + flaps;
+        }
+      };
+
       for (const row of this.hourlyRollups.values()) {
         if (row.hour_bucket_ms >= dayStartMs && row.hour_bucket_ms < dayEndMs) {
           readCount += 1;
-          const prev = agg.get(row.slug);
-          if (!prev) {
-            agg.set(row.slug, {
-              slug: row.slug,
-              utc_day: utcDay,
-              checks_total: row.checks_total,
-              checks_operational: row.checks_operational,
-              checks_degraded: row.checks_degraded,
-              checks_outage: row.checks_outage,
-              checks_maintenance: row.checks_maintenance,
-              checks_unknown: row.checks_unknown,
-              worst_status: row.worst_status,
-            });
-          } else {
-            prev.checks_total += row.checks_total;
-            prev.checks_operational += row.checks_operational;
-            prev.checks_degraded += row.checks_degraded;
-            prev.checks_outage += row.checks_outage;
-            prev.checks_maintenance += row.checks_maintenance;
-            prev.checks_unknown += row.checks_unknown;
-            prev.worst_status = rankToStatus(
-              Math.max(statusRank(prev.worst_status), statusRank(row.worst_status)),
-            );
-          }
+          const latCnt = row.latency_count ?? (row.avg_latency_ms !== null && row.avg_latency_ms !== undefined ? row.checks_total : 0);
+          const latSum = row.latency_sum_ms ?? (row.avg_latency_ms !== null && row.avg_latency_ms !== undefined ? row.avg_latency_ms * row.checks_total : 0);
+          accumulate(
+            row.slug,
+            row.checks_total,
+            row.checks_operational,
+            row.checks_degraded,
+            row.checks_outage,
+            row.checks_maintenance,
+            row.checks_unknown,
+            row.worst_status,
+            latSum,
+            latCnt,
+            row.max_latency_ms ?? null,
+            row.checks_flap ?? 0,
+          );
         }
       }
+      for (const s of this.serviceState.values()) {
+        const hb = s.hr_bucket_ms ?? 0;
+        const ht = s.hr_total ?? 0;
+        if (hb >= dayStartMs && hb < dayEndMs && ht > 0) {
+          readCount += 1;
+          accumulate(
+            s.slug,
+            ht,
+            s.hr_op ?? 0,
+            s.hr_deg ?? 0,
+            s.hr_out ?? 0,
+            s.hr_maint ?? 0,
+            s.hr_unk ?? 0,
+            s.hr_worst ?? s.status,
+            s.hr_lat_sum ?? 0,
+            s.hr_lat_cnt ?? 0,
+            s.hr_lat_max ?? null,
+            s.hr_flaps ?? 0,
+          );
+        }
+      }
+      let written = 0;
       for (const row of agg.values()) {
-        this.dailyRollups.set(`${row.slug}::${utcDay}`, row);
+        const clean: DailyRollupRow = {
+          slug: row.slug,
+          utc_day: row.utc_day,
+          checks_total: row.checks_total,
+          checks_operational: row.checks_operational,
+          checks_degraded: row.checks_degraded,
+          checks_outage: row.checks_outage,
+          checks_maintenance: row.checks_maintenance,
+          checks_unknown: row.checks_unknown,
+          worst_status: row.worst_status,
+          avg_latency_ms: row.avg_latency_ms ?? null,
+          max_latency_ms: row.max_latency_ms ?? null,
+          checks_flap: row.checks_flap ?? 0,
+        };
+        const key = `${row.slug}::${utcDay}`;
+        const prev = this.dailyRollups.get(key);
+        if (!prev || JSON.stringify(prev) !== JSON.stringify(clean)) {
+          this.dailyRollups.set(key, clean);
+          written += 1;
+        }
       }
       return {
         results: [],
         success: true,
-        meta: { rows_read: readCount, rows_written: agg.size, changes: agg.size },
+        meta: { rows_read: readCount, rows_written: written, changes: written },
       };
     }
 
@@ -887,6 +1131,15 @@ class MockD1Database implements D1LikeDatabase {
     }
 
     if (sql.includes("FROM network_meta")) {
+      if (sql.includes("WHERE meta_key = ?")) {
+        const key = params[0] as string;
+        const row = this.networkMeta.get(key);
+        return {
+          results: row ? [row as unknown as Record<string, unknown>] : [],
+          success: true,
+          meta: { rows_read: row ? 1 : 0, rows_written: 0 },
+        };
+      }
       const rows = [...this.networkMeta.values()];
       return { results: rows as unknown as Record<string, unknown>[], success: true, meta: { rows_read: rows.length, rows_written: 0 } };
     }

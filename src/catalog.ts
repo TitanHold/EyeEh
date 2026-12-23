@@ -66,7 +66,54 @@ function validateProbeUrl(url: unknown, allowedHosts: readonly string[], label: 
   }
 }
 
-function validateNetworkMetadata(slug: string, network: unknown): void {
+const BYOS_MAX_SERVICES = 45;
+const BYOS_MAX_PER_SHARD = 15;
+const MAX_STATIC_FETCHES_PER_SHARD = 30;
+
+export interface CatalogValidationOptions {
+  readonly allowByos?: boolean;
+}
+
+function validateProbeTargetRules(
+  cfg: Record<string, unknown>,
+  allowedHosts: readonly string[],
+  labelPrefix: string,
+): void {
+  validateProbeUrl(cfg.url, allowedHosts, `${labelPrefix}.url`);
+  if (typeof cfg.method !== "string" || !ALLOWED_PROBE_METHODS.has(cfg.method)) {
+    throw new Error(`${labelPrefix}.method invalid: ${String(cfg.method)}`);
+  }
+  if (!Array.isArray(cfg.expect_status) || cfg.expect_status.length === 0) {
+    throw new Error(`${labelPrefix}.expect_status must be non-empty`);
+  }
+  if (
+    cfg.method === "HEAD" &&
+    (cfg.expect_body_contains !== undefined ||
+      cfg.expect_json_keys !== undefined ||
+      cfg.expect_json_nonempty !== undefined ||
+      cfg.expect_json_equals !== undefined)
+  ) {
+    throw new Error(`${labelPrefix} HEAD probe cannot define body or JSON assertions`);
+  }
+  const hasExpectHeaders =
+    typeof cfg.expect_headers === "object" &&
+    cfg.expect_headers !== null &&
+    !Array.isArray(cfg.expect_headers) &&
+    Object.keys(cfg.expect_headers as Record<string, unknown>).length > 0;
+  const expectsAuth = cfg.expect_status.some((st) => st === 401 || st === 403);
+  if (
+    expectsAuth &&
+    typeof cfg.expect_content_type !== "string" &&
+    typeof cfg.expect_body_contains !== "string" &&
+    !hasExpectHeaders
+  ) {
+    throw new Error(
+      `${labelPrefix} accepting 401/403 must declare expect_content_type, expect_body_contains, or expect_headers`,
+    );
+  }
+}
+
+function validateNetworkMetadata(slug: string, network: unknown, isByos: boolean): void {
   if (typeof network !== "object" || network === null) {
     throw new Error(`Service ${slug} missing network metadata object`);
   }
@@ -74,8 +121,8 @@ function validateNetworkMetadata(slug: string, network: unknown): void {
   if (!Array.isArray(net.service_hosts) || net.service_hosts.length === 0) {
     throw new Error(`Service ${slug} network.service_hosts must be non-empty array`);
   }
-  if (!Array.isArray(net.asns) || net.asns.length === 0) {
-    throw new Error(`Service ${slug} network.asns must be non-empty array`);
+  if (!Array.isArray(net.asns) || (!isByos && net.asns.length === 0)) {
+    throw new Error(`Service ${slug} network.asns must be ${isByos ? "an array" : "non-empty array"}`);
   }
   for (const asnItem of net.asns) {
     if (typeof asnItem !== "object" || asnItem === null) {
@@ -92,25 +139,34 @@ function validateNetworkMetadata(slug: string, network: unknown): void {
       throw new Error(`Service ${slug} AS${String(a.asn)} invalid role: ${String(a.role)}`);
     }
   }
-  if (!Array.isArray(net.observed_prefixes) || net.observed_prefixes.length === 0) {
-    throw new Error(`Service ${slug} network.observed_prefixes must be non-empty`);
+  if (!Array.isArray(net.observed_prefixes) || (!isByos && net.observed_prefixes.length === 0)) {
+    throw new Error(`Service ${slug} network.observed_prefixes must be ${isByos ? "an array" : "non-empty"}`);
   }
-  if (!Array.isArray(net.authoritative_ns) || net.authoritative_ns.length === 0) {
-    throw new Error(`Service ${slug} network.authoritative_ns must be non-empty`);
+  if (!Array.isArray(net.authoritative_ns) || (!isByos && net.authoritative_ns.length === 0)) {
+    throw new Error(`Service ${slug} network.authoritative_ns must be ${isByos ? "an array" : "non-empty"}`);
   }
-  if (!Array.isArray(net.dns_cert_targets) || net.dns_cert_targets.length === 0) {
-    throw new Error(`Service ${slug} network.dns_cert_targets must be non-empty`);
+  if (!Array.isArray(net.dns_cert_targets) || (!isByos && net.dns_cert_targets.length === 0)) {
+    throw new Error(`Service ${slug} network.dns_cert_targets must be ${isByos ? "an array" : "non-empty"}`);
   }
   if (typeof net.bgp_monitor_ready !== "boolean") {
     throw new Error(`Service ${slug} network.bgp_monitor_ready must be boolean`);
   }
 }
 
-function validateCatalog(input: unknown): ServicesCatalog {
+export function validateCatalog(
+  input: unknown,
+  options: CatalogValidationOptions = {},
+): ServicesCatalog {
   if (typeof input !== "object" || input === null) {
     throw new Error("services.json must be a JSON object");
   }
   const obj = input as Record<string, unknown>;
+  const isByos =
+    options.allowByos === true ||
+    (typeof obj.edition_profile === "object" &&
+      obj.edition_profile !== null &&
+      !Array.isArray(obj.edition_profile));
+
   if (obj.schema_version !== EXPECTED_SCHEMA_VERSION) {
     throw new Error(
       `Expected schema_version ${EXPECTED_SCHEMA_VERSION}, got ${String(obj.schema_version)}`,
@@ -121,13 +177,22 @@ function validateCatalog(input: unknown): ServicesCatalog {
       `Expected shard_count ${EXPECTED_SHARD_COUNT}, got ${String(obj.shard_count)}`,
     );
   }
-  if (!Array.isArray(obj.services) || obj.services.length !== EXPECTED_SERVICE_COUNT) {
-    const count = Array.isArray(obj.services) ? obj.services.length : "non-array";
-    throw new Error(`Expected ${EXPECTED_SERVICE_COUNT} services, got ${String(count)}`);
+  if (!Array.isArray(obj.services)) {
+    throw new Error("Expected services array");
+  }
+  if (isByos) {
+    if (obj.services.length < 1 || obj.services.length > BYOS_MAX_SERVICES) {
+      throw new Error(
+        `BYOS catalog must define 1..${BYOS_MAX_SERVICES} services, got ${obj.services.length}`,
+      );
+    }
+  } else if (obj.services.length !== EXPECTED_SERVICE_COUNT) {
+    throw new Error(`Expected ${EXPECTED_SERVICE_COUNT} services, got ${obj.services.length}`);
   }
 
   const seenSlugs = new Set<string>();
   const shardCounts: [number, number, number] = [0, 0, 0];
+  const shardFetches: [number, number, number] = [0, 0, 0];
 
   for (const item of obj.services) {
     if (typeof item !== "object" || item === null) {
@@ -168,47 +233,45 @@ function validateCatalog(input: unknown): ServicesCatalog {
         throw new Error(`platform_probe service ${slug} missing probe_config`);
       }
       const cfg = svc.probe_config as Record<string, unknown>;
-      validateProbeUrl(cfg.url, allowedHosts, `${slug}.probe_config.url`);
+      validateProbeTargetRules(cfg, allowedHosts, `${slug}.probe_config`);
       if (svc.probe_endpoint !== cfg.url) {
         throw new Error(`Service ${slug} probe_endpoint must match probe_config.url`);
       }
+      shardFetches[svc.shard] += 1;
       if (cfg.secondary_url !== undefined) {
         validateProbeUrl(cfg.secondary_url, allowedHosts, `${slug}.probe_config.secondary_url`);
+        shardFetches[svc.shard] += 1;
       }
-      if (typeof cfg.method !== "string" || !ALLOWED_PROBE_METHODS.has(cfg.method)) {
-        throw new Error(`Service ${slug} has invalid probe_config.method: ${String(cfg.method)}`);
-      }
-      if (!Array.isArray(cfg.expect_status) || cfg.expect_status.length === 0) {
-        throw new Error(`Service ${slug} probe_config.expect_status must be non-empty`);
-      }
-      if (
-        cfg.method === "HEAD" &&
-        (cfg.expect_body_contains !== undefined ||
-          cfg.expect_json_keys !== undefined ||
-          cfg.expect_json_nonempty !== undefined ||
-          cfg.expect_json_equals !== undefined)
-      ) {
-        throw new Error(`Service ${slug} HEAD probe cannot define body or JSON assertions`);
-      }
-      const hasExpectHeaders =
-        typeof cfg.expect_headers === "object" &&
-        cfg.expect_headers !== null &&
-        !Array.isArray(cfg.expect_headers) &&
-        Object.keys(cfg.expect_headers as Record<string, unknown>).length > 0;
-      const expectsAuth = cfg.expect_status.some((st) => st === 401 || st === 403);
-      if (
-        expectsAuth &&
-        typeof cfg.expect_content_type !== "string" &&
-        typeof cfg.expect_body_contains !== "string" &&
-        !hasExpectHeaders
-      ) {
-        throw new Error(
-          `Service ${slug} accepting 401/403 must declare expect_content_type, expect_body_contains, or expect_headers`,
+      if (cfg.confirm !== undefined) {
+        if (typeof cfg.confirm !== "object" || cfg.confirm === null || Array.isArray(cfg.confirm)) {
+          throw new Error(`Service ${slug} probe_config.confirm must be an object`);
+        }
+        validateProbeTargetRules(
+          cfg.confirm as Record<string, unknown>,
+          allowedHosts,
+          `${slug}.probe_config.confirm`,
         );
       }
     }
 
-    validateNetworkMetadata(slug, svc.network);
+    validateNetworkMetadata(slug, svc.network, isByos);
+
+    if (svc.sector_tags !== undefined) {
+      if (
+        !Array.isArray(svc.sector_tags) ||
+        !svc.sector_tags.every((t) => typeof t === "string" && t.length > 0)
+      ) {
+        throw new Error(`Service ${slug} sector_tags must be an array of non-empty strings`);
+      }
+    }
+    if (svc.ca_cloud_regions !== undefined) {
+      if (
+        !Array.isArray(svc.ca_cloud_regions) ||
+        !svc.ca_cloud_regions.every((r) => typeof r === "string" && r.length > 0)
+      ) {
+        throw new Error(`Service ${slug} ca_cloud_regions must be an array of non-empty strings`);
+      }
+    }
 
     if (svc.advisory_config !== null && svc.advisory_config !== undefined) {
       if (typeof svc.advisory_config !== "object") {
@@ -221,10 +284,24 @@ function validateCatalog(input: unknown): ServicesCatalog {
       if (typeof adv.url !== "string" || validateHttpsUrl(adv.url, allowedHosts) === null) {
         throw new Error(`Service ${slug} advisory_config.url rejected by HTTPS allowlist`);
       }
+      shardFetches[svc.shard] += 2;
     }
   }
 
-  if (
+  if (isByos) {
+    for (let s = 0; s < EXPECTED_SHARD_COUNT; s += 1) {
+      if (shardCounts[s] > BYOS_MAX_PER_SHARD) {
+        throw new Error(
+          `BYOS shard ${s} has ${shardCounts[s]} services (max ${BYOS_MAX_PER_SHARD})`,
+        );
+      }
+      if (shardFetches[s] > MAX_STATIC_FETCHES_PER_SHARD) {
+        throw new Error(
+          `BYOS shard ${s} has ${shardFetches[s]} static fetches (max ${MAX_STATIC_FETCHES_PER_SHARD})`,
+        );
+      }
+    }
+  } else if (
     shardCounts[0] !== EXPECTED_PER_SHARD ||
     shardCounts[1] !== EXPECTED_PER_SHARD ||
     shardCounts[2] !== EXPECTED_PER_SHARD

@@ -16,12 +16,31 @@ export const CANADIAN_NETWORK_TIERS = [
 
 export type CanadianNetworkTier = (typeof CANADIAN_NETWORK_TIERS)[number];
 
+export const PROVINCE_CODES = [
+  "BC",
+  "AB",
+  "SK",
+  "MB",
+  "ON",
+  "QC",
+  "NB",
+  "NS",
+  "PE",
+  "NL",
+  "YT",
+  "NT",
+  "NU",
+] as const;
+
+export type ProvinceCode = (typeof PROVINCE_CODES)[number];
+
 export interface CanadianNetworkEntry {
   readonly asn: number;
   readonly slug: string;
   readonly name: string;
   readonly tier: CanadianNetworkTier;
   readonly region: string;
+  readonly provinces: readonly ProvinceCode[];
   readonly notes: string;
 }
 
@@ -44,6 +63,8 @@ export interface CanadianNetworksConfig {
 }
 
 const TIER_SET = new Set<string>(CANADIAN_NETWORK_TIERS);
+const PROVINCE_SET = new Set<string>(PROVINCE_CODES);
+const MAX_DOH_RESOLVERS = 4;
 
 function validateRegistry(input: unknown): CanadianNetworksConfig {
   if (typeof input !== "object" || input === null) {
@@ -77,9 +98,22 @@ function validateRegistry(input: unknown): CanadianNetworksConfig {
     if (typeof n.tier !== "string" || !TIER_SET.has(n.tier)) {
       throw new Error(`Invalid tier for AS${n.asn}: ${String(n.tier)}`);
     }
+    if (!Array.isArray(n.provinces) || n.provinces.length === 0) {
+      throw new Error(`AS${n.asn} must define non-empty provinces array`);
+    }
+    const seenProv = new Set<string>();
+    for (const p of n.provinces) {
+      if (typeof p !== "string" || !PROVINCE_SET.has(p) || seenProv.has(p)) {
+        throw new Error(`Invalid or duplicate province code for AS${n.asn}: ${String(p)}`);
+      }
+      seenProv.add(p);
+    }
   }
   if (!Array.isArray(obj.dns_resolvers) || obj.dns_resolvers.length === 0) {
     throw new Error("canadian-networks.json must define dns_resolvers");
+  }
+  if (obj.dns_resolvers.length > MAX_DOH_RESOLVERS) {
+    throw new Error(`canadian-networks.json must define <= ${MAX_DOH_RESOLVERS} dns_resolvers`);
   }
   const seenResolverKeys = new Set<string>();
   for (const item of obj.dns_resolvers) {
@@ -112,6 +146,12 @@ export const CANADIAN_NETWORKS_CONFIG: CanadianNetworksConfig = validateRegistry
 export const CANADIAN_NETWORKS: readonly CanadianNetworkEntry[] = CANADIAN_NETWORKS_CONFIG.networks;
 export const CANADIAN_NETWORKS_BY_ASN: ReadonlyMap<number, CanadianNetworkEntry> = new Map(
   CANADIAN_NETWORKS.map((n) => [n.asn, n]),
+);
+export const CANADIAN_NETWORKS_BY_PROVINCE: ReadonlyMap<ProvinceCode, readonly CanadianNetworkEntry[]> = new Map(
+  PROVINCE_CODES.map((code) => [
+    code,
+    CANADIAN_NETWORKS.filter((n) => n.provinces.includes(code)),
+  ]),
 );
 export const DNS_RESOLVER_PROBES: readonly DnsResolverProbeEntry[] = CANADIAN_NETWORKS_CONFIG.dns_resolvers;
 

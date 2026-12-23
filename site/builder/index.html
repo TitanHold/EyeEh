@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>EyeEh — Custom Monitoring Edition Builder</title>
+  <meta name="description" content="Create a tailored Canadian status dashboard, NOC wallboard, or self-hosted Cloudflare Free-tier BYOS monitoring bundle for your team or sector.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="canonical" href="https://eyeeh.ca/builder/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="EyeEh">
+  <meta property="og:title" content="EyeEh — Custom Monitoring Edition Builder">
+  <meta property="og:description" content="Build a tailored Canadian industry edition, stateless NOC wallboard, or validated Cloudflare Free-tier BYOS monitoring stack.">
+  <meta property="og:url" content="https://eyeeh.ca/builder/">
+  <meta property="og:locale" content="en_CA">
+  <meta property="og:locale:alternate" content="fr_CA">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="EyeEh — Custom Monitoring Edition Builder">
+  <meta name="twitter:description" content="Build a tailored Canadian industry edition, stateless NOC wallboard, or validated Cloudflare Free-tier BYOS monitoring stack.">
+  <link rel="alternate" type="application/atom+xml" title="EyeEh Incident Atom Feed" href="https://data.eyeeh.ca/feed.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Service Status RSS 2.0" href="https://data.eyeeh.ca/rss.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Network &amp; BGP Health RSS 2.0" href="https://data.eyeeh.ca/network.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Breaches &amp; Advisories RSS 2.0" href="https://data.eyeeh.ca/breaches.xml">
+  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=13">
+  <link rel="stylesheet" href="/assets/css/editions.css?v=1">
+  <script src="/assets/js/builder.js?v=1" defer></script>
+</head>
+<body>
+  <a id="skip-link" href="#main-content" class="skip-link visually-hidden" data-i18n="skip_to_main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <a class="brand-link" href="/">
+          <svg class="brand-mark" width="44" height="28" viewBox="0 0 44 28" aria-hidden="true" focusable="false">
+            <path class="brand-eye-sclera" d="M2 14C8.2 2.6 35.8 2.6 42 14C35.8 25.4 8.2 25.4 2 14Z"/>
+            <circle class="brand-eye-iris" cx="22" cy="14" r="6.9"/>
+            <g transform="translate(22 13.9) scale(0.96)">
+              <path class="brand-eye-leaf" d="M0-5.1L1.1-3.1L2.3-3.6L1.8-1.1L3.4-2.1L3.7-1.1L5.3-0.8L4.7 0.3L5.2 0.9L2.6 2.1L2.9 2.9L0.4 2.5L0.5 5.1H-0.5L-0.4 2.5L-2.9 2.9L-2.6 2.1L-5.2 0.9L-4.7 0.3L-5.3-0.8L-3.7-1.1L-3.4-2.1L-1.8-1.1L-2.3-3.6L-1.1-3.1Z"/>
+            </g>
+            <circle class="brand-eye-glint" cx="25.8" cy="10.2" r="1.05"/>
+          </svg>
+          <span class="brand-wordmark">Eye<span class="brand-wordmark-eh">Eh</span></span>
+        </a>
+        <p class="tagline" data-i18n="tagline">Custom Monitoring Edition Studio</p>
+      </div>
+
+      <nav id="primary-nav" class="site-nav" aria-label="Primary" data-i18n-aria="nav_primary">
+        <button type="button" id="nav-menu-btn" class="nav-menu-btn" popovertarget="nav-menu" aria-controls="nav-menu">
+          <span id="nav-menu-label" data-i18n="nav_menu">Menu</span>
+        </button>
+        <ul id="nav-menu" class="nav-list" popover="auto">
+          <li><a id="nav-status" href="/" class="nav-link" data-i18n="nav_status">Status</a></li>
+          <li><a id="nav-sectors" href="/sectors/" class="nav-link" data-i18n="nav_sectors">Sectors</a></li>
+          <li><a id="nav-network" href="/network/" class="nav-link" data-i18n="nav_network">Network (CA)</a></li>
+          <li><a id="nav-breaches" href="/breaches/" class="nav-link" data-i18n="nav_breaches">Breaches</a></li>
+          <li><a id="nav-builder" href="/builder/" class="nav-link" data-i18n="nav_builder" aria-current="page">Custom Builder</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <div class="segmented lang-switch" role="group" aria-label="Language" data-i18n-aria="lang_group">
+          <button type="button" class="lang-btn" data-lang-choice="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang-choice="fr" aria-pressed="false">FR</button>
+        </div>
+        <div class="theme-switch segmented" role="group" aria-label="Color theme" data-i18n-aria="theme_group">
+          <button type="button" class="theme-btn" data-theme-choice="system" aria-pressed="true" data-i18n="theme_system">System</button>
+          <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false" data-i18n="theme_light">Light</button>
+          <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false" data-i18n="theme_dark">Dark</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container main-content" tabindex="-1">
+    <nav class="breadcrumb" aria-label="Breadcrumb" data-i18n-aria="bc_nav">
+      <ol>
+        <li><a href="/" data-i18n="bc_home">EyeEh</a></li>
+        <li><a href="/builder/" aria-current="page" data-i18n="nav_builder">Custom Builder</a></li>
+      </ol>
+    </nav>
+
+    <h1 id="page-title" class="page-heading" data-i18n="page_heading">Custom Monitoring Edition Builder</h1>
+    <p class="section-note" data-i18n="builder_intro">Build a tailored EyeEh edition for any Canadian sector, regional footprint, or self-hosted cloud stack in three steps. Drafts stay in your browser until you copy a share link or export your BYOS bundle.</p>
+
+    <ol id="stepper" class="stepper" aria-label="Builder steps" data-i18n-aria="stepper_aria">
+      <li class="step" data-step="1" aria-current="step">
+        <button type="button" class="step-btn" data-step-target="1">
+          <span class="step-num" aria-hidden="true">1</span>
+          <span class="step-label" data-i18n="step1_short">Start &amp; Identity</span>
+        </button>
+      </li>
+      <li class="step" data-step="2">
+        <button type="button" class="step-btn" data-step-target="2">
+          <span class="step-num" aria-hidden="true">2</span>
+          <span class="step-label" data-i18n="step2_short">Services, Regions &amp; Endpoints</span>
+        </button>
+      </li>
+      <li class="step" data-step="3">
+        <button type="button" class="step-btn" data-step-target="3">
+          <span class="step-num" aria-hidden="true">3</span>
+          <span class="step-label" data-i18n="step3_short">Preview, Share &amp; Export</span>
+        </button>
+      </li>
+    </ol>
+
+    <div class="builder-layout">
+      <div class="builder-steps">
+        <section id="step-1" class="builder-step" aria-labelledby="step-1-h">
+          <div class="builder-section-card">
+            <h2 id="step-1-h" tabindex="-1" data-i18n="step1_heading">1. Pick a blueprint &amp; edition identity</h2>
+
+            <fieldset class="preset-fieldset">
+              <legend data-i18n="preset_legend">Starting blueprint</legend>
+              <div id="preset-grid" class="preset-grid"></div>
+            </fieldset>
+          </div>
+
+          <div id="saved-editions-bar" class="builder-section-card" hidden>
+            <h3 data-i18n="saved_editions_h">Saved browser editions</h3>
+            <div class="builder-fields-grid">
+              <div class="field">
+                <label for="saved-edition-select" data-i18n="saved_select_label">Saved profile</label>
+                <select id="saved-edition-select"></select>
+              </div>
+              <div class="field field-actions">
+                <button type="button" id="load-saved-btn" class="btn btn-secondary" data-i18n="btn_load_saved">Load</button>
+                <button type="button" id="delete-saved-btn" class="btn btn-secondary" data-i18n="btn_delete_saved">Delete</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="builder-section-card">
+            <h3 data-i18n="identity_heading">Identity, SLA targets &amp; BYOS origins</h3>
+            <div class="builder-fields-grid">
+              <div class="field">
+                <label for="edition-title-input" data-i18n="label_title">Edition title (max 48 chars)</label>
+                <input id="edition-title-input" type="text" maxlength="48" autocomplete="off" aria-invalid="false" data-error="edition-title-err">
+                <span id="edition-title-err" class="field-error" hidden></span>
+              </div>
+              <div class="field">
+                <label for="edition-subtitle-input" data-i18n="label_subtitle">Team / scope subtitle</label>
+                <input id="edition-subtitle-input" type="text" maxlength="96" autocomplete="off" aria-invalid="false">
+              </div>
+              <div class="field">
+                <label for="edition-sla-input" data-i18n="label_sla">Target SLA (%)</label>
+                <input id="edition-sla-input" type="number" min="90" max="99.99" step="0.01" aria-invalid="false" data-error="edition-sla-err">
+                <span id="edition-sla-err" class="field-error" hidden></span>
+              </div>
+              <div class="field">
+                <label for="edition-latency-input" data-i18n="label_latency">Degraded latency budget (ms)</label>
+                <input id="edition-latency-input" type="number" min="200" max="10000" step="50" aria-invalid="false" data-error="edition-latency-err">
+                <span id="edition-latency-err" class="field-error" hidden></span>
+              </div>
+              <div class="field">
+                <label for="edition-site-origin" data-i18n="label_site_origin">BYOS Site HTTPS Origin</label>
+                <input id="edition-site-origin" type="url" placeholder="https://status.example.ca" autocomplete="off" aria-invalid="false" data-error="edition-site-origin-err">
+                <span id="edition-site-origin-err" class="field-error" hidden></span>
+              </div>
+              <div class="field">
+                <label for="edition-data-origin" data-i18n="label_data_origin">BYOS Data Plane HTTPS Origin</label>
+                <input id="edition-data-origin" type="url" placeholder="https://data.status.example.ca" autocomplete="off" aria-invalid="false" data-error="edition-data-origin-err">
+                <span id="edition-data-origin-err" class="field-error" hidden></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="builder-section-card">
+            <h3 data-i18n="import_heading">Import an existing profile</h3>
+            <div class="builder-fields-grid">
+              <div class="field">
+                <label for="import-profile-input" data-i18n="import_label">Import eyeeh-profile.json (&le; 64 KB)</label>
+                <input id="import-profile-input" type="file" accept="application/json,.json" aria-invalid="false" data-error="import-profile-err">
+                <span id="import-profile-err" class="field-error" hidden></span>
+              </div>
+              <div class="field field-actions">
+                <button type="button" id="reset-draft-btn" class="btn btn-secondary" data-i18n="btn_reset_draft">Reset builder draft</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="step-2" class="builder-step" aria-labelledby="step-2-h" hidden>
+          <div class="builder-section-card">
+            <h2 id="step-2-h" tabindex="-1" data-i18n="step2_heading">2. Configure services, Canadian regions, display &amp; custom endpoints</h2>
+            <div class="section-heading-row">
+              <h3 data-i18n="step2a_heading">2a. Monitored services &amp; criticality tiers</h3>
+              <p id="svc-counter" class="results-count" aria-live="polite">0 / 40 selected</p>
+            </div>
+            <div class="builder-fields-grid">
+              <div class="field field-search">
+                <label for="svc-search" data-i18n="svc_search_label">Filter catalog services</label>
+                <input id="svc-search" type="search" autocomplete="off" placeholder="Search service, slug, or ASN">
+              </div>
+              <div class="field field-actions">
+                <button type="button" id="svc-select-cat-btn" class="btn btn-small btn-secondary" data-i18n="btn_select_cat">Select visible</button>
+                <button type="button" id="svc-clear-all-btn" class="btn btn-small btn-secondary" data-i18n="btn_clear_svcs">Clear services</button>
+              </div>
+            </div>
+            <div id="svc-cat-bar" class="category-bar" role="group" aria-label="Filter by category" data-i18n-aria="cat_group"></div>
+            <ul id="svc-picker-list" class="svc-picker" role="list"></ul>
+          </div>
+
+          <div class="builder-section-card">
+            <div class="section-heading-row">
+              <h3 data-i18n="step2b_heading">2b. Canadian provinces, territories &amp; priority networks</h3>
+              <div class="btn-group">
+                <button type="button" id="regions-all-btn" class="btn btn-small btn-secondary" data-i18n="btn_regions_all">All 13</button>
+                <button type="button" id="regions-clear-btn" class="btn btn-small btn-secondary" data-i18n="btn_regions_clear">Clear</button>
+              </div>
+            </div>
+            <p class="section-note" data-i18n="step2b_note">Select the provinces and territories relevant to your operations. Tiles stay in row-major geographical order (YT&ndash;NU, BC&ndash;NL, NB&ndash;NS).</p>
+            <div class="region-matrix-wrap">
+              <ul id="builder-region-matrix" class="region-matrix" role="list"></ul>
+            </div>
+            <details class="source-health-details" id="builder-asn-details">
+              <summary data-i18n="asn_summary">Priority Canadian ISPs &amp; infrastructure ASNs</summary>
+              <div id="builder-asn-list" class="wb-slug-grid"></div>
+            </details>
+          </div>
+
+          <div class="builder-section-card">
+            <h3 data-i18n="step2c_heading">2c. Display, wallboard &amp; breach filter defaults</h3>
+            <div class="builder-fields-grid">
+              <div class="field">
+                <label for="wb-density-select" data-i18n="lbl_density">Density</label>
+                <select id="wb-density-select">
+                  <option value="compact" data-i18n="opt_dens_compact">Compact cards</option>
+                  <option value="micro" data-i18n="opt_dens_micro">Micro NOC tiles</option>
+                  <option value="detailed" data-i18n="opt_dens_detailed">Detailed cards</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="wb-cols-select" data-i18n="lbl_cols">Columns</label>
+                <select id="wb-cols-select">
+                  <option value="auto" data-i18n="opt_cols_auto">Auto</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="6">6</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="wb-scale-select" data-i18n="lbl_scale">Scale</label>
+                <select id="wb-scale-select">
+                  <option value="normal" data-i18n="opt_scale_normal">Normal</option>
+                  <option value="large" data-i18n="opt_scale_large">Large (TV/NOC)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="wb-sort-select" data-i18n="lbl_sort">Sort order</label>
+                <select id="wb-sort-select">
+                  <option value="severity" data-i18n="opt_sort_sev">Severity first</option>
+                  <option value="latency" data-i18n="opt_sort_lat">Slowest latency</option>
+                  <option value="uptime" data-i18n="opt_sort_up">Lowest uptime</option>
+                  <option value="category" data-i18n="opt_sort_cat">By category</option>
+                  <option value="name" data-i18n="opt_sort_name">Name (A-Z)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="wb-refresh-select" data-i18n="lbl_refresh">Auto-refresh (&ge; 60s)</label>
+                <select id="wb-refresh-select">
+                  <option value="60">60 s</option>
+                  <option value="120">120 s</option>
+                  <option value="300">300 s</option>
+                  <option value="600">600 s</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="wb-rotate-select" data-i18n="lbl_rotate">Wallboard rotate</label>
+                <select id="wb-rotate-select">
+                  <option value="0" data-i18n="opt_rot_off">Off</option>
+                  <option value="15">15 s</option>
+                  <option value="30">30 s</option>
+                  <option value="60">60 s</option>
+                </select>
+              </div>
+            </div>
+            <div class="wb-widgets-row">
+              <div class="field-check">
+                <input id="wb-noc-check" type="checkbox">
+                <label for="wb-noc-check" data-i18n="lbl_noc">NOC Dark mode</label>
+              </div>
+              <div class="field-check">
+                <input id="wb-kiosk-check" type="checkbox">
+                <label for="wb-kiosk-check" data-i18n="lbl_kiosk">Kiosk lock</label>
+              </div>
+              <div class="field-check">
+                <input id="w-banner-check" type="checkbox" checked>
+                <label for="w-banner-check" data-i18n="lbl_w_banner">Banner</label>
+              </div>
+              <div class="field-check">
+                <input id="w-kpis-check" type="checkbox" checked>
+                <label for="w-kpis-check" data-i18n="lbl_w_kpis">KPIs</label>
+              </div>
+              <div class="field-check">
+                <input id="w-network-check" type="checkbox" checked>
+                <label for="w-network-check" data-i18n="lbl_w_network">Network</label>
+              </div>
+              <div class="field-check">
+                <input id="w-services-check" type="checkbox" checked>
+                <label for="w-services-check" data-i18n="lbl_w_services">Services</label>
+              </div>
+              <div class="field-check">
+                <input id="w-incidents-check" type="checkbox" checked>
+                <label for="w-incidents-check" data-i18n="lbl_w_incidents">Incidents</label>
+              </div>
+              <div class="field-check">
+                <input id="w-breaches-check" type="checkbox">
+                <label for="w-breaches-check" data-i18n="lbl_w_breaches">Breaches</label>
+              </div>
+            </div>
+            <div class="builder-fields-grid">
+              <div class="field">
+                <label for="edition-keywords-input" data-i18n="lbl_keywords">Breach &amp; advisory keywords (comma-separated, max 10)</label>
+                <input id="edition-keywords-input" type="text" maxlength="180" placeholder="bank, interac, healthcare, hospital" autocomplete="off">
+              </div>
+            </div>
+          </div>
+
+          <div class="builder-section-card">
+            <h3 data-i18n="step2d_heading">2d. Custom HTTPS endpoints (local &amp; BYOS export only)</h3>
+            <div class="banner banner-advisory">
+              <div class="banner-body">
+                <span class="status-glyph" aria-hidden="true">&#9670;</span>
+                <div>
+                  <p class="banner-title" data-i18n="ep_policy_title">Zero Browser Probing &amp; Phishing Guard</p>
+                  <p class="banner-detail" data-i18n="ep_policy_detail">EyeEh's public poller only probes vetted catalog services (E6/E10). Custom HTTPS endpoints are stored locally, exported into your downloadable BYOS Cloudflare Free-tier bundle, never placed into shareable #custom= URLs, and never fetched by your browser (CSP).</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="builder-fields-grid">
+              <div class="field">
+                <label for="sector-byos-select" data-i18n="lbl_sector_preset_ep">Import vetted Canadian BYOS preset</label>
+                <select id="sector-byos-select"></select>
+              </div>
+              <div class="field field-actions">
+                <button type="button" id="add-byos-preset-btn" class="btn btn-secondary" data-i18n="btn_add_preset_ep">Add preset</button>
+              </div>
+            </div>
+
+            <div class="endpoint-form">
+              <div class="builder-fields-grid">
+                <div class="field">
+                  <label for="ep-label-input" data-i18n="ep_lbl_name">Endpoint name</label>
+                  <input id="ep-label-input" type="text" maxlength="48" placeholder="Acme Auth API" autocomplete="off" aria-invalid="false" data-error="ep-form-err">
+                </div>
+                <div class="field">
+                  <label for="ep-slug-input" data-i18n="ep_lbl_slug">Slug (optional)</label>
+                  <input id="ep-slug-input" type="text" maxlength="48" placeholder="acme-auth-api" autocomplete="off" aria-invalid="false">
+                </div>
+                <div class="field">
+                  <label for="ep-category-input" data-i18n="ep_lbl_category">Category</label>
+                  <input id="ep-category-input" type="text" maxlength="64" placeholder="Customer APIs" autocomplete="off" aria-invalid="false">
+                </div>
+                <div class="field">
+                  <label for="ep-tier-select" data-i18n="ep_lbl_tier">Tier</label>
+                  <select id="ep-tier-select">
+                    <option value="critical" data-i18n="opt_tier_crit">Critical (x3)</option>
+                    <option value="high" data-i18n="opt_tier_high">High (x2)</option>
+                    <option value="supporting" data-i18n="opt_tier_supp">Supporting (x1)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="ep-adapter-select" data-i18n="ep_lbl_adapter">Adapter</label>
+                  <select id="ep-adapter-select">
+                    <option value="platform_probe" data-i18n="opt_adp_probe">Direct Platform Probe</option>
+                    <option value="official_link_only" data-i18n="opt_adp_link">Official Link Only</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="ep-type-select" data-i18n="ep_lbl_type">Probe type</label>
+                  <select id="ep-type-select">
+                    <option value="api_health">API Health (GET)</option>
+                    <option value="oidc_discovery">OIDC Discovery (GET)</option>
+                    <option value="jwks_keys">JWKS Keyset (GET)</option>
+                    <option value="api_auth_gateway">Auth-Gated API (401/403)</option>
+                    <option value="service_ping">Service Ping (GET)</option>
+                    <option value="http_head">HTTP HEAD</option>
+                    <option value="cors_preflight">CORS Preflight (OPTIONS)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="ep-method-select" data-i18n="ep_lbl_method">Method</label>
+                  <select id="ep-method-select">
+                    <option value="GET">GET</option>
+                    <option value="HEAD">HEAD</option>
+                    <option value="OPTIONS">OPTIONS</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="ep-url-input" data-i18n="ep_lbl_url">Probe HTTPS URL (:443)</label>
+                  <input id="ep-url-input" type="url" placeholder="https://api.example.ca/v1/health" autocomplete="off" aria-invalid="false" data-error="ep-form-err">
+                </div>
+                <div class="field">
+                  <label for="ep-official-url-input" data-i18n="ep_lbl_official">Official status / portal URL</label>
+                  <input id="ep-official-url-input" type="url" placeholder="https://example.ca/" autocomplete="off" aria-invalid="false" data-error="ep-form-err">
+                </div>
+                <div class="field">
+                  <label for="ep-status-input" data-i18n="ep_lbl_status">Expected status codes</label>
+                  <input id="ep-status-input" type="text" value="200" placeholder="200 or 401" autocomplete="off" aria-invalid="false">
+                </div>
+                <div class="field">
+                  <label for="ep-ct-input" data-i18n="ep_lbl_ct">Expected Content-Type (req. for 401/403)</label>
+                  <input id="ep-ct-input" type="text" placeholder="application/json" autocomplete="off" aria-invalid="false" data-error="ep-form-err">
+                </div>
+                <div class="field">
+                  <label for="ep-body-input" data-i18n="ep_lbl_body">Expected body token or JSON key</label>
+                  <input id="ep-body-input" type="text" placeholder="status or ok" autocomplete="off" aria-invalid="false" data-error="ep-form-err">
+                </div>
+              </div>
+              <p id="ep-form-err" class="field-error" hidden></p>
+              <div class="banner-actions">
+                <button type="button" id="add-ep-btn" class="btn btn-primary" data-i18n="btn_add_ep">Validate &amp; Add Endpoint</button>
+              </div>
+            </div>
+            <ul id="custom-endpoints-list" class="svc-picker" role="list"></ul>
+          </div>
+        </section>
+
+        <section id="step-3" class="builder-step" aria-labelledby="step-3-h" hidden>
+          <div class="builder-section-card builder-preview" id="builder-preview">
+            <h2 id="step-3-h" tabindex="-1" data-i18n="step3_heading">3. Live preview, shareable link &amp; BYOS bundle</h2>
+            <h3 data-i18n="preview_heading">Live Readiness Preview</h3>
+            <div id="preview-readiness-card" class="readiness-card" data-band="insufficient_data">
+              <div class="readiness-head">
+                <h4 id="preview-readiness-title" class="readiness-title">Preview readiness</h4>
+              </div>
+              <p class="readiness-score">
+                <span id="preview-readiness-value" class="readiness-value">&mdash;</span><span class="readiness-unit">/100</span>
+                <span id="preview-readiness-band" class="readiness-band">Insufficient data</span>
+              </p>
+              <meter id="preview-readiness-meter" class="readiness-meter" min="0" max="100" low="70" high="90" optimum="100" value="0" aria-labelledby="preview-readiness-title"></meter>
+              <p id="preview-readiness-meta" class="readiness-meta">Loading live snapshot&hellip;</p>
+            </div>
+            <ul id="preview-tiles" class="service-list" role="list"></ul>
+          </div>
+
+          <div class="builder-action-card">
+            <h3 data-i18n="launch_heading">Launch &amp; share stateless edition</h3>
+            <div class="ed-export-bar">
+              <a id="launch-custom-btn" class="btn btn-primary" href="/sectors/custom/" data-i18n="btn_launch_custom">Open Live Custom Edition</a>
+              <a id="launch-wallboard-btn" class="btn btn-secondary" href="/#wb" data-i18n="btn_launch_wb">Open Wallboard</a>
+              <a id="launch-kiosk-btn" class="btn btn-secondary" href="/#wb" data-i18n="btn_launch_kiosk">Open Kiosk</a>
+              <button type="button" id="save-edition-btn" class="btn btn-secondary" data-i18n="btn_save_browser">Save in browser</button>
+            </div>
+            <div class="field">
+              <label for="share-url-input" data-i18n="lbl_share_url">Shareable URL (excludes private custom endpoints)</label>
+              <div class="ed-share-row">
+                <input id="share-url-input" class="ed-share-input" type="url" readonly aria-invalid="false" data-error="share-url-err">
+                <button type="button" id="copy-share-url-btn" class="btn btn-secondary" data-i18n="btn_copy_share">Copy link</button>
+              </div>
+              <span id="share-url-err" class="field-error" hidden></span>
+            </div>
+          </div>
+
+          <div class="builder-action-card">
+            <h3 data-i18n="export_heading">Download BYOS Cloudflare Free-tier bundle &amp; ops exports</h3>
+            <p class="section-note" data-i18n="export_note">Deploy your own zero-cost Cloudflare Worker + D1 + R2 + Pages monitor or copy individual artifacts and CLI commands.</p>
+            <div class="ed-export-bar">
+              <button type="button" id="download-zip-btn" class="btn btn-primary" data-i18n="btn_download_zip">Download BYOS Stack (.zip)</button>
+              <button type="button" id="download-services-btn" class="btn btn-secondary" data-i18n="btn_dl_services">services.custom.json</button>
+              <button type="button" id="download-profile-btn" class="btn btn-secondary" data-i18n="btn_dl_profile">eyeeh-profile.json</button>
+              <button type="button" id="download-csv-btn" class="btn btn-secondary" data-i18n="btn_dl_csv">Export CSV</button>
+              <button type="button" id="download-prom-btn" class="btn btn-secondary" data-i18n="btn_dl_prom">Prometheus (.prom)</button>
+              <button type="button" id="download-md-btn" class="btn btn-secondary" data-i18n="btn_dl_md">Markdown Report</button>
+            </div>
+            <div class="snippet-block">
+              <div class="snippet-header">
+                <span class="snippet-label" data-i18n="lbl_cli_cmd">CLI Generator Command</span>
+                <button type="button" id="copy-cli-btn" class="btn btn-small btn-secondary" data-i18n="btn_copy">Copy</button>
+              </div>
+              <pre class="snippet-code"><code id="cli-command-code"></code></pre>
+            </div>
+            <div class="snippet-block">
+              <div class="snippet-header">
+                <span class="snippet-label" data-i18n="lbl_waf_expr">R2 WAF Allowlist (ceh_waf_1)</span>
+                <button type="button" id="copy-waf-btn" class="btn btn-small btn-secondary" data-i18n="btn_copy">Copy</button>
+              </div>
+              <pre class="snippet-code"><code id="waf-expr-code"></code></pre>
+            </div>
+          </div>
+        </section>
+
+        <div class="builder-nav">
+          <button type="button" id="step-back-btn" class="btn btn-secondary" data-i18n="btn_back" disabled>Back</button>
+          <button type="button" id="step-next-btn" class="btn btn-primary" data-i18n="btn_continue">Continue</button>
+        </div>
+      </div>
+
+      <aside id="builder-summary" class="builder-summary" aria-labelledby="summary-h">
+        <h2 id="summary-h" data-i18n="summary_heading">Edition Summary</h2>
+        <dl id="summary-meta-list" class="detail-meta-list"></dl>
+        <div id="summary-budget-banner" class="banner" data-tone="operational">
+          <p id="summary-budget-text" class="banner-title"></p>
+        </div>
+        <button type="button" id="summary-jump-launch-btn" class="btn btn-primary" data-i18n="btn_jump_launch">Go to Launch &amp; Export</button>
+      </aside>
+    </div>
+
+    <noscript>
+      <div class="card noscript-card">
+        <h3>JavaScript Required for Interactive Builder</h3>
+        <p>You can still generate a complete custom EyeEh deployment offline using the zero-dependency CLI:</p>
+        <p><code>python3 scripts/generate_edition.py --sector financial-services --out-dir ./my-eyeeh</code></p>
+      </div>
+    </noscript>
+
+    <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-meta">
+        <p><strong data-i18n="footer_last_update">Last live preview:</strong> <time id="builder-last-updated">&mdash;</time></p>
+        <p class="footer-note footer-poll-row">
+          <span id="builder-poll-status" data-i18n="poll_status">Live preview refreshes every ~2m (pauses when hidden).</span>
+          <button type="button" id="pause-refresh-btn" class="btn btn-small btn-secondary" aria-pressed="false" data-i18n="btn_pause_refresh">Pause auto-refresh</button>
+        </p>
+      </div>
+      <div class="footer-disclosures">
+        <p id="footer-non-affiliation">
+          <strong>Non-affiliation:</strong> EyeEh is an independent status aggregator operated by TitanHold and is not affiliated with, endorsed by, or sponsored by any monitored vendor. Trademarks belong to their respective owners.
+        </p>
+        <p>
+          <strong data-i18n="footer_privacy_label">Privacy:</strong>
+          <span data-i18n="footer_privacy_body">This dashboard uses cookieless Cloudflare Web Analytics. No tracking cookies or personal data are collected. Builder drafts stay in your browser's local storage.</span>
+        </p>
+        <p class="footer-links">
+          <a href="/" data-i18n="nav_status">Status</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/sectors/" data-i18n="nav_sectors">Sectors</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/network/" data-i18n="nav_network">Network (CA)</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/breaches/" data-i18n="nav_breaches">Breaches</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="mailto:security@titanhold.ca">security@titanhold.ca</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>+1 (437) 332-1211 (<a href="https://t.me/TitanHoldCA" rel="noopener noreferrer">Telegram TitanHoldCA</a> / Signal)</span>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh" rel="noopener noreferrer">GitHub Repository</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh/blob/main/SECURITY.md" rel="noopener noreferrer">Security Policy</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>MIT License &copy; 2026 Andrew Paolucci</span>
+        </p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -240,6 +240,7 @@ function buildSafeHeaders(opts: QuarantineFetchOptions): Record<string, string> 
 
 const ALLOWED_METHODS: ReadonlySet<QuarantineHttpMethod> = new Set(["GET", "HEAD", "OPTIONS"]);
 const BLOCKED_RESPONSE_HEADERS: ReadonlySet<string> = new Set([
+  "cookie",
   "set-cookie",
   "set-cookie2",
   "authorization",
@@ -298,12 +299,34 @@ export async function fetchQuarantined(
       throw new QuarantineError("DISALLOWED_URL", `Rejected disallowed URL: ${currentUrl}`);
     }
 
-    const res = await fetchFn(validatedUrl, {
-      method,
-      headers,
-      redirect: "manual",
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+    let res: Response;
+    try {
+      res = await fetchFn(validatedUrl, {
+        method,
+        headers,
+        redirect: "manual",
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (err) {
+      if (err instanceof QuarantineError) {
+        throw err;
+      }
+      const errLatencyMs = Math.max(0, Date.now() - startedAtMs);
+      const errName = err instanceof Error ? err.name : "";
+      const rawMsg = err instanceof Error ? err.message : String(err);
+      const cleanMsg = rawMsg.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 120) || "Network fetch failed";
+      const isTimeout =
+        errName === "TimeoutError" ||
+        errName === "AbortError" ||
+        /\btimeout\b|timed out|\babort(?:ed)?\b/i.test(cleanMsg);
+      throw new QuarantineError(
+        isTimeout ? "TIMEOUT" : "NETWORK_ERROR",
+        cleanMsg,
+        undefined,
+        null,
+        errLatencyMs,
+      );
+    }
     const latencyMs = Math.max(0, Date.now() - startedAtMs);
     const contentType = res.headers.get("content-type") ?? "";
     const location = res.headers.get("location");

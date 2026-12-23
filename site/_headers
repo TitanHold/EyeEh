@@ -32,6 +32,22 @@
   ! Cache-Control
   Cache-Control: public, max-age=300, stale-while-revalidate=3600, stale-if-error=86400
 
+/sectors/
+  ! Cache-Control
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600, stale-if-error=86400
+
+/sectors/*
+  ! Cache-Control
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600, stale-if-error=86400
+
+/builder/
+  ! Cache-Control
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600, stale-if-error=86400
+
+/builder/index.html
+  ! Cache-Control
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600, stale-if-error=86400
+
 /region-unavailable/
   ! Cache-Control
   Cache-Control: private, no-store

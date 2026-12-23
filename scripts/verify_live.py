@@ -71,6 +71,27 @@ def build_probe_matrix(
             expected="HTTP 200 HTML dedicated Canadian network health page with security headers and network.js",
         ),
         ProbeSpec(
+            name="sectors_hub_page",
+            method="GET",
+            url=f"{site}/sectors/",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 HTML Canadian Sector Editions hub with security headers and sector.js",
+        ),
+        ProbeSpec(
+            name="sector_financial_page",
+            method="GET",
+            url=f"{site}/sectors/financial-services/",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 HTML Financial Services Sector Edition with security headers and sector.js",
+        ),
+        ProbeSpec(
+            name="builder_page",
+            method="GET",
+            url=f"{site}/builder/",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 HTML Custom Monitoring Edition Builder with security headers and builder.js",
+        ),
+        ProbeSpec(
             name="pages_dev_redirect",
             method="GET",
             url=f"{pages}/",
@@ -152,7 +173,7 @@ def build_probe_matrix(
             method="GET",
             url=f"{data}/v1/network-ca.json",
             user_agent=DEFAULT_UA,
-            expected="HTTP 200 JSON (schema_version=1, 26 CA ASNs, DNS resolvers, IODA attribution), max-age=300, CORS/CORP/CSP/nosniff",
+            expected="HTTP 200 JSON (schema_version=1, 40 CA ASNs, DNS resolvers, IODA attribution), max-age=300, CORS/CORP/CSP/nosniff",
         ),
         ProbeSpec(
             name="network_xml_rss",
@@ -310,7 +331,13 @@ def _check_region_notice_response(
         errs.append(f"expected Cache-Control containing no-store, got {cc!r}")
     if b"data-eyeeh-region-unavailable" not in raw or b"isn't meant for your region" not in raw:
         errs.append("missing EyeEh regional notice markers in response body")
-    for blocked_script in (b"eyeeh.js", b"breaches.js", b"network.js"):
+    for blocked_script in (
+        b"eyeeh.js",
+        b"breaches.js",
+        b"network.js",
+        b"sector.js",
+        b"builder.js",
+    ):
         if blocked_script in raw:
             errs.append(f"unexpected dashboard script reference {blocked_script!r} in regional notice")
     return errs
@@ -328,7 +355,18 @@ def _evaluate_probe(
     site = site_origin.rstrip("/")
     is_non_ca = effective_geo == "non-ca"
 
-    if spec.name in ("site_home", "breaches_page", "network_page") and is_non_ca:
+    if (
+        spec.name
+        in (
+            "site_home",
+            "breaches_page",
+            "network_page",
+            "sectors_hub_page",
+            "sector_financial_page",
+            "builder_page",
+        )
+        and is_non_ca
+    ):
         return _check_region_notice_response(status, hdrs, raw)
     if spec.name == "region_notice_page":
         return _check_region_notice_response(status, hdrs, raw)
@@ -390,6 +428,18 @@ def _evaluate_probe(
         errs.extend(_check_html_security_headers(hdrs))
         if b"network.js" not in raw:
             errs.append("missing network.js script reference")
+    elif spec.name in ("sectors_hub_page", "sector_financial_page"):
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        errs.extend(_check_html_security_headers(hdrs))
+        if b"sector.js" not in raw:
+            errs.append("missing sector.js script reference")
+    elif spec.name == "builder_page":
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        errs.extend(_check_html_security_headers(hdrs))
+        if b"builder.js" not in raw:
+            errs.append("missing builder.js script reference")
     elif spec.name == "pages_dev_redirect":
         loc = hdrs.get("location", "")
         if status != 301:
@@ -570,7 +620,7 @@ def run_probes(
             ProbeSpec(
                 "region_notice_css",
                 "GET",
-                f"{site}/assets/css/eyeeh.css?v=12",
+                f"{site}/assets/css/eyeeh.css?v=13",
                 ua,
                 "HTTP 200 text/css stylesheet for dashboard and regional notice",
             ),
