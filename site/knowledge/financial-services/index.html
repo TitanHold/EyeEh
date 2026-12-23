@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>EyeEh — Financial Services &amp; Fintech IT Knowledgebase</title>
+  <meta name="description" content="Plain-English operational resilience, third-party cloud risk, AML/privacy controls, and incident-reporting playbook for Canadian banks, credit unions, dealers, insurers, and payment operators.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="canonical" href="https://eyeeh.ca/knowledge/financial-services/">
+  <meta property="og:site_name" content="EyeEh">
+  <meta property="og:title" content="EyeEh — Financial Services &amp; Fintech IT Knowledgebase">
+  <meta property="og:description" content="Plain-English operational resilience, third-party cloud risk, AML/privacy controls, and incident-reporting playbook for Canadian banks, credit unions, dealers, insurers, and payment operators.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://eyeeh.ca/knowledge/financial-services/">
+  <meta property="og:locale" content="en_CA">
+  <meta property="og:locale:alternate" content="fr_CA">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="EyeEh — Financial Services &amp; Fintech IT Knowledgebase">
+  <meta name="twitter:description" content="Plain-English operational resilience, third-party cloud risk, AML/privacy controls, and incident-reporting playbook for Canadian banks, credit unions, dealers, insurers, and payment operators.">
+  <link rel="alternate" type="application/atom+xml" title="EyeEh Incident Atom Feed" href="https://data.eyeeh.ca/feed.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Service Status RSS 2.0" href="https://data.eyeeh.ca/rss.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Network &amp; BGP Health RSS 2.0" href="https://data.eyeeh.ca/network.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Breaches &amp; Advisories RSS 2.0" href="https://data.eyeeh.ca/breaches.xml">
+  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=13">
+  <link rel="stylesheet" href="/assets/css/editions.css?v=1">
+  <link rel="stylesheet" href="/assets/css/knowledge.css?v=1">
+  <script src="/assets/js/knowledge.js?v=2" defer></script>
+</head>
+<body>
+  <a id="skip-link" href="#main-content" class="skip-link visually-hidden" data-i18n="skip_to_main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <a class="brand-link" href="/">
+          <svg class="brand-mark" width="44" height="28" viewBox="0 0 44 28" aria-hidden="true" focusable="false">
+            <path class="brand-eye-sclera" d="M2 14C8.2 2.6 35.8 2.6 42 14C35.8 25.4 8.2 25.4 2 14Z"/>
+            <circle class="brand-eye-iris" cx="22" cy="14" r="6.9"/>
+            <g transform="translate(22 13.9) scale(0.96)">
+              <path class="brand-eye-leaf" d="M0-5.1L1.1-3.1L2.3-3.6L1.8-1.1L3.4-2.1L3.7-1.1L5.3-0.8L4.7 0.3L5.2 0.9L2.6 2.1L2.9 2.9L0.4 2.5L0.5 5.1H-0.5L-0.4 2.5L-2.9 2.9L-2.6 2.1L-5.2 0.9L-4.7 0.3L-5.3-0.8L-3.7-1.1L-3.4-2.1L-1.8-1.1L-2.3-3.6L-1.1-3.1Z"/>
+            </g>
+            <circle class="brand-eye-glint" cx="25.8" cy="10.2" r="1.05"/>
+          </svg>
+          <span class="brand-wordmark">Eye<span class="brand-wordmark-eh">Eh</span></span>
+        </a>
+        <p id="site-tagline" class="tagline" data-i18n="tagline">Regulated-Industry Knowledgebase</p>
+      </div>
+
+      <nav id="primary-nav" class="site-nav" aria-label="Primary" data-i18n-aria="nav_primary">
+        <button type="button" id="nav-menu-btn" class="nav-menu-btn" popovertarget="nav-menu" aria-controls="nav-menu">
+          <span id="nav-menu-label" data-i18n="nav_menu">Menu</span>
+        </button>
+        <ul id="nav-menu" class="nav-list" popover="auto">
+          <li><a id="nav-status" href="/" class="nav-link" data-i18n="nav_status">Status</a></li>
+          <li><a id="nav-sectors" href="/sectors/" class="nav-link" data-i18n="nav_sectors">Sectors</a></li>
+          <li><a id="nav-network" href="/network/" class="nav-link" data-i18n="nav_network">Network (CA)</a></li>
+          <li><a id="nav-breaches" href="/breaches/" class="nav-link" data-i18n="nav_breaches">Breaches</a></li>
+          <li><a id="nav-knowledge" href="/knowledge/" class="nav-link" data-i18n="nav_knowledge" aria-current="page">Knowledge</a></li>
+          <li><a id="nav-builder" href="/builder/" class="nav-link" data-i18n="nav_builder">Custom Builder</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <div id="lang-switch" class="segmented lang-switch" role="group" aria-label="Language" data-i18n-aria="lang_group">
+          <button type="button" class="lang-btn" data-lang-choice="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang-choice="fr" aria-pressed="false">FR</button>
+        </div>
+        <div id="theme-switch" class="theme-switch segmented" role="group" aria-label="Color theme" data-i18n-aria="theme_group">
+          <button type="button" class="theme-btn" data-theme-choice="system" aria-pressed="true" data-i18n="theme_system">System</button>
+          <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false" data-i18n="theme_light">Light</button>
+          <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false" data-i18n="theme_dark">Dark</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav id="kb-bar" class="edition-bar" aria-label="Regulated-industry knowledgebases">
+    <div class="container edition-bar-inner">
+      <ul class="edition-bar-list" role="list">
+          <li><a class="edition-chip" href="/knowledge/" data-i18n="kb_all_industries">All Industries</a></li>
+          <li><a class="edition-chip" href="/knowledge/medical-it/"><span class="edition-chip-code" aria-hidden="true">HC</span><span class="edition-chip-name">Medical IT, PHIPA &amp; Clinical AI</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/financial-services/" aria-current="page"><span class="edition-chip-code" aria-hidden="true">FS</span><span class="edition-chip-name">Financial Services &amp; Fintech IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/public-sector/"><span class="edition-chip-code" aria-hidden="true">PS</span><span class="edition-chip-name">Public Sector &amp; Municipal IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/legal-accounting/"><span class="edition-chip-code" aria-hidden="true">PR</span><span class="edition-chip-name">Legal, Accounting &amp; Advisory IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/energy-utilities/"><span class="edition-chip-code" aria-hidden="true">EU</span><span class="edition-chip-name">Energy, Utilities &amp; OT Cyber</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/telecom-msp/"><span class="edition-chip-code" aria-hidden="true">TM</span><span class="edition-chip-name">Telecom, MSP &amp; Cloud Providers</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/education-research/"><span class="edition-chip-code" aria-hidden="true">ER</span><span class="edition-chip-name">Education &amp; Research IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main id="main-content" class="container main-content" tabindex="-1" data-kb-mode="guide" data-kb-slug="financial-services" data-kb-title="Financial Services &amp; Fintech IT" data-kb-data="/assets/data/kb-financial-services.json">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/" data-i18n="bc_home">EyeEh</a></li>
+        <li><a href="/knowledge/" data-i18n="bc_knowledge">Knowledgebase</a></li>
+        <li><a id="bc-kb-current" href="/knowledge/financial-services/" aria-current="page">Financial Services &amp; Fintech IT</a></li>
+      </ol>
+    </nav>
+
+    <section class="kb-hero" aria-labelledby="page-title">
+      <div class="kb-hero-top">
+        <div class="sector-hero-title-row">
+          <span class="sector-code" aria-hidden="true">FS</span>
+          <h1 id="page-title" class="page-heading">Financial Services &amp; Fintech IT Knowledgebase</h1>
+        </div>
+        <div class="kb-hero-actions">
+          <a id="kb-live-sector-btn" class="btn btn-small btn-secondary" href="/sectors/financial-services/" data-label-en="Live Financial Services Status →" data-label-fr="État services financiers en direct →">Live Financial Services Status →</a>
+          <button type="button" id="kb-print-btn" class="btn btn-small btn-primary" data-i18n="btn_print">Print / Save PDF</button>
+        </div>
+      </div>
+      <p class="sector-tagline">Plain-English operational resilience, third-party cloud risk, AML/privacy controls, and incident-reporting playbook for Canadian banks, credit unions, dealers, insurers, and payment operators.</p>
+      <p class="kb-edition-meta">v1 — Verified Canadian Regulatory Edition (2026-12-23) &middot; <span data-i18n="kb_meta_local">Browser-local interactive tools (zero uploads)</span></p>
+      <p class="kb-disclaimer-banner" data-i18n="kb_disclaimer">Informational context only — not legal, medical, financial, or regulatory advice. EyeEh does not certify compliance and is not affiliated with any monitored vendor, regulator, or funding agency. Always verify current statutes, proclamations, policies, and program deadlines at official primary sources.</p>
+    </section>
+
+    <div class="kb-tabs-wrap">
+      <div id="kb-tablist" class="kb-tablist" role="tablist" aria-label="Financial Services &amp; Fintech IT Knowledgebase sections">
+        <button type="button" role="tab" id="tab-overview" class="kb-tab" aria-selected="true" aria-controls="panel-overview" data-tab="overview">Overview &amp; Controls</button>
+        <button type="button" role="tab" id="tab-assessment" class="kb-tab" aria-selected="false" aria-controls="panel-assessment" data-tab="assessment" tabindex="-1">5-Min Self-Assessment</button>
+        <button type="button" role="tab" id="tab-vendor" class="kb-tab" aria-selected="false" aria-controls="panel-vendor" data-tab="vendor" tabindex="-1">Third-Party &amp; IT Audit</button>
+        <button type="button" role="tab" id="tab-breach" class="kb-tab" aria-selected="false" aria-controls="panel-breach" data-tab="breach" tabindex="-1">Incident Playbook &amp; Templates</button>
+        <button type="button" role="tab" id="tab-funding" class="kb-tab" aria-selected="false" aria-controls="panel-funding" data-tab="funding" tabindex="-1">Policy &amp; Support Programs</button>
+        <button type="button" role="tab" id="tab-legal" class="kb-tab" aria-selected="false" aria-controls="panel-legal" data-tab="legal" tabindex="-1">Legal Matrix &amp; Sources</button>
+      </div>
+    </div>
+
+    <div id="kb-error" class="banner banner-stale" role="alert" hidden>
+      <p class="banner-title">Unable to load knowledgebase dataset. Refresh the page or read the static summary below.</p>
+    </div>
+
+    <section id="panel-overview" class="kb-panel" role="tabpanel" aria-labelledby="tab-overview" data-panel="overview"></section>
+    <section id="panel-assessment" class="kb-panel" role="tabpanel" aria-labelledby="tab-assessment" data-panel="assessment" hidden></section>
+    <section id="panel-vendor" class="kb-panel" role="tabpanel" aria-labelledby="tab-vendor" data-panel="vendor" hidden></section>
+    <section id="panel-breach" class="kb-panel" role="tabpanel" aria-labelledby="tab-breach" data-panel="breach" hidden></section>
+    <section id="panel-funding" class="kb-panel" role="tabpanel" aria-labelledby="tab-funding" data-panel="funding" hidden></section>
+    <section id="panel-legal" class="kb-panel" role="tabpanel" aria-labelledby="tab-legal" data-panel="legal" hidden></section>
+
+    <section id="kb-attribution" class="kb-attribution" aria-labelledby="kb-attribution-heading">
+      <h2 id="kb-attribution-heading">Sources &amp; Attribution</h2>
+      <ul id="kb-attribution-list">
+        <li>Compiled from official primary sources published by OSFI, the Bank of Canada, FINTRAC, Payments Canada, CIRO, the CSA, CDIC, the OPC, Quebec&#x27;s CAI, and Justice Canada as of 2026-12-23.</li><li>Legislative status notes reflect Parliament of Canada and regulatory records verified as of December 2026, including Bill C-12 (Royal Assent March 26, 2026), Bill C-8 (Royal Assent June 15, 2026), Real-Time Rail launch (November 9, 2026), and Consumer-Driven Banking Act consultation status.</li><li>Informational context only — not legal, compliance, investment, or financial advice. EyeEh does not certify compliance and is not affiliated with any monitored financial institution, regulator, or funding agency.</li>
+      </ul>
+    </section>
+
+    <noscript>
+      <div class="card noscript-card">
+        <h2>Financial Services &amp; Fintech IT Knowledgebase Summary</h2>
+        <p>Under OSFI Guidelines B-13 and B-10, the Bank of Canada&#x27;s Retail Payment Activities Act (RPAA) regime, FINTRAC&#x27;s PCMLTFA, and Canadian privacy laws, regulated financial entities — never their cloud host, core-banking vendor, or managed IT provider — remain legally accountable for cyber resilience, safeguarding, and timely incident reporting. You can outsource infrastructure and software operations, but you cannot outsource supervisory liability.</p>
+        <h3>8 Core Operational IT &amp; Resilience Modules</h3>
+        <ul>
+          <li><strong>1. Board Accountability, Asset Inventory &amp; Operational Resilience</strong> (OSFI Guideline B-13 (eff. Jan 1, 2024); RPAA; CDIC DSRB): Technology and cyber risk must be owned at executive and board level with clear recovery targets across critical operations.</li>
+          <li><strong>2. Identity, Privileged Access &amp; Insider-Threat Controls</strong> (OSFI Guideline B-13; PIPEDA Findings #2020-005 (Desjardins)): Compromised credentials and over-privileged staff accounts drive Canada&#x27;s largest financial data breaches.</li>
+          <li><strong>3. Third-Party, Cloud &amp; Concentration Risk Management</strong> (OSFI Guideline B-10 (eff. May 1, 2024); CSA / CIRO Guidance): Guideline B-10 covers every business and strategic third-party relationship — not just signed outsourcing contracts.</li>
+          <li><strong>4. Payment Rails, Real-Time Rail (RTR) &amp; Open-Banking API Readiness</strong> (RPAA (eff. Sep 8, 2025); PCSA; Consumer-Driven Banking Act): Irrevocable 24/7 payment rails and API data sharing eliminate manual batch windows and heighten fraud and uptime stakes.</li>
+          <li><strong>5. Immutable Backups, Ransomware Survival &amp; Forensic Telemetry</strong> (OSFI Guideline B-13; CIRO IDPC Rule 3703; CDIC DSRB): Ransomware targets synced backups, identity directories, and log stores first. Isolation and clean-room testing keep doors open.</li>
+          <li><strong>6. AML/ATF Data Integrity, Fraud Controls &amp; Record Retention</strong> (PCMLTFA; Bill C-12 (Mar 26, 2026); FINTRAC Guidance): Broken transaction pipelines, stale sanctions lists, and unmonitored virtual-currency flows create massive statutory penalties.</li>
+          <li><strong>7. PIPEDA, Quebec Law 25 &amp; Financial AI Governance</strong> (PIPEDA; Quebec Law 25; OSFI B-13 &amp; Model Risk Principles): Cross-border cloud processing, credit/fraud AI models, and client marketing trackers face dual privacy and model-risk scrutiny.</li>
+          <li><strong>8. Multi-Regulator Incident Response &amp; Reporting Clocks</strong> (OSFI Advisory; RPAA; CIRO Rule 3703; PIPEDA; Law 25): Minutes 0–60 preserve evidence, halt active fund loss, and start parallel statutory notification timers across regulators.</li>
+        </ul>
+        <h3>Canadian Fintech, AI &amp; Cyber Support Programs (as of 2026-12-23)</h3>
+        <p>7 support program(s), 3 policy commitment(s), and 3 monitored pathway(s). Verify eligibility and deadlines directly at official agency portals.</p>
+        <h3>Authoritative Sources</h3>
+        <ul>
+          <li><a href="https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/technology-cyber-risk-management" rel="noopener noreferrer">Guideline B-13 — Technology and Cyber Risk Management</a> &mdash; OSFI</li>
+          <li><a href="https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/third-party-risk-management-guideline" rel="noopener noreferrer">Guideline B-10 — Third-Party Risk Management</a> &mdash; OSFI</li>
+          <li><a href="https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/technology-cyber-security-incident-reporting" rel="noopener noreferrer">Technology and Cyber Security Incident Reporting Advisory</a> &mdash; OSFI</li>
+          <li><a href="https://www.bankofcanada.ca/core-functions/retail-payments-supervision/" rel="noopener noreferrer">Retail Payments Supervision (RPAA &amp; PSP Connect)</a> &mdash; Bank of Canada</li>
+          <li><a href="https://www.payments.ca/systems-services/payment-systems/real-time-rail-payment-system" rel="noopener noreferrer">Real-Time Rail (RTR) &amp; Payment Systems</a> &mdash; Payments Canada</li>
+          <li><a href="https://www.cdic.ca/" rel="noopener noreferrer">Canada Deposit Insurance Corporation — Member Institutions &amp; DSR</a> &mdash; CDIC</li>
+          <li><a href="https://fintrac-canafe.canada.ca/pen/1-eng" rel="noopener noreferrer">Administrative Monetary Penalties (PCMLTFA &amp; Notices)</a> &mdash; FINTRAC</li>
+          <li><a href="https://www.ciro.ca/" rel="noopener noreferrer">Canadian Investment Regulatory Organization (IDPC Rule 3703)</a> &mdash; CIRO</li>
+          <li><a href="https://www.securities-administrators.ca/" rel="noopener noreferrer">Canadian Securities Administrators</a> &mdash; CSA</li>
+          <li><a href="https://www.parl.ca/LegisInfo/en/bill/45-1/c-8" rel="noopener noreferrer">Bill C-8 — Cyber Security Act (CCSPA &amp; Telecom Amendments)</a> &mdash; Parliament of Canada (LEGISinfo)</li>
+          <li><a href="https://laws-lois.justice.gc.ca/eng/acts/p-8.6/" rel="noopener noreferrer">PIPEDA (S.C. 2000, c. 5)</a> &mdash; Justice Laws Canada</li>
+          <li><a href="https://www.priv.gc.ca/en/" rel="noopener noreferrer">Office of the Privacy Commissioner — Breach Reporting &amp; Findings</a> &mdash; OPC Canada</li>
+          <li><a href="https://www.cai.gouv.qc.ca/english/" rel="noopener noreferrer">Commission d&#x27;accès à l&#x27;information du Québec (Law 25)</a> &mdash; CAI Quebec</li>
+          <li><a href="https://ised-isde.canada.ca/site/cybersecure-canada/en" rel="noopener noreferrer">CyberSecure Canada</a> &mdash; ISED / SCC</li>
+          <li><a href="https://www.cyber.gc.ca/en" rel="noopener noreferrer">Canadian Centre for Cyber Security</a> &mdash; CCCS (Cyber Centre)</li>
+        </ul>
+      </div>
+    </noscript>
+
+    <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-meta">
+        <p><strong data-i18n="footer_updated">Knowledgebase snapshot:</strong> <time id="kb-updated">2026-12-23</time></p>
+        <p class="footer-note" data-i18n="footer_local_only">Interactive checklists stay strictly inside your browser — zero server uploads or cookies.</p>
+      </div>
+      <div class="footer-disclosures">
+        <p id="footer-non-affiliation">
+          <strong>Non-affiliation:</strong> EyeEh is an independent status aggregator and reference hub operated by TitanHold and is not affiliated with, endorsed by, or sponsored by any monitored vendor, regulator, college, or funding agency.
+        </p>
+        <p id="footer-disclaimer" data-i18n="kb_disclaimer">
+          Informational context only &mdash; not legal, medical, financial, or regulatory advice. Verify statutes, proclamations, policies, and program deadlines at official primary sources.
+        </p>
+        <p id="footer-privacy">
+          <strong>Privacy:</strong> This site uses cookieless Cloudflare Web Analytics. No tracking cookies or personal data are collected.
+        </p>
+        <p class="footer-links">
+          <a href="/" data-i18n="nav_status">Status</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/sectors/" data-i18n="nav_sectors">Sectors</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/network/" data-i18n="nav_network">Network (CA)</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/breaches/" data-i18n="nav_breaches">Breaches</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/knowledge/" data-i18n="nav_knowledge">Knowledge</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/builder/" data-i18n="nav_builder">Custom Builder</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="mailto:security@titanhold.ca">security@titanhold.ca</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>+1 (437) 332-1211 (<a href="https://t.me/TitanHoldCA" rel="noopener noreferrer">Telegram TitanHoldCA</a> / Signal)</span>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh" rel="noopener noreferrer">GitHub Repository</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh/blob/main/SECURITY.md" rel="noopener noreferrer">Security Policy</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>MIT License &copy; 2026 Andrew Paolucci</span>
+        </p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

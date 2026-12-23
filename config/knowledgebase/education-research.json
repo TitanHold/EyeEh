@@ -1,0 +1,887 @@
+{
+  "schema_version": 1,
+  "slug": "education-research",
+  "sector_slug": "education-research",
+  "updated_at": "2026-12-23",
+  "edition_label": "v1 — Verified Canadian Edition (Bill 194 / Bill 97 / AB POPA / STRAC / PowerSchool Reports, Dec 2026)",
+  "title_en": "Education & Research IT, Privacy & Research Security Knowledgebase",
+  "title_fr": "Base de connaissances TI, vie privée et sécurité de la recherche en éducation",
+  "subtitle_en": "Plain-English Canadian K-12, post-secondary, and research-lab toolkit — covering FIPPA/MFIPPA, AB POPA, BC FIPPA, Quebec Law 25, TCPS 2 (2022), Tri-Agency RDM, STRAC/NRO research security, campus/OT isolation, and federal funding portals.",
+  "subtitle_fr": "Trousse pratique canadienne pour le K-12, le postsecondaire et les laboratoires — couvrant LAIPVP/LAIMVP, POPA (AB), FIPPA (C.-B.), Loi 25 (QC), EPTC 2 (2022), gestion des données, sécurité de la recherche et portails de financement.",
+  "attribution_notes": [
+    "Operational modules, assessment items, edtech sign-off sheet, breach playbook, and governance templates compiled by EyeEh from official Canadian primary sources as of 2026-12-23.",
+    "Provincial privacy effective-date notes: Ontario FIPPA mandatory breach reporting & PIAs (Bill 194) took effect July 1, 2025; Ontario Bill 97 Schedule 11 extends similar mandates to MFIPPA school boards effective January 1, 2027. Alberta POPA (Bill 33) took effect June 11, 2025 (Privacy Management Programs June 11, 2026). BC FIPPA ss. 36.2–36.3 took effect February 1, 2023.",
+    "Federal research security note: The Policy on Sensitive Technology Research and Affiliations of Concern (STRAC) took effect May 1, 2024 across CIHR, NSERC, SSHRC, and CFI grants.",
+    "Informational context only — not legal, ethics, or financial advice. EyeEh is not affiliated with any monitored institution, edtech vendor, granting agency, or regulator."
+  ],
+  "labels": {
+    "breadcrumb": "Education & Research",
+    "tab_overview": "Overview & 8 Modules",
+    "tab_assessment": "5-Min Self-Assessment",
+    "tab_vendor": "EdTech & Cloud Sign-Off",
+    "tab_breach": "Breach & Research Playbook",
+    "tab_funding": "Research Funding Portals",
+    "tab_legal": "Legal & Sources",
+    "exec_heading": "Executive Risk Brief: Student Data, Lab Systems & Research Accountability",
+    "myth_label": "The 'EdTech SaaS Vendor Holds the Risk' Myth",
+    "modules_heading": "8 Core Campus, School Board & Research Lab Modules",
+    "translator_heading": "Administrator / PI-to-IT Translator",
+    "col_term": "Technical / Policy Term",
+    "col_ask": "Ask Your IT Team or EdTech Vendor",
+    "col_red_flag": "Red-Flag Answer",
+    "assessment_heading": "5-Minute Education & Research IT Self-Assessment",
+    "vendor_a_heading": "Part A: Technical & EdTech Evidence Checklist",
+    "vendor_b_heading": "Part B: Statutory Privacy & Research Roles",
+    "vendor_c_heading": "Part C: Mandatory EdTech, SIS & Cloud Research Clauses",
+    "signoff_right_label": "CIO / Privacy Officer / VP Research",
+    "breach_heading": "First-Hour Campus Ransomware, EdTech Breach & Research Incident Playbook",
+    "log_heading": "Blank Internal Confidentiality Incident & Research Security Log",
+    "log_note": "Maintain this register for all privacy breaches (including minor misdirected student records) and vendor incidents. Quebec Law 25 mandates retaining confidentiality incident registers for at least 5 years; Ontario, BC, and Alberta frameworks expect demonstrable audit trails. NEVER enter student names, grades, health alerts, or SINs in this log.",
+    "templates_heading": "Copy-Ready Governance Templates, Notices & Pledges",
+    "funding_heading": "Canadian Research, Infrastructure & Cyber Enablement Portals",
+    "decisions_heading": "Verified Regulator Reports, Court Decisions & Policy Actions",
+    "sources_heading": "Authoritative Official Sources Directory",
+    "live_sector_en": "Live Education & Research Status →",
+    "live_sector_fr": "État éducation et recherche en direct →"
+  },
+  "executive_brief": {
+    "lead": "Across Canada, school boards, colleges, universities, and research institutes — not third-party Student Information System (SIS) or cloud vendors — remain legally accountable for student, minor, employee, and participant personal information. As the November 2025 Ontario IPC and Alberta OIPC PowerSchool investigation reports underscored, you can outsource educational software, but you cannot outsource legal accountability.",
+    "highlights": [
+      {
+        "id": "powerschool-scale",
+        "stat": "5.2M+ CA",
+        "label": "PowerSchool Breach Scale (Nov 2025 Reports)",
+        "detail": "Over 5.2 million Canadians impacted (incl. 3.86M Ontarians across 20 school boards + Ministry of Education; 700,000+ Albertans across 33 educational bodies). Both IPC ON and OIPC AB found institutions lacked reasonable safeguards over legacy vendor access."
+      },
+      {
+        "id": "on-fippa-mfippa",
+        "stat": "Jul 2025 / Jan 2027",
+        "label": "Ontario FIPPA & MFIPPA Breach Dates",
+        "detail": "Bill 194 mandatory RROSH breach reporting and PIAs took force July 1, 2025 for FIPPA bodies (universities, colleges, ministries). Bill 97 Schedule 11 extends mandatory breach reporting, PIAs, and IPC order powers to MFIPPA school boards on January 1, 2027."
+      },
+      {
+        "id": "ab-bc-qc-clocks",
+        "stat": "BC / AB / QC",
+        "label": "Cross-Canada Mandatory Privacy Rules",
+        "detail": "BC FIPPA ss. 36.2–36.3 active since Feb 1, 2023. Alberta POPA (Bill 33) active June 11, 2025 (PMPs June 11, 2026) banning sale of personal data and requiring automated-system notice. Quebec Law 25 mandates prompt CAI notice, 5-year logs, and cross-border PIAs."
+      },
+      {
+        "id": "strac-effective",
+        "stat": "May 1, 2024",
+        "label": "STRAC Federal Research Security Policy",
+        "detail": "CIHR, NSERC, SSHRC, and CFI bar funding where research advances a Sensitive Technology Research Area (STRA) and any team member is affiliated with or funded by a Named Research Organization (NRO). Formal attestations are mandatory."
+      }
+    ],
+    "cloud_emr_myth": "Hosting student rosters, LMS courses, or research datasets inside a major cloud SIS/edtech vendor does NOT eliminate institutional exposure. School boards and universities remain responsible for restricting 'always-on' vendor support access, data minimization (avoiding unnecessary SINs/health cards), lab/OT network isolation, generative AI student privacy, and verifiable backup restores."
+  },
+  "core_modules": [
+    {
+      "id": "provincial-student-privacy",
+      "number": 1,
+      "title": "Provincial K-12 & Post-Secondary Privacy Laws (ON / BC / AB / QC)",
+      "authority": "ON FIPPA/MFIPPA; BC FIPPA; AB POPA; QC Law 25 (CQLR c. A-2.1)",
+      "summary": "Public schools, school boards, CEGEPs, colleges, and universities fall under strict provincial public-sector privacy regimes — with mandatory breach reporting rolling out nationwide.",
+      "points": [
+        "Ontario (FIPPA & MFIPPA): Universities/colleges (FIPPA) must conduct PIAs and report RROSH breaches to the IPC since July 1, 2025 (Bill 194). School boards (MFIPPA) face mandatory breach reporting, PIAs, and binding IPC orders starting January 1, 2027 (Bill 97, Sched. 11).",
+        "British Columbia & Alberta: BC FIPPA mandates Privacy Management Programs (s. 36.2) and breach reporting to individuals and OIPC BC (s. 36.3) since Feb 1, 2023. Alberta POPA (Bill 33) replaced FOIP on June 11, 2025 — banning personal-data sales, mandating RROSH reporting and automated-system transparency, with mandatory PMPs since June 11, 2026.",
+        "Quebec Law 25 (Public Bodies): Executive heads (rectors/directors general) hold default accountability unless delegated; requires mandatory governance committees, PIAs before cloud transfers outside Quebec, 5-year incident registers, and individual penal liability ($5K–$100K) for unlawful disclosures.",
+        "Strict Data Minimization for Minors: Do NOT collect or retain unnecessary sensitive identifiers (e.g., student SINs or health card numbers) in SIS platforms, as flagged by the Ontario IPC in its November 2025 PowerSchool findings."
+      ]
+    },
+    {
+      "id": "edtech-vendor-oversight",
+      "number": 2,
+      "title": "EdTech & SIS Vendor Oversight (Post-PowerSchool Lessons)",
+      "authority": "IPC ON PR25-00002 (Nov 2025); AB OIPC F2025-IR-02 (Nov 2025)",
+      "summary": "Legacy support tunnels and boilerplate contracts exposed millions of student records in 2024–2025 — vendor accountability must be verifiable, not assumed.",
+      "points": [
+        "Eliminate 'Always-On' Vendor Support Portals: Require Just-in-Time, MFA-protected, IP-restricted remote support access approved per ticket, with subcontractor identities and locations disclosed.",
+        "Written Security & Audit Rights: Replace click-through edtech terms with signed privacy addenda specifying encryption, MFA, breach-notice hours (allowing direct regulator/police reporting), log retention, and right to inspect SOC 2 / ISO 27001 reports.",
+        "Zero Student Ad-Profiling or Commercial Data Sale: Prohibit third-party tracking pixels, targeted ads, and secondary monetization of student or minor accounts (expressly prohibited by AB POPA and restricted across provincial statutes).",
+        "Independent Law-Enforcement & Regulator Escalation: Never rely exclusively on an edtech vendor to notify police, provincial IPC/OIPC/CAI offices, or affected families after a multi-school breach."
+      ]
+    },
+    {
+      "id": "tcps2-ethics",
+      "number": 3,
+      "title": "TCPS 2 (2022) Human-Participant Research Ethics",
+      "authority": "TCPS 2 (2022); Panel on Research Ethics (ethics.gc.ca)",
+      "summary": "Research involving human participants, biological materials, or linked secondary datasets requires Research Ethics Board (REB) oversight anchored in three core principles.",
+      "points": [
+        "Three Core Principles: Uphold Respect for Persons (autonomy and protection of minors/vulnerable groups), Concern for Welfare (privacy, confidentiality, and risk balance), and Justice (fair inclusion and burden sharing).",
+        "Broad Consent for Data Repositories (2022 Updates): Document clear governance, oversight, and withdrawal parameters when using broad consent for storing identifiable data or samples for future unspecified research.",
+        "Privacy, De-Identification & Linkage Controls: Protect direct and indirect identifiers inside encrypted research enclaves; assess re-identification risk before secondary use or dataset linkage.",
+        "Indigenous Research Ethics (Chapter 9): Engage First Nations, Inuit, and Metis communities respectfully prior to collection, establishing community-level agreements respecting self-determination."
+      ]
+    },
+    {
+      "id": "tri-agency-rdm",
+      "number": 4,
+      "title": "Tri-Agency Research Data Management (RDM) & Indigenous Sovereignty",
+      "authority": "Tri-Agency RDM Policy (CIHR, NSERC, SSHRC)",
+      "summary": "Publicly funded research must balance open-science reproducibility with secure lifecycle stewardship and Indigenous data governance.",
+      "points": [
+        "Institutional RDM Strategies: Colleges, universities, and research hospitals maintain public institutional RDM strategies supporting researcher infrastructure, curation, and training.",
+        "Data Management Plans (DMPs): Draft DMPs before collecting data — specifying formats, encryption, access controls, retention duration, backup locations, and ethical/legal restrictions.",
+        "Recognized Repository Deposit: Deposit shareable digital data, metadata, and code in trusted Canadian/recognized repositories (such as Digital Research Alliance of Canada platforms) — respecting confidentiality and commercial IP exclusions.",
+        "Indigenous Data Governance (OCAP® / Distinctions-Based): Manage data involving First Nations, Inuit, or Metis communities strictly under community-approved governance frameworks based on free, prior, and informed consent."
+      ]
+    },
+    {
+      "id": "research-security-strac",
+      "number": 5,
+      "title": "National Security Guidelines (NSGRP), STRA & NRO Policy",
+      "authority": "STRAC Policy (May 1, 2024); NSGRP (science.gc.ca)",
+      "summary": "Dual-use technology research faces mandatory federal screening to prevent foreign interference, unauthorized knowledge transfer, and espionage.",
+      "points": [
+        "STRAC Funding Restriction (Effective May 1, 2024): Grants to CIHR, NSERC, SSHRC, and CFI are ineligible if the project advances a Sensitive Technology Research Area (STRA — e.g., AI, quantum, cybersecurity, advanced digital infrastructure, biotech) AND any researcher holds an affiliation or funding/in-kind tie with a Named Research Organization (NRO).",
+        "NSGRP Risk Assessment Form (RAF): Partnered grant applications must complete 'Know Your Research' and 'Know Your Partner' risk reviews alongside actionable cybersecurity, IP, and travel mitigation plans.",
+        "Mandatory Attestations & Ongoing Updates: Participating researchers sign formal attestations covering current/relevant affiliations; update institutional Research Security Offices promptly when partnerships change.",
+        "Country-Agnostic, Risk-Based Standard: Compliance screens named entities and security risks rather than restricting individuals by nationality or heritage."
+      ]
+    },
+    {
+      "id": "campus-ransomware-ot",
+      "number": 6,
+      "title": "Campus Ransomware Resilience, Research Labs & OT Isolation",
+      "authority": "CANARIE CIP / CanSSOC; Digital Research Alliance of Canada",
+      "summary": "Open campus networks host thousands of unmanaged student devices alongside irreplaceable lab instruments, building systems, and supercomputing jobs.",
+      "points": [
+        "Segment Lab, Instrument & Building OT Networks: Place microscopes, sequencers, HVAC/BMS controllers, printers, and legacy non-patchable lab PCs on isolated VLANs blocked from campus Wi-Fi and direct internet exposure.",
+        "Leverage National NREN Cyber Defences: Participate in CANARIE's Cybersecurity Initiatives Program (CIP) — deploying CIRA DNS Firewall protection, CanSSOC shared threat feeds, and National Cybersecurity Assessments (NCA).",
+        "Phishing-Resistant MFA & Immutable Backups: Mandate MFA across faculty email, VPN, HR/payroll, SIS, LMS, and HPC portals; maintain credential-isolated offline backups of active directory, SIS, and active research storage.",
+        "Protect High-Performance Computing (HPC) & Research Software: Follow Digital Research Alliance of Canada guidance (NIST CSF-aligned) — SSH key authentication only, MFA portals, and no unencrypted sensitive datasets on shared scratch nodes."
+      ]
+    },
+    {
+      "id": "generative-ai-governance",
+      "number": 7,
+      "title": "Generative AI Privacy, Teaching Governance & Transparency",
+      "authority": "AB POPA; ON FIPPA/MFIPPA; QC Law 25; Institutional AI Policies",
+      "summary": "Staff, educators, and students pasting essays, IEP records, peer-review manuscripts, or human-participant transcripts into public AI tools breach privacy and IP rules.",
+      "points": [
+        "Zero Sensitive Data in Unvetted Public AI: Prohibit entering identifiable student records, Individual Education Plans (IEPs), medical/accommodation notes, unpublished peer-reviewed manuscripts, or participant audio into consumer AI chatbots lacking enterprise DPAs.",
+        "Non-Training Contracts & Cross-Border PIAs: Enterprise campus AI agreements must ban training commercial models on institutional prompts/uploads, enable auto-purge/retention controls, and pass provincial PIAs before rollout.",
+        "Automated-Decision Transparency: Disclose when AI/automated tools assist admissions, grading support, proctoring, or content generation — mandatory under AB POPA (June 2025) and QC Law 25 automated-decision rules.",
+        "Human Review & Academic Integrity: Treat AI-generated summaries, citations, and grading outputs as unverified drafts requiring human verification; beware unvalidated AI-detector false positives harming students."
+      ]
+    },
+    {
+      "id": "first-hour-campus-breach",
+      "number": 8,
+      "title": "First-Hour Campus Breach, Extortion & Lab Recovery",
+      "authority": "ON FIPPA/MFIPPA; BC FIPPA s. 36.3; AB POPA; QC Law 25",
+      "summary": "Minutes 0–60 decide whether ransomware stops at one lab subnet or paralyzes exams, payroll, and millions of student files — and whether regulators see transparency.",
+      "points": [
+        "Isolate Subnets, Preserve Evidence: Disconnect compromised VLANs/Wi-Fi segments and disable affected SIS/vendor support links without rebooting or wiping infected hosts or overwriting SIEM logs.",
+        "Direct Regulator & Police Notification: Engage internal Privacy Officer, CIO, legal counsel, cyber insurer, and local police directly — never delegate statutory reporting exclusively to a breached edtech vendor.",
+        "Meet Parallel Statutory Clocks: Assess RROSH / significant harm / serious injury promptly for ON IPC, BC OIPC, AB OIPC (+ Minister), QC CAI, and affected families/students; notify CanSSOC/CANARIE peers of active indicators.",
+        "Extortion Discipline & Secondary Demands: As PowerSchool illustrated in May 2025 when stolen data resurfaced for secondary extortion, paying a ransom does NOT guarantee deletion or remove notification duties."
+      ]
+    }
+  ],
+  "translator": [
+    {
+      "jargon": "Always-On Vendor Support Tunnel",
+      "plain_english": "Leaving a backdoor open year-round so an edtech vendor's support team or subcontractor can log into student records anytime.",
+      "ask_it": "Is vendor remote support disabled by default and turned on only via ticket-approved, MFA-protected Just-in-Time sessions?",
+      "red_flag": "Our SIS vendor needs 24/7 unrestricted access from overseas just in case."
+    },
+    {
+      "jargon": "Lab / OT Network Segmentation (VLANs)",
+      "plain_english": "Putting sensitive lab instruments, legacy Windows PCs, and building controls in separate locked rooms so student Wi-Fi cannot touch them.",
+      "ask_it": "If a laptop on campus Wi-Fi catches ransomware, can it reach our lab sequencers, payroll server, or HVAC controls?",
+      "red_flag": "Everything sits on one flat campus network so printers and labs are easy to find."
+    },
+    {
+      "jargon": "STRAC / NRO Research Screening",
+      "plain_english": "Checking whether a federally funded sensitive-tech grant has any team ties to listed military or state-security foreign institutions.",
+      "ask_it": "Have all co-investigators, collaborators, and partner ties been screened against the STRA and NRO lists before grant submission?",
+      "red_flag": "Only defence labs need to check that — our AI/cyber project is purely academic."
+    },
+    {
+      "jargon": "Data Management Plan (DMP) & TCPS 2 Broad Consent",
+      "plain_english": "A written blueprint explaining where research data lives, who can open it, how long it stays, and what participants agreed to.",
+      "ask_it": "Where is the approved DMP, REB clearance number, and encrypted Canadian storage location for this human-participant dataset?",
+      "red_flag": "The grad student keeps the spreadsheet on a personal USB drive and Gmail."
+    },
+    {
+      "jargon": "Zero-Training Enterprise AI DPA",
+      "plain_english": "A signed contract stopping an AI vendor from using student work, HR files, or research drafts to train its public model.",
+      "ask_it": "Has this AI tool passed a Privacy Impact Assessment confirming zero model training on uploads and Canadian/approved residency?",
+      "red_flag": "Faculty just use the free public login because it's faster than procurement."
+    },
+    {
+      "jargon": "CIRA DNS Firewall & CanSSOC Feed",
+      "plain_english": "A Canada-wide campus neighbourhood watch and domain filter that blocks bad websites automatically before devices connect.",
+      "ask_it": "Is our institution enrolled in CANARIE's Cybersecurity Initiatives Program, CIRA DNS Firewall, and CanSSOC alert sharing?",
+      "red_flag": "We're too small to need threat intelligence — nobody targets schools."
+    }
+  ],
+  "self_assessment": {
+    "intro": "Mark 'Yes' only if you can verify the safeguard or record today. Treat 'Unsure' as 'No' when prioritizing remediation. All answers stay strictly inside your browser — zero uploads leave your device.",
+    "tiers": [
+      {
+        "tier": 1,
+        "label": "Tier 1: Critical EdTech, Ransomware & Research-Data Blockers",
+        "timeline": "Fix within 7 days with CIO / IT & Research Offices",
+        "exposure": "Mass student-data exposure (PowerSchool lessons), campus-halting ransomware, or unrecoverable loss of student records and lab research."
+      },
+      {
+        "tier": 2,
+        "label": "Tier 2: Statutory Privacy, PIA & Research-Security Duties",
+        "timeline": "Fix within 30 days with Privacy Officer / VP Research",
+        "exposure": "Non-compliance with ON FIPPA (July 2025) / MFIPPA (Jan 2027), BC FIPPA, AB POPA (June 2025 / PMP June 2026), QC Law 25, or ineligibility for Tri-Agency/CFI funding under STRAC."
+      },
+      {
+        "tier": 3,
+        "label": "Tier 3: AI Governance, OT Labs & National Cyber Programs",
+        "timeline": "Standardize within 30–60 days",
+        "exposure": "Unvetted generative AI data leaks, lab-instrument disruption, missed CANARIE CIP defences, and weak audit defensibility."
+      }
+    ],
+    "questions": [
+      {
+        "id": "q1",
+        "number": 1,
+        "tier": 1,
+        "title": "MFA Everywhere & Privileged SIS / LMS / HR Controls",
+        "question": "Is MFA enforced on 100% of staff, faculty, educator, IT admin, SIS, LMS, VPN, and vendor support accounts — with zero shared administrative logins?",
+        "why": "Compromised privileged credentials powered the 2024–2025 PowerSchool breach affecting over 5.2M Canadians and drive campus account takeovers.",
+        "action": "Enforce MFA across all staff/admin/SIS accounts, prioritize phishing-resistant FIDO2/passkeys for IT admins, and eliminate shared accounts."
+      },
+      {
+        "id": "q2",
+        "number": 2,
+        "tier": 1,
+        "title": "Vendor Support Lockdown & Post-PowerSchool SIS Audit",
+        "question": "Have you disabled 'always-on' vendor support tunnels across SIS, ERP, and LMS platforms — restricting access to ticket-approved, logged, MFA-protected Just-in-Time sessions with subcontractor disclosure?",
+        "why": "Both Ontario IPC (PR25-00002) and Alberta OIPC (F2025-IR-02) flagged weak oversight of unrestricted third-party remote support access.",
+        "action": "Review every SIS/edtech vendor support path, enforce IP/JIT limits, require subcontractor lists, and verify audit-log exports."
+      },
+      {
+        "id": "q3",
+        "number": 3,
+        "tier": 1,
+        "title": "Offline / Immutable Backups & Separate Forensic Logs",
+        "question": "Do SIS databases, administrative AD/Entra, payroll, and core research storage maintain offline or immutable backups tested via recent restores, with SIEM logs isolated off production hosts?",
+        "why": "Ransomware crews deliberately target campus backups before locking exams, grading, and lab servers; separate logs preserve breach forensics.",
+        "action": "Configure credential-isolated immutable backups, run documented restore tests, and verify tamper-resistant SIEM retention."
+      },
+      {
+        "id": "q4",
+        "number": 4,
+        "tier": 1,
+        "title": "Student Data Minimization & Encrypted Lab/Field Devices",
+        "question": "Have you purged unnecessary sensitive fields (e.g., student SINs, health card numbers) from SIS/legacy spreadsheets, and enforced full-disk encryption (BitLocker/FileVault) on 100% of staff laptops and field-research devices?",
+        "why": "Ontario IPC specifically flagged over-collection of sensitive fields in PowerSchool; stolen unencrypted laptops holding student/participant files trigger mandatory breach reports.",
+        "action": "Run an SIS field-minimization audit, ban sensitive datasets from personal USBs/consumer clouds, and verify escrowed encryption keys."
+      },
+      {
+        "id": "q5",
+        "number": 5,
+        "tier": 3,
+        "title": "Lab, OT & Guest/Student Wi-Fi Segmentation",
+        "question": "Are research instruments, legacy unpatchable lab PCs, building OT/HVAC, and administrative servers isolated on separate VLANs walled off from student/guest Wi-Fi and direct public internet?",
+        "why": "One infected student laptop or exposed lab instrument can pivot laterally across flat campus networks.",
+        "action": "Audit firewall VLAN policies, block inbound internet to lab/OT subnets, and put legacy instruments behind compensating access controls."
+      },
+      {
+        "id": "q6",
+        "number": 6,
+        "tier": 2,
+        "title": "Mandatory Breach Reporting, PIAs & Privacy Management Program",
+        "question": "Does your institution maintain a formal Privacy Management Program (PMP), conduct PIAs before new systems/cross-border cloud transfers, and operate tested RROSH reporting workflows aligned to your province?",
+        "why": "Required under ON FIPPA (July 2025) / MFIPPA (Jan 2027), BC FIPPA (Feb 2023), AB POPA (June 2025; PMP June 2026), and QC Law 25.",
+        "action": "Update institutional PMP and PIA gates inside procurement, assign a Privacy Officer, and test rapid contact-list exports for families/students."
+      },
+      {
+        "id": "q7",
+        "number": 7,
+        "tier": 2,
+        "title": "Signed EdTech Contracts & Zero Student Data Monetization",
+        "question": "Are all classroom apps, LMS plugins, and SIS platforms governed by signed institutional privacy addenda banning ad tracking, commercial data sale, and unauthorized subprocessing?",
+        "why": "AB POPA explicitly bans selling personal information; IPC/OIPC reports confirm institutions cannot rely on click-through consumer app terms.",
+        "action": "Maintain an approved edtech catalogue, remove tracking pixels from parent/student portals, and require signed addenda before classroom rollout."
+      },
+      {
+        "id": "q8",
+        "number": 8,
+        "tier": 2,
+        "title": "STRAC / NRO Screening & Tri-Agency RDM / TCPS 2 Compliance",
+        "question": "Do funded research projects complete TCPS 2 REB ethics review, Data Management Plans (DMPs), Indigenous data agreements where applicable, and STRAC/NRO + NSGRP risk screenings before submission?",
+        "why": "STRAC (effective May 1, 2024) bars CIHR/NSERC/SSHRC/CFI funding for sensitive-area research linked to Named Research Organizations; RDM/TCPS 2 are grant conditions.",
+        "action": "Route partnered and sensitive-tech grants through the Research Security Office early, verify signed attestations, and archive approved DMPs."
+      },
+      {
+        "id": "q9",
+        "number": 9,
+        "tier": 3,
+        "title": "Generative AI Governance & Automated-Decision Transparency",
+        "question": "Have you banned entering identifiable student, IEP, HR, or participant data into unvetted public AI tools, signed zero-training enterprise DPAs, and disclosed automated-decision uses?",
+        "why": "AB POPA and QC Law 25 impose automated-system transparency duties; unvetted public AI leaks confidential records and creates IP/ethics breaches.",
+        "action": "Publish a plain-language classroom/research AI policy, whitelist approved enterprise AI tools after PIA review, and label automated workflows clearly."
+      },
+      {
+        "id": "q10",
+        "number": 10,
+        "tier": 3,
+        "title": "CANARIE CIP / CanSSOC Participation & Incident Register",
+        "question": "For eligible higher-ed/research bodies, do you participate in CANARIE CIP (CIRA DNS Firewall, CanSSOC feeds, NCA)? Does every school/campus maintain a breach register (5-yr QC / multi-year audit trail)?",
+        "why": "Shared NREN telemetry multiplies defence capacity for lean campus teams, and breach registers prove institutional diligence during regulator reviews.",
+        "action": "Engage your provincial NREN partner on CIP/CanSSOC onboarding and run an annual tabletop simulating edtech breach + campus ransomware."
+      }
+    ]
+  },
+  "vendor_audit": {
+    "intro": "Require every SIS, LMS, ERP, cloud research host, edtech app, and outsourced IT provider to supply verifiable evidence against this sheet before renewal or procurement approval.",
+    "infrastructure_items": [
+      {
+        "id": "inf1",
+        "area": "1. Privileged MFA & No Shared Accounts",
+        "requirement": "MFA enforced across 100% of vendor admin, support, and institutional SSO accounts (FIDO2/passkey preferred for vendor staff).",
+        "evidence": "Vendor security attestation + admin policy confirmation covering support portals.",
+        "red_flag": "Support contractors use one shared portal login without MFA."
+      },
+      {
+        "id": "inf2",
+        "area": "2. Just-in-Time Vendor Support (No Always-On Tunnels)",
+        "requirement": "Remote maintenance disabled by default; enabled only per ticket with timestamped logging, IP restriction, and named technician ID.",
+        "evidence": "Written support-access architecture plus sample per-session audit log.",
+        "red_flag": "Vendor support stays continuously open across all school tenants."
+      },
+      {
+        "id": "inf3",
+        "area": "3. Data Minimization & Encryption at Rest/Transit",
+        "requirement": "TLS 1.3/1.2+ in transit, AES-256 at rest, zero collection of unnecessary SINs/health cards, and full-disk encryption on vendor laptops.",
+        "evidence": "Field schema inventory, encryption spec, and key-management overview.",
+        "red_flag": "All student/parent demographic fields default to mandatory."
+      },
+      {
+        "id": "inf4",
+        "area": "4. Subcontractor Disclosure & Data Residency",
+        "requirement": "Named list of every hosting region, overseas support subcontractor, and cloud dependency prior to contract execution.",
+        "evidence": "Current subprocessor register + notice SLA for any additions.",
+        "red_flag": "We may use offshore subcontractors anywhere without notifying you."
+      },
+      {
+        "id": "inf5",
+        "area": "5. Immutable Backups & Forensic Log Retention",
+        "requirement": "Segregated backups tested regularly; immutable access/API logs kept 12+ months so breaches can be scoped without relying on vendor memory.",
+        "evidence": "Last restore-test date and log-retention policy exported for review.",
+        "red_flag": "Customer support logs vanish after 14 days."
+      },
+      {
+        "id": "inf6",
+        "area": "6. Zero Ad Tracking, Profiling or Data Sales",
+        "requirement": "Zero third-party ad/analytics pixels inside student/minor apps; contractual ban on selling or monetizing educational personal information.",
+        "evidence": "Signed contract clause + network/script inventory of student-facing UI.",
+        "red_flag": "Free tier is funded by behavioural analytics and partner offers."
+      },
+      {
+        "id": "inf7",
+        "area": "7. Zero Commercial AI Model Training",
+        "requirement": "Contractual prohibition on training commercial AI models on student work, transcripts, IEPs, research drafts, or participant recordings.",
+        "evidence": "Enterprise AI addendum detailing opt-out/non-training guarantee and purge window.",
+        "red_flag": "Standard consumer terms allow improving our services using your uploads."
+      },
+      {
+        "id": "inf8",
+        "area": "8. Independent Assurance (SOC 2 / ISO 27001 / CAN/DGSI 104)",
+        "requirement": "Current third-party audit report (SOC 2 Type II, ISO/IEC 27001, or CAN/DGSI 104) with bridge letter and penetration-test summary.",
+        "evidence": "Dated executive summary / attestation report reviewed by IT security.",
+        "red_flag": "We're self-certified — trust our marketing trust page."
+      },
+      {
+        "id": "inf9",
+        "area": "9. Direct Incident Cooperation & Clean Exit",
+        "requirement": "Immediate breach notice + forensic IOCs enabling direct police/IPC/OIPC/CAI filings; clean data export and verified wiping on termination.",
+        "evidence": "Incident-response SLA clause and exit-destruction certificate commitment.",
+        "red_flag": "Vendor controls all external breach communications exclusively."
+      }
+    ],
+    "roles": [
+      {
+        "role": "Educational Public Body / Institution",
+        "cite": "ON FIPPA/MFIPPA; BC FIPPA; AB POPA; QC CQLR c. A-2.1",
+        "desc": "Holds legal custody or control over student, minor, employee, and institutional records. Cannot outsource accountability to SIS/edtech vendors; must run PIAs, manage vendor oversight, and meet mandatory breach-reporting rules."
+      },
+      {
+        "role": "EdTech / Service Provider (Agent/Processor)",
+        "cite": "Provincial Privacy Acts (e.g., AB POPA / ON FIPPA/MFIPPA / QC Law 25)",
+        "desc": "Handles institutional personal information solely to deliver contracted educational or IT services. Must implement equivalent security safeguards, bind subcontractors, prohibit secondary/ad use, and escalate breaches promptly."
+      },
+      {
+        "role": "Principal Investigator / Research Team & REB",
+        "cite": "TCPS 2 (2022); Tri-Agency RDM; STRAC / NSGRP",
+        "desc": "Stewards human-participant data, biological materials, and sensitive dual-use technologies under REB approval, Data Management Plans, Indigenous community agreements, and federal research-security attestations."
+      }
+    ],
+    "contract_clauses": [
+      "Strict Custody, Purpose Limit & Zero Data Sale: Declares data remains under institutional custody/control, limits use strictly to contracted education/research delivery, and forbids selling or ad-profiling student data.",
+      "Just-in-Time Support & Subprocessor Flow-Down: Prohibits always-on remote support tunnels, mandates MFA-logged ticketed access, lists all subcontractors/regions, and flows identical privacy/security duties downstream.",
+      "Prompt Breach Notice & Direct Regulator Rights: Requires initial notice within [2–12 hours] plus raw forensic logs/IOCs, and preserves the institution's unrestricted right to notify police, IPC/OIPC/CAI, and families directly.",
+      "Cross-Border PIA & Data-Residency Support: Discloses exact storage/processing/backup countries and supplies technical documentation required for Quebec Law 25, ON FIPPA/MFIPPA, BC FIPPA, or AB POPA PIAs.",
+      "Zero AI Training & Automated-Decision Disclosure: Prohibits training commercial models on institutional inputs/outputs, sets auto-purge timers for drafts/audio, and discloses any embedded automated scoring/decision logic.",
+      "Audit Rights, Insurance & Verified Destruction: Delivers annual SOC 2 Type II / ISO 27001 reports, confirms cyber-insurance limits, and mandates encrypted full export plus written certificates of destruction at contract end."
+    ],
+    "vendor_register": [
+      "Student Information System (SIS) & Registrar ERP",
+      "Learning Management System (LMS) & Classroom App Plugins",
+      "Outsourced IT / Managed Service Provider & Identity SSO",
+      "Enterprise Generative AI, Transcription & Accessibility Tools",
+      "Research Data Repositories, HPC Clouds & Survey Platforms",
+      "Parent/Student Messaging, Emergency Alert & Payment Portals",
+      "Cloud Backup, SIEM & Vulnerability-Scanning Providers"
+    ]
+  },
+  "breach_playbook": {
+    "posting_note": "Keep a printed emergency sheet with the Superintendent/Principal, CIO, Privacy Officer, Campus Safety, and VP Research. If campus networks or M365 are encrypted, rely on out-of-band mobile/SMS channels.",
+    "escalation_fields": [
+      "Chief Privacy Officer / Access & Privacy Lead",
+      "CIO / Director of IT & Campus SOC (24/7)",
+      "Legal Counsel, Cyber Insurer Hotline & Local Police",
+      "VP Research / Research Security Office (if lab or grant data)"
+    ],
+    "steps": [
+      {
+        "number": 1,
+        "title": "Contain Campus, Lab & Vendor Access (Minutes 0–60)",
+        "actions": [
+          "Ransomware/intrusion: isolate impacted VLANs/subnets (separating labs, OT, SIS, and payroll), disable compromised SSO accounts, and keep affected servers powered/isolated — do NOT wipe or overwrite forensic logs.",
+          "Third-party SIS/edtech breach: revoke vendor support/API tokens immediately where possible, freeze automated sync feeds, demand full timestamped access logs and IOCs in writing, and confirm scope independently.",
+          "Verify offline/immutable backup status before deciding recovery sequence; check whether any sensitive/regulated research datasets (STRAC, TCPS 2, health, Indigenous) are affected."
+        ]
+      },
+      {
+        "number": 2,
+        "title": "Coordinate Direct Escalation (Never Outsource Notices)",
+        "actions": [
+          "Notify the Privacy Officer, CIO, executive leadership, legal counsel, cyber insurer breach coach, and — where criminal extortion or theft occurred — local police directly (key lesson from the 2025 IPC PowerSchool report).",
+          "Engage CANARIE / CanSSOC and provincial NREN security contacts to share anonymized indicators and access peer incident support.",
+          "If sensitive research or foreign-interference concerns arise, loop in the Research Security Office and granting agency compliance desk."
+        ]
+      },
+      {
+        "number": 3,
+        "title": "Meet Provincial Breach-Notification Clocks",
+        "actions": [
+          "Ontario: FIPPA bodies (universities/colleges/ministries) report RROSH breaches to IPC and affected individuals (in force July 1, 2025). MFIPPA school boards align now ahead of January 1, 2027 mandatory rules (Bill 97, Sched. 11).",
+          "British Columbia (FIPPA s. 36.3): Notify affected individuals and OIPC BC without unreasonable delay where significant harm could reasonably result.",
+          "Alberta (POPA): Notify affected individuals, the Minister, and OIPC AB for real risk of significant harm.",
+          "Quebec (Law 25): Notify CAI and affected individuals promptly for risk of serious injury; verify cross-border vendor notice commitments."
+        ]
+      },
+      {
+        "number": 4,
+        "title": "Secondary Extortion Watch, Remediation & Logging",
+        "actions": [
+          "Treat extortionists' 'deletion promises' as unreliable — as the May 2025 PowerSchool secondary demands proved, monitor dark-web/direct-threat vectors and brief families/staff on phishing follow-ups.",
+          "Eliminate root causes (e.g., always-on support tunnels, over-retained SINs/health fields, unsegmented labs), refresh PIAs, and rotate credentials/API keys.",
+          "Record EVERY privacy/confidentiality incident in the internal register (minimum 5 years under Quebec Law 25; maintain multi-year audit readiness across ON/BC/AB)."
+        ]
+      }
+    ],
+    "march1_note": "Log ALL privacy breaches and cybersecurity incidents involving student, staff, or research data — including single misdirected report cards, lost USBs, or contained edtech events. Quebec Law 25 mandates retaining this register for at least 5 years. NEVER enter student names, grades, medical alerts, or SINs in this log.",
+    "march1_columns": [
+      "Incident Date",
+      "System / Vendor (SIS / LMS / Lab / AI)",
+      "Data Category & Est. Count",
+      "Containment & Police / CanSSOC Action",
+      "Regulator Notice (IPC / OIPC / CAI)",
+      "Family / Student / REB Notice",
+      "Remediation & Retention Expiry"
+    ]
+  },
+  "templates": [
+    {
+      "id": "tpl-edu-privacy-notice",
+      "code": "Template 2A",
+      "title": "Public Student, Family & Researcher Privacy Notice",
+      "usage": "Publish on school board, college, or university websites with zero third-party ad-tracking pixels. Tailor bracketed statutory citation to your province (ON FIPPA/MFIPPA, BC FIPPA, AB POPA, or QC Law 25).",
+      "text": "PUBLIC PRIVACY & DATA GOVERNANCE NOTICE — [INSTITUTION NAME]\n\n1. Our Accountability\n[Institution Name] is legally accountable for personal information in its custody or control under [Ontario FIPPA / MFIPPA / BC FIPPA / Alberta POPA / Quebec Act respecting Access (Law 25)]. Using third-party educational software does not transfer this accountability.\n\n2. What We Collect & How We Protect It\n- Data Minimization: We collect only personal information authorized by law and required for education, student support, safety, employment, or approved research — we avoid unnecessary sensitive identifiers in classroom platforms.\n- Safeguards & Vendor Rules: Systems use MFA, encryption, isolated networks, immutable backups, and written vendor addenda banning ad tracking, commercial data sales, and unauthorized AI model training. Vendor remote support is logged and restricted.\n- Automated / AI Systems Notice (include if applicable): [List any approved automated-decision or AI tools, purpose, human review safeguard, and opt-out/contact option.]\n\n3. Breach Notification, Access & Privacy Complaints\n- If a privacy breach creates a real risk of significant harm / serious injury, we will notify affected individuals and the relevant oversight office directly.\n- Privacy Officer: [Name / Title / Mailing Address / Phone / Email].\n- Oversight Office: You may contact [IPC Ontario (ipc.on.ca) / OIPC BC (oipc.bc.ca) / OIPC Alberta (oipc.ab.ca) / CAI Quebec (cai.gouv.qc.ca)]."
+    },
+    {
+      "id": "tpl-edtech-pledge",
+      "code": "Template 2B",
+      "title": "Educator, Staff & Researcher Privacy / AI Acceptable-Use Pledge",
+      "usage": "Require staff, educators, teaching assistants, and research personnel to complete privacy/phishing orientation and sign annually prior to SIS/LMS or lab-enclave access.",
+      "text": "STUDENT PRIVACY, RESEARCH DATA & AI PLEDGE — [INSTITUTION NAME]\n\n1. Need-to-Know & Minor Protection: I will access student, parent, employee, or research-participant records strictly for authorized duties using my unique login and MFA — never sharing passwords or exporting rosters to personal USBs or consumer cloud drives.\n2. Approved EdTech Only: I will not ask students to create accounts on unapproved free apps or browser extensions that lack institutional privacy review and parent/board authorization.\n3. Generative AI Guardrails: I will NEVER paste identifiable student names, IEPs, grades, medical/accommodation details, HR files, unpublished peer-review manuscripts, or human-participant data into unvetted public AI tools. Approved enterprise AI outputs will be verified by a human before grading or publication.\n4. Research Integrity & Security: Where conducting research, I will follow approved REB/TCPS 2 conditions, institutional Data Management Plans, Indigenous community agreements, and STRAC/NSGRP screening disclosures.\n5. Immediate Incident Reporting: I will report misdirected emails/report cards, lost devices, suspicious logins, or suspected ransomware immediately to [Privacy Officer / IT Desk].\n\nName & Department: ____________________________________\nPrivacy / Research-Security Training Date: ____-__-__\nSignature & Date: ____________________________________"
+    },
+    {
+      "id": "tpl-sis-vendor-letter",
+      "code": "Template 2C",
+      "title": "Annual EdTech / SIS Vendor Security Verification Request",
+      "usage": "Send annually to critical SIS, LMS, and edtech suppliers to close post-PowerSchool governance gaps and document PIA diligence.",
+      "text": "ANNUAL PRIVACY & SECURITY ASSURANCE REQUEST — [INSTITUTION NAME]\n\nDear [Vendor Privacy / Security Lead],\n\nTo fulfill our statutory oversight obligations under provincial privacy legislation, please provide written confirmation and supporting evidence within 15 business days for [Product Name]:\n\n1. Support Access: Confirm 'always-on' remote access to our tenant is disabled, MFA-protected, IP-restricted, ticket-approved, and logged per named technician.\n2. Subprocessors & Regions: Attach your current subprocessor register, including all hosting regions and remote-support countries.\n3. Independent Audit: Attach your latest SOC 2 Type II, ISO/IEC 27001, or CAN/DGSI 104 report (with bridge letter if >12 months old).\n4. Data Minimization & Deletion: Confirm retention/auto-purge controls, zero ad-tracking pixels or commercial data sale, and zero training of commercial AI models on our data.\n5. Incident Cooperation: Confirm 24/7 incident-notification contacts, forensic log retention (12+ months), and commitment to deliver raw IOCs enabling direct notice to police, regulators, and families.\n\nReturn responses to: [Privacy Officer / CIO Email] | Due Date: [YYYY-MM-DD]"
+    },
+    {
+      "id": "tpl-strac-preflight",
+      "code": "Template 2D",
+      "title": "STRAC / NRO & Tri-Agency RDM Grant Pre-Submission Checklist",
+      "usage": "Attach to internal grant routing files before submitting CIHR, NSERC, SSHRC, or CFI applications involving advanced tech, partnerships, or human-participant data.",
+      "text": "RESEARCH SECURITY & DATA GOVERNANCE PRE-SUBMISSION CHECKLIST\n\nProject Title: [Title] | Grant Program: [CIHR / NSERC / SSHRC / CFI / Other]\nPrincipal Investigator: [Name] | Submission Deadline: [YYYY-MM-DD]\n\n[ ] Sensitive Technology Check: Assessed whether project ADVANCES (not merely uses) any area on the official Sensitive Technology Research Areas (STRA) list.\n[ ] Named Research Organizations (NRO) Check: Screened PI, co-applicants, collaborators, and funders/in-kind donors against the official NRO list (policy effective May 1, 2024).\n[ ] Formal Attestations: All required team attestations signed and archived with the Research Security Office.\n[ ] NSGRP Risk Assessment Form (RAF): Completed if applying to a partnered program requiring national-security review, with concrete cyber/IP/travel mitigations.\n[ ] Tri-Agency RDM / DMP: Data Management Plan prepared identifying encrypted storage, backup, access rules, and repository deposit pathway.\n[ ] TCPS 2 (2022) & Indigenous Governance: REB ethics submission filed (if human participants/secondary linkage) and Chapter 9 / OCAP® community agreements verified where applicable."
+    },
+    {
+      "id": "tpl-family-breach-notice",
+      "code": "Template 2E",
+      "title": "Student / Family Privacy Breach Notification Template",
+      "usage": "Adapt with legal counsel and Privacy Officer for timely, plain-English notices following an SIS/edtech or campus breach posing a risk of significant harm or serious injury.",
+      "text": "IMPORTANT PRIVACY NOTICE — [SCHOOL BOARD / INSTITUTION NAME]\n\nDate: [YYYY-MM-DD] | Reference: [Internal Incident ID]\n\nWe are writing to inform you directly about a privacy incident involving [System / Vendor Name] that may affect personal information belonging to [you / your child].\n\n1. What Happened & When: [Concise plain-English summary of event, date discovered, and whether a third-party vendor was involved.]\n2. Information Involved: [List exact confirmed categories only — e.g., name, student ID, contact details — and note sensitive fields NOT affected.]\n3. Steps We Have Taken: [Isolation, vendor token revocation, police engagement, forensic review, regulator notice — e.g., IPC ON / OIPC BC / OIPC AB / CAI QC.]\n4. What You Can Do: [Specific protective steps: monitor for phishing referencing the school name, change reused passwords, credit monitoring if SIN/financial data affected — warn families never to share MFA codes.]\n5. Questions & Your Right to Complain: Contact our Privacy Officer at [Phone / Email / Address]. You also have the right to file a complaint with [Name & URL of Provincial Privacy Commissioner]."
+    }
+  ],
+  "funding": {
+    "mode": "programs",
+    "as_of": "2026-12-23",
+    "attribution": {
+      "title": "Canadian Research, Infrastructure & Cyber Enablement Portal Directory",
+      "author": "EyeEh Reference Directory",
+      "author_url": "https://eyeeh.ca/knowledge/",
+      "note": "Official Canadian granting-council, research-infrastructure, and NREN portals only. EyeEh does not fabricate award totals or claim unverified intake dates; confirm current competitions, deadlines, and research-security eligibility directly at each official portal."
+    },
+    "summary": {
+      "programs_total": 7,
+      "policies_count": 3,
+      "opportunities_count": 3,
+      "sources_count": 15
+    },
+    "policies": [
+      {
+        "id": "POL-STRAC-2024",
+        "name": "Policy on Sensitive Technology Research and Affiliations of Concern (STRAC)",
+        "date": "2024-05-01",
+        "description": "Applies to CIHR, NSERC, SSHRC, and CFI grants advancing listed Sensitive Technology Research Areas where researchers hold affiliations with Named Research Organizations.",
+        "note": "Mandatory attestations apply across eligible grant submissions.",
+        "url": "https://science.gc.ca/site/science/en/safeguarding-your-research/guidelines-and-tools-implement-research-security/sensitive-technology-research-and-affiliations-concern"
+      },
+      {
+        "id": "POL-RDM-TRI",
+        "name": "Tri-Agency Research Data Management (RDM) Policy",
+        "date": "2026-12-23",
+        "description": "Requires institutional RDM strategies and progressive rollout of Data Management Plans (DMPs) and recognized repository deposits, respecting Indigenous data governance.",
+        "note": "Check individual funding opportunity guides for DMP/deposit requirements.",
+        "url": "https://science.gc.ca/site/science/en/interagency-research-funding/policies-and-guidelines/research-data-management/tri-agency-research-data-management-policy"
+      },
+      {
+        "id": "POL-CANARIE-CIP",
+        "name": "CANARIE Cybersecurity Initiatives Program (CIP)",
+        "date": "2026-12-23",
+        "description": "Federally supported NREN initiative equipping Canadian higher-education and research institutions with CIRA DNS Firewall, CanSSOC shared threat feeds, and National Cybersecurity Assessments.",
+        "note": "Delivered in coordination with provincial/territorial NREN partners.",
+        "url": "https://www.canarie.ca/cybersecurity/"
+      }
+    ],
+    "opportunities": [
+      {
+        "id": "OPP-EDU-01",
+        "program_id": "PROG-MITACS",
+        "program_name": "Mitacs Accelerate",
+        "name": "Academic-Industry Research Internships",
+        "status": "Rolling advisor-guided intake",
+        "soi": null,
+        "deadline": "Ongoing (check Mitacs advisor)",
+        "amount_range": "Varies by internship units & partner match",
+        "terms": "Co-funded internships linking students/postdocs at Canadian institutions with industry or community partners.",
+        "checked": "2026-12-23 (portal verified)",
+        "action": "Engage a Mitacs Business Development representative and verify research-security screening.",
+        "source": {
+          "label": "Mitacs Accelerate portal",
+          "url": "https://www.mitacs.ca/our-programs/accelerate/",
+          "kind": "Official program portal"
+        }
+      },
+      {
+        "id": "OPP-EDU-02",
+        "program_id": "PROG-ALLIANCE",
+        "program_name": "Digital Research Alliance of Canada",
+        "name": "Resource Allocation Competitions (ARC Compute & Storage)",
+        "status": "Annual & rapid-access cycles",
+        "soi": null,
+        "deadline": "Check annual RAC schedule",
+        "amount_range": "In-kind compute & storage allocations",
+        "terms": "National advanced research computing, RDM repository, and research software support for eligible Canadian faculty.",
+        "checked": "2026-12-23 (portal verified)",
+        "action": "Confirm active Rapid Access or Annual RAC dates and data-classification suitability.",
+        "source": {
+          "label": "Digital Research Alliance of Canada",
+          "url": "https://www.alliancecan.ca/en",
+          "kind": "Official program portal"
+        }
+      },
+      {
+        "id": "OPP-EDU-03",
+        "program_id": "PROG-CANARIE-CIP",
+        "program_name": "CANARIE CIP",
+        "name": "Campus Cybersecurity Defences via NREN",
+        "status": "Institutional onboarding via NREN partner",
+        "soi": null,
+        "deadline": "Ongoing institutional enrollment",
+        "amount_range": "Federally funded shared-service eligibility",
+        "terms": "Eligible higher-ed and research institutions can deploy CIRA DNS Firewall, CanSSOC feeds, and NCA benchmarking.",
+        "checked": "2026-12-23 (portal verified)",
+        "action": "Contact your provincial/territorial NREN partner to confirm eligible services.",
+        "source": {
+          "label": "CANARIE Cybersecurity portal",
+          "url": "https://www.canarie.ca/cybersecurity/",
+          "kind": "Official program portal"
+        }
+      }
+    ],
+    "programs": [
+      {
+        "id": "PROG-NSERC",
+        "name": "NSERC (Federal Natural Sciences Granting Council)",
+        "agency": "NSERC",
+        "focus": "Fundamental and partnered research grants across natural sciences, computing, cybersecurity, and technical discovery.",
+        "terms": "Check STRAC/NRO and NSGRP Risk Assessment Form requirements on eligible partnered calls.",
+        "url": "https://nserc-crsng.canada.ca/en"
+      },
+      {
+        "id": "PROG-CIHR",
+        "name": "CIHR (Canadian Institutes of Health Research)",
+        "agency": "CIHR",
+        "focus": "Health, biomedical, clinical-data, and health-informatics research grants via ResearchNet.",
+        "terms": "TCPS 2 (2022), Tri-Agency RDM, and STRAC/NRO compliance apply where triggered.",
+        "url": "https://cihr-irsc.gc.ca/"
+      },
+      {
+        "id": "PROG-SSHRC",
+        "name": "SSHRC (Social Sciences and Humanities Research Council)",
+        "agency": "SSHRC",
+        "focus": "Social science, humanities, digital governance, privacy policy, and AI-society research grants.",
+        "terms": "Review Tri-Agency RDM, TCPS 2 (2022), and applicable research-security policies.",
+        "url": "https://sshrc-crsh.canada.ca/en/"
+      },
+      {
+        "id": "PROG-CFI",
+        "name": "Canada Foundation for Innovation (CFI)",
+        "agency": "CFI",
+        "focus": "Research infrastructure investments including labs, secure data enclaves, and high-performance computing assets.",
+        "terms": "Institutional co-funding and research-security attestations (STRAC/NSGRP) apply.",
+        "url": "https://www.innovation.ca/"
+      },
+      {
+        "id": "PROG-CANARIE-CIP",
+        "name": "CANARIE — Cybersecurity Initiatives Program",
+        "agency": "CANARIE (ISED-funded NREN)",
+        "focus": "National cybersecurity tooling for higher-education and research institutions (CIRA DNS Firewall, CanSSOC, NCA).",
+        "terms": "Enrollment coordinated via provincial/territorial NREN partners.",
+        "url": "https://www.canarie.ca/cybersecurity/"
+      },
+      {
+        "id": "PROG-ALLIANCE",
+        "name": "Digital Research Alliance of Canada",
+        "agency": "The Alliance (DRI)",
+        "focus": "Advanced Research Computing (ARC), Research Data Management (RDM) repositories, and Research Software (RS).",
+        "terms": "Canadian institutional eligibility; NIST CSF-aligned cybersecurity expectations.",
+        "url": "https://www.alliancecan.ca/en"
+      },
+      {
+        "id": "PROG-MITACS",
+        "name": "Mitacs",
+        "agency": "Mitacs",
+        "focus": "Co-funded research internships connecting students, postdocs, and Canadian institutions with industry and community partners.",
+        "terms": "Rolling advisor-led applications; confirm partner matching and research-security review.",
+        "url": "https://www.mitacs.ca/our-programs/accelerate/"
+      }
+    ],
+    "awards": [],
+    "provinces": []
+  },
+  "legal_matrix": [
+    {
+      "rule": "Mandatory RROSH breach reporting, PIAs & IPC oversight (universities/colleges/ministries)",
+      "authorities": "Ontario FIPPA (amended by Bill 194)",
+      "status": "In Force (July 1, 2025)"
+    },
+    {
+      "rule": "Mandatory breach reporting, PIAs & binding IPC order powers (school boards)",
+      "authorities": "Ontario MFIPPA (Bill 97, Schedule 11 — Royal Assent Apr 24, 2026)",
+      "status": "In Force January 1, 2027"
+    },
+    {
+      "rule": "Privacy Management Programs & mandatory breach reporting (schools/universities)",
+      "authorities": "BC FIPPA, ss. 36.2–36.3",
+      "status": "In Force (February 1, 2023)"
+    },
+    {
+      "rule": "No personal-data sales, RROSH notice, automated-system notice & PMPs (1,200 public bodies)",
+      "authorities": "Alberta POPA (Bill 33; replaced FOIP)",
+      "status": "In Force June 11, 2025 (PMPs June 11, 2026)"
+    },
+    {
+      "rule": "Executive accountability, cross-border PIAs, 5-year incident register & prompt CAI notice",
+      "authorities": "Quebec Act respecting Access (CQLR c. A-2.1, amended by Law 25)",
+      "status": "In Full Force"
+    },
+    {
+      "rule": "Institutions cannot outsource accountability for edtech / SIS vendor safeguards",
+      "authorities": "IPC ON PR25-00002 & AB OIPC F2025-IR-02 (PowerSchool, Nov 2025)",
+      "status": "Regulator Precedent"
+    },
+    {
+      "rule": "Human-participant ethics, broad consent repositories & Indigenous Chapter 9",
+      "authorities": "TCPS 2 (2022) — Panel on Research Ethics",
+      "status": "Tri-Agency Funding Condition"
+    },
+    {
+      "rule": "Institutional RDM strategies, DMPs, data deposit & Indigenous data sovereignty",
+      "authorities": "Tri-Agency Research Data Management (RDM) Policy",
+      "status": "Tri-Agency Funding Condition"
+    },
+    {
+      "rule": "Funding bar for sensitive-tech research linked to Named Research Organizations",
+      "authorities": "STRAC Policy (CIHR, NSERC, SSHRC, CFI)",
+      "status": "In Force (May 1, 2024)"
+    },
+    {
+      "rule": "Partnered grant risk assessment & cyber/IP/travel mitigation plans",
+      "authorities": "National Security Guidelines for Research Partnerships (NSGRP)",
+      "status": "Federal Research Security Policy"
+    },
+    {
+      "rule": "NREN campus cybersecurity, DNS Firewall & NIST CSF-aligned DRI safeguards",
+      "authorities": "CANARIE CIP / CanSSOC; Digital Research Alliance of Canada",
+      "status": "National Infrastructure Framework"
+    }
+  ],
+  "decisions": [
+    {
+      "name": "IPC Ontario PowerSchool Report (PR25-00002 / MR25-00002–00026)",
+      "date": "November 17, 2025",
+      "topic": "Accountability Cannot Be Outsourced (3.86M Ontarians)",
+      "summary": "Investigated 20 Ontario school boards and the Ministry of Education. Found weak vendor contracts, 'always-on' remote maintenance access, over-collection of sensitive fields (SINs/health cards), and failure to notify local police directly."
+    },
+    {
+      "name": "Alberta OIPC Investigation Report F2025-IR-02",
+      "date": "November 17–18, 2025",
+      "topic": "PowerSchool Breach — 22 Recommendations (700,000+ Albertans)",
+      "summary": "Found 33 Alberta educational bodies failed s. 38 FOIP security obligations over PowerSchool SIS access. Issued 22 recommendations (6 to educational bodies, 13 to PowerSchool, 3 to the Alberta government)."
+    },
+    {
+      "name": "OPC Canada PowerSchool PIPEDA Oversight Closure",
+      "date": "December 2026",
+      "topic": "Federal PIPEDA Commitments Verified",
+      "summary": "Concluded federal oversight of PowerSchool after verifying implementation of July 2025 Letter of Commitment upgrades covering monitoring, detection, and mitigation controls across a breach affecting 5.2M+ Canadians."
+    },
+    {
+      "name": "Governors of the University of Calgary v. Alberta (IPC)",
+      "date": "2025 ABCA 253 / 350",
+      "topic": "University Research, Teaching Records & Academic Freedom",
+      "summary": "Alberta Court of Appeal clarified the intersection of access/privacy legislation with university research and teaching records, statutory exclusions, and academic freedom."
+    },
+    {
+      "name": "CAI Quebec Incident Registry Policy Update",
+      "date": "May 2025",
+      "topic": "End of Public Named-Organization Incident List",
+      "summary": "The Commission d'acces a l'information ceased publishing named organizations reporting confidentiality incidents publicly, shifting to aggregate statistics — mandatory CAI reporting and 5-year internal registers remain unchanged."
+    }
+  ],
+  "sources": [
+    {
+      "category": "Statute & Bills",
+      "authority": "Government of Ontario (e-Laws)",
+      "title": "FIPPA (R.S.O. 1990, c. F.31) — incl. Bill 194 Provisions",
+      "url": "https://www.ontario.ca/laws/statute/90f31",
+      "note": "Mandatory breach reporting and PIAs effective July 1, 2025 for universities, colleges, and ministries."
+    },
+    {
+      "category": "Statute & Bills",
+      "authority": "Government of Ontario (e-Laws)",
+      "title": "MFIPPA (R.S.O. 1990, c. M.56) — Bill 97 Schedule 11 Amendments",
+      "url": "https://www.ontario.ca/laws/statute/90m56",
+      "note": "School board & municipal mandatory breach reporting, PIAs & IPC order powers take force Jan 1, 2027."
+    },
+    {
+      "category": "Statute & Bills",
+      "authority": "Government of Alberta",
+      "title": "Protection of Privacy Act (POPA, Bill 33)",
+      "url": "https://www.alberta.ca/protection-of-privacy-act",
+      "note": "Replaced FOIP June 11, 2025 (PMPs June 11, 2026); covers school boards, colleges, and universities."
+    },
+    {
+      "category": "Statute & Bills",
+      "authority": "OIPC BC",
+      "title": "Office of the Information and Privacy Commissioner for BC (FIPPA)",
+      "url": "https://www.oipc.bc.ca/",
+      "note": "Mandatory breach reporting (s. 36.3) and Privacy Management Programs (s. 36.2) since Feb 1, 2023."
+    },
+    {
+      "category": "Regulator Reports",
+      "authority": "IPC Ontario",
+      "title": "IPC Ontario — Education & PowerSchool Privacy Investigation Reports",
+      "url": "https://www.ipc.on.ca/",
+      "note": "Home for Nov 17, 2025 PowerSchool report (PR25-00002) and Bill 194 / Bill 97 breach-reporting guides."
+    },
+    {
+      "category": "Regulator Reports",
+      "authority": "OIPC Alberta",
+      "title": "OIPC Alberta — POPA Guidance & F2025-IR-02",
+      "url": "https://oipc.ab.ca/",
+      "note": "Home for PowerSchool Investigation Report F2025-IR-02 (Nov 2025) and POPA breach forms."
+    },
+    {
+      "category": "Regulator Reports",
+      "authority": "CAI Quebec",
+      "title": "Commission d'acces a l'information du Quebec (Public Bodies / Law 25)",
+      "url": "https://www.cai.gouv.qc.ca/",
+      "note": "Public-body Access Act governance, 5-year incident registers, and cross-border PIA guides."
+    },
+    {
+      "category": "Regulator Reports",
+      "authority": "OPC Canada",
+      "title": "Office of the Privacy Commissioner of Canada",
+      "url": "https://www.priv.gc.ca/",
+      "note": "Federal PIPEDA private-sector edtech oversight (incl. PowerSchool Dec 2026 commitment review)."
+    },
+    {
+      "category": "Research Ethics",
+      "authority": "Panel on Research Ethics",
+      "title": "TCPS 2 (2022) — Tri-Council Policy Statement on Human Research",
+      "url": "https://ethics.gc.ca/eng/policy-politique_tcps2-eptc2_2022.html",
+      "note": "Respect for Persons, Welfare, Justice, broad consent repositories, and Indigenous Chapter 9."
+    },
+    {
+      "category": "Research Policy",
+      "authority": "Government of Canada (Science.gc.ca)",
+      "title": "Tri-Agency Research Data Management (RDM) Policy",
+      "url": "https://science.gc.ca/site/science/en/interagency-research-funding/policies-and-guidelines/research-data-management/tri-agency-research-data-management-policy",
+      "note": "Institutional RDM strategies, DMPs, repository deposits, and Indigenous data sovereignty."
+    },
+    {
+      "category": "Research Security",
+      "authority": "Government of Canada (Science.gc.ca)",
+      "title": "Policy on Sensitive Technology Research & Affiliations of Concern (STRAC)",
+      "url": "https://science.gc.ca/site/science/en/safeguarding-your-research/guidelines-and-tools-implement-research-security/sensitive-technology-research-and-affiliations-concern",
+      "note": "Effective May 1, 2024; houses STRA and Named Research Organizations (NRO) lists."
+    },
+    {
+      "category": "Research Security",
+      "authority": "Government of Canada (Science.gc.ca)",
+      "title": "National Security Guidelines for Research Partnerships (NSGRP)",
+      "url": "https://science.gc.ca/site/science/en/safeguarding-your-research/guidelines-and-tools-implement-research-security/national-security-guidelines-research-partnerships",
+      "note": "Includes the mandatory Risk Assessment Form (RAF) for partnered grant applications."
+    },
+    {
+      "category": "Cyber & DRI",
+      "authority": "CANARIE",
+      "title": "CANARIE Cybersecurity Initiatives Program (CIP)",
+      "url": "https://www.canarie.ca/cybersecurity/",
+      "note": "NREN CIRA DNS Firewall, CanSSOC shared threat feeds, and National Cybersecurity Assessments."
+    },
+    {
+      "category": "Cyber & DRI",
+      "authority": "Digital Research Alliance of Canada",
+      "title": "Digital Research Alliance of Canada (ARC, RDM & Cyber)",
+      "url": "https://www.alliancecan.ca/en",
+      "note": "National digital research infrastructure federation operating NIST CSF-aligned safeguards."
+    },
+    {
+      "category": "Funding Agencies",
+      "authority": "NSERC / CIHR / SSHRC / CFI / Mitacs",
+      "title": "NSERC Official Granting Portal",
+      "url": "https://nserc-crsng.canada.ca/en",
+      "note": "See also cihr-irsc.gc.ca, sshrc-crsh.canada.ca/en/, innovation.ca, and mitacs.ca/our-programs/accelerate/."
+    }
+  ]
+}

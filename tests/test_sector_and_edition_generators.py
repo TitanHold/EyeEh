@@ -353,12 +353,21 @@ class TestPrimaryNavShell(unittest.TestCase):
 
         sitemap = (REPO_ROOT / "site" / "sitemap.xml").read_text(encoding="utf-8")
         locs = re.findall(r"<loc>([^<]+)</loc>", sitemap)
-        self.assertEqual(len(locs), 17)
+        self.assertEqual(len(locs), 23)
         self.assertNotIn("https://eyeeh.ca/sectors/custom/", locs)
         self.assertNotIn("https://eyeeh.ca/region-unavailable/", locs)
         self.assertIn("https://eyeeh.ca/sectors/", locs)
         self.assertIn("https://eyeeh.ca/knowledge/", locs)
-        self.assertIn("https://eyeeh.ca/knowledge/medical-it/", locs)
+        for kb_slug in (
+            "medical-it",
+            "financial-services",
+            "public-sector",
+            "legal-accounting",
+            "energy-utilities",
+            "telecom-msp",
+            "education-research",
+        ):
+            self.assertIn(f"https://eyeeh.ca/knowledge/{kb_slug}/", locs)
         self.assertIn("https://eyeeh.ca/builder/", locs)
 
         headers = (REPO_ROOT / "site" / "_headers").read_text(encoding="utf-8")
@@ -371,6 +380,12 @@ class TestPrimaryNavShell(unittest.TestCase):
             "https://eyeeh.ca/sectors/",
             "https://eyeeh.ca/knowledge/",
             "https://eyeeh.ca/knowledge/medical-it/",
+            "https://eyeeh.ca/knowledge/financial-services/",
+            "https://eyeeh.ca/knowledge/public-sector/",
+            "https://eyeeh.ca/knowledge/legal-accounting/",
+            "https://eyeeh.ca/knowledge/energy-utilities/",
+            "https://eyeeh.ca/knowledge/telecom-msp/",
+            "https://eyeeh.ca/knowledge/education-research/",
             "https://eyeeh.ca/builder/",
             "https://data.eyeeh.ca/v1/status.json",
         ):

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>EyeEh — Education &amp; Research IT, Privacy &amp; Research Security Knowledgebase</title>
+  <meta name="description" content="Plain-English Canadian K-12, post-secondary, and research-lab toolkit — covering FIPPA/MFIPPA, AB POPA, BC FIPPA, Quebec Law 25, TCPS 2 (2022), Tri-Agency RDM, STRAC/NRO research security, campus/OT isolation, and federal funding portals.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="canonical" href="https://eyeeh.ca/knowledge/education-research/">
+  <meta property="og:site_name" content="EyeEh">
+  <meta property="og:title" content="EyeEh — Education &amp; Research IT, Privacy &amp; Research Security Knowledgebase">
+  <meta property="og:description" content="Plain-English Canadian K-12, post-secondary, and research-lab toolkit — covering FIPPA/MFIPPA, AB POPA, BC FIPPA, Quebec Law 25, TCPS 2 (2022), Tri-Agency RDM, STRAC/NRO research security, campus/OT isolation, and federal funding portals.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://eyeeh.ca/knowledge/education-research/">
+  <meta property="og:locale" content="en_CA">
+  <meta property="og:locale:alternate" content="fr_CA">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="EyeEh — Education &amp; Research IT, Privacy &amp; Research Security Knowledgebase">
+  <meta name="twitter:description" content="Plain-English Canadian K-12, post-secondary, and research-lab toolkit — covering FIPPA/MFIPPA, AB POPA, BC FIPPA, Quebec Law 25, TCPS 2 (2022), Tri-Agency RDM, STRAC/NRO research security, campus/OT isolation, and federal funding portals.">
+  <link rel="alternate" type="application/atom+xml" title="EyeEh Incident Atom Feed" href="https://data.eyeeh.ca/feed.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Service Status RSS 2.0" href="https://data.eyeeh.ca/rss.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Network &amp; BGP Health RSS 2.0" href="https://data.eyeeh.ca/network.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Breaches &amp; Advisories RSS 2.0" href="https://data.eyeeh.ca/breaches.xml">
+  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=13">
+  <link rel="stylesheet" href="/assets/css/editions.css?v=1">
+  <link rel="stylesheet" href="/assets/css/knowledge.css?v=1">
+  <script src="/assets/js/knowledge.js?v=2" defer></script>
+</head>
+<body>
+  <a id="skip-link" href="#main-content" class="skip-link visually-hidden" data-i18n="skip_to_main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <a class="brand-link" href="/">
+          <svg class="brand-mark" width="44" height="28" viewBox="0 0 44 28" aria-hidden="true" focusable="false">
+            <path class="brand-eye-sclera" d="M2 14C8.2 2.6 35.8 2.6 42 14C35.8 25.4 8.2 25.4 2 14Z"/>
+            <circle class="brand-eye-iris" cx="22" cy="14" r="6.9"/>
+            <g transform="translate(22 13.9) scale(0.96)">
+              <path class="brand-eye-leaf" d="M0-5.1L1.1-3.1L2.3-3.6L1.8-1.1L3.4-2.1L3.7-1.1L5.3-0.8L4.7 0.3L5.2 0.9L2.6 2.1L2.9 2.9L0.4 2.5L0.5 5.1H-0.5L-0.4 2.5L-2.9 2.9L-2.6 2.1L-5.2 0.9L-4.7 0.3L-5.3-0.8L-3.7-1.1L-3.4-2.1L-1.8-1.1L-2.3-3.6L-1.1-3.1Z"/>
+            </g>
+            <circle class="brand-eye-glint" cx="25.8" cy="10.2" r="1.05"/>
+          </svg>
+          <span class="brand-wordmark">Eye<span class="brand-wordmark-eh">Eh</span></span>
+        </a>
+        <p id="site-tagline" class="tagline" data-i18n="tagline">Regulated-Industry Knowledgebase</p>
+      </div>
+
+      <nav id="primary-nav" class="site-nav" aria-label="Primary" data-i18n-aria="nav_primary">
+        <button type="button" id="nav-menu-btn" class="nav-menu-btn" popovertarget="nav-menu" aria-controls="nav-menu">
+          <span id="nav-menu-label" data-i18n="nav_menu">Menu</span>
+        </button>
+        <ul id="nav-menu" class="nav-list" popover="auto">
+          <li><a id="nav-status" href="/" class="nav-link" data-i18n="nav_status">Status</a></li>
+          <li><a id="nav-sectors" href="/sectors/" class="nav-link" data-i18n="nav_sectors">Sectors</a></li>
+          <li><a id="nav-network" href="/network/" class="nav-link" data-i18n="nav_network">Network (CA)</a></li>
+          <li><a id="nav-breaches" href="/breaches/" class="nav-link" data-i18n="nav_breaches">Breaches</a></li>
+          <li><a id="nav-knowledge" href="/knowledge/" class="nav-link" data-i18n="nav_knowledge" aria-current="page">Knowledge</a></li>
+          <li><a id="nav-builder" href="/builder/" class="nav-link" data-i18n="nav_builder">Custom Builder</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <div id="lang-switch" class="segmented lang-switch" role="group" aria-label="Language" data-i18n-aria="lang_group">
+          <button type="button" class="lang-btn" data-lang-choice="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang-choice="fr" aria-pressed="false">FR</button>
+        </div>
+        <div id="theme-switch" class="theme-switch segmented" role="group" aria-label="Color theme" data-i18n-aria="theme_group">
+          <button type="button" class="theme-btn" data-theme-choice="system" aria-pressed="true" data-i18n="theme_system">System</button>
+          <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false" data-i18n="theme_light">Light</button>
+          <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false" data-i18n="theme_dark">Dark</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav id="kb-bar" class="edition-bar" aria-label="Regulated-industry knowledgebases">
+    <div class="container edition-bar-inner">
+      <ul class="edition-bar-list" role="list">
+          <li><a class="edition-chip" href="/knowledge/" data-i18n="kb_all_industries">All Industries</a></li>
+          <li><a class="edition-chip" href="/knowledge/medical-it/"><span class="edition-chip-code" aria-hidden="true">HC</span><span class="edition-chip-name">Medical IT, PHIPA &amp; Clinical AI</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/financial-services/"><span class="edition-chip-code" aria-hidden="true">FS</span><span class="edition-chip-name">Financial Services &amp; Fintech IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/public-sector/"><span class="edition-chip-code" aria-hidden="true">PS</span><span class="edition-chip-name">Public Sector &amp; Municipal IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/legal-accounting/"><span class="edition-chip-code" aria-hidden="true">PR</span><span class="edition-chip-name">Legal, Accounting &amp; Advisory IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/energy-utilities/"><span class="edition-chip-code" aria-hidden="true">EU</span><span class="edition-chip-name">Energy, Utilities &amp; OT Cyber</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/telecom-msp/"><span class="edition-chip-code" aria-hidden="true">TM</span><span class="edition-chip-name">Telecom, MSP &amp; Cloud Providers</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/education-research/" aria-current="page"><span class="edition-chip-code" aria-hidden="true">ER</span><span class="edition-chip-name">Education &amp; Research IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main id="main-content" class="container main-content" tabindex="-1" data-kb-mode="guide" data-kb-slug="education-research" data-kb-title="Education &amp; Research" data-kb-data="/assets/data/kb-education-research.json">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/" data-i18n="bc_home">EyeEh</a></li>
+        <li><a href="/knowledge/" data-i18n="bc_knowledge">Knowledgebase</a></li>
+        <li><a id="bc-kb-current" href="/knowledge/education-research/" aria-current="page">Education &amp; Research</a></li>
+      </ol>
+    </nav>
+
+    <section class="kb-hero" aria-labelledby="page-title">
+      <div class="kb-hero-top">
+        <div class="sector-hero-title-row">
+          <span class="sector-code" aria-hidden="true">ER</span>
+          <h1 id="page-title" class="page-heading">Education &amp; Research IT, Privacy &amp; Research Security Knowledgebase</h1>
+        </div>
+        <div class="kb-hero-actions">
+          <a id="kb-live-sector-btn" class="btn btn-small btn-secondary" href="/sectors/education-research/" data-label-en="Live Education &amp; Research Status →" data-label-fr="État éducation et recherche en direct →">Live Education &amp; Research Status →</a>
+          <button type="button" id="kb-print-btn" class="btn btn-small btn-primary" data-i18n="btn_print">Print / Save PDF</button>
+        </div>
+      </div>
+      <p class="sector-tagline">Plain-English Canadian K-12, post-secondary, and research-lab toolkit — covering FIPPA/MFIPPA, AB POPA, BC FIPPA, Quebec Law 25, TCPS 2 (2022), Tri-Agency RDM, STRAC/NRO research security, campus/OT isolation, and federal funding portals.</p>
+      <p class="kb-edition-meta">v1 — Verified Canadian Edition (Bill 194 / Bill 97 / AB POPA / STRAC / PowerSchool Reports, Dec 2026) &middot; <span data-i18n="kb_meta_local">Browser-local interactive tools (zero uploads)</span></p>
+      <p class="kb-disclaimer-banner" data-i18n="kb_disclaimer">Informational context only — not legal, medical, financial, or regulatory advice. EyeEh does not certify compliance and is not affiliated with any monitored vendor, regulator, or funding agency. Always verify current statutes, proclamations, policies, and program deadlines at official primary sources.</p>
+    </section>
+
+    <div class="kb-tabs-wrap">
+      <div id="kb-tablist" class="kb-tablist" role="tablist" aria-label="Education &amp; Research IT, Privacy &amp; Research Security Knowledgebase sections">
+        <button type="button" role="tab" id="tab-overview" class="kb-tab" aria-selected="true" aria-controls="panel-overview" data-tab="overview">Overview &amp; 8 Modules</button>
+        <button type="button" role="tab" id="tab-assessment" class="kb-tab" aria-selected="false" aria-controls="panel-assessment" data-tab="assessment" tabindex="-1">5-Min Self-Assessment</button>
+        <button type="button" role="tab" id="tab-vendor" class="kb-tab" aria-selected="false" aria-controls="panel-vendor" data-tab="vendor" tabindex="-1">EdTech &amp; Cloud Sign-Off</button>
+        <button type="button" role="tab" id="tab-breach" class="kb-tab" aria-selected="false" aria-controls="panel-breach" data-tab="breach" tabindex="-1">Breach &amp; Research Playbook</button>
+        <button type="button" role="tab" id="tab-funding" class="kb-tab" aria-selected="false" aria-controls="panel-funding" data-tab="funding" tabindex="-1">Research Funding Portals</button>
+        <button type="button" role="tab" id="tab-legal" class="kb-tab" aria-selected="false" aria-controls="panel-legal" data-tab="legal" tabindex="-1">Legal &amp; Sources</button>
+      </div>
+    </div>
+
+    <div id="kb-error" class="banner banner-stale" role="alert" hidden>
+      <p class="banner-title">Unable to load knowledgebase dataset. Refresh the page or read the static summary below.</p>
+    </div>
+
+    <section id="panel-overview" class="kb-panel" role="tabpanel" aria-labelledby="tab-overview" data-panel="overview"></section>
+    <section id="panel-assessment" class="kb-panel" role="tabpanel" aria-labelledby="tab-assessment" data-panel="assessment" hidden></section>
+    <section id="panel-vendor" class="kb-panel" role="tabpanel" aria-labelledby="tab-vendor" data-panel="vendor" hidden></section>
+    <section id="panel-breach" class="kb-panel" role="tabpanel" aria-labelledby="tab-breach" data-panel="breach" hidden></section>
+    <section id="panel-funding" class="kb-panel" role="tabpanel" aria-labelledby="tab-funding" data-panel="funding" hidden></section>
+    <section id="panel-legal" class="kb-panel" role="tabpanel" aria-labelledby="tab-legal" data-panel="legal" hidden></section>
+
+    <section id="kb-attribution" class="kb-attribution" aria-labelledby="kb-attribution-heading">
+      <h2 id="kb-attribution-heading">Sources &amp; Attribution</h2>
+      <ul id="kb-attribution-list">
+        <li>Operational modules, assessment items, edtech sign-off sheet, breach playbook, and governance templates compiled by EyeEh from official Canadian primary sources as of 2026-12-23.</li><li>Provincial privacy effective-date notes: Ontario FIPPA mandatory breach reporting &amp; PIAs (Bill 194) took effect July 1, 2025; Ontario Bill 97 Schedule 11 extends similar mandates to MFIPPA school boards effective January 1, 2027. Alberta POPA (Bill 33) took effect June 11, 2025 (Privacy Management Programs June 11, 2026). BC FIPPA ss. 36.2–36.3 took effect February 1, 2023.</li><li>Federal research security note: The Policy on Sensitive Technology Research and Affiliations of Concern (STRAC) took effect May 1, 2024 across CIHR, NSERC, SSHRC, and CFI grants.</li><li>Informational context only — not legal, ethics, or financial advice. EyeEh is not affiliated with any monitored institution, edtech vendor, granting agency, or regulator.</li>
+      </ul>
+    </section>
+
+    <noscript>
+      <div class="card noscript-card">
+        <h2>Education &amp; Research IT, Privacy &amp; Research Security Knowledgebase Summary</h2>
+        <p>Across Canada, school boards, colleges, universities, and research institutes — not third-party Student Information System (SIS) or cloud vendors — remain legally accountable for student, minor, employee, and participant personal information. As the November 2025 Ontario IPC and Alberta OIPC PowerSchool investigation reports underscored, you can outsource educational software, but you cannot outsource legal accountability.</p>
+        <h3>8 Core Campus, School Board &amp; Research Lab Modules</h3>
+        <ul>
+          <li><strong>1. Provincial K-12 &amp; Post-Secondary Privacy Laws (ON / BC / AB / QC)</strong> (ON FIPPA/MFIPPA; BC FIPPA; AB POPA; QC Law 25 (CQLR c. A-2.1)): Public schools, school boards, CEGEPs, colleges, and universities fall under strict provincial public-sector privacy regimes — with mandatory breach reporting rolling out nationwide.</li>
+          <li><strong>2. EdTech &amp; SIS Vendor Oversight (Post-PowerSchool Lessons)</strong> (IPC ON PR25-00002 (Nov 2025); AB OIPC F2025-IR-02 (Nov 2025)): Legacy support tunnels and boilerplate contracts exposed millions of student records in 2024–2025 — vendor accountability must be verifiable, not assumed.</li>
+          <li><strong>3. TCPS 2 (2022) Human-Participant Research Ethics</strong> (TCPS 2 (2022); Panel on Research Ethics (ethics.gc.ca)): Research involving human participants, biological materials, or linked secondary datasets requires Research Ethics Board (REB) oversight anchored in three core principles.</li>
+          <li><strong>4. Tri-Agency Research Data Management (RDM) &amp; Indigenous Sovereignty</strong> (Tri-Agency RDM Policy (CIHR, NSERC, SSHRC)): Publicly funded research must balance open-science reproducibility with secure lifecycle stewardship and Indigenous data governance.</li>
+          <li><strong>5. National Security Guidelines (NSGRP), STRA &amp; NRO Policy</strong> (STRAC Policy (May 1, 2024); NSGRP (science.gc.ca)): Dual-use technology research faces mandatory federal screening to prevent foreign interference, unauthorized knowledge transfer, and espionage.</li>
+          <li><strong>6. Campus Ransomware Resilience, Research Labs &amp; OT Isolation</strong> (CANARIE CIP / CanSSOC; Digital Research Alliance of Canada): Open campus networks host thousands of unmanaged student devices alongside irreplaceable lab instruments, building systems, and supercomputing jobs.</li>
+          <li><strong>7. Generative AI Privacy, Teaching Governance &amp; Transparency</strong> (AB POPA; ON FIPPA/MFIPPA; QC Law 25; Institutional AI Policies): Staff, educators, and students pasting essays, IEP records, peer-review manuscripts, or human-participant transcripts into public AI tools breach privacy and IP rules.</li>
+          <li><strong>8. First-Hour Campus Breach, Extortion &amp; Lab Recovery</strong> (ON FIPPA/MFIPPA; BC FIPPA s. 36.3; AB POPA; QC Law 25): Minutes 0–60 decide whether ransomware stops at one lab subnet or paralyzes exams, payroll, and millions of student files — and whether regulators see transparency.</li>
+        </ul>
+        <h3>Canadian Research, Infrastructure &amp; Cyber Enablement Portals (as of 2026-12-23)</h3>
+        <p>7 support program(s), 3 policy commitment(s), and 3 monitored pathway(s). Verify eligibility and deadlines directly at official agency portals.</p>
+        <h3>Authoritative Sources</h3>
+        <ul>
+          <li><a href="https://www.ontario.ca/laws/statute/90f31" rel="noopener noreferrer">FIPPA (R.S.O. 1990, c. F.31) — incl. Bill 194 Provisions</a> &mdash; Government of Ontario (e-Laws)</li>
+          <li><a href="https://www.ontario.ca/laws/statute/90m56" rel="noopener noreferrer">MFIPPA (R.S.O. 1990, c. M.56) — Bill 97 Schedule 11 Amendments</a> &mdash; Government of Ontario (e-Laws)</li>
+          <li><a href="https://www.alberta.ca/protection-of-privacy-act" rel="noopener noreferrer">Protection of Privacy Act (POPA, Bill 33)</a> &mdash; Government of Alberta</li>
+          <li><a href="https://www.oipc.bc.ca/" rel="noopener noreferrer">Office of the Information and Privacy Commissioner for BC (FIPPA)</a> &mdash; OIPC BC</li>
+          <li><a href="https://www.ipc.on.ca/" rel="noopener noreferrer">IPC Ontario — Education &amp; PowerSchool Privacy Investigation Reports</a> &mdash; IPC Ontario</li>
+          <li><a href="https://oipc.ab.ca/" rel="noopener noreferrer">OIPC Alberta — POPA Guidance &amp; F2025-IR-02</a> &mdash; OIPC Alberta</li>
+          <li><a href="https://www.cai.gouv.qc.ca/" rel="noopener noreferrer">Commission d&#x27;acces a l&#x27;information du Quebec (Public Bodies / Law 25)</a> &mdash; CAI Quebec</li>
+          <li><a href="https://www.priv.gc.ca/" rel="noopener noreferrer">Office of the Privacy Commissioner of Canada</a> &mdash; OPC Canada</li>
+          <li><a href="https://ethics.gc.ca/eng/policy-politique_tcps2-eptc2_2022.html" rel="noopener noreferrer">TCPS 2 (2022) — Tri-Council Policy Statement on Human Research</a> &mdash; Panel on Research Ethics</li>
+          <li><a href="https://science.gc.ca/site/science/en/interagency-research-funding/policies-and-guidelines/research-data-management/tri-agency-research-data-management-policy" rel="noopener noreferrer">Tri-Agency Research Data Management (RDM) Policy</a> &mdash; Government of Canada (Science.gc.ca)</li>
+          <li><a href="https://science.gc.ca/site/science/en/safeguarding-your-research/guidelines-and-tools-implement-research-security/sensitive-technology-research-and-affiliations-concern" rel="noopener noreferrer">Policy on Sensitive Technology Research &amp; Affiliations of Concern (STRAC)</a> &mdash; Government of Canada (Science.gc.ca)</li>
+          <li><a href="https://science.gc.ca/site/science/en/safeguarding-your-research/guidelines-and-tools-implement-research-security/national-security-guidelines-research-partnerships" rel="noopener noreferrer">National Security Guidelines for Research Partnerships (NSGRP)</a> &mdash; Government of Canada (Science.gc.ca)</li>
+          <li><a href="https://www.canarie.ca/cybersecurity/" rel="noopener noreferrer">CANARIE Cybersecurity Initiatives Program (CIP)</a> &mdash; CANARIE</li>
+          <li><a href="https://www.alliancecan.ca/en" rel="noopener noreferrer">Digital Research Alliance of Canada (ARC, RDM &amp; Cyber)</a> &mdash; Digital Research Alliance of Canada</li>
+          <li><a href="https://nserc-crsng.canada.ca/en" rel="noopener noreferrer">NSERC Official Granting Portal</a> &mdash; NSERC / CIHR / SSHRC / CFI / Mitacs</li>
+        </ul>
+      </div>
+    </noscript>
+
+    <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-meta">
+        <p><strong data-i18n="footer_updated">Knowledgebase snapshot:</strong> <time id="kb-updated">2026-12-23</time></p>
+        <p class="footer-note" data-i18n="footer_local_only">Interactive checklists stay strictly inside your browser — zero server uploads or cookies.</p>
+      </div>
+      <div class="footer-disclosures">
+        <p id="footer-non-affiliation">
+          <strong>Non-affiliation:</strong> EyeEh is an independent status aggregator and reference hub operated by TitanHold and is not affiliated with, endorsed by, or sponsored by any monitored vendor, regulator, college, or funding agency.
+        </p>
+        <p id="footer-disclaimer" data-i18n="kb_disclaimer">
+          Informational context only &mdash; not legal, medical, financial, or regulatory advice. Verify statutes, proclamations, policies, and program deadlines at official primary sources.
+        </p>
+        <p id="footer-privacy">
+          <strong>Privacy:</strong> This site uses cookieless Cloudflare Web Analytics. No tracking cookies or personal data are collected.
+        </p>
+        <p class="footer-links">
+          <a href="/" data-i18n="nav_status">Status</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/sectors/" data-i18n="nav_sectors">Sectors</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/network/" data-i18n="nav_network">Network (CA)</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/breaches/" data-i18n="nav_breaches">Breaches</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/knowledge/" data-i18n="nav_knowledge">Knowledge</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/builder/" data-i18n="nav_builder">Custom Builder</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="mailto:security@titanhold.ca">security@titanhold.ca</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>+1 (437) 332-1211 (<a href="https://t.me/TitanHoldCA" rel="noopener noreferrer">Telegram TitanHoldCA</a> / Signal)</span>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh" rel="noopener noreferrer">GitHub Repository</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh/blob/main/SECURITY.md" rel="noopener noreferrer">Security Policy</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>MIT License &copy; 2026 Andrew Paolucci</span>
+        </p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

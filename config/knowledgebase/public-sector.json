@@ -1,0 +1,894 @@
+{
+  "schema_version": 1,
+  "slug": "public-sector",
+  "sector_slug": "public-sector",
+  "updated_at": "2026-12-23",
+  "edition_label": "v1 — Verified Canadian Public-Sector Edition (2026-12-23)",
+  "title_en": "Public Sector & Municipal IT Knowledgebase",
+  "title_fr": "Base de connaissances TI du secteur public et municipal",
+  "subtitle_en": "Plain-English CCCS ITSG-33 security controls, Privacy Act / FIPPA / MFIPPA accountability, TBS AI impact assessments, digital accessibility, GC Cloud residency, and municipal ransomware readiness playbook.",
+  "subtitle_fr": "Guide pratique sur les contrôles ITSG-33 du CCC, la Loi sur la protection des renseignements personnels, LAIPVP/LAIMPVP, l'évaluation d'impact algorithmique, l'accessibilité numérique, l'infonuagique souveraine et la résilience municipale face aux rançongiciels.",
+  "attribution_notes": [
+    "Compiled from official primary sources published by the Canadian Centre for Cyber Security (CCCS), Treasury Board of Canada Secretariat (TBS), OPC Canada, IPC Ontario, Ontario e-Laws, Public Safety Canada, FCM, and Parliament of Canada as of 2026-12-23.",
+    "Carefully distinguishes binding statutory rules from phased or upcoming mandates — notably Ontario Bill 194 (FIPPA amendments effective July 1, 2025 vs. original MFIPPA exclusion), Ontario Bill 97 (Royal Assent April 24, 2026; MFIPPA privacy/PIA/RROSH amendments taking effect January 1, 2027), absence of IPC AMPs under FIPPA/MFIPPA, O. Reg. 51/26 scope under EDSTA, and WCAG 2.0/2.1/2.2 legal baselines.",
+    "Informational context only — not legal, procurement, or regulatory advice. EyeEh does not certify compliance and is not affiliated with any government department, municipality, regulator, or funding agency."
+  ],
+  "labels": {
+    "tab_overview": "Overview & Controls",
+    "tab_assessment": "5-Min Self-Assessment",
+    "tab_vendor": "Procurement & IT Audit",
+    "tab_breach": "Incident Playbook & Templates",
+    "tab_funding": "Policy & Support Programs",
+    "tab_legal": "Legal Matrix & Sources",
+    "exec_heading": "Public Accountability & Cyber Risk Brief",
+    "myth_label": "The 'Municipalities & Small Agencies Aren't Targets' Myth",
+    "modules_heading": "8 Core Public-Sector IT, Privacy & AI Modules",
+    "translator_heading": "Director-to-IT Translator",
+    "col_term": "Technical Control / Standard",
+    "col_ask": "Ask Your IT Team / Vendor",
+    "col_red_flag": "Red-Flag Answer",
+    "assessment_heading": "5-Minute Public-Sector Readiness Self-Assessment",
+    "vendor_a_heading": "Part A: Security Control & Residency Evidence",
+    "vendor_b_heading": "Part B: Statutory Public-Sector Role & Scope Map",
+    "vendor_c_heading": "Part C: Mandatory Procurement Clauses & Vendor Register",
+    "signoff_right_label": "CIO / Clerk / Privacy & FOI Lead",
+    "breach_heading": "First-Hour Public-Sector Cyber & Ransomware Playbook",
+    "log_heading": "Internal Privacy Breach & Cyber Incident Register",
+    "log_note": "Log every privacy breach, ransomware event (including encryption-only attacks), misdirected release, and third-party outage internally — Ontario FIPPA institutions must maintain breach records and submit annual reporting to the IPC as of July 1, 2025, and federal institutions must track all material breaches for OPC/TBS reporting. NEVER record citizen SINs, health records, or raw personal identifiers in this summary log.",
+    "templates_heading": "Copy-Ready Governance Templates & Public Notices",
+    "funding_heading": "Public-Sector Cyber, Resilience & Modernization Programs",
+    "decisions_heading": "Verified Incidents, IPC Reports & Legislative Milestones",
+    "sources_heading": "Verified Official Primary Sources"
+  },
+  "executive_brief": {
+    "lead": "Public institutions steward citizen records, emergency services, tax and benefit portals, and essential municipal infrastructure — and remain directly accountable under the federal Privacy Act / Access to Information Act, provincial FIPPA/MFIPPA regimes, and emerging digital-trust statutes even when services run on vendor cloud platforms. Outsourcing hosting or software never transfers statutory accountability from the head of the institution.",
+    "highlights": [
+      {
+        "id": "fed-7day",
+        "stat": "7 Days",
+        "label": "Federal Material Breach Clock",
+        "detail": "Under TBS's Directive on Privacy Practices (Appendix B), federal institutions subject to the Privacy Act must report material privacy breaches to BOTH the OPC and TBS as soon as practically possible and no later than 7 days after determining the breach is material."
+      },
+      {
+        "id": "on-edsta-72h",
+        "stat": "72 Hours",
+        "label": "Ontario O. Reg. 51/26 CCSI Clock",
+        "detail": "Under EDSTA (Bill 194, Sched. 1) O. Reg. 51/26, prescribed entities — school boards, colleges, universities, Group A/B/C public hospitals, UOHI, and children's aid societies — must report critical cyber security incidents to MPBSDP's CISO within 72 hours of confirmation and run biennial maturity assessments."
+      },
+      {
+        "id": "on-fippa-gap",
+        "stat": "FIPPA ≠ MFIPPA",
+        "label": "Ontario Bill 194 Scope & No AMPs",
+        "detail": "FIPPA's mandatory RROSH breach reporting, PIAs, and enhanced IPC orders took effect July 1, 2025. While Bill 194 (2024) excluded MFIPPA, Ontario Bill 97 (Royal Assent April 24, 2026) adds parallel MFIPPA PIA, safeguard, and RROSH breach duties effective January 1, 2027. Neither statute grants IPC Administrative Monetary Penalties (AMPs remain PHIPA-only)."
+      },
+      {
+        "id": "wcag-aia",
+        "stat": "WCAG 2.2 AA",
+        "label": "Practical Accessibility Target",
+        "detail": "Federal ACA regulations reference CAN/ASC-EN 301 549 (WCAG 2.1 AA), while Ontario's AODA (O. Reg. 191/11 s. 14) legally cites WCAG 2.0 AA. Because WCAG is backwards-compatible, targeting WCAG 2.2 AA satisfies both legal floors and reduces cognitive/mobile barriers."
+      }
+    ],
+    "cloud_emr_myth": "Small municipalities, libraries, transit agencies, and regional boards are prime ransomware targets precisely because attackers expect flat networks, shared backups, and tight IT budgets — as demonstrated by the Toronto Public Library (October 2023) and City of Hamilton (February 2024) attacks. And as Ontario's IPC confirmed in MR21-00090, ransomware encryption alone — even without proven data theft — legally constitutes an unauthorized 'use' privacy breach."
+  },
+  "core_modules": [
+    {
+      "id": "itsg33-baseline",
+      "number": 1,
+      "title": "Right-Sizing Security: CCCS Baseline Controls & ITSG-33",
+      "authority": "CCCS ITSG-33; CCCS Baseline Controls (SMOs); EDSTA O. Reg. 51/26",
+      "summary": "Large departments run full ITSG-33 profiles; smaller municipalities and boards should close the 13 CCCS Baseline gaps first.",
+      "points": [
+        "13 CCCS Baseline Controls (80/20 Rule): Small and medium public organizations should prioritize incident response planning, automatic patching, anti-malware, secure configuration, MFA, awareness training, encrypted/tested backups, mobile policies, perimeter/Wi-Fi security, vetted cloud settings, website security, server hardening, and secure media disposal.",
+        "Scaling Up to ITSG-33: Federal departments and larger provincial/crown systems map formal security-control baselines under ITSG-33 (e.g., Annex 4A Profile 1) aligned to risk categorization.",
+        "Ontario EDSTA & O. Reg. 51/26 Check: Confirm whether your entity falls inside O. Reg. 51/26 (school boards, colleges, universities, Group A/B/C public hospitals, UOHI, children's aid societies). Prescribed entities must designate a primary/alternate senior cyber contact, complete biennial maturity assessments (e.g., NIST CSF), and report critical incidents within 72 hours.",
+        "Free CCCS Advisory Support: Use cyber.gc.ca threat feeds, alerts, and self-paced training (such as CYB116S) to stretch limited public-sector budgets without commercial lock-in."
+      ]
+    },
+    {
+      "id": "gc-cloud-residency",
+      "number": 2,
+      "title": "GC Cloud Guardrails, Protected B & Canadian Data Residency",
+      "authority": "TBS Directive on Service and Digital (App. G); CCCS ITSP.50.103",
+      "summary": "Categorize data sensitivity before spinning up cloud accounts and enforce residency guardrails within 30 business days.",
+      "points": [
+        "Security Categorization (ITSP.50.103): Evaluate confidentiality, integrity, and availability injury levels before procurement to assign the right cloud profile — notably PBMM (Protected B, Medium Integrity, Medium Availability) for sensitive citizen or operational data.",
+        "30-Business-Day GC Cloud Guardrails: Federal teams under TBS Directive on Service and Digital Appendix G must implement, validate, and report baseline cloud guardrails within 30 business days of receiving a cloud account (identity, encryption, networking, logging, and data location).",
+        "Canadian Data Residency & Sovereign Controls: Prefer Canadian cloud regions with logical/physical boundary enforcement and document foreign-access risks (such as extrajudicial subpoenas) inside Privacy Impact Assessments before storing sensitive public records outside Canada.",
+        "Prevent Shadow Cloud Accounts: Prohibit departments from putting citizen intake forms, GIS exports, or HR rosters onto personal consumer cloud drives or unvetted free SaaS tools."
+      ]
+    },
+    {
+      "id": "privacy-foi-governance",
+      "number": 3,
+      "title": "Privacy Act, Access to Information, FIPPA & MFIPPA Duties",
+      "authority": "Privacy Act; Access to Information Act; Ontario FIPPA / MFIPPA",
+      "summary": "Public transparency laws require protecting citizen privacy while preserving complete, searchable records for lawful access requests.",
+      "points": [
+        "Federal Privacy Act & ATIA: Protect personal information under Privacy Act safeguards, respond lawfully to Access to Information requests (applying targeted exemptions for third-party/security records), and manage GCKey/portal authentication against credential stuffing (key lesson from the August 2020 CRA/GCKey incidents).",
+        "Ontario FIPPA Post-Bill 194 (July 1, 2025): Provincial institutions must complete written PIAs prior to collecting personal information, maintain explicit reasonable safeguards, report RROSH breaches to the IPC and affected individuals 'as soon as feasible', log breaches internally, and report annually to the IPC.",
+        "Ontario MFIPPA Scope & Bill 97 (Jan 1, 2027): Bill 194 (2024) excluded MFIPPA, but Ontario Bill 97 (Royal Assent April 24, 2026) introduces mandatory PIAs, statutory safeguards, RROSH breach reporting, annual IPC stats, enhanced IPC review powers, and cybersecurity/software FOI exemptions under MFIPPA effective January 1, 2027 (neither FIPPA nor MFIPPA grants IPC AMPs). IPC Report MR21-00090 also confirms ransomware encryption alone is an unauthorized 'use' breach under MFIPPA, alongside O. Reg. 823 s. 3(1) records-security/training duties.",
+        "Records Retention & FOI Preservation: Never let transient chat tools or unarchived contractor email silos destroy public records subject to statutory access requests or litigation holds."
+      ]
+    },
+    {
+      "id": "municipal-ransomware-backups",
+      "number": 4,
+      "title": "Municipal Ransomware Resilience, Segmentation & No-Ransom Posture",
+      "authority": "CCCS Ransomware Guidance; IPC MR21-00090; Municipal Precedents",
+      "summary": "Municipal networks often mix public-library Wi-Fi, water/transit systems, and HR file servers — segmentation stops lateral spread.",
+      "points": [
+        "Isolate Public, Corporate & Infrastructure Networks: Separate library/community-centre guest Wi-Fi, municipal corporate IT, emergency services, and SCADA/water/traffic OT networks with firewall segmentation and distinct identity domains.",
+        "Offline / Immutable Backups (No Synced-Only Copies): Maintain at least one offline or cryptographically immutable backup completely unreachable from Active Directory admin credentials — and test restoring critical payroll, dispatch, GIS, and citizen-portal services regularly.",
+        "No-Ransom Public Alignment: Consistent with Canadian cyber guidance and the City of Hamilton (2024) and Toronto Public Library (2023) responses, plan financially and technically to rebuild from clean backups rather than assuming ransom payments yield safe recovery.",
+        "Identity & Legacy Decommissioning: Enforce MFA on 100% of municipal email, VPN, council/board portals, and vendor remote-access tools; retire unsupported servers and stale legacy file shares holding decades-old HR/SIN records (major factor in TPL 2023 exposure)."
+      ]
+    },
+    {
+      "id": "ai-automated-decision",
+      "number": 5,
+      "title": "TBS Directive on Automated Decision-Making, AIA & Public AI",
+      "authority": "TBS Directive (eff. Apr 1, 2019; upd. Apr 25, 2023); EDSTA Sched. 1",
+      "summary": "Automated eligibility, triage, or enforcement systems require transparent risk scoring, meaningful explanations, and human recourse.",
+      "points": [
+        "Mandatory Federal AIA (Algorithmic Impact Assessment): Federal institutions deploying automated decision systems in scope of the TBS Directive must complete and publish an AIA before production to classify Impact Levels I–IV and apply corresponding peer-review, notice, human-intervention, and testing controls.",
+        "Ontario EDSTA AI Powers (Bill 194, Sched. 1): Enables provincial regulations and directives on public-sector AI transparency, accountability, and prohibited uses — including digital technologies affecting minors under 18 (school boards and children's aid societies).",
+        "Procurement & Generative AI Guardrails: Require vendors supplying AI tools to disclose training-data provenance, prohibit training commercial models on citizen/FOI data, allow independent bias/accuracy audits, and keep human sign-off on benefit, permitting, or safety determinations.",
+        "Public Notice & Contestation: Tell residents clearly when automated tools assist decisions affecting rights, privileges, or interests, and provide an accessible human-review path."
+      ]
+    },
+    {
+      "id": "digital-accessibility",
+      "number": 6,
+      "title": "Digital Accessibility: ACA, AODA & WCAG 2.2 AA",
+      "authority": "Accessible Canada Act; CAN/ASC-EN 301 549; Ontario AODA (O. Reg. 191/11)",
+      "summary": "Inaccessible PDFs, municipal portals, and emergency alerts exclude residents and expose public bodies to compliance findings.",
+      "points": [
+        "Understand the 3 WCAG Versions: Federal ACA regulations reference CAN/ASC-EN 301 549 (WCAG 2.1 AA); Ontario AODA IASR s. 14 legally cites WCAG 2.0 AA (with narrow live-caption/audio-description exceptions). Targeting WCAG 2.2 AA satisfies both backwards-compatible legal floors while covering mobile/cognitive barriers.",
+        "Procurement Accessibility Gates: Require VPAT / ACR conformance documentation before purchasing citizen-booking portals, transit apps, council-meeting platforms, or FOI request portals — and verify keyboard navigation, colour contrast, and screen-reader labels directly.",
+        "Accessible Emergency & Disruption Comms: When a cyber outage takes the main portal offline, post updates in plain-text accessible HTML (never image-only PDF flyers) plus telephone and community-centre alternatives.",
+        "PDF & Document Hygiene: Publish bylaws, budgets, and consultation forms primarily as responsive semantic HTML rather than scanned image PDFs."
+      ]
+    },
+    {
+      "id": "procurement-third-party",
+      "number": 7,
+      "title": "Public Procurement, Cloud Contracts & Vendor Accountability",
+      "authority": "TBS Cloud Guardrails; O. Reg. 823; FIPPA / Privacy Act",
+      "summary": "RFP templates that omit incident clocks, data-residency locks, and exit rights lock taxpayers into unverified vendor risk.",
+      "points": [
+        "Security Built Into RFPs, Not Bolted On: Define ITSG-33 / CCCS Baseline / Protected B requirements, SOC 2 Type II or ISO 27001 expectations, and Canadian residency inside the solicitation scoring grid before contract award.",
+        "Incident Notice Inside Statutory Clocks: Contractually require vendors to notify the institution within 12–24 hours of a confirmed breach or outage so teams can meet federal 7-day Privacy Act or Ontario 72-hour O. Reg. 51/26 deadlines.",
+        "Subcontractor & Exit Sovereignty: Disclose all offshore support/subprocessors, guarantee complete machine-readable return of public records at contract end (no proprietary hostage fees), and require certified media/cloud sanitization.",
+        "Audit & FOI Cooperation Clause: Bind vendors to assist promptly in Access to Information / FOI searches and privacy-regulator investigations."
+      ]
+    },
+    {
+      "id": "public-incident-playbook",
+      "number": 8,
+      "title": "Emergency Operations, Regulator Clocks & Transparent Recovery",
+      "authority": "TBS Privacy Directive; O. Reg. 51/26; FIPPA; MFIPPA; MR21-00090",
+      "summary": "When a public portal or municipal network goes dark, minutes 0–60 activate both technical containment and Emergency Operations.",
+      "points": [
+        "Isolate & Activate EOC: Disconnect affected VLANs/hosts without wiping evidence, revoke compromised credentials, preserve separate firewall/VPN logs, and activate the municipal or departmental Emergency Operations Centre (EOC) when essential services are impacted.",
+        "Dual Federal & Provincial Notifications: Track federal 7-day material breach reporting to OPC + TBS (Privacy Act), Ontario 72-hour CCSI notice to MPBSDP CISO (O. Reg. 51/26 prescribed entities), Ontario FIPPA RROSH notice to IPC + individuals, and voluntary proactive MFIPPA reporting to IPC.",
+        "Treat Encryption-Only Ransomware as a Breach: Do not assume 'no proof of theft = no privacy breach.' Under IPC MR21-00090, encrypting municipal records in place constitutes unauthorized 'use' requiring documented containment, policy review, and staff-training verification.",
+        "Citizen & Council Briefings: Deliver factual, accessible status updates stating which services are down, offline walk-in alternatives, verified phone lines, and whether personal data was compromised — avoiding premature 'all clear' claims before forensics conclude."
+      ]
+    }
+  ],
+  "translator": [
+    {
+      "jargon": "CCCS ITSG-33 vs. Baseline Controls",
+      "plain_english": "ITSG-33 is the heavy full-government security textbook; CCCS's 13 Baseline Controls give smaller municipalities 80% of the protection for 20% of the effort.",
+      "ask_it": "Which of the 13 CCCS Baseline Controls are still incomplete today, and which systems handle sensitive data requiring full ITSG-33 controls?",
+      "red_flag": "We are too small for federal guidelines, so we just rely on antivirus."
+    },
+    {
+      "jargon": "Protected B / PBMM & Data Residency",
+      "plain_english": "Labeling citizen and internal records by harm if leaked, and keeping them in Canadian cloud regions locked down within 30 business days.",
+      "ask_it": "Is this cloud system categorized under ITSP.50.103, hosted inside Canada, and verified against GC Cloud Guardrails or our provincial equivalent?",
+      "red_flag": "The vendor's standard US cloud tier is cheaper, so we didn't ask where data lives."
+    },
+    {
+      "jargon": "Network Segmentation (IT / OT / Guest)",
+      "plain_english": "Digital firewalls between public library Wi-Fi, city hall email, police/dispatch, and water-treatment controls so one infected PC can't stop the city.",
+      "ask_it": "If someone opens ransomware at a branch desk or recreation centre, what stops it from reaching payroll, dispatch, or water/transit systems?",
+      "red_flag": "Everything shares one flat network so IT can manage it faster."
+    },
+    {
+      "jargon": "Algorithmic Impact Assessment (AIA)",
+      "plain_english": "A public questionnaire scoring risk before government software automates decisions about benefits, permits, or enforcement.",
+      "ask_it": "Have we scored this AI tool's impact level, documented bias testing, and ensured residents can ask a real human to review the decision?",
+      "red_flag": "It's just vendor 'smart automation' — we don't know how it ranks applicants."
+    },
+    {
+      "jargon": "Encryption-Only Ransomware Breach",
+      "plain_english": "Even if hackers only lock files and never steal a copy, Ontario's IPC treats that as a privacy breach requiring review and fixes.",
+      "ask_it": "If our servers were encrypted overnight without proven exfiltration, does our incident plan trigger privacy review, policy audit, and IPC notice?",
+      "red_flag": "Forensics found no stolen files, so we won't tell privacy or review our policies."
+    },
+    {
+      "jargon": "WCAG 2.2 AA & VPAT / ACR",
+      "plain_english": "Testing and proving websites, forms, and portals actually work for residents using screen readers, keyboards, or mobile zoom.",
+      "ask_it": "Can you share the vendor's Accessibility Conformance Report and results of live keyboard/screen-reader testing before launch?",
+      "red_flag": "The vendor promised to add accessibility in a future update after launch."
+    }
+  ],
+  "self_assessment": {
+    "intro": "Mark 'Yes' only where verifiable evidence exists today. Treat 'Unsure' the same as 'No' when prioritizing municipal or agency budgets. All answers stay strictly inside your browser — nothing leaves your device.",
+    "tiers": [
+      {
+        "tier": 1,
+        "label": "Tier 1: Ransomware & Service-Outage Blockers",
+        "timeline": "Fix within 7–14 days",
+        "exposure": "Immediate risk of city/agency-wide paralysis, stolen legacy HR/citizen records, and public emergency-service disruption (as seen in TPL 2023 and Hamilton 2024)."
+      },
+      {
+        "tier": 2,
+        "label": "Tier 2: Statutory Privacy, Breach-Clock & Procurement Controls",
+        "timeline": "Fix within 30 days",
+        "exposure": "Non-compliance with federal 7-day Privacy Act reporting, Ontario FIPPA Bill 194 mandates (July 1, 2025), O. Reg. 51/26 72-hour CCSI clocks (where prescribed), and O. Reg. 823 training duties."
+      },
+      {
+        "tier": 3,
+        "label": "Tier 3: AI Governance, Cloud Residency & Accessibility",
+        "timeline": "Standardize within 30–60 days",
+        "exposure": "Exposure under TBS AIA / EDSTA AI rules, cross-border residency gaps, shadow SaaS sprawl, and ACA / AODA digital-accessibility complaints."
+      }
+    ],
+    "questions": [
+      {
+        "id": "q1",
+        "number": 1,
+        "tier": 1,
+        "title": "MFA Across Citizen Portals, Staff Accounts & Remote Support",
+        "question": "Is MFA enforced on 100% of staff email, VPN, admin consoles, council/board portals, and vendor remote-access tools — with anti-credential-stuffing protections on citizen-facing logins?",
+        "why": "Stops stolen-password takeovers like the 2020 federal GCKey/CRA attacks and common municipal ransomware initial access.",
+        "action": "Enforce MFA across all privileged/staff/vendor accounts without exception and add bot/rate-limiting protections to public portals."
+      },
+      {
+        "id": "q2",
+        "number": 2,
+        "tier": 1,
+        "title": "Offline / Immutable Backups & Tested Rebuilds",
+        "question": "Do critical municipal/agency servers, payroll, GIS, records systems, and cloud drives have offline or immutable backups walled off from Active Directory, with a dated restore test?",
+        "why": "Supports refusing extortion demands (aligned with CCCS guidance and Hamilton/TPL posture) and restoring essential citizen services cleanly.",
+        "action": "Air-gap/lock backup storage under separate credentials and run an annual full restore test of top-priority services."
+      },
+      {
+        "id": "q3",
+        "number": 3,
+        "tier": 1,
+        "title": "Network Segmentation (Public Wi-Fi, Corporate & OT/SCADA)",
+        "question": "Are public/library Wi-Fi, recreation/satellite offices, corporate IT, emergency services, and water/transit OT/SCADA systems segmented so one compromised PC cannot traverse the network?",
+        "why": "Flat networks let a single phishing click disable ~80% of municipal IT simultaneously.",
+        "action": "Place public Wi-Fi, corporate endpoints, and OT assets into separate firewall zones with strict east-west access rules."
+      },
+      {
+        "id": "q4",
+        "number": 4,
+        "tier": 1,
+        "title": "Legacy File Cleanup, Patching & Separate Forensic Logs",
+        "question": "Are unsupported OS/servers retired or isolated, patches applied automatically, stale HR/SIN archives purged past retention schedules, and firewall/VPN/AD logs stored separately?",
+        "why": "Retained decades-old HR files amplified the 2023 Toronto Public Library breach; separate logs preserve evidence for OPC/IPC reviews.",
+        "action": "Decommission end-of-life servers, purge expired SIN/HR data per retention bylaws, and ship logs to append-only storage."
+      },
+      {
+        "id": "q5",
+        "number": 5,
+        "tier": 2,
+        "title": "Privacy Act / FIPPA / MFIPPA Breach Clock & Scope Clarity",
+        "question": "Has leadership documented which laws bind your institution (Privacy Act 7-day OPC/TBS, Ontario FIPPA RROSH/PIA July 2025, MFIPPA + MR21-00090, or O. Reg. 51/26 72-hour CCSI) with named primary/alternate contacts?",
+        "why": "Prevents missed statutory deadlines while avoiding confusion over which entities fall under FIPPA vs. MFIPPA vs. O. Reg. 51/26.",
+        "action": "Approve a single statutory-scope matrix listing exact reporting clocks, contact names, and backup alternates."
+      },
+      {
+        "id": "q6",
+        "number": 6,
+        "tier": 2,
+        "title": "Provable Staff Privacy & Phishing Training Records",
+        "question": "Do all employees, councillors/board members (where applicable), and contractors complete pre-access and annual privacy/cyber training with dated completion records?",
+        "why": "Ontario IPC Report MR21-00090 explicitly flagged missing evidence of staff privacy training under MFIPPA Reg. 823 s. 3(1).",
+        "action": "Track onboarding and annual renewal dates centrally and review training materials after every security incident."
+      },
+      {
+        "id": "q7",
+        "number": 7,
+        "tier": 2,
+        "title": "Procurement Security, Residency & FOI Cooperation Clauses",
+        "question": "Do active RFPs and cloud/SaaS contracts mandate security baselines (CCCS/ITSG-33), Canadian data residency (or documented PIA), 12–24h breach notice, FOI search cooperation, and exit portability?",
+        "why": "Protects taxpayer funds and ensures vendors cannot withhold public records or blow statutory reporting deadlines.",
+        "action": "Adopt standardized public-sector security/privacy riders on all new RFPs and renewals."
+      },
+      {
+        "id": "q8",
+        "number": 8,
+        "tier": 3,
+        "title": "Data Classification, PIAs & Cloud Guardrails",
+        "question": "Are systems categorized (e.g., ITSP.50.103 / Protected B), checked against baseline cloud guardrails (30 business days for federal GC accounts), and backed by written PIAs prior to new personal-data collection?",
+        "why": "Required under TBS Directive on Service and Digital (federal) and Ontario FIPPA post-July 1, 2025 (provincial).",
+        "action": "Gate new cloud/SaaS launches behind documented sensitivity categorization and PIA sign-off."
+      },
+      {
+        "id": "q9",
+        "number": 9,
+        "tier": 3,
+        "title": "Automated Decision-Making, AIA & Public AI Rules",
+        "question": "Have automated eligibility, triage, or enforcement systems completed an AIA (federal) or documented transparency/human-review assessment (provincial/municipal), and is unvetted public AI barred for citizen data?",
+        "why": "Required under TBS Directive on Automated Decision-Making and prepares Ontario bodies for EDSTA AI regulations.",
+        "action": "Publish an approved AI inventory, prohibit pasting citizen/FOI data into public AI tools, and establish human appeal workflows."
+      },
+      {
+        "id": "q10",
+        "number": 10,
+        "tier": 3,
+        "title": "Digital Accessibility (WCAG 2.2 AA) & Offline Outage Comms",
+        "question": "Are public websites, forms, PDFs, and emergency-disruption notices tested toward WCAG 2.2 AA (covering ACA 2.1 AA and AODA 2.0 AA), with plain-language phone/walk-in fallbacks during IT outages?",
+        "why": "Ensures inclusive citizen access during both normal operations and ransomware/portal disruptions.",
+        "action": "Require ACR/VPAT verification in procurement, remediate top-traffic forms to HTML, and pre-stage accessible outage pages."
+      }
+    ]
+  },
+  "vendor_audit": {
+    "intro": "Attach this verification sheet to public-sector RFPs, standing offers, cloud procurements, and annual MSP reviews. Confirm contractual and technical evidence prior to awarding taxpayer-funded contracts or granting access to citizen records.",
+    "infrastructure_items": [
+      {
+        "id": "inf1",
+        "area": "1. CCCS Baseline / ITSG-33 Control Alignment",
+        "requirement": "Documented control mapping against CCCS 13 Baseline Controls (SMB/municipal) or ITSG-33 / PBMM (federal/enterprise sensitive).",
+        "evidence": "Current control-mapping matrix, SOC 2 Type II / ISO 27001 report, and named security officer.",
+        "red_flag": "No written security framework beyond marketing claims of 'government-grade security'."
+      },
+      {
+        "id": "inf2",
+        "area": "2. Data Residency & Cross-Border Disclosure",
+        "requirement": "Explicit hosting/backup/support geography (Canadian regions preferred for Protected B / citizen records) and subprocessor list.",
+        "evidence": "Written region-lock configuration confirmation and dated subprocessor register with country tags.",
+        "red_flag": "Support staff or backup replicas outside Canada undisclosed in the RFP response."
+      },
+      {
+        "id": "inf3",
+        "area": "3. MFA, RBAC & Unique Public-Portal Hygiene",
+        "requirement": "MFA enforced on 100% of vendor admin/support logins; unique role-based accounts; credential-stuffing defenses on citizen logins.",
+        "evidence": "Admin-console MFA screenshot and confirmation of zero shared vendor support accounts.",
+        "red_flag": "One shared 'citysupport' password used across multiple municipal customers."
+      },
+      {
+        "id": "inf4",
+        "area": "4. Immutable Backups & Disaster Recovery Tests",
+        "requirement": "Offline or WORM backups isolated from tenant admin credentials with annual restore testing and documented RTO/RPO.",
+        "evidence": "Backup architecture overview and dated result of last full restoration test.",
+        "red_flag": "Vendor cannot prove recovery time or stores backups only inside the live cluster."
+      },
+      {
+        "id": "inf5",
+        "area": "5. Separate Audit Logs & FOI Search Support",
+        "requirement": "Tamper-evident access logs retained for breach review plus export tooling supporting ATIA / FIPPA / MFIPPA access requests.",
+        "evidence": "Log retention duration statement and sample machine-readable FOI/audit export format.",
+        "red_flag": "Opaque database requiring costly custom professional services for routine FOI searches."
+      },
+      {
+        "id": "inf6",
+        "area": "6. Patching, Vulnerability Scanning & Legacy Removal",
+        "requirement": "Automated patching schedules, supported OS/firmware, critical-CVE remediation SLAs, and periodic independent pen testing.",
+        "evidence": "Latest penetration-test executive summary and written patch-SLA schedule.",
+        "red_flag": "Software requires Windows 7/outdated browsers or disables built-in endpoint protections."
+      },
+      {
+        "id": "inf7",
+        "area": "7. AI Transparency & Non-Training Commitment",
+        "requirement": "Discloses any AI/automated decision component, bans training commercial models on citizen/FOI data, and supports bias/AIA documentation.",
+        "evidence": "AI model card / architecture summary plus signed contractual non-training clause.",
+        "red_flag": "Terms of service permit 'improving our AI models using aggregated or uploaded prompts'."
+      },
+      {
+        "id": "inf8",
+        "area": "8. Digital Accessibility (WCAG 2.2 AA Target)",
+        "requirement": "Demonstrates conformance with WCAG 2.0 AA (AODA floor), WCAG 2.1 AA (ACA / CAN/ASC-EN 301 549), and roadmap to WCAG 2.2 AA.",
+        "evidence": "Completed Accessibility Conformance Report (VPAT/ACR) and live keyboard/screen-reader check.",
+        "red_flag": "Relies solely on an automated 'accessibility overlay widget' to claim compliance."
+      },
+      {
+        "id": "inf9",
+        "area": "9. Incident Clock, Record Return & Sanitization",
+        "requirement": "12–24h breach notice commitment, 24/7 emergency escalation contact, free/capped structured data exit, and certified media wiping.",
+        "evidence": "Contract clause references, 24/7 SOC contact sheet, and exit/destruction template.",
+        "red_flag": "Vendor retains proprietary ownership of citizen records or charges punitive exit fees."
+      }
+    ],
+    "roles": [
+      {
+        "role": "Head of Institution (Federal / Provincial / Municipal)",
+        "cite": "Privacy Act; ATIA; Ontario FIPPA / MFIPPA; O. Reg. 823",
+        "desc": "Accountable officer (Minister, Deputy Head, Mayor/CAO, Board Chair, or Director) retaining legal responsibility for safeguarding, FOI compliance, PIAs, and statutory notifications across staff and contracted systems."
+      },
+      {
+        "role": "Prescribed Cyber Entity (Ontario EDSTA)",
+        "cite": "Bill 194, Sched. 1; O. Reg. 51/26",
+        "desc": "Designated school boards, colleges, universities, Group A/B/C public hospitals, UOHI, and children's aid societies required to register senior cyber contacts, run biennial maturity assessments, and report critical incidents within 72 hours."
+      },
+      {
+        "role": "Contracted Cloud / Managed Service Provider / Software Vendor",
+        "cite": "TBS Cloud Guardrails; Privacy Act / FIPPA / MFIPPA Contracts",
+        "desc": "Processes or hosts public records strictly under written agreement — barred from unauthorized secondary use, AI model training, or undisclosed offshore transfers, with mandatory breach notice and FOI cooperation."
+      }
+    ],
+    "contract_clauses": [
+      "Statutory Compliance & Purpose Limitation: Binds vendor to Privacy Act / FIPPA / MFIPPA confidentiality limits and prohibits commercial reuse, profiling, or unauthorized disclosure of public records.",
+      "12–24 Hour Incident & Outage Notice: Requires immediate notification with rolling technical updates so the public body meets federal 7-day OPC/TBS, Ontario 72-hour O. Reg. 51/26, or FIPPA RROSH deadlines.",
+      "Data Residency & Subprocessor Approval: Locks primary/backup storage to approved Canadian regions (or documents exceptions for PIA sign-off) with advance notice of any subcontractor change.",
+      "AI Model Non-Training & Explainability: Prohibits training vendor/third-party AI models on citizen data and mandates documentation supporting TBS AIA or provincial AI transparency obligations.",
+      "Accessibility & FOI Search Cooperation: Commits vendor to WCAG 2.1/2.2 AA conformance (with remediation SLAs) and timely cooperation on Access to Information / FOI record retrievals.",
+      "Data Ownership, Exit Portability & Certified Destruction: Affirms 100% public ownership of records, machine-readable export at contract end, and NIST-aligned cryptographic sanitization certificates."
+    ],
+    "vendor_register": [
+      "Cloud Hosting / Infrastructure-as-a-Service Provider (verify Canadian region)",
+      "Managed IT / Managed Security Service Provider (MSP / MSSP)",
+      "Enterprise Resource Planning (ERP), Tax, Billing or HR/Payroll SaaS",
+      "Citizen Service Portal, Online Permitting, Recreation or Booking Platform",
+      "Records Management, FOI Request Tracking & Archiving Software",
+      "Library, Transit, GIS or Water/SCADA Operational Technology Vendor",
+      "AI Chat, Transcription, Document-Triage or Analytics Vendor (if used)"
+    ]
+  },
+  "breach_playbook": {
+    "posting_note": "Keep printed laminated copies in the Emergency Operations Centre (EOC), CAO/Clerk's office, IT server room, front reception, and Mayor/Deputy Head briefing binders. Assume corporate email, VoIP phones, and SSO portals may be offline during ransomware.",
+    "escalation_fields": [
+      "CAO / Deputy Head & Designated Cyber Primary / Alternate Contact",
+      "IT / SOC Incident Lead & External Forensics Panel (Insurer-Approved)",
+      "Legal / Privacy Officer (OPC/TBS 7d, MPBSDP CISO 72h, IPC FIPPA/MFIPPA)",
+      "Communications / EOC Director & Police / CCCS Reporting Contact"
+    ],
+    "steps": [
+      {
+        "number": 1,
+        "title": "Isolate, Activate EOC & Preserve Forensics (Minutes 0–60)",
+        "actions": [
+          "Disconnect infected subnets, branch links, or Wi-Fi routers (unplug router power if screens are ransom-locked) and protect OT/water/transit boundaries immediately.",
+          "Do NOT wipe, reformat, or reboot affected servers — preserve volatile evidence and immediately lock append-only firewall, VPN, AD, and cloud logs.",
+          "Switch leadership and response teams to out-of-band communications (verified cell/SMS/paper binders) and activate the EOC if citizen-facing services are disrupted.",
+          "Engage cyber insurer hotline and incident-response forensics before making external statements or touching ransom notes."
+        ]
+      },
+      {
+        "number": 2,
+        "title": "Verify Scope, Statutory Clocks & Encryption-Only Trigger",
+        "actions": [
+          "Determine quickly whether personal information could be affected — remember IPC Report MR21-00090: ransomware encryption alone is legally an unauthorized 'use' privacy breach in Ontario even without proven exfiltration.",
+          "Confirm applicable deadlines: Federal Privacy Act (OPC + TBS within 7 days of material determination), Ontario O. Reg. 51/26 (MPBSDP CISO within 72 hours of confirmation for prescribed entities), Ontario FIPPA RROSH ('as soon as feasible'), and MFIPPA voluntary IPC reporting.",
+          "Notify CCCS (cyber.gc.ca) and local/provincial police cyber units to share indicators of compromise (IoCs) and aid public-sector situational awareness."
+        ]
+      },
+      {
+        "number": 3,
+        "title": "Accessible Public Communications & Continuity",
+        "actions": [
+          "Publish plain-language, accessible outage notices (semantic HTML, high contrast, phone and walk-in desk alternatives) explaining which services are offline and how residents access urgent assistance.",
+          "Warn residents against phishing scams impersonating the municipality/agency during recovery; never promise zero data theft until third-party forensics conclude.",
+          "If personal data is confirmed or reasonably believed exposed (e.g., legacy HR/SIN files), prepare individual notification letters and credit-monitoring options with legal counsel."
+        ]
+      },
+      {
+        "number": 4,
+        "title": "Rebuild From Clean Backups & Close Governance Gaps",
+        "actions": [
+          "Rebuild compromised infrastructure cleanly from verified offline/immutable backups — rotate all admin, service, VPN, and API credentials prior to reconnecting public portals.",
+          "Conduct a mandatory post-incident policy, retention, and staff-training review (explicitly flagged in IPC MR21-00090) and purge obsolete sensitive archives.",
+          "Record the incident in the internal breach register, submit annual IPC statistics (for Ontario FIPPA institutions), and brief Council / Board / Audit Committee on funded remediation timelines."
+        ]
+      }
+    ],
+    "march1_note": "Log every privacy breach, ransomware event (including encryption-only attacks), misdirected release, and third-party outage internally — Ontario FIPPA institutions must maintain breach records and submit annual reporting to the IPC as of July 1, 2025, and federal institutions must track all material breaches for OPC/TBS reporting. NEVER record citizen SINs, health records, or raw personal identifiers in this summary log.",
+    "march1_columns": [
+      "Incident Date & EOC Activation",
+      "Incident Type (Ransomware / Phishing / Vendor / FOI Error)",
+      "Containment & Outage Scope",
+      "72h CCSI / 7d Federal / IPC Trigger",
+      "Affected Individuals Notified",
+      "Policy & Training Review Date",
+      "Register Ref & Retention Expiry"
+    ]
+  },
+  "templates": [
+    {
+      "id": "template-ps-1",
+      "code": "Template PS-1",
+      "title": "RFP / Cloud Contract Security, Residency & AI Rider",
+      "usage": "Insert as a mandatory schedule into public-sector IT, cloud, portal, ERP, and AI solicitations prior to vendor evaluation.",
+      "text": "PUBLIC-SECTOR CYBER, PRIVACY, RESIDENCY & AI SCHEDULE — [INSTITUTION NAME]\n\n1. Control Baseline & Independent Assurance\nSupplier maintains documented security controls aligned with [CCCS Baseline Controls for SMOs / ITSG-33 / PBMM — specify applicable tier], enforced with MFA on all privileged/remote support accounts, TLS 1.2+/1.3 encryption, network segmentation, and immutable backups.\n\n2. Data Residency & Ownership\nAll public records, personal information, and backups remain the sole property of [Institution Name] and shall be stored and processed exclusively within [Canada / Disclosed Approved Region]. No undisclosed offshore support access or subprocessors are permitted without prior written approval.\n\n3. Breach Notification & FOI Cooperation\nSupplier notifies [Institution Name] within [12–24 hours] of confirming any security breach, ransomware event (including encryption-only incidents), or material outage, supplies forensic cooperation, and supports timely searches under [ATIA / Privacy Act / FIPPA / MFIPPA].\n\n4. AI Transparency & Non-Training\nSupplier discloses any embedded AI or automated decision-making functionality, strictly prohibits training commercial AI models on [Institution Name] data or resident inputs, and provides technical documentation needed for Algorithmic Impact Assessments (AIAs) or provincial AI disclosures.\n\n5. Accessibility & Contract Exit\nPublic-facing interfaces target WCAG 2.2 AA (meeting WCAG 2.1 AA / CAN/ASC-EN 301 549 and WCAG 2.0 AA / AODA floors), backed by a current ACR/VPAT. Upon contract end, Supplier delivers machine-readable records at no punitive exit fee and supplies a certificate of secure sanitization."
+    },
+    {
+      "id": "template-ps-2",
+      "code": "Template PS-2",
+      "title": "Pre-Launch Algorithmic Impact & AI Use Screening Checklist",
+      "usage": "Complete before piloting or procuring chatbots, automated permitting, benefit triage, or document-classification AI. Pair with the official TBS AIA tool for federal institutions.",
+      "text": "PUBLIC-SECTOR AI & AUTOMATED DECISION SCREENING — [PROGRAM / SYSTEM NAME]\n\n- Business Owner & Legal Authority: [Department, Program Lead, Enabling Statute/Bylaw]\n- System Purpose & Affected Public: [Who is impacted? Any minors under 18 (EDSTA)?]\n- Decision Role: [ ] Information Only  [ ] Staff Recommendation  [ ] Automated Approval/Denial\n- Federal TBS AIA Completed & Impact Level (if federal): [ ] N/A  [ ] Level I / II / III / IV  [Public URL]\n- Personal Information & Privacy Impact Assessment (PIA): [PIA Ref #, Date, Canadian Residency Verified?]\n- Contractual Ban on Vendor Commercial AI Training: [ ] Verified in Signed Contract\n- Plain-Language Public Notice & Human Review Path: [How can a resident contest or request human review?]\n- Testing & Bias / Accuracy Monitoring Cadence: [Pre-Launch Test Date + Annual Review Date]\n- Sign-Off (Program Lead / Privacy Officer / CIO): _________________________ Date: ____-__-__"
+    },
+    {
+      "id": "template-ps-3",
+      "code": "Template PS-3",
+      "title": "Public Cyber Outage & Service-Disruption Holding Statement (Accessible)",
+      "usage": "Post as plain-text semantic HTML (never image-only PDFs) during municipal or agency cyber disruptions while forensics remain ongoing.",
+      "text": "SERVICE NOTICE: [INSTITUTION NAME] EXPERIENCING TECHNOLOGY DISRUPTION — [DATE & TIME]\n\n[Institution Name] is actively responding to a cybersecurity incident affecting selected IT systems and online services. Upon detection, our teams isolated affected systems to protect our network and engaged external cybersecurity specialists.\n\nCurrently Affected Services:\n- [List specific portals, phone lines, payment desks, or booking tools offline]\n\nServices Operating Normally & Offline Alternatives:\n- [Emergency / 911 / Urgent Public Works Phone / Walk-In Counter Location & Hours]\n\nPrivacy & Security Status:\nOur investigation is underway in coordination with law enforcement, cybersecurity experts, and [appropriate privacy regulator, e.g., IPC Ontario / OPC]. We will NOT speculate before forensics confirm facts; if personal information is confirmed affected, we will notify impacted individuals directly and explain protective steps.\n\nWatch for Scams: [Institution Name] will never call, text, or email asking for your password, banking PIN, or gift-card/crypto payments during this outage.\n\nNext Public Update: [Date, Time & Official Alternative Phone/Channel]"
+    },
+    {
+      "id": "template-ps-4",
+      "code": "Template PS-4",
+      "title": "Staff, Councillor & Contractor Privacy/Cyber Confidentiality Pledge",
+      "usage": "Issue before system access and renew annually with dated logs to satisfy MFIPPA Reg. 823 s. 3(1) / FIPPA / Privacy Act demonstrable-accountability expectations.",
+      "text": "PUBLIC-SECTOR PRIVACY, RECORDS & CYBER SECURITY PLEDGE — [INSTITUTION NAME]\n\nAs an employee, elected/board official, volunteer, or contractor of [Institution Name], I confirm completion of current privacy and cyber-awareness training and agree that:\n\n1. Authorized Access Only: I will access citizen, HR, bylaw, library, or constituent records strictly for authorized duties using my unique account and MFA — never sharing passwords.\n2. Public Records & FOI Integrity: I will store official records inside approved institutional repositories (never personal cloud drives or unarchived messaging apps) so Access to Information / FOI obligations are honoured.\n3. Public AI Restriction: I will not enter personal information, confidential briefings, legal opinions, or sensitive operational details into unvetted public AI tools.\n4. Ransomware & Breach Escalation: I will report suspected phishing, lost devices, misdirected emails/faxes, or suspicious lock screens immediately to IT/Privacy ([Emergency Phone]) and will NOT wipe, reboot, or pay anything if locked out.\n\nName & Department: ________________________________________\nTraining Completion Date: ____-__-__\nSignature & Date: _________________________________________"
+    }
+  ],
+  "funding": {
+    "mode": "programs",
+    "as_of": "2026-12-23",
+    "attribution": {
+      "title": "Canadian Public-Sector Cyber & Digital Modernization Directory",
+      "author": "EyeEh Research (Official Primary Portals)",
+      "author_url": "https://eyeeh.ca/knowledge/",
+      "note": "Curated directory of official federal, municipal-association, and provincial support portals for cyber resilience, emergency preparedness, and digital modernization. Note that Canada does not operate a single standing grant for routine day-to-day municipal IT security operations. Zero award totals are fabricated; verify eligibility and intake windows directly."
+    },
+    "summary": {
+      "programs_total": 7,
+      "policies_count": 3,
+      "opportunities_count": 3,
+      "sources_count": 16
+    },
+    "policies": [
+      {
+        "id": "POL-PS-BILL194",
+        "name": "Ontario Bill 194 — EDSTA & FIPPA Amendments (Plus O. Reg. 51/26)",
+        "date": "2025-07-01",
+        "description": "Royal Assent November 25, 2024. FIPPA privacy/PIA/RROSH breach provisions took effect July 1, 2025 (administrative/whistleblower provisions Jan 29, 2025). EDSTA O. Reg. 51/26 sets 72-hour critical-incident reporting and biennial maturity assessments for prescribed public bodies.",
+        "note": "Bill 194 did not amend MFIPPA or add IPC AMPs; subsequent Ontario Bill 97 (Royal Assent April 24, 2026) adds MFIPPA privacy/PIA/RROSH rules effective January 1, 2027.",
+        "url": "https://www.ontario.ca/laws/statute/s24024"
+      },
+      {
+        "id": "POL-PS-TBS-AIA",
+        "name": "TBS Directive on Automated Decision-Making & AIA Tool",
+        "date": "2023-04-25",
+        "description": "Originally effective April 1, 2019 (full compliance April 1, 2020; amended April 25, 2023). Requires federal institutions to complete an Algorithmic Impact Assessment (AIA) classifying risk levels and applying transparency and human-review controls.",
+        "note": "Applies to federal institutions in scope; widely adopted as a reference model by provinces and municipalities.",
+        "url": "https://www.tbs-sct.canada.ca/pol/doc-eng.aspx?id=32592"
+      },
+      {
+        "id": "POL-PS-BILL-C8",
+        "name": "Federal Bill C-8 — Critical Infrastructure Cyber Framework",
+        "date": "2026-06-15",
+        "description": "Received Royal Assent June 15, 2026 (S.C. 2026, c. 9), replacing Bill C-26. Enacts Telecommunications Act security amendments immediately and phases in CCSPA obligations for designated federal-sector operators.",
+        "note": "Most municipal services remain provincially regulated, though shared telecom/utility/transport dependencies matter during incidents.",
+        "url": "https://www.parl.ca/LegisInfo/en/bill/45-1/c-8"
+      }
+    ],
+    "opportunities": [
+      {
+        "id": "OPP-PS-CSCP",
+        "program_id": "PROG-PS-CSCP",
+        "program_name": "Cyber Security Cooperation Program (CSCP)",
+        "name": "Collaborative Cyber Resilience, Research & Capacity-Building Calls",
+        "status": "Periodic calls for proposals (check active intake)",
+        "soi": null,
+        "deadline": "Monitor Public Safety Canada call windows",
+        "amount_range": "Time-limited grants/contributions per call guide",
+        "terms": "Municipal governments and authorities, Indigenous governments, non-profits, and academic institutions are eligible for collaborative cyber-resilience initiatives aligned to the National Cyber Security Strategy.",
+        "checked": "2026-12-23 (portal verified)",
+        "action": "Track periodic intakes and consider joint multi-municipality proposals.",
+        "source": {
+          "label": "Public Safety Canada — CSCP",
+          "url": "https://www.publicsafety.gc.ca/cnt/ntnl-scrt/cbr-scrt/cprtn-prgrm/index-en.aspx",
+          "kind": "Federal program portal"
+        }
+      },
+      {
+        "id": "OPP-PS-CCCS",
+        "program_id": "PROG-PS-CCCS",
+        "program_name": "CCCS Free Guidance, Advisories & Training",
+        "name": "No-Cost Cyber Alerts, Baseline Controls & CYB116S Learning",
+        "status": "Always open (no-cost public resource)",
+        "soi": null,
+        "deadline": "Continuous access",
+        "amount_range": "Free advisory & technical resources (not a grant)",
+        "terms": "Authoritative federal threat bulletins, baseline control checklists, incident-reporting channel, and self-paced training courses for Canadian public organizations.",
+        "checked": "2026-12-23 (portal verified)",
+        "action": "Subscribe IT teams to CCCS cyber alerts and assign baseline training annually.",
+        "source": {
+          "label": "Canadian Centre for Cyber Security",
+          "url": "https://www.cyber.gc.ca/en",
+          "kind": "Federal technical advisor"
+        }
+      },
+      {
+        "id": "OPP-PS-UBCM-CEPF",
+        "program_id": "PROG-PS-CEPF",
+        "program_name": "BC Community Emergency Preparedness Fund (CEPF)",
+        "name": "Local Government EOC Equipment, Training & Public Notification Streams",
+        "status": "Rotating annual intakes (check UBCM schedule)",
+        "soi": null,
+        "deadline": "Varies by CEPF stream",
+        "amount_range": "Per current UBCM program guide",
+        "terms": "Supports BC local governments and First Nations in emergency-operations capacity, public notification systems, and continuity readiness — verify specific IT/cyber eligibility in each stream guide.",
+        "checked": "2026-12-23 (portal verified)",
+        "action": "Check active UBCM stream windows for EOC and notification-resilience projects.",
+        "source": {
+          "label": "UBCM — Community Emergency Preparedness Fund",
+          "url": "https://www.ubcm.ca/cepf",
+          "kind": "Provincial/municipal program"
+        }
+      }
+    ],
+    "programs": [
+      {
+        "id": "PROG-PS-CSCP",
+        "name": "Cyber Security Cooperation Program (CSCP)",
+        "agency": "Public Safety Canada",
+        "focus": "Time-limited grants and contributions strengthening national cyber resilience, capacity building, and municipal/sector best-practice toolkits.",
+        "terms": "Periodic call-based intakes; municipal authorities, Indigenous governments, non-profits, and academia eligible.",
+        "url": "https://www.publicsafety.gc.ca/cnt/ntnl-scrt/cbr-scrt/cprtn-prgrm/index-en.aspx"
+      },
+      {
+        "id": "PROG-PS-CCCS",
+        "name": "CCCS Baseline Controls, Alerts & Learning Hub",
+        "agency": "Canadian Centre for Cyber Security (CSE)",
+        "focus": "Free threat intelligence, ITSG-33 / SMO baseline guidance, ransomware playbooks, and online learning.",
+        "terms": "Non-grant public service available continuously to Canadian institutions.",
+        "url": "https://www.cyber.gc.ca/en"
+      },
+      {
+        "id": "PROG-PS-FCM",
+        "name": "Federation of Canadian Municipalities (FCM) — Green Municipal Fund",
+        "agency": "FCM (Federally endowed)",
+        "focus": "Local government infrastructure, climate adaptation, and smart-asset modernization (pair connected-asset projects with embedded cyber safeguards; GMF does not fund routine IT security alone).",
+        "terms": "Stream-specific grants and loans; confirm eligible project costs directly at fcm.ca.",
+        "url": "https://greenmunicipalfund.ca/"
+      },
+      {
+        "id": "PROG-PS-NRC",
+        "name": "NRC IRAP & Ecosystem Partnerships",
+        "agency": "National Research Council Canada (NRC)",
+        "focus": "Supports Canadian cybersecurity innovators and SME supply chains (e.g., partnerships with clusters such as In-Sec-M) whose tools modernize public-sector defense.",
+        "terms": "Private-sector SME eligibility; municipalities may collaborate as pilot partners.",
+        "url": "https://nrc.canada.ca/en/support-technology-innovation/nrc-industrial-research-assistance-program"
+      },
+      {
+        "id": "PROG-PS-ACP",
+        "name": "Alberta Community Partnership (ACP)",
+        "agency": "Government of Alberta (Municipal Affairs)",
+        "focus": "Regional municipal collaboration, capacity building, asset management, and emergency-service modernization; aligns operationally with CyberAlberta guidance.",
+        "terms": "Grant streams for eligible Alberta municipalities and regional collaborations; confirm current guidelines.",
+        "url": "https://www.alberta.ca/alberta-community-partnership"
+      },
+      {
+        "id": "PROG-PS-CEPF",
+        "name": "Community Emergency Preparedness Fund (CEPF)",
+        "agency": "Province of British Columbia / UBCM",
+        "focus": "EOC equipment, exercises, and public-notification resilience for BC local governments and First Nations.",
+        "terms": "Rotating stream-specific intakes; confirm eligible IT/continuity expenses per guide.",
+        "url": "https://www.ubcm.ca/cepf"
+      },
+      {
+        "id": "PROG-PS-ON-MODERN",
+        "name": "Ontario Digitalization Competence Centre (OCI) & Municipal Portals",
+        "agency": "Government of Ontario / Ontario Centre of Innovation",
+        "focus": "Provincial digital-adoption support programs for eligible Ontario SMEs and sector partners; confirm current municipal-specific intakes directly through provincial portals.",
+        "terms": "Stream-specific matched-grant terms; verify municipal vs. SME eligibility before applying.",
+        "url": "https://www.oc-innovation.ca/programs/digitalization-competence-centre/"
+      }
+    ],
+    "awards": [],
+    "provinces": []
+  },
+  "legal_matrix": [
+    {
+      "rule": "Enterprise security control catalogue (ITSG-33) & 13 SMO Baseline Controls",
+      "authorities": "CCCS ITSG-33; Baseline Cyber Security Controls for SMOs",
+      "status": "Federal Technical Standard / Guidance"
+    },
+    {
+      "rule": "Cloud security categorization (PBMM) & 30-business-day cloud guardrails",
+      "authorities": "TBS Directive on Service and Digital (App. G); CCCS ITSP.50.103",
+      "status": "Mandatory Federal Policy (GC)"
+    },
+    {
+      "rule": "Federal material privacy breach notice to OPC & TBS within 7 days of determination",
+      "authorities": "Privacy Act; TBS Directive on Privacy Practices (App. B)",
+      "status": "Federal Statute & Mandatory Directive"
+    },
+    {
+      "rule": "Federal right of public access to records with narrow statutory exemptions",
+      "authorities": "Access to Information Act (R.S.C., 1985, c. A-1)",
+      "status": "Federal Statute"
+    },
+    {
+      "rule": "Ontario provincial mandatory PIAs, safeguards, RROSH breach notice, annual IPC stats & enhanced orders",
+      "authorities": "Ontario FIPPA (amended by Bill 194, Sched. 2 — in force Jul 1, 2025)",
+      "status": "Provincial Statute (No IPC AMPs)"
+    },
+    {
+      "rule": "Ontario municipal privacy, records security & Bill 97 PIA/RROSH/FOI cyber exemptions (eff. Jan 1, 2027)",
+      "authorities": "Ontario MFIPPA (amended by Bill 97, Royal Assent Apr 24, 2026); R.R.O. 1990, Reg. 823, s. 3(1); IPC MR21-00090",
+      "status": "In Force Jan 1, 2027 (No IPC AMPs)"
+    },
+    {
+      "rule": "72-hour critical cyber incident reporting & biennial maturity assessments (prescribed entities)",
+      "authorities": "Ontario EDSTA (S.O. 2024, c. 24, Sched. 1); O. Reg. 51/26",
+      "status": "Provincial Statute & Regulation"
+    },
+    {
+      "rule": "Ransomware encryption alone constitutes unauthorized 'use' privacy breach in Ontario",
+      "authorities": "IPC Ontario Privacy Complaint Report MR21-00090 (Dec 10, 2024)",
+      "status": "IPC Precedent Report"
+    },
+    {
+      "rule": "Algorithmic Impact Assessment (AIA), transparency & human review for automated decisions",
+      "authorities": "TBS Directive on Automated Decision-Making (eff. Apr 1, 2019; upd. Apr 25, 2023)",
+      "status": "Mandatory Federal Directive"
+    },
+    {
+      "rule": "Federal web accessibility standard (WCAG 2.1 AA via CAN/ASC-EN 301 549)",
+      "authorities": "Accessible Canada Act & Regulations",
+      "status": "Federal Statute & Standard"
+    },
+    {
+      "rule": "Ontario public website accessibility floor (WCAG 2.0 AA; WCAG 2.2 AA recommended target)",
+      "authorities": "AODA (S.O. 2005, c. 11); O. Reg. 191/11 (IASR), s. 14",
+      "status": "Provincial Statute & Regulation"
+    },
+    {
+      "rule": "Critical infrastructure cyber framework (Telecom immediate; CCSPA phased rollout)",
+      "authorities": "Bill C-8 (S.C. 2026, c. 9; Royal Assent Jun 15, 2026)",
+      "status": "Enacted (Phased Implementation)"
+    }
+  ],
+  "decisions": [
+    {
+      "name": "IPC Ontario Report MR21-00090 (Sault Ste. Marie Police Services Board)",
+      "date": "December 2024",
+      "topic": "Ransomware Encryption-Only = Privacy Breach Under MFIPPA",
+      "summary": "Confirmed that file encryption by ransomware constitutes an unauthorized 'use' privacy breach under MFIPPA even without data exfiltration, and flagged missing policy reviews and inadequate evidence of staff privacy training under Reg. 823 s. 3(1)."
+    },
+    {
+      "name": "City of Hamilton Ransomware Incident",
+      "date": "February 2024",
+      "topic": "Municipal Outage & Refusal to Pay Extortion",
+      "summary": "Disrupted roughly 80% of municipal IT systems starting February 25, 2024. The City activated its Emergency Operations Centre, contained spread within 2 days, refused an ~$18.5M CAD ransom demand, notified CCCS/IPC/police, and executed phased system rebuilding."
+    },
+    {
+      "name": "Toronto Public Library (TPL) Ransomware Attack",
+      "date": "October 2023",
+      "topic": "Legacy File Server Exposure & Infrastructure Rebuild",
+      "summary": "Sophisticated October 28, 2023 attack halted public computers/catalogue services and exfiltrated legacy staff HR data (dating back to 1998) plus a subset of cardholder, donor, and applicant records. TPL refused ransom, rebuilt cleanly, and reported to the IPC."
+    },
+    {
+      "name": "GCKey & CRA Credential-Stuffing Attacks (OPC Privacy Act Reports)",
+      "date": "August 2020 (Follow-ups)",
+      "topic": "Reused Passwords, Silos & Class-Action Settlement",
+      "summary": "Over 9,000 GCKey accounts and thousands of CRA accounts were accessed using stolen third-party credentials. Triggered OPC Privacy Act investigations urging stronger monitoring, MFA, and cross-department coordination, plus the Sweet v. His Majesty the King settlement."
+    },
+    {
+      "name": "Ontario Bill 194 & O. Reg. 51/26 Rollout",
+      "date": "2024–2026",
+      "topic": "FIPPA Modernization & 72-Hour CCSI Reporting",
+      "summary": "FIPPA privacy/PIA/RROSH amendments took effect July 1, 2025 (initially excluding MFIPPA; Ontario Bill 97, Royal Assent April 24, 2026, adds parallel MFIPPA rules effective January 1, 2027 — still with no IPC AMPs), while O. Reg. 51/26 under EDSTA established 72-hour critical incident reporting and biennial maturity assessments for prescribed public entities."
+    },
+    {
+      "name": "Bill C-8 Royal Assent (S.C. 2026, c. 9)",
+      "date": "June 2026",
+      "topic": "Critical Infrastructure Cyber Legislation Enacted",
+      "summary": "Replaced unpassed Bill C-26 (which died on the Order Paper in January 2025), enacting immediate Telecommunications Act security powers and phased CCSPA implementation for designated federal vital-sector operators."
+    }
+  ],
+  "sources": [
+    {
+      "category": "Federal Cyber Guidance",
+      "authority": "CCCS (Cyber Centre)",
+      "title": "ITSG-33 — IT Security Risk Management",
+      "url": "https://www.cyber.gc.ca/en/guidance/it-security-risk-management-lifecycle-approach-itsg-33",
+      "note": "Enterprise federal risk-management and control-profile standard."
+    },
+    {
+      "category": "Federal Cyber Guidance",
+      "authority": "CCCS (Cyber Centre)",
+      "title": "Baseline Cyber Security Controls for Small and Medium Organizations",
+      "url": "https://www.cyber.gc.ca/en/guidance/baseline-cyber-security-controls-small-and-medium-organizations",
+      "note": "13 practical controls applying the 80/20 rule — ideal starting point for smaller municipalities."
+    },
+    {
+      "category": "Federal Cyber Guidance",
+      "authority": "CCCS (Cyber Centre)",
+      "title": "ITSP.50.103 — Security Categorization of Cloud-Based Services",
+      "url": "https://www.cyber.gc.ca/en/guidance/guidance-security-categorization-cloud-based-services-itsp50103",
+      "note": "Categorization methodology for Protected B / PBMM workloads."
+    },
+    {
+      "category": "Federal Privacy & Access",
+      "authority": "Justice Laws Canada",
+      "title": "Privacy Act (R.S.C., 1985, c. P-21)",
+      "url": "https://laws-lois.justice.gc.ca/eng/acts/p-21/",
+      "note": "Federal public-sector personal information handling statute."
+    },
+    {
+      "category": "Federal Privacy & Access",
+      "authority": "Justice Laws Canada",
+      "title": "Access to Information Act (R.S.C., 1985, c. A-1)",
+      "url": "https://laws-lois.justice.gc.ca/eng/acts/a-1/",
+      "note": "Public right of access to federal institutional records."
+    },
+    {
+      "category": "Federal TBS Directives",
+      "authority": "Treasury Board Secretariat",
+      "title": "Directive on Privacy Practices (7-Day Material Breach Rule)",
+      "url": "https://www.tbs-sct.canada.ca/pol/doc-eng.aspx?id=18309",
+      "note": "Appendix B mandates reporting material breaches to OPC and TBS within 7 days of determination."
+    },
+    {
+      "category": "Federal TBS Directives",
+      "authority": "Treasury Board Secretariat",
+      "title": "Directive on Automated Decision-Making & AIA",
+      "url": "https://www.tbs-sct.canada.ca/pol/doc-eng.aspx?id=32592",
+      "note": "Effective April 1, 2019; updated April 25, 2023. Mandatory Algorithmic Impact Assessment."
+    },
+    {
+      "category": "Federal TBS Directives",
+      "authority": "Treasury Board Secretariat",
+      "title": "Directive on Service and Digital (GC Cloud Guardrails)",
+      "url": "https://www.tbs-sct.canada.ca/pol/doc-eng.aspx?id=32601",
+      "note": "Governs federal digital governance, cloud guardrails (30 business days), and residency policy."
+    },
+    {
+      "category": "Provincial Statutes (Ontario)",
+      "authority": "Government of Ontario (e-Laws)",
+      "title": "Enhancing Digital Security and Trust Act, 2024 (S.O. 2024, c. 24, Sched. 1)",
+      "url": "https://www.ontario.ca/laws/statute/s24024",
+      "note": "Bill 194 framework for cyber security (O. Reg. 51/26), AI accountability, and minors under 18."
+    },
+    {
+      "category": "Provincial Statutes (Ontario)",
+      "authority": "Government of Ontario (e-Laws)",
+      "title": "Ontario FIPPA (R.S.O. 1990, c. F.31)",
+      "url": "https://www.ontario.ca/laws/statute/90f31",
+      "note": "Bill 194 privacy, PIA, safeguarding, and RROSH breach provisions in force July 1, 2025."
+    },
+    {
+      "category": "Provincial Statutes (Ontario)",
+      "authority": "Government of Ontario (e-Laws)",
+      "title": "Ontario MFIPPA (R.S.O. 1990, c. M.56)",
+      "url": "https://www.ontario.ca/laws/statute/90m56",
+      "note": "Municipal privacy/access statute; originally excluded from Bill 194, updated by Bill 97 (effective January 1, 2027)."
+    },
+    {
+      "category": "Regulator Guidance & Reports",
+      "authority": "IPC Ontario",
+      "title": "IPC Decisions & Privacy Complaint Reports (incl. MR21-00090)",
+      "url": "https://decisions.ipc.on.ca/",
+      "note": "Primary database for MFIPPA/FIPPA orders and encryption-only ransomware precedent."
+    },
+    {
+      "category": "Regulator Guidance & Reports",
+      "authority": "OPC Canada",
+      "title": "Office of the Privacy Commissioner — Privacy Act Reports",
+      "url": "https://www.priv.gc.ca/en/",
+      "note": "Federal breach reporting portal and GCKey/CRA Privacy Act investigation summaries."
+    },
+    {
+      "category": "Digital Accessibility",
+      "authority": "Government of Canada / Ontario",
+      "title": "Accessible Canada Act (S.C. 2019, c. 10)",
+      "url": "https://laws-lois.justice.gc.ca/eng/acts/a-0.6/",
+      "note": "Pair with CAN/ASC-EN 301 549 (WCAG 2.1 AA) and Ontario AODA O. Reg. 191/11 (WCAG 2.0 AA)."
+    },
+    {
+      "category": "Digital Accessibility",
+      "authority": "Government of Ontario (e-Laws)",
+      "title": "AODA Integrated Accessibility Standards (O. Reg. 191/11)",
+      "url": "https://www.ontario.ca/laws/regulation/110191",
+      "note": "Section 14 sets WCAG 2.0 AA floor; WCAG 2.2 AA recommended as backwards-compatible target."
+    },
+    {
+      "category": "Public Funding & Resilience",
+      "authority": "Public Safety Canada",
+      "title": "Cyber Security Cooperation Program (CSCP)",
+      "url": "https://www.publicsafety.gc.ca/cnt/ntnl-scrt/cbr-scrt/cprtn-prgrm/index-en.aspx",
+      "note": "Periodic grant calls for municipal, Indigenous, non-profit, and academic cyber resilience."
+    }
+  ]
+}

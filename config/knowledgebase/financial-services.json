@@ -1,0 +1,894 @@
+{
+  "schema_version": 1,
+  "slug": "financial-services",
+  "sector_slug": "financial-services",
+  "updated_at": "2026-12-23",
+  "edition_label": "v1 — Verified Canadian Regulatory Edition (2026-12-23)",
+  "title_en": "Financial Services & Fintech IT Knowledgebase",
+  "title_fr": "Base de connaissances TI des services financiers et fintech",
+  "subtitle_en": "Plain-English operational resilience, third-party cloud risk, AML/privacy controls, and incident-reporting playbook for Canadian banks, credit unions, dealers, insurers, and payment operators.",
+  "subtitle_fr": "Guide pratique de résilience opérationnelle, de gestion des risques infonuagiques tiers, de conformité LBC/confidentialité et de déclaration d'incidents pour le secteur financier canadien.",
+  "attribution_notes": [
+    "Compiled from official primary sources published by OSFI, the Bank of Canada, FINTRAC, Payments Canada, CIRO, the CSA, CDIC, the OPC, Quebec's CAI, and Justice Canada as of 2026-12-23.",
+    "Legislative status notes reflect Parliament of Canada and regulatory records verified as of December 2026, including Bill C-12 (Royal Assent March 26, 2026), Bill C-8 (Royal Assent June 15, 2026), Real-Time Rail launch (November 9, 2026), and Consumer-Driven Banking Act consultation status.",
+    "Informational context only — not legal, compliance, investment, or financial advice. EyeEh does not certify compliance and is not affiliated with any monitored financial institution, regulator, or funding agency."
+  ],
+  "labels": {
+    "tab_overview": "Overview & Controls",
+    "tab_assessment": "5-Min Self-Assessment",
+    "tab_vendor": "Third-Party & IT Audit",
+    "tab_breach": "Incident Playbook & Templates",
+    "tab_funding": "Policy & Support Programs",
+    "tab_legal": "Legal Matrix & Sources",
+    "exec_heading": "Regulatory Risk & Accountability Brief",
+    "myth_label": "The Cloud Core & SaaS Myth",
+    "modules_heading": "8 Core Operational IT & Resilience Modules",
+    "translator_heading": "Executive-to-IT Translator",
+    "col_term": "Technical Control",
+    "col_ask": "Ask Your IT Team / MSP",
+    "col_red_flag": "Red-Flag Answer",
+    "assessment_heading": "5-Minute Operational Resilience Self-Assessment",
+    "vendor_a_heading": "Part A: Critical Infrastructure & Resilience Evidence",
+    "vendor_b_heading": "Part B: Regulatory Third-Party & Vendor Role Map",
+    "vendor_c_heading": "Part C: Mandatory Contract Clauses & Vendor Register",
+    "signoff_right_label": "Executive / CRO / Compliance Lead",
+    "breach_heading": "First-Hour Cyber & Payment Incident Playbook",
+    "log_heading": "Internal Incident, Breach & Regulatory Filing Register",
+    "log_note": "Maintain dated internal records of every cyber incident, payment disruption, and privacy breach — including events below external notification thresholds. PIPEDA requires a minimum 24-month breach register; Quebec Law 25 requires a 5-year confidentiality incident register. NEVER record client SINs, account numbers, or raw credentials in this summary log.",
+    "templates_heading": "Copy-Ready Governance Templates & Scripts",
+    "funding_heading": "Canadian Fintech, AI & Cyber Support Programs",
+    "decisions_heading": "Key Enforcement Actions, Findings & Milestones",
+    "sources_heading": "Verified Official Primary Sources"
+  },
+  "executive_brief": {
+    "lead": "Under OSFI Guidelines B-13 and B-10, the Bank of Canada's Retail Payment Activities Act (RPAA) regime, FINTRAC's PCMLTFA, and Canadian privacy laws, regulated financial entities — never their cloud host, core-banking vendor, or managed IT provider — remain legally accountable for cyber resilience, safeguarding, and timely incident reporting. You can outsource infrastructure and software operations, but you cannot outsource supervisory liability.",
+    "highlights": [
+      {
+        "id": "osfi-24h",
+        "stat": "24 Hours",
+        "label": "OSFI Reportable Incident Clock",
+        "detail": "Federally Regulated Financial Institutions (FRFIs) must notify OSFI's Technology Risk Division and Lead Supervisor within 24 hours (or sooner) of determining a technology or cyber incident is reportable under OSFI's Incident Reporting Advisory, paired with Guideline B-13 (effective January 1, 2024) and Guideline B-10 (effective May 1, 2024)."
+      },
+      {
+        "id": "fintrac-amps",
+        "stat": "$40K / $4M / $20M",
+        "label": "Post-Bill C-12 FINTRAC AMP Ceilings",
+        "detail": "For violations on or after March 26, 2026 (Bill C-12), PCMLTFA maximums rose roughly 40-fold: $40,000 (minor), $4,000,000 (serious), and $4,000,000 individual / $20,000,000 entity (very serious), with cumulative notice caps up to 3% of gross global revenue. Pre-March 26, 2026 violations remain under legacy caps ($1K / $100K / $500K entity)."
+      },
+      {
+        "id": "rpaa-ciro",
+        "stat": "48h / 3 Days",
+        "label": "RPAA PSP & CIRO Dealer Clocks",
+        "detail": "Payment Service Providers (PSPs) supervised under the RPAA (in force September 8, 2025) must report material operational incidents to the Bank of Canada within 48 hours via PSP Connect. CIRO Investment Dealers (IDPC Rule 3703) must send an initial written report within 3 calendar days and a detailed follow-up within 30 calendar days."
+      },
+      {
+        "id": "law25-pipeda",
+        "stat": "$10M / $25M",
+        "label": "Quebec Law 25 Privacy Ceilings",
+        "detail": "Law 25 authorizes CAI Administrative Monetary Penalties up to $10M or 2% of worldwide turnover and penal fines up to $25M or 4%, alongside a 5-year incident register. PIPEDA requires reporting RROSH breaches 'as soon as feasible', a 24-month breach register, and up to $100,000 per knowing-contravention offence."
+      }
+    ],
+    "cloud_emr_myth": "Hosting core banking, payment APIs, or wealth portfolios on a Tier-1 hyperscaler or SOC 2 Type II SaaS platform secures only the vendor's underlying facility. Your institution remains 100% accountable for identity federation, API tokens, client onboarding checks, fraud monitoring, endpoint security, subcontractor concentration risk, backups, and statutory reporting clocks."
+  },
+  "core_modules": [
+    {
+      "id": "governance-resilience",
+      "number": 1,
+      "title": "Board Accountability, Asset Inventory & Operational Resilience",
+      "authority": "OSFI Guideline B-13 (eff. Jan 1, 2024); RPAA; CDIC DSRB",
+      "summary": "Technology and cyber risk must be owned at executive and board level with clear recovery targets across critical operations.",
+      "points": [
+        "Three B-13 Domains: Align governance, risk management, technology operations/resilience, and cyber security proportionally to institutional size, complexity, and systemic role under OSFI Guideline B-13 (in force January 1, 2024).",
+        "Critical Asset & Data Mapping: Maintain an authoritative inventory of core banking, payments (including Real-Time Rail connections launched November 9, 2026), identity platforms, APIs, cloud regions, and deposit-data systems.",
+        "Measurable Recovery Objectives (RTO / RPO): Define and test Recovery Time Objectives and Recovery Point Objectives for every critical business service — and, for CDIC members, validate masked deposit-liability extracts and remote recovery procedures under the Data and System Requirements By-law (DSRB).",
+        "Bill C-8 / CCSPA Readiness: Track federal designations under Bill C-8 (Royal Assent June 15, 2026; S.C. 2026, c. 9). While Part 1 Telecommunications Act amendments took immediate effect, Part 2 (Critical Cyber Systems Protection Act covering banking and clearing/settlement) rolls out in phases via regulations and operator designations."
+      ]
+    },
+    {
+      "id": "identity-privileged-access",
+      "number": 2,
+      "title": "Identity, Privileged Access & Insider-Threat Controls",
+      "authority": "OSFI Guideline B-13; PIPEDA Findings #2020-005 (Desjardins)",
+      "summary": "Compromised credentials and over-privileged staff accounts drive Canada's largest financial data breaches.",
+      "points": [
+        "Phishing-Resistant MFA Everywhere: Enforce FIDO2/hardware security keys or equivalent phishing-resistant MFA on 100% of employee, privileged admin, treasury, VPN, remote IT support, and API-console logins — zero exemptions for executives.",
+        "Least Privilege & Data Segregation: Separate production, analytics, and test environments; restrict bulk exports of SINs, account numbers, and KYC documents so one analyst or teller cannot download millions of records undetected (key lesson from the 2020 Desjardins joint OPC/CAI findings).",
+        "Dual Control on High-Value Actions: Require independent dual approval and out-of-band verification for wire-limit changes, payment-rail configuration edits, privileged role grants, and emergency break-glass accounts.",
+        "Same-Day Offboarding & Periodic Access Reviews: Revoke IAM, SSO, core-platform, payment-portal, and API keys on departure day, and run quarterly privileged-access certifications with immutable logs."
+      ]
+    },
+    {
+      "id": "third-party-cloud-risk",
+      "number": 3,
+      "title": "Third-Party, Cloud & Concentration Risk Management",
+      "authority": "OSFI Guideline B-10 (eff. May 1, 2024); CSA / CIRO Guidance",
+      "summary": "Guideline B-10 covers every business and strategic third-party relationship — not just signed outsourcing contracts.",
+      "points": [
+        "Full Third-Party Scope (B-10): Maintain a central risk register spanning cloud hyperscalers, core-banking SaaS, payment processors, open-banking aggregators, KYC/AML vendors, brokers, utilities, and affiliates — even informal arrangements lacking a master contract.",
+        "Fourth-Party & Concentration Risk: Map critical subcontractors (subprocessors) behind your vendors, assess single-region or single-provider concentration risk, and keep documented contingency and exit plans for switching or bringing functions back in-house.",
+        "Independent Assurance, Not Blind Trust: Obtain and actually read SOC 2 Type II / ISO 27001 reports, specifically verifying Complementary User Entity Controls (CUECs) that remain your institution's responsibility.",
+        "Right to Audit & Incident Notice Flow-Down: Embed contractual clauses granting regulatory/independent audit access, prompt vendor breach notification well inside your 24-hour / 48-hour / 3-day clocks, and data-residency transparency."
+      ]
+    },
+    {
+      "id": "payments-rtr-open-banking",
+      "number": 4,
+      "title": "Payment Rails, Real-Time Rail (RTR) & Open-Banking API Readiness",
+      "authority": "RPAA (eff. Sep 8, 2025); PCSA; Consumer-Driven Banking Act",
+      "summary": "Irrevocable 24/7 payment rails and API data sharing eliminate manual batch windows and heighten fraud and uptime stakes.",
+      "points": [
+        "RPAA Registration & Operational Risk: Non-bank PSPs performing retail payment functions must be registered with the Bank of Canada via PSP Connect, maintain safeguarding frameworks for end-user funds, test operational-risk controls, and file annual reports by March 31.",
+        "Real-Time Rail (RTR) Security Hygiene: With RTR designated as a prominent payment system effective November 8, 2026 and live November 9, 2026, enforce cryptographic API signing, real-time velocity/anomaly controls, idempotency, and automated circuit breakers before authorizing irrevocable instant payouts.",
+        "Consumer-Driven Banking (Open Banking) Transition: The Consumer-Driven Banking Act has Royal Assent, with substantive provisions pending finalized regulations following Canada Gazette Part I consultation (Bank of Canada supervisory consultations active; FDX Canada Council designated technical standards body; OBSI designated external complaints body). Prepare OAuth 2.0/API token scopes to phase out credential screen-scraping.",
+        "Deposit Insurance Clarity (CDIC): Document clearly for clients that CDIC coverage protects eligible deposits against member-institution failure (including insolvency caused by a severe cyberattack) — not unauthorized account fraud or user scams."
+      ]
+    },
+    {
+      "id": "backups-ransomware-logs",
+      "number": 5,
+      "title": "Immutable Backups, Ransomware Survival & Forensic Telemetry",
+      "authority": "OSFI Guideline B-13; CIRO IDPC Rule 3703; CDIC DSRB",
+      "summary": "Ransomware targets synced backups, identity directories, and log stores first. Isolation and clean-room testing keep doors open.",
+      "points": [
+        "3-2-1-1-0 Immutable Backup Standard: Keep at least one air-gapped or cryptographically immutable (WORM) backup isolated from primary Active Directory/cloud tenant admin accounts — and record zero-error clean-room restore tests.",
+        "Separate SIEM & Tamper-Evident Logs: Ship firewall, IAM, payment-gateway, core-application, and cloud audit logs into an isolated, append-only store retained long enough to answer forensic 'what was accessed' questions for regulators.",
+        "API, Endpoint & Vulnerability Hardening: Enforce automated patching on internet-facing gateways, EDR across managed endpoints, TLS 1.3 on external APIs, Web Application Firewall (WAF) rules with periodic misconfiguration audits, and continuous secret scanning in code repositories.",
+        "Business Continuity & Offline Fallback: Pre-stage out-of-band communication channels, offline escalation lists, and degraded-mode treasury/settlement playbooks so staff can coordinate when corporate email or chat is down."
+      ]
+    },
+    {
+      "id": "aml-fraud-sanctions",
+      "number": 6,
+      "title": "AML/ATF Data Integrity, Fraud Controls & Record Retention",
+      "authority": "PCMLTFA; Bill C-12 (Mar 26, 2026); FINTRAC Guidance",
+      "summary": "Broken transaction pipelines, stale sanctions lists, and unmonitored virtual-currency flows create massive statutory penalties.",
+      "points": [
+        "Bill C-12 Effectiveness Standard: Under PCMLTFA amendments enacted March 26, 2026, compliance programs must be demonstrably 'reasonably designed, risk-based, and effective' — not just paper policies.",
+        "Complete, Timely Regulatory Reporting: Monitor automated feeds for Suspicious Transaction Reports (STRs), Large Cash/Virtual Currency Transaction Reports ($10,000+), EFT reports, and Ministerial Directives (such as Iran-origin restrictions) with automated dead-letter alerting so dropped queues cannot silently accumulate.",
+        "Foreign MSB & Virtual-Asset Perimeter: Confirm registration status with FINTRAC before serving Canadian residents (including overseas-operated platforms handling virtual currencies), and reconcile wallet-screening feeds continuously against darknet, ransomware, and sanctions indicators.",
+        "Tamper-Evident Retention & Testing: Retain KYC, transaction-monitoring alerts, risk assessments, and effectiveness-review evidence securely with access controls preventing silent alteration or premature deletion."
+      ]
+    },
+    {
+      "id": "privacy-ai-governance",
+      "number": 7,
+      "title": "PIPEDA, Quebec Law 25 & Financial AI Governance",
+      "authority": "PIPEDA; Quebec Law 25; OSFI B-13 & Model Risk Principles",
+      "summary": "Cross-border cloud processing, credit/fraud AI models, and client marketing trackers face dual privacy and model-risk scrutiny.",
+      "points": [
+        "Dual Federal & Provincial Compliance: Comply with PIPEDA (and Alberta/BC PIPA where applicable) alongside Quebec Law 25 — including appointing a published Privacy Officer, conducting mandatory Privacy Impact Assessments (PIAs) before cross-border transfers or new tech systems, and honouring data access/rectification/portability rights.",
+        "AI & Model Governance: Inventory all generative AI, credit-scoring, AML alert-triage, and fraud-detection models; ban entering client NPI into public unvetted AI tools; apply human oversight, bias/drift testing, and contractual bans on vendor training using identifiable client data.",
+        "Zero Unconsented Website Pixels: Remove third-party advertising/tracking pixels from authenticated banking portals, mortgage/loan intake forms, and account-opening pages so financial intent and identifiers never leak without valid consent.",
+        "Breach Register Hygiene: Log every privacy incident — even minor misdirected statements — in a PIPEDA register (minimum 24 months) and, for Quebec operations, a Law 25 confidentiality incident register (minimum 5 years)."
+      ]
+    },
+    {
+      "id": "incident-reporting-clocks",
+      "number": 8,
+      "title": "Multi-Regulator Incident Response & Reporting Clocks",
+      "authority": "OSFI Advisory; RPAA; CIRO Rule 3703; PIPEDA; Law 25",
+      "summary": "Minutes 0–60 preserve evidence, halt active fund loss, and start parallel statutory notification timers across regulators.",
+      "points": [
+        "Contain Without Destroying Evidence: Isolate compromised hosts, revoke stolen sessions/API tokens, freeze suspicious payout rails, and preserve volatile memory and immutable logs — never wipe or reinstall systems during triage.",
+        "Parallel Reporting Clocks: Track distinct deadlines concurrently — OSFI (24h after reportable determination, to TRD-DRT@osfi-bsif.gc.ca and Lead Supervisor), Bank of Canada RPAA (48h initial notice via PSP Connect), CIRO IDPC Rule 3703 (3 calendar days initial, 30 calendar days final), PIPEDA ('as soon as feasible' on RROSH), and Quebec CAI (promptly on risk of serious injury).",
+        "Cross-Border & Systemic Spillover Triage: Assess promptly whether an outage or breach affects other FRFIs, clearing houses, market settlements, or payment rails — a primary OSFI and Bank of Canada escalation trigger.",
+        "Executive Certification & Post-Incident Lessons: Run tabletop exercises annually covering vendor outages and ransomware, maintain pre-drafted stakeholder/regulator templates, and close root-cause action items with tracked board oversight."
+      ]
+    }
+  ],
+  "translator": [
+    {
+      "jargon": "Phishing-Resistant MFA (FIDO2 / WebAuthn)",
+      "plain_english": "Hardware security keys or device passkeys that cannot be tricked by fake login sites, unlike SMS codes.",
+      "ask_it": "Which admin, treasury, remote-support, and developer accounts still rely on passwords or SMS codes instead of FIDO2 hardware keys?",
+      "red_flag": "Our executives use email OTP codes because hardware keys are inconvenient."
+    },
+    {
+      "jargon": "SOC 2 Type II + CUECs",
+      "plain_english": "An independent auditor report confirming a cloud vendor's controls worked over time — plus the checklist of duties still left on your bank or fintech.",
+      "ask_it": "Show me the vendor's latest bridge letter, exceptions list, and our mapped owner for every Complementary User Entity Control (CUEC).",
+      "red_flag": "The vendor is SOC 2 certified, so we don't need to check their configuration."
+    },
+    {
+      "jargon": "Immutable (WORM) Backups & Clean-Room Restore",
+      "plain_english": "A locked copy of critical ledgers and configs that even an admin password stolen by ransomware cannot delete, tested on an isolated network.",
+      "ask_it": "If our primary cloud tenant admin account is hijacked today, which backup survives untouched, and what was our measured restore time in the last test?",
+      "red_flag": "Our backups are replicated to the same cloud account with shared admin rights."
+    },
+    {
+      "jargon": "Third-Party Concentration & Exit Plan (B-10)",
+      "plain_english": "Knowing when too many critical systems depend on one vendor or cloud region, and having a rehearsed plan to switch if they fail.",
+      "ask_it": "Which single SaaS, cloud region, or KYC/payment vendor could halt core client operations if down for 24 hours, and how do we exit them?",
+      "red_flag": "Hyperscalers never go down, so an exit plan is unnecessary paperwork."
+    },
+    {
+      "jargon": "API Velocity Limits & Idempotency (RTR)",
+      "plain_english": "Automatic speed bumps and duplicate-payment locks that stop instant irrevocable rails from draining funds during a bug or account takeover.",
+      "ask_it": "Can a compromised API key or retry loop send duplicate or uncapped Real-Time Rail payouts outside business hours without tripping a circuit breaker?",
+      "red_flag": "Instant payments go straight through with no automated per-minute cap."
+    },
+    {
+      "jargon": "Dead-Letter Alerting on AML / STR Feeds",
+      "plain_english": "An alarm bell that rings whenever a transaction-monitoring or FINTRAC reporting job silently stops sending records.",
+      "ask_it": "How quickly would compliance know if our virtual-currency or EFT reporting pipeline dropped records or missed a Ministerial Directive flag?",
+      "red_flag": "We check batch logs once a quarter before internal audit."
+    }
+  ],
+  "self_assessment": {
+    "intro": "Mark 'Yes' only where documented evidence exists today. Treat 'Unsure' the same as 'No' when assigning remediation owners. All answers stay strictly in your browser — nothing leaves your device.",
+    "tiers": [
+      {
+        "tier": 1,
+        "label": "Tier 1: Critical Resilience & Fraud Blockers",
+        "timeline": "Remediate within 7–14 days",
+        "exposure": "Immediate exposure to account takeover, irrevocable instant-payment loss, ransomware halting settlement/operations, or missed 24h OSFI / 48h RPAA / 3-day CIRO reporting clocks."
+      },
+      {
+        "tier": 2,
+        "label": "Tier 2: Supervisory & Third-Party Governance",
+        "timeline": "Remediate within 30 days",
+        "exposure": "Direct supervisory findings under OSFI B-13/B-10, PCMLTFA Bill C-12 penalties (up to $20M entity / 3% gross global revenue post-March 26, 2026), and PIPEDA/Law 25 AMP exposure."
+      },
+      {
+        "tier": 3,
+        "label": "Tier 3: API, Privacy, AI & Ecosystem Readiness",
+        "timeline": "Standardize within 30–60 days",
+        "exposure": "Medium-term risk across Real-Time Rail hardening, Consumer-Driven Banking API transition, cross-border PIAs, ad-pixel leakage, and unvetted AI model usage."
+      }
+    ],
+    "questions": [
+      {
+        "id": "q1",
+        "number": 1,
+        "tier": 1,
+        "title": "Phishing-Resistant MFA & Privileged Access Control",
+        "question": "Is phishing-resistant MFA enforced on 100% of privileged admin, treasury, remote IT support, VPN, and production cloud/API consoles, with dual control on payment-limit and role changes?",
+        "why": "Eliminates single-credential takeover across core banking, brokerage, and payment rails (OSFI B-13; CIRO IDPC Rule 3703).",
+        "action": "Roll out FIDO2 keys for all privileged/treasury users, remove SMS/email OTP exceptions, and require dual approval on sensitive mutations."
+      },
+      {
+        "id": "q2",
+        "number": 2,
+        "tier": 1,
+        "title": "Immutable Backups & Tested Clean-Room Recovery",
+        "question": "Do critical core, payment, identity, and deposit systems maintain air-gapped or cryptographically immutable (WORM) backups segregated from primary admin credentials, with a dated restore test meeting RTO/RPO?",
+        "why": "Ransomware and hijacked cloud admin accounts wipe standard replicas. CDIC DSRB and OSFI B-13 require tested operational resilience.",
+        "action": "Isolate immutable backup vaults under separate identity tenants, test full clean-room recovery, and document measured RTO/RPO."
+      },
+      {
+        "id": "q3",
+        "number": 3,
+        "tier": 1,
+        "title": "24/7 Incident Detection, Isolated Logs & Clock Readiness",
+        "question": "Are IAM, firewall, core, cloud, and payment-gateway logs forwarded to a separate tamper-evident store with 24/7 alerting capable of triggering OSFI (24h), RPAA (48h), or CIRO (3-day) clocks?",
+        "why": "Without centralized immutable telemetry, teams cannot scope data exfiltration or meet short statutory initial-notification deadlines.",
+        "action": "Centralize append-only log storage outside primary admin control and rehearse a tabletop scenario measuring time-to-triage."
+      },
+      {
+        "id": "q4",
+        "number": 4,
+        "tier": 1,
+        "title": "Payment-Rail Velocity Limits & API Circuit Breakers",
+        "question": "Are irrevocable payment flows (including RTR / EFT / virtual-asset withdrawals) protected by signed APIs, idempotency checks, automated velocity caps, and rapid kill-switches?",
+        "why": "Irrevocable 24/7 rails (RTR live November 9, 2026) compress fraud containment from days to seconds.",
+        "action": "Deploy automated anomaly/velocity throttles, mutual TLS/signed requests, and documented emergency rail-pause runbooks."
+      },
+      {
+        "id": "q5",
+        "number": 5,
+        "tier": 2,
+        "title": "Complete Third-Party Register & B-10 Exit Plans",
+        "question": "Does your institution maintain a risk-tiered register of every third party (including cloud, SaaS, KYC, payment processors, and affiliates), mapped fourth-party subprocessors, SOC 2 CUECs, and exit/contingency plans?",
+        "why": "OSFI Guideline B-10 (effective May 1, 2024) applies to all third-party arrangements, focusing heavily on concentration and exit readiness.",
+        "action": "Close gaps in the vendor register, assign internal owners to SOC 2 CUECs, verify prompt breach-notice clauses, and draft exit playbooks for critical vendors."
+      },
+      {
+        "id": "q6",
+        "number": 6,
+        "tier": 2,
+        "title": "Data Segregation, Least Privilege & Insider-Threat Monitoring",
+        "question": "Are bulk exports of client SINs, account numbers, and KYC records blocked or alerted, with test/analytics datasets masked and same-day employee/contractor offboarding enforced?",
+        "why": "Directly addresses lessons from Desjardins (PIPEDA #2020-005), where 9.7M records were exfiltrated internally over 2+ years due to weak segregation and retention.",
+        "action": "Enable DLP/bulk-export alerts, enforce masked non-production data, and run quarterly privileged-access certifications."
+      },
+      {
+        "id": "q7",
+        "number": 7,
+        "tier": 2,
+        "title": "FINTRAC PCMLTFA Pipeline Monitoring & Effectiveness",
+        "question": "Do automated STR, Large Cash/Virtual Currency ($10,000+), EFT, and Ministerial Directive reporting feeds have dead-letter monitoring, reconciliation checks, and current risk assessments aligned to Bill C-12?",
+        "why": "Silent queue failures and missing registrations drove multi-million-dollar FINTRAC AMPs (TD Bank $9.19M, Binance $6.00M, Cryptomus $176.96M) before post-March 26, 2026 caps rose to $20M/violation.",
+        "action": "Implement daily reconciliation and automated pipeline-failure alerts; document risk-based effectiveness testing under post-Bill C-12 expectations."
+      },
+      {
+        "id": "q8",
+        "number": 8,
+        "tier": 3,
+        "title": "WAF, Vulnerability Management & Secret Hygiene",
+        "question": "Are external portals, cloud storage buckets, WAF rules, and API gateways scanned continuously for misconfigurations, patched on risk-based SLAs, and scanned for leaked API keys/credentials?",
+        "why": "A single misconfigured WAF enabled the 2019 Capital One cloud exposure affecting roughly 6 million Canadians.",
+        "action": "Automate cloud posture checks (CSPM), secret scanning in CI/CD, WAF change peer-review, and annual independent penetration testing."
+      },
+      {
+        "id": "q9",
+        "number": 9,
+        "tier": 3,
+        "title": "Privacy Officer, PIAs, Law 25 / PIPEDA Registers & Zero Ad Pixels",
+        "question": "Have you published Privacy Officer contact details (Law 25), run PIAs before cross-border transfers or new tech, removed third-party ad pixels from account/application pages, and maintained 24-month/5-year breach registers?",
+        "why": "Required under PIPEDA and Quebec Law 25 (up to $10M / 2% AMPs and $25M / 4% penal fines).",
+        "action": "Audit authenticated and application web pages for trackers, formalize PIA intake gates, and verify incident-register retention rules."
+      },
+      {
+        "id": "q10",
+        "number": 10,
+        "tier": 3,
+        "title": "AI / Model Governance & Open-Banking / CCSPA Readiness",
+        "question": "Is every AI/ML model (fraud, credit, AML, copilot) inventoried with human oversight, non-training vendor clauses, and bias/drift testing — and are open-banking APIs and Bill C-8 tracking assigned owners?",
+        "why": "Prevents NPI leakage into public AI tools, flawed automated credit/AML outcomes, and last-minute scrambling as CDBA regulations and CCSPA designations finalize.",
+        "action": "Publish an approved AI tool list, enforce contractual non-training clauses, and assign a regulatory lead to track CDBA and Bill C-8 Phase 2 regulations."
+      }
+    ]
+  },
+  "vendor_audit": {
+    "intro": "Issue this evidence sheet to your Managed Service Provider (MSP), cloud architect, core-banking SaaS, or payment processor during onboarding and annual B-10 reviews. Attestations without dated technical artifacts do not satisfy OSFI, Bank of Canada, CIRO, or privacy examiners.",
+    "infrastructure_items": [
+      {
+        "id": "inf1",
+        "area": "1. Phishing-Resistant MFA & Privileged Access",
+        "requirement": "FIDO2/WebAuthn or equivalent phishing-resistant MFA on 100% of admin, remote support, CI/CD, treasury, and cloud-console accounts.",
+        "evidence": "Identity-provider policy export showing zero SMS/legacy-auth exceptions for privileged or vendor-support accounts.",
+        "red_flag": "Shared break-glass admin logins or SMS MFA for vendor support staff."
+      },
+      {
+        "id": "inf2",
+        "area": "2. Encryption, Key Management & TLS 1.3",
+        "requirement": "Full encryption at rest (customer-managed keys where supported) and TLS 1.2+/1.3 in transit across APIs, databases, and SFTP regulatory feeds.",
+        "evidence": "KMS key-rotation policy, TLS scan report, and database encryption inventory.",
+        "red_flag": "Vendor holds unencrypted staging exports or allows deprecated TLS 1.0/1.1."
+      },
+      {
+        "id": "inf3",
+        "area": "3. Immutable / Air-Gapped Backups & RTO/RPO",
+        "requirement": "WORM or air-gapped backups segregated from production tenant admins, with clean-room restore tests meeting stated RTO/RPO (incl. CDIC DSRB if applicable).",
+        "evidence": "Backup architecture diagram plus signed report and timing of most recent full restore test.",
+        "red_flag": "Snapshots stored solely inside the same cloud subscription with mutable delete rights."
+      },
+      {
+        "id": "inf4",
+        "area": "4. Tamper-Evident Logging & Forensic Support",
+        "requirement": "Append-only IAM, API, database, firewall, and admin audit logs shipped separately and retained to support regulatory investigations.",
+        "evidence": "Log retention table, SIEM ingestion confirmation, and incident-time export SLA.",
+        "red_flag": "Logs purged after 7–14 days or modifiable by system administrators."
+      },
+      {
+        "id": "inf5",
+        "area": "5. Cloud Posture, WAF & Vulnerability Patching",
+        "requirement": "Automated CSPM/WAF misconfiguration checks, critical-patch SLAs, secret scanning, and annual third-party penetration testing with remediation tracking.",
+        "evidence": "Executive summary of latest penetration test, open critical/high aging report, and patch SLA policy.",
+        "red_flag": "Annual pen test skipped after major API changes or critical CVEs open over 30 days."
+      },
+      {
+        "id": "inf6",
+        "area": "6. Network Segmentation & Non-Production Masking",
+        "requirement": "Strict isolation of payment/core production, corporate endpoints, and dev/test environments; zero unmasked client SINs or PANs in non-production.",
+        "evidence": "Network topology diagram, firewall rule review date, and test-data masking attestation.",
+        "red_flag": "Developers pull live production customer tables onto laptops to debug issues."
+      },
+      {
+        "id": "inf7",
+        "area": "7. SOC 2 Type II / ISO 27001 & CUEC Ownership",
+        "requirement": "Current independent assurance report covering in-scope services, with bridge letter if >3 months stale and exceptions/CUECs explicitly mapped.",
+        "evidence": "Full SOC 2 Type II report, current bridge letter, and completed CUEC responsibility matrix.",
+        "red_flag": "Only a marketing 'security overview' PDF or SOC 2 excluding the actual Canadian product module."
+      },
+      {
+        "id": "inf8",
+        "area": "8. Fourth-Party Subprocessors & Data Residency",
+        "requirement": "Complete list of material subcontractors, hosting regions (Canadian vs. cross-border), and advance-notice window before adding subprocessors.",
+        "evidence": "Dated subprocessor register with country/region tags and change-notification procedure.",
+        "red_flag": "Refusal to disclose offshore support locations or downstream AI/cloud providers."
+      },
+      {
+        "id": "inf9",
+        "area": "9. Incident Notification, Offboarding & Exit Portability",
+        "requirement": "24/7 security escalation contacts, breach notice inside regulatory clocks (targeting <=12h for critical incidents), departure-day access revocation, and clean data-exit/destruction.",
+        "evidence": "Named 24/7 SOC contact sheet, contract exit/destruction clause, and annual tabletop summary.",
+        "red_flag": "Contract permits 'up to 30 days' to notify of a confirmed security breach."
+      }
+    ],
+    "roles": [
+      {
+        "role": "Federally Regulated Financial Institution (FRFI) / Regulated Entity",
+        "cite": "OSFI B-13 & B-10; Bank Act / ICA / TLCA",
+        "desc": "Retains ultimate legal and board accountability to OSFI (and/or CDIC, CIRO, provincial regulators) for risk management, resilience, and reporting across all outsourced and third-party functions."
+      },
+      {
+        "role": "Payment Service Provider (PSP) / Critical Third-Party Provider",
+        "cite": "RPAA (eff. Sep 8, 2025); OSFI B-10; Bill C-8 (phased CCSPA)",
+        "desc": "Registered PSPs owe direct Bank of Canada operational-risk, safeguarding, and 48-hour incident reporting duties. Critical cloud/core vendors face B-10 flow-downs and, if designated under future CCSPA rules, direct federal obligations."
+      },
+      {
+        "role": "Service Provider / Data Processor",
+        "cite": "PIPEDA Sched. 1 Principle 4.1.3; Quebec Law 25 s. 18.3",
+        "desc": "Third parties processing personal financial information on the institution's behalf must execute written agreements mandating equivalent safeguards, purpose limits, confidentiality, incident notice, and destruction/return."
+      }
+    ],
+    "contract_clauses": [
+      "Regulatory Audit & Information Access: Express right for the institution, its independent auditors, OSFI, Bank of Canada, CIRO, or provincial regulators to inspect controls and records tied to the service.",
+      "Rapid Breach & Disruption Notification (<=12 Hours Target): Requires immediate vendor notification with forensic details and regular updates so the institution can hit OSFI 24h, RPAA 48h, and CIRO 3-day deadlines.",
+      "Subcontractor (Fourth-Party) Flow-Down & Prior Notice: Requires identical security/privacy duties on subprocessors, full disclosure of hosting regions, and advance notice with objection/exit rights for material changes.",
+      "Data Residency, Confidentiality & Non-Training Guarantee: Limits data strictly to delivering the service, documents cross-border routing for Law 25/PIPEDA PIAs, and bans training commercial AI models on identifiable client data.",
+      "Performance, Resilience & Recovery SLAs (RTO / RPO): Commits to measurable uptime, immutable backup separation, annual disaster-recovery testing, and prompt root-cause reporting.",
+      "Disengagement, Exit Assistance & Certified Destruction: Guarantees structured, fee-capped transition support and machine-readable data export upon termination or insolvency, followed by cryptographic destruction certificates."
+    ],
+    "vendor_register": [
+      "Cloud Infrastructure / Hyperscaler Provider (primary & DR regions)",
+      "Core Banking, Ledger, Loan-Origination or Policy-Admin SaaS",
+      "Payment Processor, Card Issuer, RTR Gateway or Banking-as-a-Service (BaaS) Partner",
+      "KYC / Identity Verification, AML Monitoring & Sanctions-Screening Vendor",
+      "Managed IT / Managed Security Service Provider (MSP / MSSP / SOC)",
+      "Open-Banking / Financial Data Aggregator or Middleware API Vendor",
+      "AI Fraud, Underwriting, Copilot or Customer-Support Model Provider (if used)"
+    ]
+  },
+  "breach_playbook": {
+    "posting_note": "Maintain printed and offline digital copies for the Incident Commander, CISO/IT Lead, Chief Risk Officer, Chief Compliance Officer, AML Officer, Legal, and Board Chair. Assume corporate email, Teams/Slack, or SSO may be unavailable during a severe attack.",
+    "escalation_fields": [
+      "Incident Commander / CISO & 24/7 MSSP Forensics Hotline",
+      "OSFI Lead Supervisor & Technology Risk Division (TRD-DRT@osfi-bsif.gc.ca)",
+      "Bank of Canada PSP Connect (RPAA) / CIRO / Provincial Regulator Lead",
+      "Privacy Officer, Legal Counsel & Cyber Insurer 24/7 Hotline (Policy #)"
+    ],
+    "steps": [
+      {
+        "number": 1,
+        "title": "Contain, Protect Funds & Preserve Evidence (Minutes 0–60)",
+        "actions": [
+          "Freeze or throttle affected payment rails, API tokens, withdrawal queues, and compromised privileged accounts immediately to halt active financial loss.",
+          "Isolate compromised endpoints, servers, or cloud workloads at the network/IAM boundary — do NOT wipe disks, terminate forensic VMs without snapshots, or overwrite logs.",
+          "Verify whether primary Active Directory / cloud tenant admin credentials are compromised; pivot immediately to out-of-band communications.",
+          "Lock read-only retention on firewall, SIEM, IAM, core-banking, and API gateway logs so attackers cannot erase forensic timelines."
+        ]
+      },
+      {
+        "number": 2,
+        "title": "Escalate Internally & Trigger Parallel Regulatory Clocks",
+        "actions": [
+          "Activate Crisis Management, Legal (for privilege considerations), Cyber Insurer panel forensics, AML/Fraud Operations, and Third-Party Vendor SOC contacts (verify <=12h update cadence).",
+          "Assess systemic spillover: could this affect other FRFIs, clearing houses, market settlements, RTR/payment partners, or large clusters of Canadian depositors/investors?",
+          "Start the clock tracker immediately: OSFI (24h post-determination), Bank of Canada RPAA (48h initial notice), CIRO IDPC Rule 3703 (3 calendar days initial / 30 calendar days final), and privacy RROSH assessment."
+        ]
+      },
+      {
+        "number": 3,
+        "title": "Submit Statutory Notices & Client Communications",
+        "actions": [
+          "OSFI Advisory (FRFIs): Send initial reportable incident notice with best-known estimates to TRD-DRT@osfi-bsif.gc.ca and your Lead Supervisor within 24 hours, followed by regular updates until resolved.",
+          "RPAA / CIRO: Registered PSPs submit material operational incident notice via PSP Connect within 48 hours; CIRO Investment Dealers file initial written notice within 3 calendar days and follow-up within 30 days.",
+          "PIPEDA / Quebec Law 25: Where RROSH or risk of serious injury exists, notify the OPC ('as soon as feasible'), Quebec CAI (promptly), affected individuals, and any organizations able to mitigate fraud (e.g., credit bureaus)."
+        ]
+      },
+      {
+        "number": 4,
+        "title": "Recover Cleanly, Reconcile Ledgers & Close Governance Loop",
+        "actions": [
+          "Restore systems exclusively from verified clean-room immutable backups after root-cause eradication and full credential/key rotation.",
+          "Reconcile payment queues, RTR/EFT settlements, and FINTRAC STR / Large Transaction reporting pipelines for any dropped or duplicated messages during downtime.",
+          "File required final regulatory post-mortems, log the event in the PIPEDA (24-month) / Law 25 (5-year) register, and track root-cause fixes to completion with executive/board sign-off."
+        ]
+      }
+    ],
+    "march1_note": "Maintain dated internal records of every cyber incident, payment disruption, and privacy breach — including events below external notification thresholds. PIPEDA requires a minimum 24-month breach register; Quebec Law 25 requires a 5-year confidentiality incident register. NEVER record client SINs, account numbers, or raw credentials in this summary log.",
+    "march1_columns": [
+      "Incident Date & Triage Time",
+      "Incident Category (Cyber / Vendor / Payment / Fraud / Privacy)",
+      "Containment & Rail Freeze Action",
+      "OSFI 24h / RPAA 48h / CIRO 3d",
+      "PIPEDA / Law 25 Notice Assessment",
+      "Affected Records / Volume Est.",
+      "Root-Cause Ticket & Register Expiry"
+    ]
+  },
+  "templates": [
+    {
+      "id": "template-fs-1",
+      "code": "Template FS-1",
+      "title": "Third-Party Security & Incident-Notice Addendum Checklist (B-10 / B-13)",
+      "usage": "Attach to legal review packets for cloud, core-banking SaaS, payment, KYC/AML, MSP, and AI vendors before onboarding or renewal.",
+      "text": "FINANCIAL SERVICES THIRD-PARTY SECURITY ADDENDUM SUMMARY — [INSTITUTION NAME] / [VENDOR NAME]\n\n1. Regulatory Alignment & Audit Right\nVendor acknowledges [Institution Name] is subject to Canadian financial-sector oversight (including, as applicable, OSFI Guidelines B-13 and B-10, Bank of Canada RPAA, CIRO IDPC Rule 3703, PIPEDA, and Quebec Law 25). Vendor grants reasonable audit, inspection, and assurance-report access to [Institution Name], its independent auditors, and competent Canadian regulators regarding in-scope services.\n\n2. Rapid Incident & Outage Notification\nVendor shall notify [Institution Name]'s 24/7 security desk ([Incident Email / Phone]) without undue delay and no later than [12 hours] after confirming a security breach, ransomware event, unauthorized access, or material outage affecting in-scope systems or client data, supplying rolling updates until resolved so [Institution Name] can satisfy statutory 24h / 48h / 3-day reporting duties.\n\n3. Subcontractors (Fourth Parties) & Data Residency\nVendor maintains an up-to-date list of material subprocessors and hosting/support countries (current primary region: [Canada Region / Disclosed Region]), binds subprocessors to equivalent security and privacy obligations, and gives [30–60 days] advance notice prior to adding or relocating material subprocessors.\n\n4. Data Protection & AI Non-Training\nVendor processes [Institution Name] data solely to deliver the contracted service, enforces phishing-resistant MFA on privileged access, maintains immutable backups with tested RTO/RPO ([RTO] / [RPO]), and strictly prohibits using identifiable client or transaction data to train commercial AI/ML models.\n\n5. Exit & Certified Destruction\nUpon termination or insolvency, Vendor provides structured disengagement assistance and machine-readable data export, followed by certified cryptographic deletion within [30 days]."
+    },
+    {
+      "id": "template-fs-2",
+      "code": "Template FS-2",
+      "title": "Initial Reportable Incident Triage Sheet (OSFI 24h / RPAA 48h / CIRO 3-Day)",
+      "usage": "Complete internally using best-known estimates during triage to prevent delays while awaiting finalized forensics. Confirm exact submission form on the applicable regulator portal.",
+      "text": "REGULATORY INCIDENT INITIAL TRIAGE SHEET — [INSTITUTION NAME]\n(Mark Privileged / Confidential where directed by Legal Counsel)\n\n- Institution Legal Name & Regulator ID(s): [Name / FRFI / PSP Connect / CIRO ID]\n- Primary Incident Contact & Alternate (24/7): [Name, Title, Phone, Out-of-Band Email]\n- Date/Time Detected (UTC & ET): [YYYY-MM-DD HH:MM]\n- Date/Time Determined Reportable: [YYYY-MM-DD HH:MM]\n- Applicable Clocks Triggered:\n  [ ] OSFI Advisory (24h -> TRD-DRT@osfi-bsif.gc.ca + Lead Supervisor)\n  [ ] Bank of Canada RPAA (48h -> PSP Connect)\n  [ ] CIRO IDPC Rule 3703 (3 calendar days initial / 30 days final)\n  [ ] PIPEDA / OPC (RROSH — 'as soon as feasible')\n  [ ] Quebec CAI / Law 25 (Risk of serious injury — promptly)\n- Incident Type & Vector: [Ransomware / Credential Takeover / Third-Party Outage / API Abuse / Data Exfiltration]\n- Affected Critical Systems, Payment Rails & Vendors: [Core / RTR / EFT / Portal / Cloud Region / Vendor]\n- Preliminary Client / Financial / Systemic Spillover Impact: [Best Estimate — Note Uncertainty Explicitly]\n- Immediate Containment Taken: [Rails Frozen / Tokens Revoked / Hosts Isolated / Forensic Hold Active]\n- Next Scheduled Situational Update: [YYYY-MM-DD HH:MM]"
+    },
+    {
+      "id": "template-fs-3",
+      "code": "Template FS-3",
+      "title": "Public Privacy Officer & Electronic Security Disclosure Notice (Law 25 / PIPEDA)",
+      "usage": "Publish on your public website and privacy policy page with accurate contact details. Pair with zero unconsented ad-tracking pixels on account-opening or portal pages.",
+      "text": "PRIVACY GOVERNANCE, DATA PROTECTION & DEPOSIT DISCLOSURE — [INSTITUTION NAME]\n\n1. Privacy Officer Contact (Quebec Law 25 & PIPEDA)\nQuestions, privacy-rights requests (access, rectification, withdrawal of consent, or portability where applicable), or complaints may be directed to our designated Privacy Officer:\n[Name or Title — Privacy Officer], [Institution Name], [Mailing Address], [Email], [Phone].\n\n2. Safeguards, Cross-Border Processing & Automated Decisions\nWe protect personal and financial information with layered safeguards including encryption, multi-factor authentication, access segregation, continuous monitoring, and contractual vendor controls. Prior to transferring personal information outside your province/Canada or deploying major new electronic systems, we complete Privacy Impact Assessments (PIAs). Where automated processing materially informs a decision, we disclose applicable notice and review rights.\n\n3. Breach Notification & External Recourse\nIf a privacy incident creates a real risk of significant harm (PIPEDA) or risk of serious injury (Quebec Law 25), we notify affected individuals and the appropriate privacy regulator promptly. Unresolved concerns may be brought to the Office of the Privacy Commissioner of Canada (priv.gc.ca), Quebec's Commission d'accès à l'information (cai.gouv.qc.ca), or the applicable provincial privacy commissioner.\n\n4. Deposit Insurance Distinction (include if CDIC member)\nCDIC protects eligible deposits in the event a member institution fails (including failure caused by a severe cyberattack). CDIC does not cover unauthorized account-level fraud or scams; report suspected unauthorized transactions to us immediately."
+    },
+    {
+      "id": "template-fs-4",
+      "code": "Template FS-4",
+      "title": "Employee & Contractor Cyber, AML & Data-Handling Pledge (Annual)",
+      "usage": "Require dated pre-access completion and annual renewal for every employee, advisor, developer, and privileged contractor.",
+      "text": "ANNUAL CYBER, PRIVACY & AML ACCEPTABLE-USE PLEDGE — [INSTITUTION NAME]\n\nAs an employee, officer, advisor, or contractor of [Institution Name], I confirm that I have completed current cyber-awareness, privacy, and AML/ATF training and agree that:\n\n1. Unique Identity & Least Privilege: I will use only my assigned unique login and phishing-resistant MFA, never share credentials or API keys, and access client accounts/KYC records strictly for assigned duties.\n2. Bulk-Export & Non-Production Rule: I will not copy client SINs, account numbers, transaction histories, or KYC documents onto personal devices, unmanaged cloud drives, unapproved email, or non-production environments.\n3. Public AI Prohibition: I will never enter identifiable client data, credentials, source secrets, non-public financial metrics, or STR/AML investigation details into unvetted public generative AI services.\n4. STR Non-Disclosure (Tipping-Off Prohibition): I will maintain strict confidentiality over Suspicious Transaction Reports (STRs) and AML investigations in accordance with the PCMLTFA.\n5. Immediate Escalation: I will report phishing, lost devices, suspicious payment requests, anomalous data alerts, or accidental disclosures to the Security Desk / Privacy Officer immediately — and will not wipe or alter affected systems.\n\nName & Role: _____________________________________________\nTraining Completion Date: ____-__-__\nSignature & Date: ________________________________________"
+    },
+    {
+      "id": "template-fs-5",
+      "code": "Template FS-5",
+      "title": "Client Notice — High-Risk Payment Verification & Fraud Awareness",
+      "usage": "Include in commercial onboarding packs and before wire/EFT/RTR limit increases to reduce business-email-compromise (BEC) and authorized-push-payment fraud.",
+      "text": "IMPORTANT SECURITY NOTICE: VERIFYING PAYMENT & ACCOUNT CHANGES — [INSTITUTION NAME]\n\nReal-time and electronic payments (including wires and Canada's Real-Time Rail) settle rapidly and are generally irrevocable once released. Fraudsters frequently impersonate executives, lawyers, suppliers, or bank staff using spoofed emails, texts, or voice calls.\n\n- Never act on urgent email/SMS requests to change beneficiary bank details without independently calling back a previously verified phone number from your own records (never the number in the email).\n- [Institution Name] will NEVER ask you for your password, one-time passcode, hardware-key PIN, or remote access to your computer.\n- Enable strong MFA and dual-authorization payment approvals on your business banking profile.\n- If you suspect unauthorized access or a misdirected payment, call our verified 24/7 fraud line immediately at [Verified Phone] — every minute counts."
+    }
+  ],
+  "funding": {
+    "mode": "programs",
+    "as_of": "2026-12-23",
+    "attribution": {
+      "title": "Canadian Fintech, AI & Cyber Support Programs Directory",
+      "author": "EyeEh Research (Official Primary Portals)",
+      "author_url": "https://eyeeh.ca/knowledge/",
+      "note": "Curated directory of official Government of Canada tax credits, advisory programs, innovation clusters, regional agencies, and cybersecurity certification portals. No individual award totals are estimated or claimed; verify eligibility, caps, repayment terms, and intake deadlines directly at each official portal."
+    },
+    "summary": {
+      "programs_total": 7,
+      "policies_count": 3,
+      "opportunities_count": 3,
+      "sources_count": 15
+    },
+    "policies": [
+      {
+        "id": "POL-FS-C12",
+        "name": "Bill C-12 — PCMLTFA Enforcement & AMP Overhaul",
+        "date": "2026-03-26",
+        "description": "Strengthened AML/ATF framework raising maximum PCMLTFA AMPs roughly 40-fold (up to $20M per very serious entity violation / 3% gross global revenue) and requiring demonstrably effective, risk-based compliance programs.",
+        "note": "Transition rules split legacy pre-March 26, 2026 reviews from post-March 26, 2026 examinations.",
+        "url": "https://fintrac-canafe.canada.ca/pen/1-eng"
+      },
+      {
+        "id": "POL-FS-C8",
+        "name": "Bill C-8 — Critical Cyber Systems Protection Framework",
+        "date": "2026-06-15",
+        "description": "Received Royal Assent (S.C. 2026, c. 9), replacing Bill C-26 (which died on the Order Paper in January 2025). Enacts immediate Telecommunications Act security amendments and phased CCSPA provisions covering banking and clearing/settlement.",
+        "note": "Monitor federal operator designations and supporting regulations before assuming CCSPA deadlines apply to a specific entity.",
+        "url": "https://www.parl.ca/LegisInfo/en/bill/45-1/c-8"
+      },
+      {
+        "id": "POL-FS-RTR-CDBA",
+        "name": "Real-Time Rail (RTR) Launch & Consumer-Driven Banking Rollout",
+        "date": "2026-11-09",
+        "description": "Payments Canada launched the 24/7/365 Real-Time Rail on November 9, 2026 (designated prominent payment system November 8, 2026). Separately, Consumer-Driven Banking Act regulations progressed through Canada Gazette Part I consultation.",
+        "note": "Verify current accreditation windows and Bank of Canada supervisory guidelines directly at bankofcanada.ca and payments.ca.",
+        "url": "https://www.bankofcanada.ca/core-functions/retail-payments-supervision/"
+      }
+    ],
+    "opportunities": [
+      {
+        "id": "OPP-FS-IRAP",
+        "program_id": "PROG-FS-IRAP",
+        "program_name": "NRC IRAP",
+        "name": "R&D Advisory & Cost-Shared Project Support for Innovative Canadian SMEs",
+        "status": "Advisor-led continuous intake (confirm availability)",
+        "soi": null,
+        "deadline": "Contact an NRC Industrial Technology Advisor prior to project start",
+        "amount_range": "Varies by approved R&D project",
+        "terms": "Non-repayable contributions and technical/business advisory services for incorporated Canadian SMEs pursuing proprietary fintech, fraud-detection, or cybersecurity R&D.",
+        "checked": "2026-12-23 (portal verified)",
+        "action": "Engage an Industrial Technology Advisor early before committing R&D spend.",
+        "source": {
+          "label": "NRC IRAP official portal",
+          "url": "https://nrc.canada.ca/en/support-technology-innovation/nrc-industrial-research-assistance-program",
+          "kind": "Program portal"
+        }
+      },
+      {
+        "id": "OPP-FS-SRED",
+        "program_id": "PROG-FS-SRED",
+        "program_name": "SR&ED Tax Incentive Program",
+        "name": "Annual Federal Tax Credits for Proprietary Security & Fintech R&D",
+        "status": "Ongoing statutory tax incentive",
+        "soi": null,
+        "deadline": "18 months after tax year-end (confirm CRA filing rules)",
+        "amount_range": "Formula-based tax credit per Income Tax Act",
+        "terms": "Supports eligible experimental development solving technological uncertainties (e.g., cryptography, novel fraud models, resilient distributed ledgers). Contemporaneous technical documentation required.",
+        "checked": "2026-12-23 (portal verified)",
+        "action": "Maintain contemporaneous technical logs and review claims with a qualified tax advisor.",
+        "source": {
+          "label": "CRA SR&ED official portal",
+          "url": "https://www.canada.ca/en/revenue-agency/services/scientific-research-experimental-development-tax-incentive-program.html",
+          "kind": "Tax program portal"
+        }
+      },
+      {
+        "id": "OPP-FS-SCALEAI",
+        "program_id": "PROG-FS-SCALEAI",
+        "program_name": "Scale AI Global Innovation Cluster",
+        "name": "Industry-Led AI Adoption & Commercialization Consortia",
+        "status": "Rolling proposal assessment (confirm call eligibility)",
+        "soi": null,
+        "deadline": "Ongoing; confirm cluster membership and active streams",
+        "amount_range": "Varies by consortium project",
+        "terms": "Co-invests in collaborative industry-led AI adoption projects; verify supply-chain or AI-operational fit directly with Scale AI before applying.",
+        "checked": "2026-12-23 (portal verified)",
+        "action": "Review current project criteria and membership rules at scaleai.ca.",
+        "source": {
+          "label": "Scale AI official site",
+          "url": "https://www.scaleai.ca/",
+          "kind": "Innovation cluster"
+        }
+      }
+    ],
+    "programs": [
+      {
+        "id": "PROG-FS-SRED",
+        "name": "SR&ED Tax Incentive Program",
+        "agency": "Canada Revenue Agency (CRA)",
+        "focus": "Federal tax credits for eligible experimental development in proprietary fintech, fraud analytics, and cryptography.",
+        "terms": "Annual tax-credit filing; refundable/non-refundable treatment depends on corporate status and current Income Tax Act rules.",
+        "url": "https://www.canada.ca/en/revenue-agency/services/scientific-research-experimental-development-tax-incentive-program.html"
+      },
+      {
+        "id": "PROG-FS-IRAP",
+        "name": "NRC Industrial Research Assistance Program (IRAP)",
+        "agency": "National Research Council Canada (NRC)",
+        "focus": "Advisory support and R&D cost-sharing for Canadian technology SMEs, including cybersecurity and financial software.",
+        "terms": "Advisor-led intake; non-repayable contributions subject to annual funding availability and pre-project approval.",
+        "url": "https://nrc.canada.ca/en/support-technology-innovation/nrc-industrial-research-assistance-program"
+      },
+      {
+        "id": "PROG-FS-CYBERSECURE",
+        "name": "CyberSecure Canada",
+        "agency": "ISED / Standards Council of Canada",
+        "focus": "Federal cybersecurity certification framework built on baseline controls to strengthen SME cyber posture and enterprise vendor readiness.",
+        "terms": "Certification program (not a direct cash grant); assessments performed by accredited certification bodies.",
+        "url": "https://ised-isde.canada.ca/site/cybersecure-canada/en"
+      },
+      {
+        "id": "PROG-FS-SCALEAI",
+        "name": "Scale AI (Global Innovation Cluster)",
+        "agency": "Scale AI (ISED-backed cluster)",
+        "focus": "Co-investment in industry-led collaborative AI adoption and commercialization projects.",
+        "terms": "Consortium-based; membership and project-stream eligibility apply.",
+        "url": "https://www.scaleai.ca/"
+      },
+      {
+        "id": "PROG-FS-FEDDEV",
+        "name": "FedDev Ontario — Business Scale-up & Regional Programs",
+        "agency": "Federal Economic Development Agency for Southern Ontario",
+        "focus": "Technology commercialization, productivity, and scale-up funding for Southern Ontario firms including fintech and cyber innovators.",
+        "terms": "Typically repayable interest-free contributions or targeted stream terms; verify active intake dates on portal.",
+        "url": "https://feddev-ontario.canada.ca/en"
+      },
+      {
+        "id": "PROG-FS-PRAIRIESCAN",
+        "name": "PrairiesCan — Regional Growth & AI Programs",
+        "agency": "Prairies Economic Development Canada",
+        "focus": "Scale-up, innovation, and AI commercialization support for eligible businesses in Alberta, Saskatchewan, and Manitoba.",
+        "terms": "Intake-based regional funding streams; confirm active deadlines and repayment conditions directly.",
+        "url": "https://www.canada.ca/en/prairies-economic-development.html"
+      },
+      {
+        "id": "PROG-FS-PACIFICAN",
+        "name": "PacifiCan — Regional Growth & Tech Scale-up",
+        "agency": "Pacific Economic Development Canada",
+        "focus": "Innovation commercialization and productivity support for eligible British Columbia businesses and ecosystem partners.",
+        "terms": "Intake-based regional streams; confirm eligibility and terms directly at pacifican portal.",
+        "url": "https://www.canada.ca/en/pacific-economic-development.html"
+      }
+    ],
+    "awards": [],
+    "provinces": []
+  },
+  "legal_matrix": [
+    {
+      "rule": "Board & senior management accountability for technology and cyber resilience (3 domains)",
+      "authorities": "OSFI Guideline B-13 (effective Jan 1, 2024)",
+      "status": "Supervisory Expectation (FRFIs)"
+    },
+    {
+      "rule": "24-hour notification of reportable technology & cyber incidents (plus ongoing updates)",
+      "authorities": "OSFI Technology & Cyber Security Incident Reporting Advisory",
+      "status": "Mandatory Advisory Expectation"
+    },
+    {
+      "rule": "Lifecycle oversight, concentration/fourth-party risk & exit plans for ALL third parties",
+      "authorities": "OSFI Guideline B-10 (effective May 1, 2024)",
+      "status": "Supervisory Expectation (FRFIs)"
+    },
+    {
+      "rule": "PSP registration, safeguarding, operational risk & 48h material incident notice (Mar 31 annual report)",
+      "authorities": "Retail Payment Activities Act (RPAA) (in force Sep 8, 2025)",
+      "status": "Federal Statute & BoC Supervision"
+    },
+    {
+      "rule": "Real-Time Rail systemic oversight & risk-management standards",
+      "authorities": "Payment Clearing and Settlement Act (RTR designated Nov 8, 2026; launched Nov 9, 2026)",
+      "status": "Designated Prominent Payment System"
+    },
+    {
+      "rule": "AML/ATF program effectiveness, STR/LVC/EFT reporting & dual AMP caps ($40K/$4M/$20M post-Mar 26, 2026)",
+      "authorities": "PCMLTFA & Bill C-12 (Royal Assent Mar 26, 2026)",
+      "status": "Federal Statute & AMP Regime"
+    },
+    {
+      "rule": "Investment Dealer cyber incident notice within 3 calendar days (initial) & 30 calendar days (final)",
+      "authorities": "CIRO IDPC Rule 3703",
+      "status": "SRO Binding Rule"
+    },
+    {
+      "rule": "Registered-firm cyber hygiene, policies, vendor oversight & written incident plans",
+      "authorities": "CSA NI 31-103; CSA Staff Notice 33-322",
+      "status": "Provincial Securities Guidance"
+    },
+    {
+      "rule": "Deposit-data extracts, backup/DR policies, RTO/RPO & executive certification",
+      "authorities": "CDIC Data and System Requirements By-law (DSRB)",
+      "status": "Statutory Member By-law"
+    },
+    {
+      "rule": "PIPEDA RROSH breach notice ('as soon as feasible'), 24-month register & $100K offence fines",
+      "authorities": "PIPEDA, Part 1, Div. 1.1 & s. 28",
+      "status": "Federal Statute"
+    },
+    {
+      "rule": "Quebec Privacy Officer, PIAs, 5-year incident register & $10M/2% AMPs ($25M/4% penal)",
+      "authorities": "Quebec Law 25 (Private Sector Privacy Act)",
+      "status": "Provincial Statute"
+    },
+    {
+      "rule": "Critical infrastructure cyber programs & phased designations (Telecom immediate; CCSPA phased)",
+      "authorities": "Bill C-8 (S.C. 2026, c. 9; Royal Assent Jun 15, 2026) — replaces unpassed Bill C-26",
+      "status": "Enacted (CCSPA Phased Rollout)"
+    }
+  ],
+  "decisions": [
+    {
+      "name": "FINTRAC v. Xeltox Enterprises Ltd. (Cryptomus)",
+      "date": "October 2025",
+      "topic": "$176,960,190 CAD Record PCMLTFA Penalty",
+      "summary": "FINTRAC's largest-ever AMP cited 2,593 violations — including 1,068 missed STRs tied to darknet/ransomware/sanctions-evasion flows, 1,518 missed $10,000+ virtual-currency reports, and Ministerial Directive breaches involving Iran-origin transactions. Appealed to Federal Court."
+    },
+    {
+      "name": "FINTRAC v. The Toronto-Dominion Bank (TD Bank)",
+      "date": "April–May 2024",
+      "topic": "$9,185,000 CAD Administrative Monetary Penalty",
+      "summary": "Imposed April 9, 2024 (announced May 2, 2024) for 5 administrative PCMLTFA violations including missed STRs, risk-assessment deficiencies, and high-risk client monitoring gaps. Penalty paid in full; proceedings concluded."
+    },
+    {
+      "name": "FINTRAC v. Binance Holdings Limited",
+      "date": "May 2024",
+      "topic": "$6,002,000 CAD Foreign MSB & Virtual Currency Penalty",
+      "summary": "Penalized May 7, 2024 as a foreign money services business for failing to register with FINTRAC and failing to report thousands of $10,000+ virtual currency receipts. Appealed to Federal Court."
+    },
+    {
+      "name": "OPC / CAI Joint Investigation — Desjardins (PIPEDA #2020-005)",
+      "date": "December 2020",
+      "topic": "Insider Exfiltration of ~9.7 Million Individuals",
+      "summary": "Found breaches of PIPEDA accountability, retention, and safeguards principles: weak data segregation, loose copies on shared drives, inadequate training, and missed internal monitoring allowed 2+ years of unauthorized employee exfiltration."
+    },
+    {
+      "name": "Real-Time Rail Designation & Launch",
+      "date": "November 2026",
+      "topic": "Bank of Canada PCSA Designation & Payments Canada Go-Live",
+      "summary": "Bank of Canada designated RTR as a prominent payment system effective November 8, 2026; Payments Canada launched live 24/7/365 irrevocable account-to-account settlement on November 9, 2026."
+    },
+    {
+      "name": "Bill C-8 & Bill C-12 Royal Assent Milestones",
+      "date": "March–June 2026",
+      "topic": "Enacted Cyber & AML Statutory Overhauls",
+      "summary": "Bill C-12 (March 26, 2026) raised PCMLTFA AMP ceilings roughly 40-fold; Bill C-8 (June 15, 2026) enacted Telecommunications Act security amendments immediately alongside phased CCSPA rollout for vital sectors including banking and clearing."
+    }
+  ],
+  "sources": [
+    {
+      "category": "Federal Prudential Guidance",
+      "authority": "OSFI",
+      "title": "Guideline B-13 — Technology and Cyber Risk Management",
+      "url": "https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/technology-cyber-risk-management",
+      "note": "Effective January 1, 2024 across Federally Regulated Financial Institutions."
+    },
+    {
+      "category": "Federal Prudential Guidance",
+      "authority": "OSFI",
+      "title": "Guideline B-10 — Third-Party Risk Management",
+      "url": "https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/third-party-risk-management-guideline",
+      "note": "Effective May 1, 2024; covers all third-party arrangements, not solely traditional outsourcing."
+    },
+    {
+      "category": "Federal Prudential Guidance",
+      "authority": "OSFI",
+      "title": "Technology and Cyber Security Incident Reporting Advisory",
+      "url": "https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/technology-cyber-security-incident-reporting",
+      "note": "24-hour notification expectation to TRD-DRT and Lead Supervisor after reportable determination."
+    },
+    {
+      "category": "Payments & Market Infrastructure",
+      "authority": "Bank of Canada",
+      "title": "Retail Payments Supervision (RPAA & PSP Connect)",
+      "url": "https://www.bankofcanada.ca/core-functions/retail-payments-supervision/",
+      "note": "Supervisory framework in force September 8, 2025; 48-hour material incident reporting."
+    },
+    {
+      "category": "Payments & Market Infrastructure",
+      "authority": "Payments Canada",
+      "title": "Real-Time Rail (RTR) & Payment Systems",
+      "url": "https://www.payments.ca/systems-services/payment-systems/real-time-rail-payment-system",
+      "note": "Launched November 9, 2026; designated prominent payment system effective November 8, 2026."
+    },
+    {
+      "category": "Payments & Market Infrastructure",
+      "authority": "CDIC",
+      "title": "Canada Deposit Insurance Corporation — Member Institutions & DSR",
+      "url": "https://www.cdic.ca/",
+      "note": "Data and System Requirements By-law (DSRB), backup/DR metrics, and deposit-insurance scope."
+    },
+    {
+      "category": "AML / ATF Enforcement",
+      "authority": "FINTRAC",
+      "title": "Administrative Monetary Penalties (PCMLTFA & Notices)",
+      "url": "https://fintrac-canafe.canada.ca/pen/1-eng",
+      "note": "Covers statutory AMP framework, public penalty notices, and pre-/post-Bill C-12 transition."
+    },
+    {
+      "category": "Securities & Dealer Oversight",
+      "authority": "CIRO",
+      "title": "Canadian Investment Regulatory Organization (IDPC Rule 3703)",
+      "url": "https://www.ciro.ca/",
+      "note": "3-calendar-day initial and 30-calendar-day follow-up cyber incident reporting for Investment Dealers."
+    },
+    {
+      "category": "Securities & Dealer Oversight",
+      "authority": "CSA",
+      "title": "Canadian Securities Administrators",
+      "url": "https://www.securities-administrators.ca/",
+      "note": "Umbrella oversight for provincial securities commissions, NI 31-103, and cyber staff notices."
+    },
+    {
+      "category": "Federal Legislation",
+      "authority": "Parliament of Canada (LEGISinfo)",
+      "title": "Bill C-8 — Cyber Security Act (CCSPA & Telecom Amendments)",
+      "url": "https://www.parl.ca/LegisInfo/en/bill/45-1/c-8",
+      "note": "Royal Assent June 15, 2026 (S.C. 2026, c. 9); replaces unpassed Bill C-26."
+    },
+    {
+      "category": "Federal Legislation",
+      "authority": "Justice Laws Canada",
+      "title": "PIPEDA (S.C. 2000, c. 5)",
+      "url": "https://laws-lois.justice.gc.ca/eng/acts/p-8.6/",
+      "note": "Federal private-sector privacy statute, mandatory RROSH reporting, and 24-month breach register."
+    },
+    {
+      "category": "Privacy Regulators",
+      "authority": "OPC Canada",
+      "title": "Office of the Privacy Commissioner — Breach Reporting & Findings",
+      "url": "https://www.priv.gc.ca/en/",
+      "note": "Home of PIPEDA breach portal and Report of Findings #2020-005 (Desjardins)."
+    },
+    {
+      "category": "Privacy Regulators",
+      "authority": "CAI Quebec",
+      "title": "Commission d'accès à l'information du Québec (Law 25)",
+      "url": "https://www.cai.gouv.qc.ca/english/",
+      "note": "Confidentiality incident reporting, 5-year register, PIA rules, and AMP/penal ceilings."
+    },
+    {
+      "category": "Cyber Standards & Funding",
+      "authority": "ISED / SCC",
+      "title": "CyberSecure Canada",
+      "url": "https://ised-isde.canada.ca/site/cybersecure-canada/en",
+      "note": "Baseline cybersecurity certification portal for Canadian small and medium organizations."
+    },
+    {
+      "category": "Cyber Standards & Funding",
+      "authority": "CCCS (Cyber Centre)",
+      "title": "Canadian Centre for Cyber Security",
+      "url": "https://www.cyber.gc.ca/en",
+      "note": "Official threat advisories, ransomware guidance, and baseline control publications."
+    }
+  ]
+}

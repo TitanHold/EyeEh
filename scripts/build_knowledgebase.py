@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import ipaddress
 import json
 import re
 import sys
@@ -37,7 +38,7 @@ HEX32_RE = re.compile(r"\b[0-9a-f]{32}\b", re.IGNORECASE)
 EYEEH_CSS_HREF = "/assets/css/eyeeh.css?v=13"
 EDITIONS_CSS_HREF = "/assets/css/editions.css?v=1"
 KNOWLEDGE_CSS_HREF = "/assets/css/knowledge.css?v=1"
-KNOWLEDGE_JS_SRC = "/assets/js/knowledge.js?v=1"
+KNOWLEDGE_JS_SRC = "/assets/js/knowledge.js?v=2"
 
 BRAND_SVG = """          <svg class="brand-mark" width="44" height="28" viewBox="0 0 44 28" aria-hidden="true" focusable="false">
             <path class="brand-eye-sclera" d="M2 14C8.2 2.6 35.8 2.6 42 14C35.8 25.4 8.2 25.4 2 14Z"/>
@@ -63,6 +64,15 @@ def _check_https_url(url: str, ctx: str) -> None:
         or parsed.port not in (None, 443)
     ):
         raise ValueError(f"Unsafe URL in {ctx}: {url!r}")
+    host = (parsed.hostname or "").lower()
+    if not host or host == "localhost" or host.endswith(".local"):
+        raise ValueError(f"Blocked host in {ctx}: {url!r}")
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        pass
+    else:
+        raise ValueError(f"IP literal not allowed in {ctx}: {url!r}")
 
 
 def _walk_urls(obj: object, ctx: str) -> None:
@@ -109,7 +119,10 @@ def validate_configs(kb_cfg: dict, repo_root: Path) -> dict[str, dict]:
             bundle_path = repo_root / "config" / "knowledgebase" / f"{slug}.json"
             if not bundle_path.is_file():
                 raise ValueError(f"Missing bundle {bundle_path}")
-            raw_text = bundle_path.read_text(encoding="utf-8")
+            raw_bytes = bundle_path.read_bytes()
+            if raw_bytes.startswith(b"\xef\xbb\xbf"):
+                raise ValueError(f"UTF-8 BOM in {bundle_path}")
+            raw_text = raw_bytes.decode("utf-8")
             if FORBIDDEN_TITLE_RE.search(raw_text):
                 raise ValueError(f"Forbidden title match in {bundle_path}")
             if UUID_RE.search(raw_text) or HEX32_RE.search(raw_text):
@@ -200,11 +213,82 @@ def render_header() -> str:
   </header>"""
 
 
-def render_footer() -> str:
-    return """  <footer class="site-footer">
+MEDICAL_DEFAULT_LABELS: dict[str, str] = {
+    "breadcrumb": "Medical IT & PHIPA",
+    "tab_overview": "Overview & 8 Modules",
+    "tab_assessment": "5-Min Self-Assessment",
+    "tab_vendor": "IT Sign-Off & Vendors",
+    "tab_breach": "Breach Playbook & Templates",
+    "tab_funding": "AI Funding Tracker",
+    "tab_legal": "Legal & Sources",
+    "modules_heading": "8 Core Clinic IT Modules",
+    "funding_heading": "Canadian AI Healthcare Funding Snapshot",
+    "live_sector_en": "Live Healthcare Status →",
+    "live_sector_fr": "État santé en direct →",
+}
+
+SECTOR_LIVE_LABELS: dict[str, tuple[str, str]] = {
+    "healthcare": ("Live Healthcare Status →", "État santé en direct →"),
+    "financial-services": ("Live Financial Services Status →", "État services financiers en direct →"),
+    "public-sector": ("Live Public Sector Status →", "État secteur public en direct →"),
+    "professional-services": ("Live Professional Services Status →", "État services professionnels en direct →"),
+    "energy-utilities": ("Live Energy & Utilities Status →", "État énergie en direct →"),
+    "telecom-msp": ("Live Telecom & MSP Status →", "État télécoms/MSP en direct →"),
+    "education-research": ("Live Education & Research Status →", "État éducation en direct →"),
+}
+
+GENERIC_DEFAULT_LABELS: dict[str, str] = {
+    "tab_overview": "Overview & 8 Modules",
+    "tab_assessment": "5-Min Self-Assessment",
+    "tab_vendor": "Vendor Audit & Contracts",
+    "tab_breach": "Breach Playbook & Templates",
+    "tab_funding": "Funding & Policy",
+    "tab_legal": "Legal & Sources",
+    "modules_heading": "8 Core Operational IT Modules",
+    "funding_heading": "Canadian Funding & Policy Programs",
+}
+
+
+def resolve_guide_labels(entry: dict, bundle: dict) -> dict[str, str]:
+    slug = entry["slug"]
+    raw_labels = bundle.get("labels") if isinstance(bundle.get("labels"), dict) else {}
+    base = MEDICAL_DEFAULT_LABELS if slug == "medical-it" else GENERIC_DEFAULT_LABELS
+    out: dict[str, str] = {}
+    for key in (
+        "breadcrumb",
+        "tab_overview",
+        "tab_assessment",
+        "tab_vendor",
+        "tab_breach",
+        "tab_funding",
+        "tab_legal",
+        "modules_heading",
+        "funding_heading",
+        "live_sector_en",
+        "live_sector_fr",
+    ):
+        val = raw_labels.get(key)
+        if isinstance(val, str) and val.strip():
+            out[key] = val.strip()
+        elif key in base:
+            out[key] = base[key]
+    if "breadcrumb" not in out:
+        out["breadcrumb"] = entry["title_en"]
+    if "live_sector_en" not in out or "live_sector_fr" not in out:
+        sec_en, sec_fr = SECTOR_LIVE_LABELS.get(
+            entry["sector_slug"],
+            (f"Live {entry['sector_slug'].replace('-', ' ').title()} Status →", "État sectoriel en direct →"),
+        )
+        out.setdefault("live_sector_en", sec_en)
+        out.setdefault("live_sector_fr", sec_fr)
+    return out
+
+
+def render_footer(updated_at: str = "2026-12-22") -> str:
+    return f"""  <footer class="site-footer">
     <div class="container footer-inner">
       <div class="footer-meta">
-        <p><strong data-i18n="footer_updated">Knowledgebase snapshot:</strong> <time id="kb-updated">2026-12-22</time></p>
+        <p><strong data-i18n="footer_updated">Knowledgebase snapshot:</strong> <time id="kb-updated">{esc(updated_at)}</time></p>
         <p class="footer-note" data-i18n="footer_local_only">Interactive checklists stay strictly inside your browser — zero server uploads or cookies.</p>
       </div>
       <div class="footer-disclosures">
@@ -291,7 +375,7 @@ def render_hub_page(kb_cfg: dict) -> str:
     )
     header = render_header()
     kb_bar = render_kb_bar(industries, None)
-    footer = render_footer()
+    footer = render_footer(str(kb_cfg.get("updated_at", "2026-12-22")))
 
     noscript_items = []
     for ind in industries:
@@ -367,21 +451,39 @@ def render_hub_page(kb_cfg: dict) -> str:
 """
 
 
-def render_medical_it_page(kb_cfg: dict, bundle: dict) -> str:
+def render_guide_page(kb_cfg: dict, entry: dict, bundle: dict) -> str:
     industries = kb_cfg["industries"]
-    fsum = bundle["funding"]["summary"]
+    slug = entry["slug"]
+    code = entry["code"]
+    sector_url = entry.get("sector_url") or f"/sectors/{entry['sector_slug']}/"
+    data_file = entry["data_file"]
+    labels = resolve_guide_labels(entry, bundle)
+    bc_label = labels["breadcrumb"]
+    title_en = bundle.get("title_en") or entry["title_en"]
+    subtitle_en = bundle.get("subtitle_en") or entry["tagline_en"]
+    page_title = f"EyeEh — {title_en}"
+    description = subtitle_en if slug != "medical-it" else (
+        "Ontario clinic IT & PHIPA (O. Reg. 329/04) playbook: 8 plain-English modules, "
+        "5-minute self-assessment, IT provider sign-off sheet, first-hour breach playbook, "
+        "governance templates, legal footnotes, and Canadian AI healthcare funding tracker."
+    )
+    funding = bundle.get("funding", {})
+    fsum = funding.get("summary", {})
+    as_of = str(funding.get("as_of", bundle.get("updated_at", "")))
+    is_programs_mode = (
+        funding.get("mode") == "programs"
+        or not isinstance(funding.get("awards"), list)
+        or len(funding.get("awards", [])) == 0
+    )
+
     head = render_head(
-        title="EyeEh — Medical IT, PHIPA & Clinical AI Knowledgebase",
-        description=(
-            "Ontario clinic IT & PHIPA (O. Reg. 329/04) playbook: 8 plain-English modules, "
-            "5-minute self-assessment, IT provider sign-off sheet, first-hour breach playbook, "
-            "governance templates, legal footnotes, and Canadian AI healthcare funding tracker."
-        ),
-        canonical_url="https://eyeeh.ca/knowledge/medical-it/",
+        title=page_title,
+        description=description,
+        canonical_url=f"https://eyeeh.ca/knowledge/{slug}/",
     )
     header = render_header()
-    kb_bar = render_kb_bar(industries, "medical-it")
-    footer = render_footer()
+    kb_bar = render_kb_bar(industries, slug)
+    footer = render_footer(str(bundle.get("updated_at", kb_cfg.get("updated_at", "2026-12-22"))))
 
     noscript_modules = "\n".join(
         f'          <li><strong>{esc(m["number"])}. {esc(m["title"])}</strong> ({esc(m["authority"])}): {esc(m["summary"])}</li>'
@@ -391,6 +493,36 @@ def render_medical_it_page(kb_cfg: dict, bundle: dict) -> str:
         f'          <li><a href="{esc(s["url"])}" rel="noopener noreferrer">{esc(s["title"])}</a> &mdash; {esc(s["authority"])}</li>'
         for s in bundle["sources"]
     )
+    if is_programs_mode:
+        prog_count = fsum.get("programs_total", len(funding.get("programs", [])))
+        pol_count = fsum.get("policies_count", len(funding.get("policies", [])))
+        opp_count = fsum.get("opportunities_count", len(funding.get("opportunities", [])))
+        noscript_funding_html = (
+            f'        <h3>{esc(labels["funding_heading"])} (as of {esc(as_of)})</h3>\n'
+            f'        <p>{esc(prog_count)} support program(s), {esc(pol_count)} policy commitment(s), and '
+            f'{esc(opp_count)} monitored pathway(s). Verify eligibility and deadlines directly at official agency portals.</p>'
+        )
+    else:
+        noscript_funding_html = (
+            f'        <h3>{esc(labels["funding_heading"])} (as of {esc(as_of)})</h3>\n'
+            f'        <p>{esc(fsum["verified_awards"])} verified awards totaling ${fsum["verified_cad_total"]:,} CAD '
+            f'across {esc(fsum["unique_verified_recipients"])} unique recipients '
+            f'({esc(fsum["unresolved_records"])} unresolved, {esc(fsum["excluded_records"])} excluded).</p>'
+        )
+
+    noscript_heading = (
+        "Medical IT, PHIPA &amp; Clinical AI Summary"
+        if slug == "medical-it"
+        else f"{esc(title_en)} Summary"
+    )
+    tablist_aria = f"{title_en} sections"
+    live_btn_attrs = (
+        f'class="btn btn-small btn-secondary" href="{esc(sector_url)}" '
+        f'data-label-en="{esc(labels["live_sector_en"])}" '
+        f'data-label-fr="{esc(labels["live_sector_fr"])}"'
+    )
+    if slug == "medical-it":
+        live_btn_attrs = f'class="btn btn-small btn-secondary" href="{esc(sector_url)}" data-i18n="btn_live_sector"'
 
     return f"""{head}
 <body>
@@ -400,39 +532,39 @@ def render_medical_it_page(kb_cfg: dict, bundle: dict) -> str:
 
 {kb_bar}
 
-  <main id="main-content" class="container main-content" tabindex="-1" data-kb-mode="guide" data-kb-slug="medical-it" data-kb-data="/assets/data/kb-medical-it.json">
+  <main id="main-content" class="container main-content" tabindex="-1" data-kb-mode="guide" data-kb-slug="{esc(slug)}" data-kb-title="{esc(bc_label)}" data-kb-data="/assets/data/{esc(data_file)}">
     <nav class="breadcrumb" aria-label="Breadcrumb">
       <ol>
         <li><a href="/" data-i18n="bc_home">EyeEh</a></li>
         <li><a href="/knowledge/" data-i18n="bc_knowledge">Knowledgebase</a></li>
-        <li><a href="/knowledge/medical-it/" aria-current="page">Medical IT &amp; PHIPA</a></li>
+        <li><a id="bc-kb-current" href="/knowledge/{esc(slug)}/" aria-current="page">{esc(bc_label)}</a></li>
       </ol>
     </nav>
 
     <section class="kb-hero" aria-labelledby="page-title">
       <div class="kb-hero-top">
         <div class="sector-hero-title-row">
-          <span class="sector-code" aria-hidden="true">HC</span>
-          <h1 id="page-title" class="page-heading">{esc(bundle["title_en"])}</h1>
+          <span class="sector-code" aria-hidden="true">{esc(code)}</span>
+          <h1 id="page-title" class="page-heading">{esc(title_en)}</h1>
         </div>
         <div class="kb-hero-actions">
-          <a class="btn btn-small btn-secondary" href="/sectors/healthcare/" data-i18n="btn_live_sector">Live Healthcare Status &rarr;</a>
+          <a id="kb-live-sector-btn" {live_btn_attrs}>{esc(labels["live_sector_en"])}</a>
           <button type="button" id="kb-print-btn" class="btn btn-small btn-primary" data-i18n="btn_print">Print / Save PDF</button>
         </div>
       </div>
-      <p class="sector-tagline">{esc(bundle["subtitle_en"])}</p>
+      <p class="sector-tagline">{esc(subtitle_en)}</p>
       <p class="kb-edition-meta">{esc(bundle["edition_label"])} &middot; <span data-i18n="kb_meta_local">Browser-local interactive tools (zero uploads)</span></p>
       <p class="kb-disclaimer-banner" data-i18n="kb_disclaimer">{esc(kb_cfg["disclaimer_en"])}</p>
     </section>
 
     <div class="kb-tabs-wrap">
-      <div id="kb-tablist" class="kb-tablist" role="tablist" aria-label="Medical IT knowledgebase sections">
-        <button type="button" role="tab" id="tab-overview" class="kb-tab" aria-selected="true" aria-controls="panel-overview" data-tab="overview">Overview &amp; 8 Modules</button>
-        <button type="button" role="tab" id="tab-assessment" class="kb-tab" aria-selected="false" aria-controls="panel-assessment" data-tab="assessment" tabindex="-1">5-Min Self-Assessment</button>
-        <button type="button" role="tab" id="tab-vendor" class="kb-tab" aria-selected="false" aria-controls="panel-vendor" data-tab="vendor" tabindex="-1">IT Sign-Off &amp; Vendors</button>
-        <button type="button" role="tab" id="tab-breach" class="kb-tab" aria-selected="false" aria-controls="panel-breach" data-tab="breach" tabindex="-1">Breach Playbook &amp; Templates</button>
-        <button type="button" role="tab" id="tab-funding" class="kb-tab" aria-selected="false" aria-controls="panel-funding" data-tab="funding" tabindex="-1">AI Funding Tracker</button>
-        <button type="button" role="tab" id="tab-legal" class="kb-tab" aria-selected="false" aria-controls="panel-legal" data-tab="legal" tabindex="-1">Legal &amp; Sources</button>
+      <div id="kb-tablist" class="kb-tablist" role="tablist" aria-label="{esc(tablist_aria)}">
+        <button type="button" role="tab" id="tab-overview" class="kb-tab" aria-selected="true" aria-controls="panel-overview" data-tab="overview">{esc(labels["tab_overview"])}</button>
+        <button type="button" role="tab" id="tab-assessment" class="kb-tab" aria-selected="false" aria-controls="panel-assessment" data-tab="assessment" tabindex="-1">{esc(labels["tab_assessment"])}</button>
+        <button type="button" role="tab" id="tab-vendor" class="kb-tab" aria-selected="false" aria-controls="panel-vendor" data-tab="vendor" tabindex="-1">{esc(labels["tab_vendor"])}</button>
+        <button type="button" role="tab" id="tab-breach" class="kb-tab" aria-selected="false" aria-controls="panel-breach" data-tab="breach" tabindex="-1">{esc(labels["tab_breach"])}</button>
+        <button type="button" role="tab" id="tab-funding" class="kb-tab" aria-selected="false" aria-controls="panel-funding" data-tab="funding" tabindex="-1">{esc(labels["tab_funding"])}</button>
+        <button type="button" role="tab" id="tab-legal" class="kb-tab" aria-selected="false" aria-controls="panel-legal" data-tab="legal" tabindex="-1">{esc(labels["tab_legal"])}</button>
       </div>
     </div>
 
@@ -456,14 +588,13 @@ def render_medical_it_page(kb_cfg: dict, bundle: dict) -> str:
 
     <noscript>
       <div class="card noscript-card">
-        <h2>Medical IT, PHIPA &amp; Clinical AI Summary</h2>
+        <h2>{noscript_heading}</h2>
         <p>{esc(bundle["executive_brief"]["lead"])}</p>
-        <h3>8 Core Clinic IT Modules</h3>
+        <h3>{esc(labels["modules_heading"])}</h3>
         <ul>
 {noscript_modules}
         </ul>
-        <h3>Canadian AI Healthcare Funding Snapshot (as of {esc(bundle["funding"]["as_of"])})</h3>
-        <p>{esc(fsum["verified_awards"])} verified awards totaling ${fsum["verified_cad_total"]:,} CAD across {esc(fsum["unique_verified_recipients"])} unique recipients ({esc(fsum["unresolved_records"])} unresolved, {esc(fsum["excluded_records"])} excluded).</p>
+{noscript_funding_html}
         <h3>Authoritative Sources</h3>
         <ul>
 {noscript_sources}
@@ -484,18 +615,17 @@ def build_outputs(repo_root: Path) -> dict[Path, bytes]:
     cfg_path = repo_root / "config" / "knowledgebase.json"
     kb_cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
     bundles = validate_configs(kb_cfg, repo_root)
+    entries_by_slug = {e["slug"]: e for e in kb_cfg["industries"]}
 
     outputs: dict[Path, bytes] = {}
     outputs[repo_root / "site" / "assets" / "data" / "knowledgebase.json"] = cfg_path.read_bytes().replace(b"\r\n", b"\n")
     outputs[repo_root / "site" / "knowledge" / "index.html"] = render_hub_page(kb_cfg).encode("utf-8")
 
     for slug, bundle in bundles.items():
+        entry = entries_by_slug[slug]
         src_bundle = repo_root / "config" / "knowledgebase" / f"{slug}.json"
-        outputs[repo_root / "site" / "assets" / "data" / f"kb-{slug}.json"] = src_bundle.read_bytes().replace(b"\r\n", b"\n")
-        if slug == "medical-it":
-            page_html = render_medical_it_page(kb_cfg, bundle)
-        else:
-            raise ValueError(f"No renderer registered for active knowledgebase slug: {slug!r}")
+        outputs[repo_root / "site" / "assets" / "data" / entry["data_file"]] = src_bundle.read_bytes().replace(b"\r\n", b"\n")
+        page_html = render_guide_page(kb_cfg, entry, bundle)
         outputs[repo_root / "site" / "knowledge" / slug / "index.html"] = page_html.encode("utf-8")
 
     return outputs
