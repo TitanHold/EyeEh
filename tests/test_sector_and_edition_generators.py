@@ -334,6 +334,7 @@ class TestPrimaryNavShell(unittest.TestCase):
             "site/index.html": 'id="nav-status" href="/" class="nav-link" data-i18n="nav_status" aria-current="page"',
             "site/network/index.html": 'id="nav-network" href="/network/" class="nav-link" data-i18n="nav_network" aria-current="page"',
             "site/breaches/index.html": 'id="nav-breaches" href="/breaches/" class="nav-link" data-i18n="nav_breaches" aria-current="page"',
+            "site/intelligence/index.html": 'id="nav-intelligence" href="/intelligence/" class="nav-link" data-i18n="nav_intelligence" aria-current="page"',
         }
         normalized_navs = []
         nav_re = re.compile(r'<nav id="primary-nav"[\s\S]*?</nav>')
@@ -353,7 +354,7 @@ class TestPrimaryNavShell(unittest.TestCase):
 
         sitemap = (REPO_ROOT / "site" / "sitemap.xml").read_text(encoding="utf-8")
         locs = re.findall(r"<loc>([^<]+)</loc>", sitemap)
-        self.assertEqual(len(locs), 26)
+        self.assertEqual(len(locs), 27)
         self.assertNotIn("https://eyeeh.ca/sectors/custom/", locs)
         self.assertNotIn("https://eyeeh.ca/region-unavailable/", locs)
         self.assertIn("https://eyeeh.ca/sectors/", locs)

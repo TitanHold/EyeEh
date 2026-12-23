@@ -130,6 +130,27 @@ def build_probe_matrix(
             expected="HTTP 200 HTML Public Breach Tip Intake form with breach-report.js",
         ),
         ProbeSpec(
+            name="intelligence_page",
+            method="GET",
+            url=f"{site}/intelligence/",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 HTML Entity Impact & Legal Litigation Intelligence hub with intelligence.js",
+        ),
+        ProbeSpec(
+            name="entities_index_json",
+            method="GET",
+            url=f"{site}/assets/data/entities-index.json",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 JSON centralized Canadian entity impact index",
+        ),
+        ProbeSpec(
+            name="litigation_feed_json",
+            method="GET",
+            url=f"{site}/assets/data/litigation-feed.json",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 JSON Canadian cyber/privacy legal litigation metadata feed",
+        ),
+        ProbeSpec(
             name="intake_health",
             method="GET",
             url=f"{intake}/health",
@@ -447,6 +468,7 @@ def _evaluate_probe(
             "knowledge_funding_page",
             "knowledge_medical_it_page",
             "breaches_report_page",
+            "intelligence_page",
         )
         and is_non_ca
     ):
@@ -494,6 +516,8 @@ def _evaluate_probe(
         "intake_cors_preflight",
         "intake_mcp_init",
         "intake_unknown_path_shield",
+        "entities_index_json",
+        "litigation_feed_json",
     }
     if is_non_ca and spec.name in non_ca_data_blocked_probes:
         if status != 403:
@@ -545,6 +569,32 @@ def _evaluate_probe(
         errs.extend(_check_html_security_headers(hdrs))
         if b"breach-report.js" not in raw:
             errs.append("missing breach-report.js script reference")
+    elif spec.name == "intelligence_page":
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        errs.extend(_check_html_security_headers(hdrs))
+        if b"intelligence.js" not in raw:
+            errs.append("missing intelligence.js script reference")
+    elif spec.name == "entities_index_json":
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        try:
+            doc = json.loads(raw.decode("utf-8"))
+        except Exception as exc:
+            errs.append(f"invalid JSON: {exc}")
+        else:
+            if doc.get("schema_version") != 1 or not isinstance(doc.get("entities"), list):
+                errs.append("unexpected entities-index.json schema")
+    elif spec.name == "litigation_feed_json":
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        try:
+            doc = json.loads(raw.decode("utf-8"))
+        except Exception as exc:
+            errs.append(f"invalid JSON: {exc}")
+        else:
+            if doc.get("schema_version") != 1 or not isinstance(doc.get("cases"), list):
+                errs.append("unexpected litigation-feed.json schema")
     elif spec.name == "intake_health":
         if status != 200:
             errs.append(f"expected HTTP 200, got {status}")

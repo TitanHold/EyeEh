@@ -65,7 +65,7 @@ HEX32_RE = re.compile(r"\b[0-9a-f]{32}\b", re.IGNORECASE)
 
 EYEEH_CSS_HREF = "/assets/css/eyeeh.css?v=13"
 EDITIONS_CSS_HREF = "/assets/css/editions.css?v=2"
-SECTOR_JS_SRC = "/assets/js/sector.js?v=1"
+SECTOR_JS_SRC = "/assets/js/sector.js?v=2"
 
 BRAND_SVG = """          <svg class="brand-mark" width="44" height="28" viewBox="0 0 44 28" aria-hidden="true" focusable="false">
             <path class="brand-eye-sclera" d="M2 14C8.2 2.6 35.8 2.6 42 14C35.8 25.4 8.2 25.4 2 14Z"/>
@@ -174,6 +174,7 @@ def render_primary_nav(active_mode: str) -> str:
           <li><a id="nav-network" href="/network/" class="nav-link" data-i18n="nav_network">Network (CA)</a></li>
           <li><a id="nav-breaches" href="/breaches/" class="nav-link" data-i18n="nav_breaches">Breaches</a></li>
           <li><a id="nav-knowledge" href="/knowledge/" class="nav-link" data-i18n="nav_knowledge">Knowledge</a></li>
+          <li><a id="nav-intelligence" href="/intelligence/" class="nav-link" data-i18n="nav_intelligence">Intelligence</a></li>
           <li><a id="nav-builder" href="/builder/" class="nav-link" data-i18n="nav_builder"{builder_attr}>Custom Builder</a></li>
         </ul>
       </nav>"""

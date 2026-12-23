@@ -28,6 +28,9 @@
 - Canadian Network & BGP Health: https://eyeeh.ca/network/
 - Breaches & Cyber Advisories Page: https://eyeeh.ca/breaches/
 - Report a Potential Breach (Public Intake UI): https://eyeeh.ca/breaches/report/
+- Entity Impact & Legal Litigation Intelligence Hub: https://eyeeh.ca/intelligence/
+- Static Entity Impact Index JSON (Pages): https://eyeeh.ca/assets/data/entities-index.json
+- Static Legal & Litigation Metadata Feed JSON (Pages): https://eyeeh.ca/assets/data/litigation-feed.json
 - Public Breach Intake API & Stateless MCP: https://intake.eyeeh.ca/
 - Static Sectors Catalog (Pages): https://eyeeh.ca/assets/data/sectors.json
 - Static Canadian Regions Catalog (Pages): https://eyeeh.ca/assets/data/regions-ca.json

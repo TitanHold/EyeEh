@@ -8,6 +8,7 @@ Every contributor, maintainer, and automated agent working on **EyeEh** (`https:
    - `data.eyeeh.ca` is an R2 Custom Domain on bucket `eyeeh-snapshots` with `r2.dev` disabled, `minTLS: "1.3"`, and Smart Tiered Cache ON.
    - Public traffic triggers **0** Worker invocations on `eyeeh.ca` and `data.eyeeh.ca`. Note: R2 custom domains serve HTTP/1.1 and HTTP/2 only.
    - Public breach tips use an isolated write/triage Worker (`eyeeh-breach-intake`, `intake.eyeeh.ca`, `workers/breach-intake/`) with 0 crons and its own D1 database (`eyeeh-breach-intake`).
+   - Centralized entity impact & legal litigation intelligence (`/intelligence/`) runs via scheduled GitHub Actions (`intelligence-sync.yml`, 0 Cloudflare Crons) syncing metadata-only snapshots into `eyeeh-entities` D1 and `site/assets/data/` (zero full-text judgment mirroring; CanLII ToS compliant).
 
 2. **`E2` — Route-less Single-Cron Poller:**
    - Worker `eyeeh-poller` has `workersDev: false`, `previewUrls: false`, **zero** HTTP routes or custom domains, and **zero** Cloudflare API tokens or third-party secrets.

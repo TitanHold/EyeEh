@@ -1,0 +1,235 @@
+{
+  "schema_version": 1,
+  "description": "Declarative sources for EyeEh Centralized Canadian Entity Impact Database and Legal/Litigation Monitor. Zero UUIDs hardcoded; Open Canada CKAN resources are discovered dynamically at runtime.",
+  "entity_sources": [
+    {
+      "key": "osfi_frfi",
+      "name": "OSFI Federally Regulated Financial Institutions",
+      "kind": "ckan_csv",
+      "ckan_search_url": "https://open.canada.ca/data/api/3/action/package_search?q=Who+We+Regulate+OSFI&rows=3",
+      "resource_match": "who_we_regulate_fi_eng.csv",
+      "sector_slug": "financial-services",
+      "jurisdiction": "CA",
+      "license": "Open Government Licence — Canada",
+      "verification_url": "https://www.osfi-bsif.gc.ca/en/supervision/financial-institutions/who-we-regulate"
+    },
+    {
+      "key": "boc_rpaa",
+      "name": "Bank of Canada RPAA Payment Service Providers Registry",
+      "kind": "json_api",
+      "url": "https://www.bankofcanada.ca/rps-api/cif2/accounts/list",
+      "sector_slug": "financial-services",
+      "jurisdiction": "CA",
+      "license": "Bank of Canada RPAA Public Registry",
+      "verification_url": "https://www.bankofcanada.ca/core-functions/retail-payments-supervision/psp-registry/"
+    },
+    {
+      "key": "corporations_canada_cbca",
+      "name": "Corporations Canada (CBCA Active Corporations — opt-in enrichment)",
+      "kind": "ckan_csv_enrich",
+      "ckan_search_url": "https://open.canada.ca/data/api/3/action/package_search?q=title:%22Federal+Corporations%22&rows=2",
+      "resource_match": "corporations-active-cbca-en.csv",
+      "sector_slug": "other",
+      "jurisdiction": "CA",
+      "license": "Open Government Licence — Canada",
+      "verification_url": "https://ised-isde.canada.ca/cc/lgcy/fdrlCrpSrch.html"
+    },
+    {
+      "key": "eyeeh_breaches",
+      "name": "EyeEh Live Breaches & Cyber Advisories",
+      "kind": "eyeeh_json",
+      "url": "https://data.eyeeh.ca/v1/breaches.json",
+      "incidents_url": "https://data.eyeeh.ca/v1/incidents.json",
+      "license": "EyeEh aggregated public sources (see individual attributions)"
+    }
+  ],
+  "legal_sources": [
+    {
+      "key": "ipc_on_phipa",
+      "name": "IPC Ontario (PHIPA Decisions)",
+      "court_code": "onipc-phipa",
+      "jurisdiction": "ON",
+      "url": "https://decisions.ipc.on.ca/ipc-cipvp/phipa/en/rss.do",
+      "kind": "rss",
+      "require_topic_match": false,
+      "attribution": "Information and Privacy Commissioner of Ontario (decisions.ipc.on.ca)"
+    },
+    {
+      "key": "ipc_on_privacy",
+      "name": "IPC Ontario (Privacy Decisions)",
+      "court_code": "onipc-privacy",
+      "jurisdiction": "ON",
+      "url": "https://decisions.ipc.on.ca/ipc-cipvp/privacy/en/rss.do",
+      "kind": "rss",
+      "require_topic_match": false,
+      "attribution": "Information and Privacy Commissioner of Ontario (decisions.ipc.on.ca)"
+    },
+    {
+      "key": "opc_news",
+      "name": "OPC Canada (Newsroom & Findings)",
+      "court_code": "opc",
+      "jurisdiction": "CA",
+      "url": "https://www.priv.gc.ca/en/rss/news/",
+      "kind": "rss",
+      "require_topic_match": false,
+      "attribution": "Office of the Privacy Commissioner of Canada (priv.gc.ca)"
+    },
+    {
+      "key": "canlii_pcc",
+      "name": "OPC Canada Findings (via CanLII)",
+      "court_code": "pcc",
+      "jurisdiction": "CA",
+      "url": "https://www.canlii.org/en/ca/pcc/rss_new.xml",
+      "kind": "rss",
+      "require_topic_match": false,
+      "attribution": "CanLII metadata & link — Office of the Privacy Commissioner of Canada (canlii.org)"
+    },
+    {
+      "key": "canlii_qccai",
+      "name": "CAI Québec (via CanLII)",
+      "court_code": "qccai",
+      "jurisdiction": "QC",
+      "url": "https://www.canlii.org/fr/qc/qccai/rss_new.xml",
+      "kind": "rss",
+      "require_topic_match": false,
+      "attribution": "CanLII metadata & link — Commission d'accès à l'information du Québec (canlii.org)"
+    },
+    {
+      "key": "oipc_bc",
+      "name": "OIPC British Columbia",
+      "court_code": "bcipc",
+      "jurisdiction": "BC",
+      "url": "https://www.oipc.bc.ca/WhatsNew.xml",
+      "kind": "rss",
+      "require_topic_match": false,
+      "attribution": "OIPC British Columbia (oipc.bc.ca)"
+    },
+    {
+      "key": "oipc_ab",
+      "name": "OIPC Alberta",
+      "court_code": "abipc",
+      "jurisdiction": "AB",
+      "url": "https://oipc.ab.ca/feed/",
+      "kind": "rss",
+      "require_topic_match": false,
+      "attribution": "OIPC Alberta (oipc.ab.ca)"
+    },
+    {
+      "key": "ipc_on_orders",
+      "name": "IPC Ontario (Orders)",
+      "court_code": "onipc-orders",
+      "jurisdiction": "ON",
+      "url": "https://decisions.ipc.on.ca/ipc-cipvp/orders/en/rss.do",
+      "kind": "rss",
+      "require_topic_match": true,
+      "attribution": "Information and Privacy Commissioner of Ontario (decisions.ipc.on.ca)"
+    },
+    {
+      "key": "scc_decisions",
+      "name": "Supreme Court of Canada",
+      "court_code": "csc-scc",
+      "jurisdiction": "CA",
+      "url": "https://decisions.scc-csc.ca/scc-csc/scc-csc/en/rss.do",
+      "kind": "rss",
+      "require_topic_match": true,
+      "attribution": "Supreme Court of Canada (decisions.scc-csc.ca)"
+    },
+    {
+      "key": "fct_decisions",
+      "name": "Federal Court of Canada",
+      "court_code": "fc",
+      "jurisdiction": "CA",
+      "url": "https://decisions.fct-cf.gc.ca/fc-cf/decisions/en/rss.do",
+      "kind": "rss",
+      "require_topic_match": true,
+      "attribution": "Federal Court of Canada (decisions.fct-cf.gc.ca)"
+    },
+    {
+      "key": "canlii_fca",
+      "name": "Federal Court of Appeal (CanLII)",
+      "court_code": "fca",
+      "jurisdiction": "CA",
+      "url": "https://www.canlii.org/en/ca/fca/rss_new.xml",
+      "kind": "rss",
+      "require_topic_match": true,
+      "attribution": "CanLII metadata & link — Federal Court of Appeal (canlii.org)"
+    },
+    {
+      "key": "canlii_onca",
+      "name": "Ontario Court of Appeal (CanLII)",
+      "court_code": "onca",
+      "jurisdiction": "ON",
+      "url": "https://www.canlii.org/en/on/onca/rss_new.xml",
+      "kind": "rss",
+      "require_topic_match": true,
+      "attribution": "CanLII metadata & link — Court of Appeal for Ontario (canlii.org)"
+    },
+    {
+      "key": "canlii_onsc",
+      "name": "Ontario Superior Court (CanLII)",
+      "court_code": "onsc",
+      "jurisdiction": "ON",
+      "url": "https://www.canlii.org/en/on/onsc/rss_new.xml",
+      "kind": "rss",
+      "require_topic_match": true,
+      "attribution": "CanLII metadata & link — Superior Court of Justice of Ontario (canlii.org)"
+    },
+    {
+      "key": "canlii_bcca",
+      "name": "BC Court of Appeal (CanLII)",
+      "court_code": "bcca",
+      "jurisdiction": "BC",
+      "url": "https://www.canlii.org/en/bc/bcca/rss_new.xml",
+      "kind": "rss",
+      "require_topic_match": true,
+      "attribution": "CanLII metadata & link — Court of Appeal for British Columbia (canlii.org)"
+    },
+    {
+      "key": "canlii_abca",
+      "name": "Alberta Court of Appeal (CanLII)",
+      "court_code": "abca",
+      "jurisdiction": "AB",
+      "url": "https://www.canlii.org/en/ab/abca/rss_new.xml",
+      "kind": "rss",
+      "require_topic_match": true,
+      "attribution": "CanLII metadata & link — Court of Appeal of Alberta (canlii.org)"
+    },
+    {
+      "key": "canlii_qcca",
+      "name": "Quebec Court of Appeal (CanLII)",
+      "court_code": "qcca",
+      "jurisdiction": "QC",
+      "url": "https://www.canlii.org/en/qc/qcca/rss_new.xml",
+      "kind": "rss",
+      "require_topic_match": true,
+      "attribution": "CanLII metadata & link — Court of Appeal of Quebec (canlii.org)"
+    }
+  ],
+  "canlii_api": {
+    "base_url": "https://api.canlii.org/v1",
+    "mode": "metadata_only",
+    "databases": [
+      "csc-scc",
+      "fca",
+      "fc",
+      "onca",
+      "onsc",
+      "bcca",
+      "bcsc",
+      "abca",
+      "abkb",
+      "qcca",
+      "qccs",
+      "onipc",
+      "bcipc",
+      "abipc",
+      "qccai",
+      "pcc"
+    ],
+    "french_databases": ["qcca", "qccs", "qccai"],
+    "max_results_per_db": 25,
+    "lookback_days": 30,
+    "min_delay_sec": 0.6,
+    "notice": "Optional CanLII REST API v1 metadata-only adapter (activates automatically when CANLII_API_KEY is set). Strictly respects CanLII ToS: never scrapes or mirrors full-text decisions."
+  }
+}

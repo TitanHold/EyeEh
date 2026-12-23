@@ -1,0 +1,63 @@
+name: Intelligence Sync
+
+on:
+  schedule:
+    - cron: "15 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: intelligence-sync-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Sync entity impact database and legal monitor
+        env:
+          CANLII_API_KEY: ${{ secrets.CANLII_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ENTITIES_D1_DATABASE_ID: ${{ secrets.ENTITIES_D1_DATABASE_ID }}
+        run: |
+          flags="--write-static"
+          if [ -n "${ENTITIES_D1_DATABASE_ID}" ] && [ -n "${CLOUDFLARE_API_TOKEN}" ]; then
+            npm ci --ignore-scripts
+            flags="${flags} --sync-d1"
+          else
+            echo "::notice::Skipping D1 sync (ENTITIES_D1_DATABASE_ID not configured)."
+          fi
+          python3 scripts/sync_intelligence.py ${flags}
+          python3 scripts/build_intelligence.py
+          python3 scripts/verify_repo.py
+
+      - name: Commit updated intelligence snapshots
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- site/assets/data/entities-index.json site/assets/data/litigation-feed.json site/intelligence/index.html; then
+            echo "No intelligence changes to commit."
+            exit 0
+          fi
+          git add site/assets/data/entities-index.json site/assets/data/litigation-feed.json site/intelligence/index.html
+          git commit -m "chore(intelligence): refresh entity impact index and legal feed"
+          git push origin HEAD:main

@@ -94,6 +94,7 @@ REQUIRED_SITE_FILES = {
     "builder/index.html",
     *SECTOR_HTML_REL_PATHS,
     *KNOWLEDGE_HTML_REL_PATHS,
+    "intelligence/index.html",
     "region-unavailable/index.html",
     "404.html",
     "assets/css/eyeeh.css",
@@ -106,6 +107,7 @@ REQUIRED_SITE_FILES = {
     "assets/js/sector.js",
     "assets/js/builder.js",
     "assets/js/knowledge.js",
+    "assets/js/intelligence.js",
     "assets/data/catalog-fallback.json",
     "assets/data/sectors.json",
     "assets/data/regions-ca.json",
@@ -119,6 +121,8 @@ REQUIRED_SITE_FILES = {
     "assets/data/kb-energy-utilities.json",
     "assets/data/kb-telecom-msp.json",
     "assets/data/kb-education-research.json",
+    "assets/data/entities-index.json",
+    "assets/data/litigation-feed.json",
     "sitemap.xml",
     "_headers",
     "robots.txt",
@@ -134,6 +138,7 @@ ALLOWED_NETWORK_SCRIPT_SRC_RE = re.compile(r"^/assets/js/network\.js(?:\?v=\d+)?
 ALLOWED_SECTOR_SCRIPT_SRC_RE = re.compile(r"^/assets/js/sector\.js(?:\?v=\d+)?$")
 ALLOWED_BUILDER_SCRIPT_SRC_RE = re.compile(r"^/assets/js/builder\.js(?:\?v=\d+)?$")
 ALLOWED_KNOWLEDGE_SCRIPT_SRC_RE = re.compile(r"^/assets/js/knowledge\.js(?:\?v=\d+)?$")
+ALLOWED_INTELLIGENCE_SCRIPT_SRC_RE = re.compile(r"^/assets/js/intelligence\.js(?:\?v=\d+)?$")
 CATALOG_INTERNAL_FIELDS = frozenset(
     {"shard", "allowed_hosts", "probe_config", "advisory_config", "notes"}
 )
@@ -1289,6 +1294,11 @@ def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
             if not _has_single_allowed_script(text, ALLOWED_KNOWLEDGE_SCRIPT_SRC_RE):
                 raise AssertionError(
                     f"{path} must contain only external deferred knowledge.js (no inline or extra <script>)"
+                )
+        elif rel_posix == "intelligence/index.html":
+            if not _has_single_allowed_script(text, ALLOWED_INTELLIGENCE_SCRIPT_SRC_RE):
+                raise AssertionError(
+                    f"{path} must contain only external deferred intelligence.js (no inline or extra <script>)"
                 )
         elif "<script" in lower:
             raise AssertionError(f"Inline/external <script> not allowed in {path}")

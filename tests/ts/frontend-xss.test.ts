@@ -311,6 +311,7 @@ describe("EyeEh pure-static frontend security & invariants", () => {
       "https://eyeeh.ca/knowledge/energy-utilities/",
       "https://eyeeh.ca/knowledge/telecom-msp/",
       "https://eyeeh.ca/knowledge/education-research/",
+      "https://eyeeh.ca/intelligence/",
       "https://eyeeh.ca/builder/",
     ]);
     const locPaths = new Set(

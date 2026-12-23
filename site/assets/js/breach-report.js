@@ -19,6 +19,7 @@
     nav_network: ["Network (CA)", "Réseau (CA)"],
     nav_breaches: ["Breaches", "Fuites"],
     nav_knowledge: ["Knowledge", "Guides"],
+    nav_intelligence: ["Intelligence", "Renseignements"],
     nav_builder: ["Custom Builder", "Concepteur"],
     lang_group: ["Language", "Langue"],
     theme_group: ["Color theme", "Thème de couleur"],
