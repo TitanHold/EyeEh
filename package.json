@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Zero-cost Cloudflare Free-tier public status page monitoring essential web services for Canadian business operations.",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "allowScripts": [
     "workerd",
     "esbuild"

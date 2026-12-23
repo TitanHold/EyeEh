@@ -1,9 +1,12 @@
 # EyeEh
 
 > [!WARNING]
-> **Schema v4 Accuracy Engine, 10 Canadian Sector Editions & Custom Studio:** Service catalog (`schema_version: 4`), private D1 schema (`eyeeh-db` migrations `0001`–`0009` with Tier B D1 write compaction & ISP dirty-guard), private R2 bucket (`eyeeh-snapshots`, `44` allowlisted paths), sharded `eyeeh-poller` Worker (`src/`) with multi-signal confidence scoring, EWMA latency baseline & Vantage Hold (`src/accuracy/*`), Workers AI (`@cf/ibm-granite/granite-4.0-h-micro`, `<= 25 calls/day`), pure-static Zero-XSS dashboard + 10 Canadian sector editions + Custom BYOS Studio (`site/`), and Canadian breaches tracker (`/v1/breaches.json`).
+> **Status: Alpha — Active Development, Not Ready for Public Use.** `EyeEh` is in an early Alpha stage and under active development; APIs, interfaces, and formats may change without notice and it is not yet ready for production or public use. Beta builds are planned for Q1 2027.
 
 **EyeEh** (`https://eyeeh.ca`) is a zero-cost (`\$0/month` on Cloudflare Free tier) public status platform monitoring **33 essential web services**, **10 Canadian industry sector editions**, **all 13 Canadian provinces and territories**, and **40 Canadian ISP & infrastructure ASNs** — directly probing publicly documented platform/API/OIDC/gateway endpoints (never externally hosted status pages or marketing homepages), retaining official vendor status links for visitors, and publishing ASN, BGP prefix, IP-range feed, authoritative DNS, and TLS target metadata.
+
+> [!NOTE]
+> **Schema v4 Accuracy Engine, 10 Canadian Sector Editions & Custom Studio:** Service catalog (`schema_version: 4`), private D1 schema (`eyeeh-db` migrations `0001`–`0009` with Tier B D1 write compaction & ISP dirty-guard), private R2 bucket (`eyeeh-snapshots`, `44` allowlisted paths), sharded `eyeeh-poller` Worker (`src/`) with multi-signal confidence scoring, EWMA latency baseline & Vantage Hold (`src/accuracy/*`), Workers AI (`@cf/ibm-granite/granite-4.0-h-micro`, `<= 25 calls/day`), pure-static Zero-XSS dashboard + 10 Canadian sector editions + Custom BYOS Studio (`site/`), and Canadian breaches tracker (`/v1/breaches.json`).
 
 ## Zero-Worker Hot Read Architecture
 
