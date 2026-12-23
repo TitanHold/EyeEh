@@ -2309,3 +2309,10 @@ a.regime-chip:hover {
   margin: 0;
   line-height: 1.42;
 }
+
+.kb-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}

@@ -56,8 +56,12 @@ export function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
 export function constantTimeEqualString(a: string, b: string): boolean {
   const ba = encoder.encode(a);
   const bb = encoder.encode(b);
-  if (ba.length !== bb.length) return false;
-  return constantTimeEqual(ba, bb);
+  const maxLen = Math.max(ba.length, bb.length);
+  let diff = ba.length ^ bb.length;
+  for (let i = 0; i < maxLen; i += 1) {
+    diff |= (i < ba.length ? ba[i] : 0) ^ (i < bb.length ? bb[i] : 0);
+  }
+  return diff === 0;
 }
 
 async function hmacSha256(secret: string, message: string): Promise<Uint8Array> {

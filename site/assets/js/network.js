@@ -356,6 +356,7 @@
     tier_independent: ["Independent ISPs", "FAI indépendants"],
     tier_satellite_infra: ["Satellite & CA Infra", "Satellite et infra CA"],
     label_search: ["Search", "Recherche"],
+    search_placeholder: ["ISP, ASN (AS5769), region, or holder", "FAI, ASN (AS5769), région ou titulaire"],
     btn_filters: ["Filters", "Filtres"],
     btn_refresh: ["Refresh", "Actualiser"],
     loading_short: ["Loading networks\u2026", "Chargement des réseaux\u2026"],
@@ -389,6 +390,11 @@
     for (var a = 0; a < ariaNodes.length; a += 1) {
       var aKey = ariaNodes[a].getAttribute("data-i18n-aria");
       if (aKey && I18N[aKey]) ariaNodes[a].setAttribute("aria-label", t(I18N[aKey][0], I18N[aKey][1]));
+    }
+    var phNodes = document.querySelectorAll("[data-i18n-placeholder]");
+    for (var p = 0; p < phNodes.length; p += 1) {
+      var pKey = phNodes[p].getAttribute("data-i18n-placeholder");
+      if (pKey && I18N[pKey]) phNodes[p].setAttribute("placeholder", t(I18N[pKey][0], I18N[pKey][1]));
     }
     if (refs.searchInput) {
       refs.searchInput.setAttribute(

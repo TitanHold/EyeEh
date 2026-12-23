@@ -76,7 +76,7 @@ export const ALLOWED_DATA_TYPES: ReadonlyArray<string> = [
 ];
 
 const CONTROL_CHARS_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
-const HTML_TAG_RE = /<[^>]{0,200}>/g;
+const HTML_TAG_RE = /<\/?[a-zA-Z!][^>]{0,200}>/g;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DOMAIN_RE = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 

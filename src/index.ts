@@ -208,7 +208,9 @@ function pollByAdapter(
   }
 }
 
-const BREACH_AI_DAILY_BUDGET = 12;
+const BREACH_AI_DAILY_BUDGET = 6;
+const ADVISORY_QUIET_CADENCE_MS = 18 * 60_000;
+const INCIDENT_AI_COOLDOWN_MS = 2 * HOUR_MS;
 
 export function pickBreachAiCandidate(breaches: readonly BreachRow[]): BreachRow | null {
   const eligible = breaches.filter(
@@ -563,9 +565,15 @@ export async function runPollTick(
     actualWrites += syncRes.rowsWritten;
     const syncMap = new Map(syncRes.rows.map((r) => [r.feed_key, r]));
 
-    // Dual-signal vendor status-page advisories (strictly isolated from direct probe status; conditional GET + SHA-256 skip).
+    // Dual-signal vendor status-page advisories (6m when active, 18m when quiet; conditional GET + SHA-256 skip).
+    const dueAdvisoryServices = advisoryServices.filter((svc) => {
+      if (openAdvisorySlugs.has(svc.slug) || openProbeSlugs.has(svc.slug)) return true;
+      const prevAdv = syncMap.get(`adv:${svc.slug}`);
+      if (!prevAdv) return true;
+      return nowMs - prevAdv.last_synced_at_ms >= ADVISORY_QUIET_CADENCE_MS;
+    });
     const advisoryResults = await mapWithConcurrency(
-      advisoryServices,
+      dueAdvisoryServices,
       MAX_CONCURRENCY,
       (svc) => {
         const prevAdv = syncMap.get(`adv:${svc.slug}`);
@@ -591,12 +599,13 @@ export async function runPollTick(
         last_synced_at_ms: nowMs,
         last_status: advRes.httpStatus ?? prevAdv?.last_status ?? 200,
       };
-      if (
+    if (
         !prevAdv ||
         prevAdv.etag !== nextRow.etag ||
         prevAdv.last_modified !== nextRow.last_modified ||
         prevAdv.content_sha256 !== nextRow.content_sha256 ||
-        prevAdv.last_status !== nextRow.last_status
+        prevAdv.last_status !== nextRow.last_status ||
+        nowMs - prevAdv.last_synced_at_ms >= ADVISORY_QUIET_CADENCE_MS
       ) {
         advSyncUpdates.push(nextRow);
         syncMap.set(feedKey, nextRow);
@@ -650,6 +659,14 @@ export async function runPollTick(
           }
         }
         if (existingHash === sourceHash) continue;
+        if (
+          inc.ai_analysis_json &&
+          inc.ai_analyzed_at_ms !== null &&
+          inc.ai_analyzed_at_ms !== undefined &&
+          nowMs - inc.ai_analyzed_at_ms < INCIDENT_AI_COOLDOWN_MS
+        ) {
+          continue;
+        }
         const aiQuota = await reserveAiQuota(env.EYEEH_DB, utcDay, 1, nowMs);
         actualReads += aiQuota.rowsRead;
         actualWrites += aiQuota.rowsWritten;
@@ -720,7 +737,7 @@ export async function runPollTick(
         actualWrites += loadedBreaches.rowsWritten;
         breachRows = loadedBreaches.rows;
 
-        if (env.AI && breachRows.length > 0) {
+        if (env.AI && isTopOfHour && breachRows.length > 0) {
           const breachQuotaCheck = await loadTodayQuotaUsage(env.EYEEH_DB, utcDay);
           actualReads += breachQuotaCheck.rowsRead;
           actualWrites += breachQuotaCheck.rowsWritten;

@@ -1560,7 +1560,6 @@ export async function persistVendorAdvisories(
                 OR incidents.vendor_url IS NOT excluded.vendor_url
                 OR incidents.regions_json IS NOT excluded.regions_json
                 OR incidents.resolved_at_ms IS NOT NULL
-                OR incidents.updated_at_ms < excluded.updated_at_ms
                 OR incidents.started_at_ms > excluded.started_at_ms`,
           )
           .bind(
@@ -1967,7 +1966,7 @@ export async function upsertNetworkIspStates(
             OR network_isp_state.observed_neighbours IS NOT excluded.observed_neighbours
             OR ABS(COALESCE(network_isp_state.ioda_bgp_latest, -1) - COALESCE(excluded.ioda_bgp_latest, -1)) >= 1
             OR ABS(COALESCE(network_isp_state.ioda_bgp_baseline, -1) - COALESCE(excluded.ioda_bgp_baseline, -1)) >= 1
-            OR ABS(COALESCE(network_isp_state.ioda_ping_latest, -1) - COALESCE(excluded.ioda_ping_latest, -1)) >= 1
+            OR ABS(COALESCE(network_isp_state.ioda_ping_latest, -1) - COALESCE(excluded.ioda_ping_latest, -1)) >= 25
             OR network_isp_state.atlas_probes_connected IS NOT excluded.atlas_probes_connected
             OR network_isp_state.atlas_probes_disconnected IS NOT excluded.atlas_probes_disconnected
             OR network_isp_state.atlas_anchors IS NOT excluded.atlas_anchors

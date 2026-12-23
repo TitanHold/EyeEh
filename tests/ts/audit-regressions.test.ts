@@ -760,7 +760,7 @@ describe("remediation regression coverage (H1, M1-M3, L2, L3, 0008)", () => {
 
     for (let round = 0; round < 3; round += 1) {
       for (let step = 0; step < callsPerRound; step += 1) {
-        const t = NOW_MS + round * 3 * 3_600_000 + step * 120_000;
+        const t = NOW_MS + round * 7 * 3_600_000 + step * 120_000;
         const freshSync = new Map<string, FeedSyncStateRow>([
           ["net_doh_ca", { feed_key: "net_doh_ca", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: t, last_status: 200 }],
           ["net_ioda_ca", { feed_key: "net_ioda_ca", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: t, last_status: 200 }],

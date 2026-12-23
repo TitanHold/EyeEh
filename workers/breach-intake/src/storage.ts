@@ -19,6 +19,32 @@ export const VALID_TIP_STATUSES: ReadonlyArray<TipStatus> = [
   "published",
 ];
 
+export const MAX_DAILY_SUBMISSIONS = 250;
+export const MAX_DAILY_D1_WRITES = 2500;
+
+export async function reserveIntakeWriteQuota(
+  db: D1Database,
+  utcDay: string,
+  estimatedWrites: number,
+  nowIso: string,
+): Promise<boolean> {
+  const safeWrites = Math.max(1, Math.trunc(estimatedWrites));
+  const res = await db
+    .prepare(
+      `INSERT INTO intake_quota_ledger (utc_day, submissions, d1_writes, updated_at)
+       VALUES (?, 1, ?, ?)
+       ON CONFLICT(utc_day) DO UPDATE SET
+         submissions = intake_quota_ledger.submissions + 1,
+         d1_writes = intake_quota_ledger.d1_writes + excluded.d1_writes,
+         updated_at = excluded.updated_at
+       WHERE intake_quota_ledger.submissions + 1 <= ?
+         AND intake_quota_ledger.d1_writes + excluded.d1_writes <= ?`,
+    )
+    .bind(utcDay, safeWrites, nowIso, MAX_DAILY_SUBMISSIONS, MAX_DAILY_D1_WRITES)
+    .run();
+  return (res.meta?.changes ?? 0) === 1;
+}
+
 function bytesToHex(bytes: Uint8Array): string {
   let out = "";
   for (let i = 0; i < bytes.length; i += 1) {
@@ -33,18 +59,22 @@ export async function consumeNonce(
   expiresAt: number,
   nowSec: number,
 ): Promise<boolean> {
-  // Opportunistic cleanup of expired nonces
-  await db.prepare("DELETE FROM used_nonces WHERE expires_at < ?").bind(nowSec).run();
+  // Insert first so replayed nonces trigger 0 extra DELETE writes.
   try {
     const res = await db
       .prepare("INSERT OR IGNORE INTO used_nonces (challenge_id, expires_at) VALUES (?, ?)")
       .bind(challengeId, expiresAt)
       .run();
     const changes = res.meta?.changes ?? 0;
-    return changes === 1;
+    if (changes !== 1) {
+      return false;
+    }
   } catch {
     return false;
   }
+  // Opportunistic cleanup of expired nonces only after accepting a fresh nonce.
+  await db.prepare("DELETE FROM used_nonces WHERE expires_at < ?").bind(nowSec).run();
+  return true;
 }
 
 export async function computeTipFingerprint(
@@ -65,6 +95,67 @@ function generateTipId(): string {
   return `tip_${bytesToHex(bytes)}`;
 }
 
+async function corroborateExistingTip(
+  db: D1Database,
+  existing: {
+    id: string;
+    status: TipStatus;
+    channel: TipChannel;
+    corroborations: number;
+    created_at: string;
+    updated_at: string;
+  },
+  input: {
+    submission: BreachTipSubmission;
+    observedClient: ObservedClientTelemetry;
+    channel: TipChannel;
+  },
+  nowIso: string,
+): Promise<StoredTipOutcome> {
+  const escalatedChannel: TipChannel =
+    existing.channel === "private_sensitive" || input.channel === "private_sensitive"
+      ? "private_sensitive"
+      : "private_triage";
+  await db
+    .prepare(
+      "UPDATE breach_tips SET corroborations = corroborations + 1, channel = ?, updated_at = ? WHERE id = ?",
+    )
+    .bind(escalatedChannel, nowIso, existing.id)
+    .run();
+
+  await db
+    .prepare(
+      `INSERT INTO tip_corroborations
+        (tip_id, reporter_role, reporter_contact, evidence_urls_json, summary_note, observed_client_json, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      existing.id,
+      input.submission.reporter_role,
+      input.submission.reporter_contact,
+      JSON.stringify(input.submission.evidence_urls),
+      input.submission.summary.slice(0, 500),
+      JSON.stringify(input.observedClient),
+      nowIso,
+    )
+    .run();
+
+  const updated = await db
+    .prepare("SELECT corroborations FROM breach_tips WHERE id = ?")
+    .bind(existing.id)
+    .first<{ corroborations: number }>();
+
+  return {
+    id: existing.id,
+    status: existing.status,
+    channel: escalatedChannel,
+    deduplicated: true,
+    corroborations: updated?.corroborations ?? existing.corroborations + 1,
+    created_at: existing.created_at,
+    updated_at: nowIso,
+  };
+}
+
 export async function storeOrCorroborateTip(
   db: D1Database,
   input: {
@@ -78,94 +169,70 @@ export async function storeOrCorroborateTip(
   const nowIso = new Date(nowMs).toISOString();
   const fingerprint = await computeTipFingerprint(input.submission, nowMs);
 
-  const existing = await db
-    .prepare(
-      "SELECT id, status, channel, corroborations, created_at, updated_at FROM breach_tips WHERE fingerprint = ?",
-    )
-    .bind(fingerprint)
-    .first<{
-      id: string;
-      status: TipStatus;
-      channel: TipChannel;
-      corroborations: number;
-      created_at: string;
-      updated_at: string;
-    }>();
+  const selectExisting = () =>
+    db
+      .prepare(
+        "SELECT id, status, channel, corroborations, created_at, updated_at FROM breach_tips WHERE fingerprint = ?",
+      )
+      .bind(fingerprint)
+      .first<{
+        id: string;
+        status: TipStatus;
+        channel: TipChannel;
+        corroborations: number;
+        created_at: string;
+        updated_at: string;
+      }>();
 
+  const existing = await selectExisting();
   if (existing) {
-    const nextCorroborations = existing.corroborations + 1;
-    const escalatedChannel: TipChannel =
-      existing.channel === "private_sensitive" || input.channel === "private_sensitive"
-        ? "private_sensitive"
-        : "private_triage";
-    await db
-      .prepare(
-        "UPDATE breach_tips SET corroborations = ?, channel = ?, updated_at = ? WHERE id = ?",
-      )
-      .bind(nextCorroborations, escalatedChannel, nowIso, existing.id)
-      .run();
-
-    await db
-      .prepare(
-        `INSERT INTO tip_corroborations
-          (tip_id, reporter_role, reporter_contact, evidence_urls_json, summary_note, observed_client_json, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .bind(
-        existing.id,
-        input.submission.reporter_role,
-        input.submission.reporter_contact,
-        JSON.stringify(input.submission.evidence_urls),
-        input.submission.summary.slice(0, 500),
-        JSON.stringify(input.observedClient),
-        nowIso,
-      )
-      .run();
-
-    return {
-      id: existing.id,
-      status: existing.status,
-      channel: escalatedChannel,
-      deduplicated: true,
-      corroborations: nextCorroborations,
-      created_at: existing.created_at,
-      updated_at: nowIso,
-    };
+    return corroborateExistingTip(db, existing, input, nowIso);
   }
 
   const id = generateTipId();
-  await db
-    .prepare(
-      `INSERT INTO breach_tips (
-        id, fingerprint, entity_name, entity_domain, sector_slug, jurisdiction,
-        incident_category, severity, incident_date, summary,
-        affected_data_types_json, evidence_urls_json, reporter_role, reporter_contact,
-        channel, sensitivity_reasons_json, observed_client_json,
-        status, corroborations, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'staged', 1, ?, ?)`,
-    )
-    .bind(
-      id,
-      fingerprint,
-      input.submission.entity_name,
-      input.submission.entity_domain,
-      input.submission.sector_slug,
-      input.submission.jurisdiction,
-      input.submission.incident_category,
-      input.submission.severity,
-      input.submission.incident_date,
-      input.submission.summary,
-      JSON.stringify(input.submission.affected_data_types),
-      JSON.stringify(input.submission.evidence_urls),
-      input.submission.reporter_role,
-      input.submission.reporter_contact,
-      input.channel,
-      JSON.stringify(input.sensitivityReasons),
-      JSON.stringify(input.observedClient),
-      nowIso,
-      nowIso,
-    )
-    .run();
+  try {
+    await db
+      .prepare(
+        `INSERT INTO breach_tips (
+          id, fingerprint, entity_name, entity_domain, sector_slug, jurisdiction,
+          incident_category, severity, incident_date, summary,
+          affected_data_types_json, evidence_urls_json, reporter_role, reporter_contact,
+          channel, sensitivity_reasons_json, observed_client_json,
+          status, corroborations, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'staged', 1, ?, ?)`,
+      )
+      .bind(
+        id,
+        fingerprint,
+        input.submission.entity_name,
+        input.submission.entity_domain,
+        input.submission.sector_slug,
+        input.submission.jurisdiction,
+        input.submission.incident_category,
+        input.submission.severity,
+        input.submission.incident_date,
+        input.submission.summary,
+        JSON.stringify(input.submission.affected_data_types),
+        JSON.stringify(input.submission.evidence_urls),
+        input.submission.reporter_role,
+        input.submission.reporter_contact,
+        input.channel,
+        JSON.stringify(input.sensitivityReasons),
+        JSON.stringify(input.observedClient),
+        nowIso,
+        nowIso,
+      )
+      .run();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (/UNIQUE constraint|SQLITE_CONSTRAINT/i.test(msg)) {
+      const raced = await selectExisting();
+      if (raced) {
+        return corroborateExistingTip(db, raced, input, nowIso);
+      }
+    }
+    throw err;
+  }
 
   return {
     id,
@@ -253,6 +320,32 @@ export async function getAdminTipStats(db: D1Database): Promise<Record<string, u
     by_channel: byChannel.results ?? [],
     by_sector: bySector.results ?? [],
     by_jurisdiction: byPt.results ?? [],
+  };
+}
+
+export async function getAdminTipDetail(
+  db: D1Database,
+  id: string,
+): Promise<Record<string, unknown> | null> {
+  if (!/^tip_[0-9a-f]{16}$/.test(id)) return null;
+  const tip = await db
+    .prepare("SELECT * FROM breach_tips WHERE id = ?")
+    .bind(id)
+    .first<Record<string, unknown>>();
+  if (!tip) return null;
+  const corrs = await db
+    .prepare(
+      `SELECT id, reporter_role, reporter_contact, evidence_urls_json, summary_note, observed_client_json, created_at
+       FROM tip_corroborations
+       WHERE tip_id = ?
+       ORDER BY created_at DESC
+       LIMIT 50`,
+    )
+    .bind(id)
+    .all<Record<string, unknown>>();
+  return {
+    ...tip,
+    corroborations_list: corrs.results ?? [],
   };
 }
 

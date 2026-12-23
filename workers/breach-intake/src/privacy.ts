@@ -26,8 +26,14 @@ export function passesLuhn(digits: string): boolean {
   return sum > 0 && sum % 10 === 0;
 }
 
+const CRA_BN_RE = /\b\d{9}\s?(?:RC|RP|RT|RM|RZ)\d{4}\b/gi;
 const SIN_CANDIDATE_RE = /\b(\d{3})[-\s]?(\d{3})[-\s]?(\d{3})\b/g;
-const OHIP_RE = /\b\d{4}[-\s]?\d{3}[-\s]?\d{3}[-\s]?[A-Z]{2}\b|\b(?:ohip|health\s*card)\s*(?:#|no\.?|number)?\s*[:=]?\s*\d{4}[-\s]?\d{3}[-\s]?\d{3}\b/i;
+const OHIP_RE =
+  /\b\d{4}[-\s]?\d{3}[-\s]?\d{3}[-\s]?[A-Z]{2}\b|\b(?:ohip|health\s*card)\s*(?:#|no\.?|number)?\s*[:=]?\s*\d{4}[-\s]?\d{3}[-\s]?\d{3}\b/i;
+const RAMQ_RE =
+  /\b(?:ramq|nam|assurance\s+maladie)\s*(?:#|no\.?|number|num[eé]ro)?\s*[:=]?\s*[A-Z]{4}[-\s]?\d{4}[-\s]?\d{4}\b|\b[A-Z]{4}\s\d{4}\s\d{4}\b/i;
+const PHN_RE =
+  /\b(?:phn|care\s*card|personal\s+health\s+(?:number|id))\s*(?:#|no\.?|number)?\s*[:=]?\s*\d{3,4}[-\s]?\d{3}[-\s]?\d{3,4}\b/i;
 const CARD_CANDIDATE_RE = /\b(?:\d[-\s]?){13,19}\b/g;
 const PEM_KEY_RE = /-----BEGIN\s+(?:[A-Z0-9\s]+)?PRIVATE\s+KEY-----/i;
 const SECRET_TOKEN_RE =
@@ -51,16 +57,20 @@ export function detectProhibitedPiiOrSecrets(submission: BreachTipSubmission): P
 
   if (PEM_KEY_RE.test(corpus)) reasons.add("pem_private_key");
   if (SECRET_TOKEN_RE.test(corpus)) reasons.add("secret_or_api_token");
-  if (OHIP_RE.test(corpus)) reasons.add("health_card_identifier");
+  if (OHIP_RE.test(corpus) || RAMQ_RE.test(corpus) || PHN_RE.test(corpus)) {
+    reasons.add("health_card_identifier");
+  }
 
   const credMatches = corpus.match(CREDENTIAL_LINE_RE);
   if (credMatches && credMatches.length >= 2) {
     reasons.add("bulk_credential_dump");
   }
 
+  // Exclude CRA Business Numbers (9 digits + RC/RP/RT/RM/RZ + 4 digits) from SIN Luhn scan.
+  const sinCorpus = corpus.replace(CRA_BN_RE, " ");
   SIN_CANDIDATE_RE.lastIndex = 0;
   let sinMatch: RegExpExecArray | null;
-  while ((sinMatch = SIN_CANDIDATE_RE.exec(corpus)) !== null) {
+  while ((sinMatch = SIN_CANDIDATE_RE.exec(sinCorpus)) !== null) {
     const digits = `${sinMatch[1]}${sinMatch[2]}${sinMatch[3]}`;
     if (digits[0] !== "0" && digits[0] !== "8" && passesLuhn(digits)) {
       reasons.add("canadian_sin_pattern");

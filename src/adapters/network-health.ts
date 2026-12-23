@@ -43,10 +43,10 @@ export const MAX_NETWORK_FETCHES_PER_TICK = 4;
 
 const SOURCE_APP = "eyeeh-titanhold";
 const CADENCE_DOH_MS = 15 * 60_000;
-const CADENCE_IODA_MS = 30 * 60_000;
+const CADENCE_IODA_MS = 45 * 60_000;
 const CADENCE_ATLAS_MS = 60 * 60_000;
 const CADENCE_RIPESTAT_COUNTRY_MS = 6 * 60 * 60_000;
-const CADENCE_RIPESTAT_ASN_MS = 2 * 60 * 60_000;
+const CADENCE_RIPESTAT_ASN_MS = 6 * 60 * 60_000;
 const CADENCE_PEERINGDB_IX_MS = 24 * 60 * 60_000;
 const IODA_LOOKBACK_SEC = 6 * 3600;
 const IODA_EVENTS_LOOKBACK_SEC = 7 * 86_400;
@@ -1061,10 +1061,16 @@ export async function fetchDueCanadianNetworkHealth(
     result.fetchedSources.push("net_ripestat_asns");
     const batch = staleAsns.slice(0, 3);
     let rsTargetAsn = batch[0].asn;
+    let targetMissingV4 = existingIsps.get(rsTargetAsn)?.v4_prefixes_ris == null;
     let oldestRsTs = getRoutingStatusTs(rsTargetAsn);
     for (const candidate of batch) {
+      const candidateMissingV4 = existingIsps.get(candidate.asn)?.v4_prefixes_ris == null;
       const candidateTs = getRoutingStatusTs(candidate.asn);
-      if (candidateTs < oldestRsTs) {
+      if (
+        (candidateMissingV4 && !targetMissingV4) ||
+        (candidateMissingV4 === targetMissingV4 && candidateTs < oldestRsTs)
+      ) {
+        targetMissingV4 = candidateMissingV4;
         oldestRsTs = candidateTs;
         rsTargetAsn = candidate.asn;
       }

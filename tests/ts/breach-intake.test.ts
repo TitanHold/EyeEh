@@ -11,6 +11,13 @@ import type { D1Database, D1PreparedStatement, Env } from "../../workers/breach-
 
 const REPO_ROOT = resolve(import.meta.dirname, "..", "..");
 const MIGRATION_PATH = join(REPO_ROOT, "workers", "breach-intake", "migrations", "0001_init.sql");
+const MIGRATION_0002_PATH = join(
+  REPO_ROOT,
+  "workers",
+  "breach-intake",
+  "migrations",
+  "0002_quota_ledger.sql",
+);
 const TEST_POW_SECRET = "test-pow-secret-key-for-unit-tests-only-123456";
 const TEST_ADMIN_TOKEN = "test-admin-token-for-unit-tests-only-1234567890";
 
@@ -18,6 +25,7 @@ function createTestD1(): D1Database {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec("PRAGMA foreign_keys = ON;");
   sqlite.exec(readFileSync(MIGRATION_PATH, "utf8"));
+  sqlite.exec(readFileSync(MIGRATION_0002_PATH, "utf8"));
 
   function makeStmt(query: string, values: unknown[] = []): D1PreparedStatement {
     return {
@@ -253,6 +261,156 @@ describe("EyeEh Public Breach Intake Worker (intake.eyeeh.ca)", () => {
     assert.equal(statsRes.status, 200);
     const stats = (await statsRes.json()) as { by_status: Array<{ status: string; count: number }> };
     assert.equal(stats.by_status[0].status, "reviewing");
+
+    // Admin detail endpoint returns full tip + corroborations_list
+    const detailRes = await worker.fetch(
+      new Request(`https://intake.eyeeh.ca/v1/admin/tips/${s1.id}`, {
+        headers: { Authorization: `Bearer ${TEST_ADMIN_TOKEN}` },
+      }),
+      env,
+    );
+    assert.equal(detailRes.status, 200);
+    const detail = (await detailRes.json()) as {
+      id: string;
+      corroborations_list: Array<{ reporter_role: string }>;
+    };
+    assert.equal(detail.id, s1.id);
+    assert.equal(detail.corroborations_list.length, 1);
+    assert.equal(detail.corroborations_list[0].reporter_role, "employee_whistleblower");
+
+    // Daily quota circuit breaker returns 503 once cap is reached
+    await env.DB.prepare(
+      "INSERT OR REPLACE INTO intake_quota_ledger (utc_day, submissions, d1_writes, updated_at) VALUES (?, 250, 2498, ?)",
+    )
+      .bind("2026-12-23", new Date(nowMs).toISOString())
+      .run();
+    const chCap = (await (
+      await worker.fetch(new Request("https://intake.eyeeh.ca/v1/challenge"), env)
+    ).json()) as { challenge_token: string; difficulty_bits: number };
+    const nonceCap = await solvePow(chCap.challenge_token, chCap.difficulty_bits);
+    const capRes = await worker.fetch(
+      new Request("https://intake.eyeeh.ca/v1/tips", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...validTipBase({ entity_name: "Over Quota Corp" }),
+          pow: { challenge_token: chCap.challenge_token, nonce: nonceCap },
+        }),
+      }),
+      env,
+    );
+    assert.equal(capRes.status, 503);
+    const capJson = (await capRes.json()) as { error: string };
+    assert.equal(capJson.error, "intake_daily_cap_reached");
+  });
+
+  it("handles CRA BN exclusion, RAMQ/PHN detection, inequality text, and chunked body caps", async () => {
+    const env = makeEnv();
+    const worker = createWorkerHandler();
+
+    // CRA Business Number with Luhn-valid 9-digit prefix must NOT trigger SIN false positive
+    const ch = (await (
+      await worker.fetch(new Request("https://intake.eyeeh.ca/v1/challenge"), env)
+    ).json()) as { challenge_token: string; difficulty_bits: number };
+    const nonce = await solvePow(ch.challenge_token, ch.difficulty_bits);
+    const bnRes = await worker.fetch(
+      new Request("https://intake.eyeeh.ca/v1/tips", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...validTipBase({
+            entity_name: "Inequality Test Org",
+            summary:
+              "Public filing referenced BN 130692544RC0001 with impact < 500 and > 100 customer records.",
+          }),
+          pow: { challenge_token: ch.challenge_token, nonce },
+        }),
+      }),
+      env,
+    );
+    assert.equal(bnRes.status, 201);
+    const bnJson = (await bnRes.json()) as { id: string };
+    const saved = (await (
+      await worker.fetch(new Request(`https://intake.eyeeh.ca/v1/admin/tips/${bnJson.id}`), {
+        ...env,
+      })
+    ).json()) as { error: string };
+    assert.equal(saved.error, "unauthorized");
+    const savedAuth = (await (
+      await worker.fetch(
+        new Request(`https://intake.eyeeh.ca/v1/admin/tips/${bnJson.id}`, {
+          headers: { Authorization: `Bearer ${TEST_ADMIN_TOKEN}` },
+        }),
+        env,
+      )
+    ).json()) as { summary: string };
+    assert.ok(savedAuth.summary.includes("< 500 and > 100"));
+
+    // RAMQ & PHN patterns trigger 422 health_card_identifier
+    for (const bad of [
+      "Leaked Quebec RAMQ: ABCD 1234 5678 in clinic export.",
+      "Found BC PHN #9876 543 210 in misconfigured support ticket.",
+    ]) {
+      const r = await worker.fetch(
+        new Request("https://intake.eyeeh.ca/v1/tips", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...validTipBase({ summary: bad }),
+            pow: { challenge_token: "v1.dummy.8.9999999999.sig", nonce: "0" },
+          }),
+        }),
+        env,
+      );
+      assert.equal(r.status, 422);
+      const j = (await r.json()) as { reasons: string[] };
+      assert.ok(j.reasons.includes("health_card_identifier"));
+    }
+
+    // Streamed oversized body without Content-Length -> 413
+    const bigStream = new ReadableStream({
+      start(controller) {
+        const chunk = new TextEncoder().encode("x".repeat(16_384));
+        controller.enqueue(chunk);
+        controller.enqueue(chunk);
+        controller.enqueue(chunk);
+        controller.close();
+      },
+    });
+    const streamRes = await worker.fetch(
+      new Request("https://intake.eyeeh.ca/v1/tips", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: bigStream,
+        // @ts-expect-error duplex required by Node undici for streaming request bodies
+        duplex: "half",
+      }),
+      env,
+    );
+    assert.equal(streamRes.status, 413);
+
+    // MCP ping and notifications/cancelled
+    const pingRes = await worker.fetch(
+      new Request("https://intake.eyeeh.ca/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 9, method: "ping" }),
+      }),
+      env,
+    );
+    assert.equal(pingRes.status, 200);
+    const pingJson = (await pingRes.json()) as { result: Record<string, unknown> };
+    assert.deepEqual(pingJson.result, {});
+
+    const cancelRes = await worker.fetch(
+      new Request("https://intake.eyeeh.ca/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/cancelled", params: {} }),
+      }),
+      env,
+    );
+    assert.equal(cancelRes.status, 202);
   });
 
   it("rejects oversized payloads, unsafe URLs, and PII/secret dumps deterministically", async () => {

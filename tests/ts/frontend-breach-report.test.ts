@@ -119,5 +119,25 @@ describe("EyeEh public breach report frontend (site/breaches/report/)", () => {
     const fallback = api.buildFallbackReportText(cleanDraft);
     assert.ok(fallback.includes("Sample Co."));
     assert.ok(fallback.includes("https://sample.ca/security-notice"));
+
+    // CRA Business Number must not trigger false-positive SIN warning
+    assert.equal(
+      api.detectClientPiiOrSecrets({
+        summary: "Public filing cited BN 130692544RC0001 with zero personal records.",
+      }).length,
+      0,
+    );
+    // RAMQ / PHN health card identifiers must be blocked client-side too
+    assert.ok(
+      api.detectClientPiiOrSecrets({ summary: "Exposed RAMQ: ABCD 1234 5678 in log." }).length >= 1,
+    );
+
+    // Every data-i18n key in site/breaches/report/index.html must exist in breach-report.js
+    const html = readFileSync(join(REPO_ROOT, "site", "breaches", "report", "index.html"), "utf8");
+    const js = readFileSync(JS_PATH, "utf8");
+    const missing = [...html.matchAll(/data-i18n(?:-aria)?="([^"]+)"/g)]
+      .map((m) => m[1])
+      .filter((k) => !js.includes(`${k}:`));
+    assert.deepEqual([...new Set(missing)], []);
   });
 });

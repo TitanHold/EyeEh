@@ -4,9 +4,11 @@ import { classifyTipChannel, detectProhibitedPiiOrSecrets } from "./privacy.ts";
 import { sanitizeText, TIP_SCHEMA_V1, validateTipSubmission } from "./schema.ts";
 import {
   consumeNonce,
+  getAdminTipDetail,
   getAdminTipStats,
   getPublicTipReceipt,
   listAdminTips,
+  reserveIntakeWriteQuota,
   storeOrCorroborateTip,
   updateAdminTipStatus,
 } from "./storage.ts";
@@ -72,8 +74,9 @@ function baseHeaders(env: Env, extra?: Record<string, string>): Headers {
     "Referrer-Policy": "no-referrer",
     "Cache-Control": "no-store",
     "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, MCP-Protocol-Version",
+    "Vary": "Origin",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Accept, MCP-Protocol-Version",
   });
   if (extra) {
     for (const [k, v] of Object.entries(extra)) {
@@ -115,16 +118,46 @@ async function readBoundedJson(
     }
   }
 
-  const rawText = await request.text();
-  const actualBytes = new TextEncoder().encode(rawText).byteLength;
-  if (actualBytes > maxBytes) {
-    return {
-      ok: false,
-      status: 413,
-      error: "payload_too_large",
-      message: `Request body exceeds maximum allowed size of ${maxBytes} bytes.`,
-    };
+  let rawBytes: Uint8Array;
+  if (!request.body) {
+    rawBytes = new Uint8Array(0);
+  } else {
+    const reader = request.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value || value.byteLength === 0) continue;
+        total += value.byteLength;
+        if (total > maxBytes) {
+          try {
+            await reader.cancel("payload_too_large");
+          } catch {
+            // Best-effort cancel.
+          }
+          return {
+            ok: false,
+            status: 413,
+            error: "payload_too_large",
+            message: `Request body exceeds maximum allowed size of ${maxBytes} bytes.`,
+          };
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    rawBytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      rawBytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
   }
+  const actualBytes = rawBytes.byteLength;
+  const rawText = new TextDecoder("utf-8", { fatal: false }).decode(rawBytes);
 
   try {
     return { ok: true, data: JSON.parse(rawText), byteLength: actualBytes };
@@ -207,7 +240,21 @@ export async function processTipSubmission(
     };
   }
 
-  // 4. Single-use nonce consumption in D1
+  // 4. Daily D1 write quota circuit breaker (E5 shared-account protection)
+  const utcDay = new Date(nowMs).toISOString().slice(0, 10);
+  const quotaOk = await reserveIntakeWriteQuota(env.DB, utcDay, 6, new Date(nowMs).toISOString());
+  if (!quotaOk) {
+    return {
+      httpStatus: 503,
+      body: {
+        error: "intake_daily_cap_reached",
+        message:
+          "Daily automated intake cap reached. Send sanitized summaries directly to security@titanhold.ca.",
+      },
+    };
+  }
+
+  // 5. Single-use nonce consumption in D1
   const consumed = await consumeNonce(
     env.DB,
     powCheck.challengeId,
@@ -267,9 +314,10 @@ export async function processTipSubmission(
 export function createWorkerHandler(runtime?: WorkerRuntimeOptions) {
   return {
     async fetch(request: Request, env: Env): Promise<Response> {
-      const url = new URL(request.url);
-      const path = url.pathname;
-      const method = request.method.toUpperCase();
+      try {
+        const url = new URL(request.url);
+        const path = url.pathname;
+        const method = request.method.toUpperCase();
 
       if (method === "OPTIONS") {
         return new Response(null, { status: 204, headers: baseHeaders(env) });
@@ -412,6 +460,18 @@ export function createWorkerHandler(runtime?: WorkerRuntimeOptions) {
         return jsonResponse(env, { count: tips.length, tips });
       }
 
+      if (path.startsWith("/v1/admin/tips/") && method === "GET") {
+        if (!checkAdminAuth(request, env)) {
+          return jsonResponse(env, { error: "unauthorized" }, 401);
+        }
+        const id = path.slice("/v1/admin/tips/".length).trim();
+        const detail = await getAdminTipDetail(env.DB, id);
+        if (!detail) {
+          return jsonResponse(env, { error: "not_found", message: "Tip ID not found." }, 404);
+        }
+        return jsonResponse(env, detail);
+      }
+
       if (path.startsWith("/v1/admin/tips/") && method === "PATCH") {
         if (!checkAdminAuth(request, env)) {
           return jsonResponse(env, { error: "unauthorized" }, 401);
@@ -448,6 +508,17 @@ export function createWorkerHandler(runtime?: WorkerRuntimeOptions) {
         { error: "not_found", message: `Unknown route: ${method} ${path}` },
         404,
       );
+      } catch {
+        return jsonResponse(
+          env,
+          {
+            error: "internal_error",
+            message:
+              "Temporary intake storage error. Send sanitized summaries directly to security@titanhold.ca.",
+          },
+          500,
+        );
+      }
     },
   };
 }

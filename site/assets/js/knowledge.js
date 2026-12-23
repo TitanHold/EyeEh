@@ -89,6 +89,10 @@
     footer_local_only: [
       "Interactive checklists stay strictly inside your browser \u2014 zero server uploads or cookies.",
       "Les listes interactives restent dans votre navigateur \u2014 aucun envoi serveur ni témoin."
+    ],
+    kb_disclaimer: [
+      "Informational context only \u2014 not legal, medical, financial, or regulatory advice. EyeEh does not certify compliance and is not affiliated with any monitored vendor, regulator, or funding agency. Always verify current statutes, proclamations, policies, and program deadlines at official primary sources.",
+      "À titre informatif seulement \u2014 ne constitue pas un avis juridique, médical, financier ou réglementaire. EyeEh ne certifie pas la conformité et n'est affilié à aucun fournisseur, organisme de réglementation ou bailleur de fonds. Vérifiez toujours les lois, politiques et échéances auprès des sources officielles."
     ]
   };
 
@@ -597,6 +601,8 @@
     try { localStorage.setItem(THEME_STORAGE_KEY, valid); } catch (_e) {}
   }
 
+  var langListeners = [];
+
   function applyLang(choice) {
     var valid = choice === "fr" ? "fr" : "en";
     state.lang = valid;
@@ -618,6 +624,7 @@
       var liveAttr = liveBtn.getAttribute(valid === "fr" ? "data-label-fr" : "data-label-en");
       if (liveAttr) liveBtn.textContent = liveAttr;
     }
+    langListeners.forEach(function (fn) { fn(valid); });
     try { localStorage.setItem(LANG_STORAGE_KEY, valid); } catch (_e) {}
   }
 
@@ -697,7 +704,8 @@
       });
     }
 
-    if (bpGrid && Array.isArray(cfg.module_blueprint)) {
+    function drawBlueprint() {
+      if (!bpGrid || !Array.isArray(cfg.module_blueprint)) return;
       clearNode(bpGrid);
       cfg.module_blueprint.forEach(function (m, i) {
         bpGrid.appendChild(el("article", { class: "kb-blueprint-card" }, [
@@ -706,6 +714,18 @@
         ]));
       });
     }
+
+    var plannedCount = (Array.isArray(cfg.industries) ? cfg.industries : []).filter(function (ind) {
+      return ind.status === "planned";
+    }).length;
+    var plannedBtn = document.querySelector('.kb-status-btn[data-kb-filter="planned"]');
+    if (plannedBtn) plannedBtn.hidden = plannedCount === 0;
+
+    drawBlueprint();
+    langListeners.push(function () {
+      drawIndustries();
+      drawBlueprint();
+    });
 
     document.querySelectorAll(".kb-status-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -1592,7 +1612,7 @@
     });
   }
 
-  function bindTabBar(validTabs, panels, defaultTab) {
+  function bindTabBar(validTabs, panels, defaultTab, getExtraParams) {
     var tabs = Array.prototype.slice.call(document.querySelectorAll(".kb-tab"));
     function activate(slug, updateHash) {
       var chosen = validTabs.indexOf(slug) !== -1 ? slug : defaultTab;
@@ -1605,7 +1625,18 @@
         if (panels[key]) panels[key].hidden = key !== chosen;
       });
       if (updateHash) {
-        try { window.history.replaceState(null, "", "#tab=" + chosen); } catch (_e) {}
+        try {
+          var params = new URLSearchParams();
+          params.set("tab", chosen);
+          if (typeof getExtraParams === "function") {
+            var extra = getExtraParams() || {};
+            Object.keys(extra).forEach(function (k) {
+              var val = extra[k];
+              if (val && val !== "all") params.set(k, val);
+            });
+          }
+          window.history.replaceState(null, "", "#" + params.toString());
+        } catch (_e) {}
       }
     }
     tabs.forEach(function (tab, idx) {
@@ -1665,6 +1696,7 @@
       checklist: document.getElementById("panel-checklist")
     };
 
+    var regRefreshers = {};
     (function drawCorpPanel() {
       var p = panels.overview;
       clearNode(p);
@@ -1734,6 +1766,7 @@
       qInput.addEventListener("input", function () { regState.corpQuery = qInput.value || ""; renderRows(); });
       ptSel.addEventListener("change", function () { regState.corpPt = ptSel.value; renderRows(); });
       acSel.addEventListener("change", function () { regState.corpAccess = acSel.value; renderRows(); });
+      regRefreshers.corp = function () { ptSel.value = regState.corpPt; renderRows(); };
       renderRows();
     })();
 
@@ -1787,6 +1820,7 @@
       qInput.addEventListener("input", function () { regState.secQuery = qInput.value || ""; renderCards(); });
       secSel.addEventListener("change", function () { regState.secSector = secSel.value; renderCards(); });
       ptSel.addEventListener("change", function () { regState.secPt = ptSel.value; renderCards(); });
+      regRefreshers.sec = function () { secSel.value = regState.secSector; ptSel.value = regState.secPt; renderCards(); };
       renderCards();
     })();
 
@@ -1839,6 +1873,7 @@
       qInput.addEventListener("input", function () { regState.opQuery = qInput.value || ""; renderOps(); });
       secSel.addEventListener("change", function () { regState.opSector = secSel.value; renderOps(); });
       ptSel.addEventListener("change", function () { regState.opPt = ptSel.value; renderOps(); });
+      regRefreshers.op = function () { secSel.value = regState.opSector; ptSel.value = regState.opPt; renderOps(); };
       renderOps();
     })();
 
@@ -1865,10 +1900,27 @@
       p.appendChild(sec);
     })();
 
-    var activate = bindTabBar(VALID_REG_TABS, panels, "overview");
+    var activate = bindTabBar(VALID_REG_TABS, panels, "overview", function () {
+      var curSec = regState.secSector !== "all" ? regState.secSector : regState.opSector;
+      var curPt = regState.secPt !== "all" ? regState.secPt : (regState.corpPt !== "all" ? regState.corpPt : regState.opPt);
+      return { sector: curSec, pt: curPt };
+    });
     activate(ctx.tab, false);
     window.addEventListener("hashchange", function () {
-      activate(parseContextHash(window.location.hash, VALID_REG_TABS, "overview").tab, false);
+      var next = parseContextHash(window.location.hash, VALID_REG_TABS, "overview");
+      if (next.sector !== "all") {
+        regState.secSector = next.sector;
+        regState.opSector = next.sector;
+      }
+      if (next.pt !== "all") {
+        regState.corpPt = next.pt;
+        regState.secPt = next.pt;
+        regState.opPt = next.pt;
+      }
+      if (regRefreshers.corp) regRefreshers.corp();
+      if (regRefreshers.sec) regRefreshers.sec();
+      if (regRefreshers.op) regRefreshers.op();
+      activate(next.tab, false);
     });
   }
 
@@ -1886,6 +1938,7 @@
       readiness: document.getElementById("panel-readiness")
     };
 
+    var fundRefresher = null;
     (function drawProgramsPanel() {
       var p = panels.programs;
       clearNode(p);
@@ -1967,6 +2020,7 @@
       ptSel.addEventListener("change", function () { fState.pt = ptSel.value; renderCards(); });
       secSel.addEventListener("change", function () { fState.sector = secSel.value; renderCards(); });
       insSel.addEventListener("change", function () { fState.instrument = insSel.value; renderCards(); });
+      fundRefresher = function () { ptSel.value = fState.pt; secSel.value = fState.sector; renderCards(); };
       renderCards();
     })();
 
@@ -2019,10 +2073,16 @@
       p.appendChild(sec);
     })();
 
-    var activate = bindTabBar(VALID_FUND_TABS, panels, "programs");
+    var activate = bindTabBar(VALID_FUND_TABS, panels, "programs", function () {
+      return { sector: fState.sector, pt: fState.pt };
+    });
     activate(ctx.tab, false);
     window.addEventListener("hashchange", function () {
-      activate(parseContextHash(window.location.hash, VALID_FUND_TABS, "programs").tab, false);
+      var next = parseContextHash(window.location.hash, VALID_FUND_TABS, "programs");
+      if (next.sector !== "all") fState.sector = next.sector;
+      if (next.pt !== "all") fState.pt = next.pt;
+      if (fundRefresher) fundRefresher();
+      activate(next.tab, false);
     });
   }
 

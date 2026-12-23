@@ -15,6 +15,7 @@ from typing import Any
 DEFAULT_SITE_ORIGIN = "https://eyeeh.ca"
 DEFAULT_DATA_ORIGIN = "https://data.eyeeh.ca"
 DEFAULT_PAGES_ORIGIN = "https://eyeeh.pages.dev"
+DEFAULT_INTAKE_ORIGIN = "https://intake.eyeeh.ca"
 DEFAULT_UA = "EyeEh-VerifyLive/1.0 (+https://eyeeh.ca)"
 
 
@@ -44,10 +45,12 @@ def build_probe_matrix(
     site_origin: str = DEFAULT_SITE_ORIGIN,
     data_origin: str = DEFAULT_DATA_ORIGIN,
     pages_origin: str = DEFAULT_PAGES_ORIGIN,
+    intake_origin: str = DEFAULT_INTAKE_ORIGIN,
 ) -> list[ProbeSpec]:
     site = site_origin.rstrip("/")
     data = data_origin.rstrip("/")
     pages = pages_origin.rstrip("/")
+    intake = intake_origin.rstrip("/")
     return [
         ProbeSpec(
             name="site_home",
@@ -90,6 +93,76 @@ def build_probe_matrix(
             url=f"{site}/builder/",
             user_agent=DEFAULT_UA,
             expected="HTTP 200 HTML Custom Monitoring Edition Builder with security headers and builder.js",
+        ),
+        ProbeSpec(
+            name="knowledge_hub_page",
+            method="GET",
+            url=f"{site}/knowledge/",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 HTML Knowledgebase hub with security headers and knowledge.js",
+        ),
+        ProbeSpec(
+            name="knowledge_registries_page",
+            method="GET",
+            url=f"{site}/knowledge/registries/",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 HTML Canadian Business Registries directory with knowledge.js",
+        ),
+        ProbeSpec(
+            name="knowledge_funding_page",
+            method="GET",
+            url=f"{site}/knowledge/funding/",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 HTML Federal & Provincial Public Funding explorer with knowledge.js",
+        ),
+        ProbeSpec(
+            name="knowledge_medical_it_page",
+            method="GET",
+            url=f"{site}/knowledge/medical-it/",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 HTML Medical IT & PHIPA knowledgebase with knowledge.js",
+        ),
+        ProbeSpec(
+            name="breaches_report_page",
+            method="GET",
+            url=f"{site}/breaches/report/",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 HTML Public Breach Tip Intake form with breach-report.js",
+        ),
+        ProbeSpec(
+            name="intake_health",
+            method="GET",
+            url=f"{intake}/health",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 JSON ok=true with CORP: cross-origin",
+        ),
+        ProbeSpec(
+            name="intake_schema",
+            method="GET",
+            url=f"{intake}/v1/schema",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 JSON schema descriptor",
+        ),
+        ProbeSpec(
+            name="intake_cors_preflight",
+            method="OPTIONS",
+            url=f"{intake}/v1/tips",
+            user_agent=DEFAULT_UA,
+            expected=f"HTTP 204 CORS preflight ACAO={site} CORP=cross-origin",
+        ),
+        ProbeSpec(
+            name="intake_mcp_init",
+            method="POST",
+            url=f"{intake}/mcp",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 200 stateless JSON-RPC MCP initialize",
+        ),
+        ProbeSpec(
+            name="intake_unknown_path_shield",
+            method="GET",
+            url=f"{intake}/random-nonexistent-path",
+            user_agent=DEFAULT_UA,
+            expected="HTTP 403 blocked by ceh_waf_5 allowlist",
         ),
         ProbeSpec(
             name="pages_dev_redirect",
@@ -234,7 +307,12 @@ def _perform_request(
     timeout: int,
 ) -> tuple[int, dict[str, str], bytes]:
     opener = urllib.request.build_opener(_NoRedirectHandler())
-    body = b"{}" if method == "POST" else None
+    if method == "POST" and url.rstrip("/").endswith("/mcp"):
+        body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}).encode("utf-8")
+    elif method == "POST":
+        body = b"{}"
+    else:
+        body = None
     headers = {"User-Agent": user_agent, "Accept": "*/*"}
     if body is not None:
         headers["Content-Type"] = "application/json"
@@ -364,6 +442,11 @@ def _evaluate_probe(
             "sectors_hub_page",
             "sector_financial_page",
             "builder_page",
+            "knowledge_hub_page",
+            "knowledge_registries_page",
+            "knowledge_funding_page",
+            "knowledge_medical_it_page",
+            "breaches_report_page",
         )
         and is_non_ca
     ):
@@ -406,6 +489,11 @@ def _evaluate_probe(
         "network_ca_json",
         "network_xml_rss",
         "breaches_json",
+        "intake_health",
+        "intake_schema",
+        "intake_cors_preflight",
+        "intake_mcp_init",
+        "intake_unknown_path_shield",
     }
     if is_non_ca and spec.name in non_ca_data_blocked_probes:
         if status != 403:
@@ -440,6 +528,66 @@ def _evaluate_probe(
         errs.extend(_check_html_security_headers(hdrs))
         if b"builder.js" not in raw:
             errs.append("missing builder.js script reference")
+    elif spec.name in (
+        "knowledge_hub_page",
+        "knowledge_registries_page",
+        "knowledge_funding_page",
+        "knowledge_medical_it_page",
+    ):
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        errs.extend(_check_html_security_headers(hdrs))
+        if b"knowledge.js" not in raw:
+            errs.append("missing knowledge.js script reference")
+    elif spec.name == "breaches_report_page":
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        errs.extend(_check_html_security_headers(hdrs))
+        if b"breach-report.js" not in raw:
+            errs.append("missing breach-report.js script reference")
+    elif spec.name == "intake_health":
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        if hdrs.get("cross-origin-resource-policy", "").lower() != "cross-origin":
+            errs.append(f"expected CORP=cross-origin, got {hdrs.get('cross-origin-resource-policy')!r}")
+        try:
+            doc = json.loads(raw.decode("utf-8"))
+        except Exception as exc:
+            errs.append(f"invalid JSON: {exc}")
+        else:
+            if doc.get("ok") is not True:
+                errs.append(f"expected ok=true, got {doc!r}")
+    elif spec.name == "intake_schema":
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        try:
+            doc = json.loads(raw.decode("utf-8"))
+        except Exception as exc:
+            errs.append(f"invalid JSON: {exc}")
+        else:
+            if "properties" not in doc:
+                errs.append("schema JSON missing properties")
+    elif spec.name == "intake_cors_preflight":
+        if status != 204:
+            errs.append(f"expected HTTP 204, got {status}")
+        if hdrs.get("access-control-allow-origin", "") != site:
+            errs.append(f"expected ACAO={site}, got {hdrs.get('access-control-allow-origin')!r}")
+        if hdrs.get("cross-origin-resource-policy", "").lower() != "cross-origin":
+            errs.append(f"expected CORP=cross-origin, got {hdrs.get('cross-origin-resource-policy')!r}")
+    elif spec.name == "intake_mcp_init":
+        if status != 200:
+            errs.append(f"expected HTTP 200, got {status}")
+        try:
+            doc = json.loads(raw.decode("utf-8"))
+        except Exception as exc:
+            errs.append(f"invalid JSON: {exc}")
+        else:
+            server_name = ((doc.get("result") or {}).get("serverInfo") or {}).get("name")
+            if server_name != "eyeeh-breach-intake":
+                errs.append(f"unexpected MCP serverInfo.name={server_name!r}")
+    elif spec.name == "intake_unknown_path_shield":
+        if status != 403:
+            errs.append(f"expected HTTP 403 for unknown intake path, got {status}")
     elif spec.name == "pages_dev_redirect":
         loc = hdrs.get("location", "")
         if status != 301:
@@ -604,10 +752,11 @@ def run_probes(
     timeout: int,
     dry_run: bool,
     geo: str = "auto",
+    intake_origin: str = DEFAULT_INTAKE_ORIGIN,
 ) -> tuple[bool, list[dict[str, Any]]]:
     site = site_origin.rstrip("/")
     ua = "EyeEh-VerifyLive/1.0 (+https://eyeeh.ca)"
-    specs = list(build_probe_matrix(site_origin, data_origin, pages_origin))
+    specs = list(build_probe_matrix(site_origin, data_origin, pages_origin, intake_origin))
     specs.extend(
         [
             ProbeSpec(
@@ -719,6 +868,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--site-origin", default=DEFAULT_SITE_ORIGIN)
     parser.add_argument("--data-origin", default=DEFAULT_DATA_ORIGIN)
     parser.add_argument("--pages-origin", default=DEFAULT_PAGES_ORIGIN)
+    parser.add_argument("--intake-origin", default=DEFAULT_INTAKE_ORIGIN)
     parser.add_argument("--timeout", type=int, default=10)
     parser.add_argument(
         "--geo",
@@ -739,6 +889,7 @@ def main(argv: list[str] | None = None) -> int:
         timeout=args.timeout,
         dry_run=args.dry_run,
         geo=args.geo,
+        intake_origin=args.intake_origin,
     )
 
     if args.json:

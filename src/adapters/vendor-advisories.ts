@@ -141,10 +141,12 @@ function parseStatuspageIncidents(service: ServiceConfig, body: string, nowMs: n
 function parseStatuspageStatus(service: ServiceConfig, body: string, nowMs: number): NormalizedIncident[] {
   const parsed = asPlainObject(JSON.parse(body));
   const statusObj = parsed ? asPlainObject(parsed.status) : null;
+  const pageObj = parsed ? asPlainObject(parsed.page) : null;
   const indicator = statusObj && typeof statusObj.indicator === "string" ? statusObj.indicator.toLowerCase() : "none";
   if (indicator === "none" || indicator === "") return [];
   const desc = stripHtmlAndControl(statusObj ? asString(statusObj.description) || "Service advisory" : "Service advisory", MAX_TITLE_LEN);
   const { vendorId, incidentId } = makeIncidentId(service.slug, `status-${indicator}`);
+  const pageUpdatedMs = parseTimestampMs(pageObj?.updated_at, 0);
   return [
     {
       incident_id: incidentId,
@@ -157,8 +159,8 @@ function parseStatuspageStatus(service: ServiceConfig, body: string, nowMs: numb
       vendor_url: service.official_status_url,
       regions: [...service.region_filters],
       ca_impacted: true,
-      started_at_ms: nowMs,
-      updated_at_ms: nowMs,
+      started_at_ms: pageUpdatedMs > 0 ? pageUpdatedMs : nowMs,
+      updated_at_ms: pageUpdatedMs,
       resolved_at_ms: null,
       source: "vendor_advisory",
     },

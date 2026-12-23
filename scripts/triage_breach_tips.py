@@ -68,6 +68,9 @@ def main(argv: list[str] | None = None) -> int:
     list_p.add_argument("--jurisdiction")
     list_p.add_argument("--limit", type=int, default=25)
 
+    show_p = sub.add_parser("show", help="Show full details and corroborations for a tip ID.")
+    show_p.add_argument("tip_id")
+
     upd_p = sub.add_parser("update", help="Update triage status for a tip ID.")
     upd_p.add_argument("tip_id")
     upd_p.add_argument("--status", required=True, choices=VALID_STATUSES)
@@ -98,6 +101,9 @@ def main(argv: list[str] | None = None) -> int:
             }
             qs = urllib.parse.urlencode(params)
             res = _request(args.origin, "GET", f"/v1/admin/tips?{qs}", token)
+        elif args.command == "show":
+            tip_id = urllib.parse.quote(args.tip_id, safe="")
+            res = _request(args.origin, "GET", f"/v1/admin/tips/{tip_id}", token)
         else:
             tip_id = urllib.parse.quote(args.tip_id, safe="")
             res = _request(

@@ -42,12 +42,47 @@
       "Ne collez jamais de NAS, numéros de carte santé, dossiers médicaux, numéros de carte de paiement, mots de passe, clés privées ou jetons API."
     ],
     form_heading: ["Submit a Sanitized Breach Tip", "Soumettre un signalement épuré"],
+    pow_note: [
+      "To deter automated spam without CAPTCHAs or tracking cookies, your browser solves a brief SHA-256 Proof-of-Work challenge right before sending.",
+      "Pour limiter les pourriels sans CAPTCHA ni témoin de suivi, votre navigateur résout un bref défi de preuve de travail SHA-256 juste avant l'envoi."
+    ],
+    lbl_entity: ["Entity / Organization Name *", "Nom de l'entité ou organisation *"],
+    lbl_domain: ["Primary Domain (optional)", "Domaine principal (facultatif)"],
+    lbl_sector: ["Sector *", "Secteur *"],
+    lbl_pt: ["Primary Jurisdiction *", "Juridiction principale *"],
+    lbl_category: ["Report Category *", "Catégorie de signalement *"],
+    lbl_severity: ["Estimated Severity *", "Gravité estimée *"],
+    lbl_date: ["Incident / Discovery Date (optional)", "Date de l'incident / découverte (facultatif)"],
+    lbl_role: ["Your Role *", "Votre rôle *"],
+    lbl_summary: ["Sanitized Summary * (20–2,000 characters)", "Résumé épuré * (20 à 2 000 caractères)"],
+    lbl_data_types: ["Reportedly Affected Data Categories (optional)", "Catégories de données touchées (facultatif)"],
+    lbl_urls: [
+      "Public Evidence / Official Notice URLs (optional, up to 5 HTTPS links, one per line)",
+      "URL publiques / avis officiels (facultatif, max 5 liens HTTPS, un par ligne)"
+    ],
+    lbl_contact: [
+      "Optional Private Follow-Up Contact (email, Telegram, or Signal — never shown publicly)",
+      "Contact privé de suivi (facultatif : courriel, Telegram ou Signal — jamais publié)"
+    ],
     btn_submit: ["Screen & Submit Tip", "Vérifier et soumettre"],
     btn_copy_fallback: ["Copy Sanitized Summary", "Copier le résumé épuré"],
     btn_reset: ["Clear Form", "Effacer"],
     lookup_heading: ["Check Tip Receipt Status", "Vérifier le statut d'un signalement"],
-    btn_lookup: ["Check Status", "Vérifier"]
+    lookup_note: [
+      "Enter your receipt ID (e.g. tip_0123456789abcdef) to check review status and corroboration count. No entity or summary text is ever returned publicly.",
+      "Entrez votre identifiant de reçu (ex. tip_0123456789abcdef) pour vérifier l'état de révision et le nombre de corroborations. Aucun nom d'entité ni résumé n'est retourné."
+    ],
+    btn_lookup: ["Check Status", "Vérifier"],
+    direct_heading: ["Direct & Official Statutory Reporting Channels", "Canaux directs et déclarations légales officielles"],
+    chars_suffix: [" / 2,000 characters", " / 2 000 caractères"]
   };
+
+  var currentLang = "en";
+  function tr(key) {
+    var entry = I18N[key];
+    if (!entry) return key;
+    return currentLang === "fr" ? entry[1] : entry[0];
+  }
 
   function isBlockedHost(hostname) {
     var h = String(hostname || "").toLowerCase();
@@ -127,8 +162,11 @@
     return sum > 0 && sum % 10 === 0;
   }
 
+  var CRA_BN_RE = /\b\d{9}\s?(?:RC|RP|RT|RM|RZ)\d{4}\b/gi;
   var SIN_RE = /\b(\d{3})[-\s]?(\d{3})[-\s]?(\d{3})\b/g;
   var OHIP_RE = /\b\d{4}[-\s]?\d{3}[-\s]?\d{3}[-\s]?[A-Z]{2}\b|\b(?:ohip|health\s*card)\s*(?:#|no\.?|number)?\s*[:=]?\s*\d{4}[-\s]?\d{3}[-\s]?\d{3}\b/i;
+  var RAMQ_RE = /\b(?:ramq|nam|assurance\s+maladie)\s*(?:#|no\.?|number|num[eé]ro)?\s*[:=]?\s*[A-Z]{4}[-\s]?\d{4}[-\s]?\d{4}\b|\b[A-Z]{4}\s\d{4}\s\d{4}\b/i;
+  var PHN_RE = /\b(?:phn|care\s*card|personal\s+health\s+(?:number|id))\s*(?:#|no\.?|number)?\s*[:=]?\s*\d{3,4}[-\s]?\d{3}[-\s]?\d{3,4}\b/i;
   var CARD_RE = /\b(?:\d[-\s]?){13,19}\b/g;
   var PEM_RE = /-----BEGIN\s+(?:[A-Z0-9\s]+)?PRIVATE\s+KEY-----/i;
   var TOKEN_RE = /\b(?:AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[baprs]-[A-Za-z0-9-]{20,}|eyJ[A-Za-z0-9_-]{15,}\.eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}|cf_[A-Za-z0-9_-]{30,}|sk_(?:live|test)_[A-Za-z0-9]{20,})\b/;
@@ -145,13 +183,16 @@
     var reasons = [];
     if (PEM_RE.test(corpus)) reasons.push("Private key block detected");
     if (TOKEN_RE.test(corpus)) reasons.push("API token or JWT secret detected");
-    if (OHIP_RE.test(corpus)) reasons.push("Health card / OHIP number pattern detected");
+    if (OHIP_RE.test(corpus) || RAMQ_RE.test(corpus) || PHN_RE.test(corpus)) {
+      reasons.push("Health card / OHIP / RAMQ / PHN pattern detected");
+    }
     var creds = corpus.match(CRED_LINE_RE);
     if (creds && creds.length >= 2) reasons.push("Multiple email:password credential lines detected");
 
+    var sinCorpus = corpus.replace(CRA_BN_RE, " ");
     SIN_RE.lastIndex = 0;
     var m;
-    while ((m = SIN_RE.exec(corpus)) !== null) {
+    while ((m = SIN_RE.exec(sinCorpus)) !== null) {
       var sin = m[1] + m[2] + m[3];
       if (sin[0] !== "0" && sin[0] !== "8" && passesLuhn(sin)) {
         reasons.push("Possible Canadian SIN detected");
@@ -216,25 +257,110 @@
     return count;
   }
 
-  async function solvePowChallenge(challengeToken, difficultyBits, onProgress) {
+  var SHA256_K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ];
+  var SHA256_W = new Int32Array(64);
+
+  function sha256DigestBytes(bytes) {
+    var len = bytes.length;
+    var bitLen = len * 8;
+    var paddedLen = Math.ceil((len + 9) / 64) * 64;
+    var padded = new Uint8Array(paddedLen);
+    padded.set(bytes, 0);
+    padded[len] = 0x80;
+    var hi = Math.floor(bitLen / 0x100000000);
+    var lo = bitLen >>> 0;
+    padded[paddedLen - 8] = (hi >>> 24) & 0xff;
+    padded[paddedLen - 7] = (hi >>> 16) & 0xff;
+    padded[paddedLen - 6] = (hi >>> 8) & 0xff;
+    padded[paddedLen - 5] = hi & 0xff;
+    padded[paddedLen - 4] = (lo >>> 24) & 0xff;
+    padded[paddedLen - 3] = (lo >>> 16) & 0xff;
+    padded[paddedLen - 2] = (lo >>> 8) & 0xff;
+    padded[paddedLen - 1] = lo & 0xff;
+
+    var h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+    var h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+    var w = SHA256_W;
+
+    for (var offset = 0; offset < paddedLen; offset += 64) {
+      for (var i = 0; i < 16; i += 1) {
+        var j = offset + i * 4;
+        w[i] = (padded[j] << 24) | (padded[j + 1] << 16) | (padded[j + 2] << 8) | padded[j + 3];
+      }
+      for (var i2 = 16; i2 < 64; i2 += 1) {
+        var x = w[i2 - 15];
+        var s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+        var y = w[i2 - 2];
+        var s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+        w[i2] = (w[i2 - 16] + s0 + w[i2 - 7] + s1) | 0;
+      }
+      var a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+      for (var r = 0; r < 64; r += 1) {
+        var S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+        var ch = (e & f) ^ ((~e) & g);
+        var t1 = (h + S1 + ch + SHA256_K[r] + w[r]) | 0;
+        var S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var t2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0;
+        d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0;
+      h4 = (h4 + e) | 0; h5 = (h5 + f) | 0; h6 = (h6 + g) | 0; h7 = (h7 + h) | 0;
+    }
+
+    var out = new Uint8Array(32);
+    var words = [h0, h1, h2, h3, h4, h5, h6, h7];
+    for (var k = 0; k < 8; k += 1) {
+      out[k * 4] = (words[k] >>> 24) & 0xff;
+      out[k * 4 + 1] = (words[k] >>> 16) & 0xff;
+      out[k * 4 + 2] = (words[k] >>> 8) & 0xff;
+      out[k * 4 + 3] = words[k] & 0xff;
+    }
+    return out;
+  }
+
+  function solvePowChallenge(challengeToken, difficultyBits, onProgress) {
     var enc = new TextEncoder();
     var target = Math.max(8, Math.min(24, Number(difficultyBits) || 18));
-    var subtle = globalThis.crypto && globalThis.crypto.subtle;
-    if (!subtle) throw new Error("Web Crypto API unavailable in this browser.");
+    var prefixBytes = enc.encode(challengeToken + ":");
     var nonce = 0;
-    while (nonce < 5000000) {
-      var candidate = String(nonce);
-      var buf = await subtle.digest("SHA-256", enc.encode(challengeToken + ":" + candidate));
-      if (countLeadingZeroBits(new Uint8Array(buf)) >= target) {
-        return candidate;
-      }
-      nonce += 1;
-      if (nonce % 500 === 0) {
+    var buf = new Uint8Array(prefixBytes.length + 12);
+    buf.set(prefixBytes, 0);
+
+    return new Promise(function (resolve, reject) {
+      function step() {
+        var batchEnd = Math.min(5000000, nonce + 4096);
+        while (nonce < batchEnd) {
+          var s = String(nonce);
+          for (var i = 0; i < s.length; i += 1) {
+            buf[prefixBytes.length + i] = s.charCodeAt(i);
+          }
+          var view = buf.subarray(0, prefixBytes.length + s.length);
+          if (countLeadingZeroBits(sha256DigestBytes(view)) >= target) {
+            resolve(s);
+            return;
+          }
+          nonce += 1;
+        }
+        if (nonce >= 5000000) {
+          reject(new Error("Proof-of-Work solver timed out."));
+          return;
+        }
         if (typeof onProgress === "function") onProgress(nonce);
-        await new Promise(function (resolve) { setTimeout(resolve, 0); });
+        setTimeout(step, 0);
       }
-    }
-    throw new Error("Proof-of-Work solver timed out.");
+      step();
+    });
   }
 
   function buildFallbackReportText(draft) {
@@ -285,6 +411,7 @@
 
   function applyLang(choice) {
     var valid = choice === "fr" ? "fr" : "en";
+    currentLang = valid;
     var idx = valid === "fr" ? 1 : 0;
     document.documentElement.setAttribute("lang", valid);
     document.querySelectorAll("[data-i18n]").forEach(function (node) {
@@ -298,6 +425,11 @@
     document.querySelectorAll("[data-lang-choice]").forEach(function (btn) {
       btn.setAttribute("aria-pressed", btn.getAttribute("data-lang-choice") === valid ? "true" : "false");
     });
+    var summaryEl = document.getElementById("br-summary");
+    var countEl = document.getElementById("br-summary-count");
+    if (summaryEl && countEl) {
+      countEl.textContent = summaryEl.value.length + tr("chars_suffix");
+    }
     try { localStorage.setItem(LANG_STORAGE_KEY, valid); } catch (_e) {}
   }
 
@@ -360,7 +492,7 @@
     var summaryCount = document.getElementById("br-summary-count");
     if (summaryInput && summaryCount) {
       summaryInput.addEventListener("input", function () {
-        summaryCount.textContent = summaryInput.value.length + " / 2,000 characters";
+        summaryCount.textContent = summaryInput.value.length + tr("chars_suffix");
       });
     }
 
@@ -368,6 +500,22 @@
     var statusBox = document.getElementById("br-status");
     var submitBtn = document.getElementById("br-submit-btn");
     var exportBtn = document.getElementById("br-export-btn");
+
+    if (form) {
+      ["br-entity", "br-domain", "br-summary", "br-urls"].forEach(function (fieldId) {
+        var inp = document.getElementById(fieldId);
+        if (inp) {
+          inp.addEventListener("input", function () { inp.removeAttribute("aria-invalid"); });
+        }
+      });
+      form.addEventListener("reset", function () {
+        window.setTimeout(function () {
+          if (summaryCount) summaryCount.textContent = "0" + tr("chars_suffix");
+          if (statusBox) statusBox.hidden = true;
+          form.querySelectorAll("[aria-invalid]").forEach(function (n) { n.removeAttribute("aria-invalid"); });
+        }, 0);
+      });
+    }
 
     if (exportBtn) {
       exportBtn.addEventListener("click", function () {
@@ -399,11 +547,23 @@
         var draft = readDraft();
         var check = validateDraft(draft);
         if (!check.ok) {
+          var entityEl = document.getElementById("br-entity");
+          var domainEl = document.getElementById("br-domain");
+          var urlsEl = document.getElementById("br-urls");
+          if (entityEl && draft.entity_name.length < 2) entityEl.setAttribute("aria-invalid", "true");
+          if (domainEl && draft.entity_domain && !/^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(draft.entity_domain)) {
+            domainEl.setAttribute("aria-invalid", "true");
+          }
+          if (summaryInput && draft.summary.length < 20) summaryInput.setAttribute("aria-invalid", "true");
+          if (urlsEl && check.errors.some(function (e) { return e.indexOf("URL") !== -1; })) {
+            urlsEl.setAttribute("aria-invalid", "true");
+          }
           var items = check.errors.concat(check.piiReasons.map(function (r) { return "BLOCKED: " + r; }));
           showStatus(statusBox, "error", [
             el("strong", null, "Please fix before submitting:"),
             el("ul", null, items.map(function (msg) { return el("li", null, msg); }))
           ]);
+          if (statusBox && typeof statusBox.focus === "function") statusBox.focus();
           return;
         }
 

@@ -6,7 +6,7 @@
  *  2. oipc_ab          - oipc.ab.ca RSS (60m, Alberta PIPA regulator notice)
  *  3. hibp_ca          - haveibeenpwned.com /api/v3/breaches (6h, CC BY 4.0, Canadian entities)
  *  4. ransomfeed_ca    - api.ransomfeed.it/country/Canada (2h, JSON ransomware victim claims)
- *  5. ransomware_live  - ransomware.live RSS (60m, unverified threat-actor claims, Canada)
+ *  5. ransomware_live  - api.ransomware.live /v2/recentvictims (60m, JSON unverified threat-actor claims, Canada)
  *  6. ransomlook_leaks - ransomlook.io /api/leaks/leaks (6h, CIRCL indexed data leak archives)
  *  7. xposedornot_ca   - api.xposedornot.com/v1/breaches (6h, JSON breach disclosures, Canada)
  *  8. databreaches     - databreaches.net RSS (60m, breach disclosures)
@@ -83,11 +83,11 @@ export const BREACH_SOURCES = [
     key: "ransomware_live",
     source: "ransomware_live",
     name: "Ransomware.live (Canada claims)",
-    url: "https://www.ransomware.live/rss.xml",
+    url: "https://api.ransomware.live/v2/recentvictims",
     homepage: "https://www.ransomware.live/",
     license: "Public threat-actor leak claim tracker (unverified)",
     cadence_ms: 60 * 60_000,
-    allowed_hosts: ["www.ransomware.live", "ransomware.live"],
+    allowed_hosts: ["api.ransomware.live", "www.ransomware.live", "ransomware.live"],
   },
   {
     key: "ransomlook_leaks",
@@ -441,6 +441,61 @@ export function parseRansomfeedCanadaJson(jsonBody: string, nowMs: number): Brea
       updated_at_ms: nowMs,
     });
     if (out.length >= 100) break;
+  }
+  return out;
+}
+
+export function parseRansomwareLiveApiJson(jsonBody: string, nowMs: number): BreachRow[] {
+  const raw = JSON.parse(jsonBody) as unknown;
+  if (!Array.isArray(raw)) return [];
+  const src = BREACH_SOURCES[4];
+  const out: BreachRow[] = [];
+  for (const entry of raw) {
+    if (typeof entry !== "object" || entry === null) continue;
+    const item = entry as Record<string, unknown>;
+    const country = asString(item.country).trim().toUpperCase();
+    const victim = stripHtmlAndControl(asString(item.victim), 120);
+    if (!victim) continue;
+    const domain = normalizeBareHostname(item.domain);
+    const desc = stripHtmlAndControl(asString(item.description), MAX_SUMMARY_LEN);
+    const isCa =
+      country === "CA" ||
+      country === "CANADA" ||
+      isCanadianDomain(domain) ||
+      isCanadianText(`${victim} ${desc}`);
+    if (!isCa) continue;
+    const group = stripHtmlAndControl(asString(item.group) || "Ransomware actor", 60);
+    const rawUrl = asString(item.url);
+    const refUrl = validateHttpsUrl(rawUrl, src.allowed_hosts) ?? src.homepage;
+    const ts = parseDateMs(item.discovered ?? item.attackdate, nowMs);
+    const breachDateRaw = asString(item.attackdate ?? item.discovered).trim();
+    const breachDate = /^\d{4}-\d{2}-\d{2}/.test(breachDateRaw)
+      ? breachDateRaw.slice(0, 10)
+      : new Date(ts).toISOString().slice(0, 10);
+    const activity = stripHtmlAndControl(asString(item.activity), 80);
+    const severity: BreachSeverity = CRITICAL_SECTOR_RE.test(activity) ? "critical" : "high";
+    const idKey = rawUrl || `${group}:${victim}:${breachDate}`;
+    out.push({
+      breach_id: `rlive:${safeRfc4151IdSync(idKey)}`,
+      source: "ransomware_live",
+      entity_name: victim,
+      domain,
+      title: stripHtmlAndControl(`${victim} (claimed by ${group})`, MAX_TITLE_LEN),
+      summary: desc || `Unverified ransomware leak-site claim attributed to ${group}.`,
+      breach_date: breachDate,
+      reported_at_ms: ts,
+      pwn_count: null,
+      data_classes_json: "[]",
+      sector: activity || "Ransomware Leak Claim (Canada)",
+      severity,
+      verification: "ransomware_claim",
+      is_canadian: 1,
+      reference_url: refUrl,
+      attribution: "Ransomware.live (unverified threat-actor claim)",
+      ai_summary: null,
+      updated_at_ms: nowMs,
+    });
+    if (out.length >= 25) break;
   }
   return out;
 }
@@ -847,7 +902,9 @@ export async function fetchDueCanadianBreachFeeds(
           parsedRows = parseRansomfeedCanadaJson(res.body, nowMs);
           break;
         case "ransomware_live":
-          parsedRows = parseRansomwareLiveRss(res.body, nowMs);
+          parsedRows = res.body.trimStart().startsWith("<")
+            ? parseRansomwareLiveRss(res.body, nowMs)
+            : parseRansomwareLiveApiJson(res.body, nowMs);
           break;
         case "ransomlook_leaks": {
           const candidates = parseRansomLookLeaksList(res.body, nowMs);

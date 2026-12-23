@@ -183,16 +183,18 @@ export async function fetchRadarCaSummary(
   const events: NetworkEventRow[] = [];
   let outageCount: number | null = null;
   let hijackCount: number | null = null;
+  let leakCount: number | null = null;
   let dnssecPct: number | null = null;
   let noerrorPct: number | null = null;
   let nxdomainPct: number | null = null;
   let succeededCount = 0;
 
-  const [outagesS, dnssecS, rcodeS, hijacksS] = await Promise.allSettled([
+  const [outagesS, dnssecS, rcodeS, hijacksS, leaksS] = await Promise.allSettled([
     radarGetJson(`${RADAR_BASE}/annotations/outages?location=CA&dateRange=7d&limit=10&format=JSON`, token, fetchFn),
     radarGetJson(`${RADAR_BASE}/dns/summary/dnssec?location=CA&dateRange=1d&format=JSON`, token, fetchFn),
     radarGetJson(`${RADAR_BASE}/dns/summary/response_code?location=CA&dateRange=1d&format=JSON`, token, fetchFn),
     radarGetJson(`${RADAR_BASE}/bgp/hijacks/events?involvedCountry=CA&dateRange=7d&minConfidence=5&sortBy=TIME&sortOrder=DESC&per_page=10&format=JSON`, token, fetchFn),
+    radarGetJson(`${RADAR_BASE}/bgp/leaks/events?involvedCountry=CA&dateRange=7d&per_page=10&format=JSON`, token, fetchFn),
   ]);
 
   if (outagesS.status === "fulfilled") {
@@ -255,6 +257,46 @@ export async function fetchRadarCaSummary(
     }
   }
 
+  if (leaksS.status === "fulfilled") {
+    succeededCount += 1;
+    const leakList = Array.isArray(leaksS.value.events) ? leaksS.value.events : [];
+    const resultInfo = (leaksS.value.result_info ?? {}) as Record<string, unknown>;
+    leakCount =
+      typeof resultInfo.total_count === "number" && Number.isFinite(resultInfo.total_count)
+        ? Math.trunc(resultInfo.total_count)
+        : leakList.length;
+    for (const raw of leakList.slice(0, 5)) {
+      if (typeof raw !== "object" || raw === null) continue;
+      const lk = raw as Record<string, unknown>;
+      const id = typeof lk.id === "string" || typeof lk.id === "number" ? String(lk.id) : "";
+      const rawLeaker = Number(lk.leak_asn);
+      const leaker = Number.isInteger(rawLeaker) && rawLeaker > 0 ? rawLeaker : 0;
+      const startMs = Date.parse(typeof lk.detected_ts === "string" ? lk.detected_ts : "");
+      if (!Number.isFinite(startMs) || startMs <= 0) continue;
+      const endMs =
+        typeof lk.finished === "boolean" && lk.finished && typeof lk.max_ts === "string" && Number.isFinite(Date.parse(lk.max_ts))
+          ? Math.trunc(Date.parse(lk.max_ts))
+          : null;
+      const entityLabel = leaker > 0 ? `AS${leaker}` : "Canada ASN";
+      events.push({
+        event_id: `radar:leak:${safeRfc4151IdSync(id || `${leaker || "CA"}:${startMs}`)}`,
+        source: "radar",
+        entity_type: leaker > 0 ? "asn" : "country",
+        entity_code: leaker > 0 ? String(leaker) : "CA",
+        entity_name: entityLabel,
+        datasource: "radar_bgp_leak",
+        title: stripHtmlAndControl(`Possible BGP route leak involving ${entityLabel}`, MAX_TITLE_LEN),
+        summary: stripHtmlAndControl("Cloudflare Radar BGP route leak event involving Canadian routing.", MAX_SUMMARY_LEN),
+        severity: "high",
+        score: null,
+        started_at_ms: Math.trunc(startMs),
+        ended_at_ms: endMs,
+        reference_url: leaker > 0 ? `https://radar.cloudflare.com/as${leaker}` : "https://radar.cloudflare.com/ca",
+        updated_at_ms: Math.trunc(startMs),
+      });
+    }
+  }
+
   if (succeededCount === 0) {
     return {
       summary: {
@@ -285,11 +327,11 @@ export async function fetchRadarCaSummary(
       dns_nxdomain_pct: nxdomainPct,
       outage_count_7d: outageCount,
       hijack_events_7d: hijackCount,
-      leak_events_7d: null,
+      leak_events_7d: leakCount,
       note:
-        succeededCount === 4
+        succeededCount === 5
           ? "Live Cloudflare Radar API data (CC BY-NC 4.0)."
-          : `Partial Cloudflare Radar API data (${succeededCount}/4 endpoints succeeded, CC BY-NC 4.0).`,
+          : `Partial Cloudflare Radar API data (${succeededCount}/5 endpoints succeeded, CC BY-NC 4.0).`,
     },
     events,
   };

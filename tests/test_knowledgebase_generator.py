@@ -172,7 +172,7 @@ class TestKnowledgebaseGenerator(unittest.TestCase):
             with self.subTest(page=rel):
                 text = (REPO_ROOT / rel).read_text(encoding="utf-8")
                 self.assertIn("<noscript>", text)
-                self.assertIn('<script src="/assets/js/knowledge.js?v=2" defer></script>', text)
+                self.assertIn('<script src="/assets/js/knowledge.js?v=3" defer></script>', text)
                 self.assertNotIn("style=", text)
                 if rel != "site/knowledge/index.html":
                     self.assertIn("data-kb-title=", text)

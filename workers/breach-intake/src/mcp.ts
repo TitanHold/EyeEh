@@ -66,8 +66,12 @@ export async function handleMcpJsonRpc(
   }
 
   // Notifications carry no id and expect 202 with empty body
-  if (req.method === "notifications/initialized") {
+  if (req.method === "notifications/initialized" || req.method.startsWith("notifications/")) {
     return { status: 202, body: null };
+  }
+
+  if (req.method === "ping") {
+    return { status: 200, body: { jsonrpc: "2.0", id, result: {} } };
   }
 
   if (req.method === "initialize") {
