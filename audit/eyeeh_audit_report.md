@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-22  
 **Target Commit:** `main` (`HEAD`: `6f0affdc370999f4bfec442733864ef4b8bd355335ed964fbe690cc9244b7c52`, visibility: `PRIVATE`)  
-**Edge Counterpart:** `cloudflare-edge-hardening/zones/eyeeh.ca.d/` (`00-base.json`, `eyeeh.json`)  
+**Edge Counterpart:** Scoped `eyeeh.ca` zone edge-hardening configuration  
 **Live Origins Verified:** `https://eyeeh.ca/`, `https://eyeeh.pages.dev/`, `https://data.eyeeh.ca/`
 
 ---
@@ -48,7 +48,7 @@ All captured logs are stored in [`logs/`](logs/verify_repo.log).
 | `E5` | Coalesced D1 + `poll_cache`, delta-gated R2 `put()` (no `list()`), `quota_ledger` | **PASS** | [`quota_ledger`](../migrations/d1/0001_init.sql#L78-L85) + [`poll_cache`](../src/index.ts#L570-L635) active. Minor retention index and throw-reconcile caveats (L2). |
 | `E6` | HTTPS `:443` allowlist, max `1` redirect, `<= 512 KB` body cap, `429` backoff, non-DTD XML | **PARTIAL** | SSRF, `1`-hop redirect, backoff, and linear XML parser enforced. [`MAX_LARGE_CATALOG_BYTES`](../src/quarantine-fetch.ts#L11) (`3 MiB`) exceeds `E6` `<= 512 KB` cap (M2). |
 | `E7` | Zero-XSS pipeline, HTML stripping, sandboxed SVG/R2 CSP, `textContent`-only DOM | **PASS** | Enforced end-to-end; live CSP/headers verified (`default-src 'none'; sandbox` on `data.eyeeh.ca`; `script-src-attr 'none'` in [`_headers`](../site/_headers#L3)). |
-| `E8` | Edge hardening & `ceh_*` preservation | **MINOR DRIFT** | Live `ceh_waf_1..4`, `ceh_hdr_1..2`, `ceh_rw_eyeeh_strip_qs`, `ceh_cache_eyeeh_data` active. Repo helper [`render_edge_rules.py`](../scripts/render_edge_rules.py) drifted behind `cloudflare-edge-hardening/zones/eyeeh.ca.d/eyeeh.json`; `eyeeh.json` enables `allow_options: true` (`OPTIONS` returns `204`). |
+| `E8` | Edge hardening & `ceh_*` preservation | **MINOR DRIFT** | Live `ceh_waf_1..4`, `ceh_hdr_1..2`, `ceh_rw_eyeeh_strip_qs`, `ceh_cache_eyeeh_data` active. Legacy repo helper `render_edge_rules.py` (since removed) drifted behind live `eyeeh.ca` zone edge config, which enables `allow_options: true` (`OPTIONS` returns `204`). |
 | `E9` | RUM disabled globally + Web Analytics + `>= 60s` hidden-aware UI polling | **PASS** | `eyeeh.js` obeys backoff, jitter, `document.hidden` pause, simple `GET`s. Minor `network.js` visibility optimization (L3). |
 | `E10` | Direct platform probes, structured `401`/`403` verification, `429` non-outage, contact policy | **DRIFT (Doc/Test)** | [`AGENTS.md`](../AGENTS.md#L61) still cites `rogers AS812` as `official_link_only` despite `33/33` `platform_probe` telemetry; contacts compliant (`+1 (437) 332-1211`, `security@titanhold.ca`). |
 | `E11` | Zero raw IDs, SHA-256 Git, pinned actions, `allowScripts`, LF/UTF-8 | **PARTIAL** | Clean ID placeholders, pinned SHAs, `"allowScripts": ["workerd", "esbuild"]`. Missing `package-lock.json` prevents deterministic `npm ci` (M4). |
@@ -99,12 +99,12 @@ All captured logs are stored in [`logs/`](logs/verify_repo.log).
 * **Recommendation:** Pass the active open `platform_probe` incident (or its `started_at_ms`) into `pollPlatformProbe`, or reuse the existing open `probe-*` `incident_id` whenever an unresolved `platform_probe` incident already exists for that slug.
 
 #### [M4] Edge Helper Script Drift & CI / Supply-Chain Reproducibility Gaps
-* **Locations:** [`render_edge_rules.py`](../scripts/render_edge_rules.py#L511-L555), [`wave4_cutover.sh`](../scripts/wave4_cutover.sh), `cloudflare-edge-hardening/zones/eyeeh.ca.d/eyeeh.json`, [`package.json`](../package.json), [`tsconfig.json`](../tsconfig.json#L11), [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), [`.github/workflows/codeql.yml`](../.github/workflows/codeql.yml#L18)
+* **Locations:** legacy `render_edge_rules.py` / `wave4_cutover.sh` (removed), [`package.json`](../package.json), [`tsconfig.json`](../tsconfig.json#L11), [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), [`.github/workflows/codeql.yml`](../.github/workflows/codeql.yml#L18)
 * **Findings:**
-  1. **Dual Edge Tooling Drift:** Production `eyeeh.ca` edge rules are now generated via `cloudflare-edge-hardening/zones/eyeeh.ca.d/eyeeh.json` (including `ceh_cache_eyeeh_pages`, `http.request.uri.query ne ""` transform condition, and `"allow_options": true` so `OPTIONS` preflights return HTTP `204`, verified in [`artifacts/live_telemetry_audit.json`](artifacts/live_telemetry_audit.json)). EyeEh's own [`render_edge_rules.py`](../scripts/render_edge_rules.py) / [`wave4_cutover.sh`](../scripts/wave4_cutover.sh) are legacy `titanhold.ca` artifacts (hardcode `ceh_waf_5`, omit `ceh_cache_eyeeh_pages`). [`AGENTS.md`](../AGENTS.md#L53) `E8` phrasing (`GET`/`HEAD` lock) should explicitly document `allow_options: true`.
+  1. **Dual Edge Tooling Drift:** Production `eyeeh.ca` edge rules are now generated via the scoped `eyeeh.ca` zone edge-hardening configuration (including `ceh_cache_eyeeh_pages`, `http.request.uri.query ne ""` transform condition, and `"allow_options": true` so `OPTIONS` preflights return HTTP `204`, verified in [`artifacts/live_telemetry_audit.json`](artifacts/live_telemetry_audit.json)). EyeEh's own legacy `render_edge_rules.py` / `wave4_cutover.sh` helpers were superseded artifacts (`ceh_waf_5`, omitting `ceh_cache_eyeeh_pages`). [`AGENTS.md`](../AGENTS.md#L53) `E8` phrasing (`GET`/`HEAD` lock) should explicitly document `allow_options: true`.
   2. **Unpinned Lockfile & Missing CI Typecheck:** [`package.json`](../package.json) declares `devDependencies` (`"cf": "^1.1.0"`, `"wrangler": "^4.173.1"`) with **no `package-lock.json`**, preventing reproducible `npm ci` supply-chain installs under `E11`. [`tsconfig.json`](../tsconfig.json#L11) sets `"types": []` with no `typescript` / `@types/node` dependency, and [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs `node --test` (type-stripping) and Python tests without running `tsc --noEmit` or `cf deploy --dry-run`.
-  3. **CodeQL Inactive:** [`.github/workflows/codeql.yml`](../.github/workflows/codeql.yml#L18) skips on private repos (`EyeEh` is currently `PRIVATE`).
-* **Recommendation:** Deprecate or remove legacy `render_edge_rules.py`/`wave4_cutover.sh` in favor of `cloudflare-edge-hardening`; commit a verified `package-lock.json` (`npm ci --allow-scripts=workerd,esbuild` after advisory checks); install `typescript` + `@types/node` (or run strict `tsc --noEmit` on `src/` in CI); and document `allow_options: true` in `E8`.
+  3. **CodeQL Inactive:** [`.github/workflows/codeql.yml`](../.github/workflows/codeql.yml#L18) skips on private repos (`EyeEh` was `PRIVATE` at audit time).
+* **Recommendation:** Deprecate or remove legacy `render_edge_rules.py`/`wave4_cutover.sh` in favor of the scoped `eyeeh.ca` edge-hardening configuration; commit a verified `package-lock.json` (`npm ci --allow-scripts=workerd,esbuild` after advisory checks); install `typescript` + `@types/node` (or run strict `tsc --noEmit` on `src/` in CI); and document `allow_options: true` in `E8`.
 
 ---
 

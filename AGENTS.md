@@ -10,7 +10,7 @@ Every contributor, maintainer, and automated agent working on **EyeEh** (`https:
 
 2. **`E2` — Route-less Single-Cron Poller:**
    - Worker `eyeeh-poller` has `workersDev: false`, `previewUrls: false`, **zero** HTTP routes or custom domains, and **zero** Cloudflare API tokens or third-party secrets.
-   - Uses **1 Cron Trigger** (`*/2 * * * *`), keeping the shared Cloudflare account Cron count at `4/5` alongside `titanhold-intel` (`3/5`) and `titanhold-agent-intake` (`0`).
+   - Uses **1 Cron Trigger** (`*/2 * * * *`), staying strictly within the shared Cloudflare account's 5-Cron Free-tier limit.
 
 3. **`E3` — Sharded Polling & Free-Tier Compute Bounds:**
    - `33` services are partitioned across `3` deterministic shards of `11` services per tick (`6`-minute full cycle).
@@ -22,7 +22,7 @@ Every contributor, maintainer, and automated agent working on **EyeEh** (`https:
 4. **`E4` — Edge Cache-Busting, RFC 9111 `Cache-Control` & Random-Path `404` R2 Class B Shield:**
    - `http_request_transform` strips query strings on `data.eyeeh.ca`.
    - Cache Rule sets `cache: true`, Ignore Query String, and `edge_ttl.mode: "respect_origin"` (never `override_origin`, which enforces a 2-hour floor on Free plans).
-- **Never** include `s-maxage` alongside `stale-while-revalidate` (per RFC 9111 §4.2.4, `s-maxage` disables `stale-while-revalidate`):
+   - **Never** include `s-maxage` alongside `stale-while-revalidate` (per RFC 9111 §4.2.4, `s-maxage` disables `stale-while-revalidate`):
      - `/v1/status.json`, `/feed.xml`, & `/rss.xml`: `"public, max-age=60, stale-while-revalidate=300, stale-if-error=86400"`
      - `/v1/history-24h.json`, `/v1/history-90d.json`, `/v1/incidents.json`, `/v1/catalog.json`, `/v1/breaches.json`, `/breaches.xml`, `/v1/network-ca.json`, `/network.xml`, & `/badges/*.svg`: `"public, max-age=300, stale-while-revalidate=900, stale-if-error=86400"`
    - Exact 44-path allowlist in `ceh_waf_1` blocks unknown paths at WAF Phase 1 with `0` R2 Class B reads (11 static artifacts incl. `/rss.xml`, `/breaches.xml`, `/v1/network-ca.json`, `/network.xml` + 33 `/badges/<slug>.svg`).
@@ -48,8 +48,8 @@ Every contributor, maintainer, and automated agent working on **EyeEh** (`https:
    - Dashboard UI loads only `<script src="/assets/js/eyeeh.js" defer></script>` (zero inline scripts, styles, or event handlers) and uses `textContent` / `createElement` exclusively — zero `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, or `eval`.
 
 8. **`E8` — `eyeeh.ca` Edge Hardening & `ceh_*` Preservation:**
-   - Never add a 6th WAF rule or run bare `apply_hardening.py` / `build_blocklist.py`.
-   - Use scoped `cloudflare-edge-hardening` `zones/eyeeh.ca.d/` config + live backup to `~/backups/` + `cf rulesets entrypoint replace --validate-only`, preserving `ceh_waf_1..4`, `ceh_hdr_1..2`, `ceh_cfg_1` (`disable_rum: true`), `ceh_rw_eyeeh_strip_qs`, `ceh_cache_eyeeh_data`, `ceh_redir_www_to_root`, and `ceh_rl_1`.
+   - Never exceed the Cloudflare Free-plan 5-rule custom WAF cap or overwrite live zone rulesets without a verified backup.
+   - Use scoped `eyeeh.ca` zone edge-hardening configuration + live ruleset backup + `cf rulesets entrypoint replace --validate-only`, preserving `ceh_waf_1..4`, `ceh_hdr_1..2`, `ceh_cfg_1` (`disable_rum: true`), `ceh_rw_eyeeh_strip_qs`, `ceh_cache_eyeeh_data`, `ceh_redir_www_to_root`, and `ceh_rl_1`.
    - Add `data.eyeeh.ca` `GET`/`HEAD`/`OPTIONS` (`allow_options: true` CORS preflight) + 44-path lock to `ceh_waf_1`, `skip_hosts` to `ceh_waf_2..4`, and `ceh_hdr_2` ordered after `ceh_hdr_1` setting `Cross-Origin-Resource-Policy: cross-origin`, `Access-Control-Allow-Origin: *`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`, and `Referrer-Policy: no-referrer`.
 
 9. **`E9` — RUM & Frontend Poll Hygiene:**

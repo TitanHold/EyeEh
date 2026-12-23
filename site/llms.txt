@@ -18,7 +18,8 @@
 - Breaches & Advisories RSS 2.0 Feed: https://data.eyeeh.ca/breaches.xml
 - Canadian Network Health RSS 2.0 Feed: https://data.eyeeh.ca/network.xml
 - SVG Status Badges: https://data.eyeeh.ca/badges/<slug>.svg
-- Security Policy: https://github.com/TitanHold/.github/blob/main/SECURITY.md
+- Repository: https://github.com/TitanHold/EyeEh
+- Security Policy: https://github.com/TitanHold/EyeEh/blob/main/SECURITY.md
 - Contact: security@titanhold.ca | +1 (437) 332-1211 (Telegram TitanHoldCA / Signal)
 
 ## Notes

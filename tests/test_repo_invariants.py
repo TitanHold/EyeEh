@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts import verify_repo
+from scripts import verify_live, verify_repo
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -579,6 +579,27 @@ class TestRepoInvariants(unittest.TestCase):
                 data_spec, 200, {}, b"{}", "https://eyeeh.ca", "non-ca"
             )
         )
+
+    def test_verify_live_dry_run(self) -> None:
+        ok, results = verify_live.run_probes(
+            site_origin="https://eyeeh.ca",
+            data_origin="https://data.eyeeh.ca",
+            pages_origin="https://eyeeh.pages.dev",
+            timeout=5,
+            dry_run=True,
+        )
+        self.assertTrue(ok)
+        names = {r["name"] for r in results}
+        self.assertIn("site_home", names)
+        self.assertIn("pages_dev_redirect", names)
+        self.assertIn("status_json_get_2_hit", names)
+        self.assertIn("status_json_bust_collapse", names)
+        self.assertIn("unknown_path_shield", names)
+        self.assertIn("method_lock_post", names)
+        self.assertIn("badge_security_and_camo_ua", names)
+        self.assertIn("feed_xml_python_requests_ua", names)
+        self.assertIn("www_redirect", names)
+        self.assertEqual(verify_live.main(["--dry-run"]), 0)
 
 
 if __name__ == "__main__":
