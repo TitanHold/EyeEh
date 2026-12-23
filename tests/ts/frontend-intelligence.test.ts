@@ -75,16 +75,21 @@ describe("EyeEh /intelligence/ frontend", () => {
     assert.equal(h.q, "bank");
 
     const ents = [
-      { name: "Example Bank", sector: "financial-services", jurisdiction: "CA", jurisdictions: ["CA"], impact_score: 22, registry_source: "osfi_frfi", asns: [] },
+      { name: "Example Bank", sector: "financial-services", jurisdiction: "CA", jurisdictions: ["CA"], impact_score: 22, registry_source: "osfi_frfi", asns: [], lei: "549300HGQ43STJLLP808", sec_cik: "0001000275", tickers: ["RY"] },
       { name: "Quiet ISP", sector: "telecom-msp", jurisdiction: "BC", jurisdictions: ["BC"], impact_score: 0, registry_source: "eyeeh_networks", asns: [12345] },
     ];
     assert.equal(api.filterEntities(ents, { impactedOnly: true }).length, 1);
     assert.equal(api.filterEntities(ents, { q: "12345" }).length, 1);
+    assert.equal(api.filterEntities(ents, { q: "549300HGQ43STJLLP808" }).length, 1);
+    assert.equal(api.filterEntities(ents, { q: "0001000275" }).length, 1);
+    assert.equal(api.filterEntities(ents, { q: "RY" }).length, 1);
 
     const cases = [
       { title: "Bank breach case", summary: "PIPEDA", citation: "2026 ONCA 1", court_name: "ONCA", jurisdiction: "ON", topic_tags: ["data_breach"], matched_entities: [{ id: "e1", name: "Example Bank" }] },
+      { title: "C-8: Cyber security bill", summary: "Telecommunications Act", citation: "Bill C-8 (45-1)", court_name: "LEGISinfo", jurisdiction: "CA", topic_tags: ["legislation"], matched_entities: [] },
     ];
     assert.equal(api.filterCases(cases, { topic: "data_breach", matchedOnly: true }).length, 1);
+    assert.equal(api.filterCases(cases, { topic: "legislation" }).length, 1);
     assert.equal(api.filterCases(cases, { pt: "QC" }).length, 0);
 
     const html = readFileSync(join(REPO_ROOT, "site", "intelligence", "index.html"), "utf8");

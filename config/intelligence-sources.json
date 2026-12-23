@@ -41,6 +41,116 @@
       "url": "https://data.eyeeh.ca/v1/breaches.json",
       "incidents_url": "https://data.eyeeh.ca/v1/incidents.json",
       "license": "EyeEh aggregated public sources (see individual attributions)"
+    },
+    {
+      "key": "donnees_qc_rena",
+      "name": "Données Québec — AMP RENA (Ineligible Public Contractors)",
+      "kind": "donnees_qc_rena",
+      "ckan_search_url": "https://www.donneesquebec.ca/recherche/api/3/action/package_search?q=registre+des+entreprises+non+admissibles&rows=1",
+      "sector_slug": "public-sector",
+      "jurisdiction": "QC",
+      "max_items": 250,
+      "license": "Données Québec — AMP RENA (CC BY 4.0)",
+      "verification_url": "https://www.amp.gouv.qc.ca/rena/"
+    },
+    {
+      "key": "cra_charities",
+      "name": "CRA Registered Charities (Hospitals & Universities)",
+      "kind": "open_canada_cra_datastore",
+      "ckan_search_url": "https://open.canada.ca/data/api/3/action/package_search?q=title:%222025+List+of+charities%22&rows=1",
+      "resource_match": "ident_",
+      "queries": [
+        {
+          "q": "Hospital",
+          "sector_slug": "healthcare",
+          "limit": 80
+        },
+        {
+          "q": "University",
+          "sector_slug": "education-research",
+          "limit": 80
+        }
+      ],
+      "jurisdiction": "CA",
+      "license": "Open Government Licence — Canada (CRA)",
+      "verification_url": "https://apps.cra-arc.gc.ca/ebci/hacc/srch/pub/dsplyBscSrch"
+    },
+    {
+      "key": "open_canada_contracts",
+      "name": "Open Canada Proactive Disclosure — Contracts",
+      "kind": "open_canada_contracts_datastore",
+      "ckan_search_url": "https://open.canada.ca/data/api/3/action/package_search?q=Proactive+Disclosure+-+Contracts&rows=3",
+      "limit": 100,
+      "license": "Open Government Licence — Canada (Proactive Disclosure)",
+      "verification_url": "https://search.open.canada.ca/contracts/"
+    },
+    {
+      "key": "sec_edgar_ca",
+      "name": "U.S. SEC EDGAR (Dual-Listed Canadian Issuers)",
+      "kind": "sec_edgar_ca",
+      "base_url": "https://data.sec.gov/submissions",
+      "delay_sec": 0.15,
+      "license": "U.S. SEC EDGAR Public Filings (Dual-Listed Canadian Issuers)",
+      "issuers": [
+        { "name": "Royal Bank of Canada", "cik": "0001000275", "sector_slug": "financial-services", "jurisdiction": "CA" },
+        { "name": "Toronto-Dominion Bank", "cik": "0000947263", "sector_slug": "financial-services", "jurisdiction": "CA" },
+        { "name": "Bank of Montreal", "cik": "0000927971", "sector_slug": "financial-services", "jurisdiction": "CA" },
+        { "name": "Bank of Nova Scotia", "cik": "0000009631", "sector_slug": "financial-services", "jurisdiction": "CA" },
+        { "name": "Canadian Imperial Bank of Commerce", "cik": "0001045520", "sector_slug": "financial-services", "jurisdiction": "CA" },
+        { "name": "Shopify Inc.", "cik": "0001594805", "sector_slug": "saas-digital-commerce", "jurisdiction": "ON" },
+        { "name": "BCE Inc.", "cik": "0000718940", "sector_slug": "telecom-msp", "jurisdiction": "QC" },
+        { "name": "TELUS Corporation", "cik": "0000868675", "sector_slug": "telecom-msp", "jurisdiction": "BC" },
+        { "name": "Rogers Communications Inc.", "cik": "0000733099", "sector_slug": "telecom-msp", "jurisdiction": "ON" },
+        { "name": "Enbridge Inc.", "cik": "0000895728", "sector_slug": "energy-utilities", "jurisdiction": "AB" },
+        { "name": "Canadian National Railway", "cik": "0000016868", "sector_slug": "logistics-supply-chain", "jurisdiction": "QC" },
+        { "name": "CGI Inc.", "cik": "0001061574", "sector_slug": "telecom-msp", "jurisdiction": "QC" },
+        { "name": "Open Text Corporation", "cik": "0001002638", "sector_slug": "saas-digital-commerce", "jurisdiction": "ON" },
+        { "name": "BlackBerry Limited", "cik": "0001070235", "sector_slug": "saas-digital-commerce", "jurisdiction": "ON" }
+      ]
+    },
+    {
+      "key": "gleif_lei",
+      "name": "GLEIF Legal Entity Identifier (LEI) Enrichment",
+      "kind": "gleif_lei_enrich",
+      "base_url": "https://api.gleif.org/api/v1/lei-records",
+      "max_lookups": 25,
+      "delay_sec": 0.2,
+      "license": "GLEIF Public Data (CC0 1.0)"
+    },
+    {
+      "key": "bc_orgbook",
+      "name": "BC OrgBook Verified Organization Enrichment",
+      "kind": "bc_orgbook_enrich",
+      "base_url": "https://orgbook.gov.bc.ca/api/v4/search/topic",
+      "max_lookups": 15,
+      "delay_sec": 0.2,
+      "license": "Province of British Columbia OrgBook (Open Government Licence — BC)"
+    },
+    {
+      "key": "arin_rdap",
+      "name": "ARIN RDAP ASN Ownership Enrichment",
+      "kind": "arin_rdap_enrich",
+      "base_url": "https://rdap.arin.net/registry/autnum",
+      "max_lookups": 12,
+      "delay_sec": 0.15,
+      "license": "ARIN RDAP Public Registry"
+    },
+    {
+      "key": "cira_rdap",
+      "name": "CIRA .CA RDAP Domain & DNSSEC Enrichment",
+      "kind": "cira_rdap_enrich",
+      "base_url": "https://rdap.ca.fury.ca/rdap/domain",
+      "max_lookups": 15,
+      "delay_sec": 0.15,
+      "license": "CIRA .CA RDAP Public Directory"
+    },
+    {
+      "key": "first_epss",
+      "name": "FIRST EPSS Vulnerability Exploitation Probability",
+      "kind": "first_epss",
+      "url": "https://api.first.org/data/v1/epss",
+      "breaches_url": "https://data.eyeeh.ca/v1/breaches.json",
+      "license": "FIRST EPSS Public API"
     }
   ],
   "legal_sources": [
@@ -203,6 +313,16 @@
       "kind": "rss",
       "require_topic_match": true,
       "attribution": "CanLII metadata & link — Court of Appeal of Quebec (canlii.org)"
+    },
+    {
+      "key": "parl_legisinfo",
+      "name": "Parliament of Canada (LEGISinfo Bills)",
+      "court_code": "parl-ca",
+      "jurisdiction": "CA",
+      "url": "https://www.parl.ca/legisinfo/en/bills/json",
+      "kind": "legisinfo_json",
+      "require_topic_match": true,
+      "attribution": "Parliament of Canada — LEGISinfo (parl.ca)"
     }
   ],
   "canlii_api": {

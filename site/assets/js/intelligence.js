@@ -38,12 +38,17 @@
     class_action: ["Class Action / Tort", "Action collective"],
     telecom_network_casl: ["Telecom / CASL", "Télécoms / LCAP"],
     financial_payments: ["Financial / Payments", "Finance / Paiements"],
-    ai_automated_decision: ["AI / Biometrics", "IA / Biométrie"]
+    ai_automated_decision: ["AI / Biometrics", "IA / Biométrie"],
+    legislation: ["Federal Legislation", "Projet de loi fédéral"],
+    sec_cyber_disclosure: ["SEC Cyber Disclosure", "Divulgation cyber SEC"]
   };
 
   var SOURCE_LABELS = {
     osfi_frfi: "OSFI FRFI",
     boc_rpaa: "BoC RPAA",
+    sec_edgar_ca: "SEC EDGAR (CA)",
+    cra_charities: "CRA Charity",
+    qc_rena: "Québec RENA",
     eyeeh_services: "EyeEh Monitored",
     eyeeh_networks: "CA ASN / ISP",
     kb_registries: "KB Approved Operator"
@@ -78,13 +83,13 @@
       "À titre informatif seulement — ne constitue pas un avis juridique. Les entrées juridiques pointent uniquement vers les métadonnées officielles et CanLII; aucun texte intégral de jugement n'est copié."
     ],
     kpi_entities: ["Tracked Entities", "Entités suivies"],
-    kpi_entities_note: ["OSFI FRFIs, BoC RPAA PSPs, ISPs, monitored services & impacted entities", "IFRF BSIF, PSP RPAA, FAI, services et entités touchées"],
+    kpi_entities_note: ["OSFI FRFIs, BoC RPAA, SEC EDGAR CA, CRA charities, Québec RENA, ISPs & impacted entities", "IFRF BSIF, RPAA, SEC EDGAR CA, organismes ARC, RENA QC, FAI et entités touchées"],
     kpi_impacted: ["Impacted Entities", "Entités touchées"],
     kpi_impacted_note: ["Linked to breaches, advisories, regulator notices, or litigation", "Liées à des fuites, avis, notifications ou litiges"],
     kpi_cases: ["Legal Decisions & Notices", "Décisions et avis juridiques"],
     kpi_cases_note: ["Filtered cyber, privacy, breach, class action, telecom & AI matters", "Cyber, vie privée, fuites, recours collectifs, télécoms et IA"],
     kpi_sources: ["Active Sources", "Sources actives"],
-    kpi_sources_note: ["Zero-key RSS feeds + optional CanLII REST API v1 metadata adapter", "Flux RSS sans clé + adaptateur métadonnées CanLII API v1"],
+    kpi_sources_note: ["Zero-key APIs (GLEIF, OrgBook, RENA, CRA, EDGAR, LEGISinfo, RDAP, EPSS) + RSS", "API sans clé (GLEIF, OrgBook, RENA, ARC, EDGAR, LEGISinfo, RDAP, EPSS) + RSS"],
     tab_entities: ["Entity Impact Directory", "Répertoire des entités"],
     tab_litigation: ["Legal & Litigation Monitor", "Veille juridique et litiges"],
     tab_sources: ["Sources & Attribution", "Sources et attribution"],
@@ -213,7 +218,11 @@
       if (source !== "all" && ent.registry_source !== source) return false;
       if (impactedOnly && !(ent.impact_score > 0)) return false;
       if (!q) return true;
-      var hay = [ent.name, ent.legal_name, ent.domain || "", ent.registry_id || "", ent.sector, (ent.asns || []).join(" ")].join(" ").toLowerCase();
+      var hay = [
+        ent.name, ent.legal_name, ent.domain || "", ent.registry_id || "", ent.sector,
+        ent.lei || "", ent.bc_orgbook_id || "", ent.sec_cik || "", ent.arin_handle || "",
+        (ent.tickers || []).join(" "), (ent.asns || []).join(" ")
+      ].join(" ").toLowerCase();
       return hay.indexOf(q) !== -1;
     });
   }
@@ -357,6 +366,9 @@
       el("option", { value: "all" }, "All sources"),
       el("option", { value: "osfi_frfi" }, "OSFI Regulated FIs"),
       el("option", { value: "boc_rpaa" }, "Bank of Canada RPAA PSPs"),
+      el("option", { value: "sec_edgar_ca" }, "SEC EDGAR (Dual-Listed CA)"),
+      el("option", { value: "cra_charities" }, "CRA Charities"),
+      el("option", { value: "qc_rena" }, "Québec RENA (AMP)"),
       el("option", { value: "eyeeh_services" }, "EyeEh Monitored Services"),
       el("option", { value: "eyeeh_networks" }, "Canadian ISP / ASN"),
       el("option", { value: "kb_registries" }, "Approved Operators (KB)")
@@ -414,11 +426,20 @@
           if (topImp && topImp.title) {
             impNodes.push(el("div", { class: "kb-q-note" }, topImp.title));
           }
+          var enrichBits = [];
+          if (ent.lei) enrichBits.push("LEI: " + ent.lei);
+          if (ent.bc_orgbook_id) enrichBits.push("BC: " + ent.bc_orgbook_id);
+          if (ent.sec_cik) enrichBits.push("SEC: " + ent.sec_cik + ((ent.tickers && ent.tickers.length) ? " (" + ent.tickers.join("/") + ")" : ""));
+          if (ent.arin_handle) enrichBits.push("ARIN: " + ent.arin_handle);
+          if (ent.dnssec_signed === true) enrichBits.push("DNSSEC \u2713");
+          else if (ent.dnssec_signed === false) enrichBits.push("DNSSEC unsigned");
+          if (ent.federal_contracts_count > 0) enrichBits.push("Fed contracts: " + ent.federal_contracts_count);
           tb.appendChild(el("tr", null, [
             el("td", null, [
               el("strong", null, ent.name),
               ent.domain ? el("div", { class: "kb-q-note" }, ent.domain) : null,
-              (ent.asns && ent.asns.length) ? el("div", { class: "kb-q-note" }, ent.asns.map(function (a) { return "AS" + a; }).join(", ")) : null
+              (ent.asns && ent.asns.length) ? el("div", { class: "kb-q-note" }, ent.asns.map(function (a) { return "AS" + a; }).join(", ")) : null,
+              enrichBits.length ? el("div", { class: "kb-q-note" }, enrichBits.join(" \u00b7 ")) : null
             ]),
             el("td", null, [
               SECTOR_LABELS[ent.sector] || ent.sector,
@@ -604,6 +625,37 @@
     wrap.appendChild(tbl);
     sec.appendChild(wrap);
     panel.appendChild(sec);
+
+    if (Array.isArray(litData.cve_epss) && litData.cve_epss.length > 0) {
+      var epssSec = el("section", { class: "kb-section-block", "aria-labelledby": "epss-h" });
+      epssSec.appendChild(el("h2", { id: "epss-h" }, "Active CVE Exploitation Risk (FIRST EPSS)"));
+      epssSec.appendChild(el("p", { class: "section-note" }, "30-day exploitation probability scores from FIRST EPSS for CVEs currently referenced in EyeEh breach and advisory feeds."));
+      var eWrap = el("div", { class: "kb-table-wrap", tabindex: "0", role: "region", "aria-labelledby": "epss-h" });
+      var eTbl = el("table", { class: "kb-table" });
+      eTbl.appendChild(el("thead", null, el("tr", null, [
+        el("th", { scope: "col" }, "CVE"),
+        el("th", { scope: "col" }, "EPSS 30-Day Prob."),
+        el("th", { scope: "col" }, "Percentile"),
+        el("th", { scope: "col" }, "Date"),
+        el("th", { scope: "col" }, "Reference")
+      ])));
+      var eTb = el("tbody");
+      litData.cve_epss.forEach(function (item) {
+        var probPct = (Number(item.epss || 0) * 100).toFixed(2) + "%";
+        var pctRank = (Number(item.percentile || 0) * 100).toFixed(1) + "%";
+        eTb.appendChild(el("tr", null, [
+          el("td", null, el("code", null, String(item.cve || ""))),
+          el("td", null, probPct),
+          el("td", null, pctRank),
+          el("td", null, String(item.date || "")),
+          el("td", null, safeHttpsUrl(item.nvd_url) ? el("a", { href: item.nvd_url, rel: "noopener noreferrer" }, "NVD \u2197") : "\u2014")
+        ]));
+      });
+      eTbl.appendChild(eTb);
+      eWrap.appendChild(eTbl);
+      epssSec.appendChild(eWrap);
+      panel.appendChild(epssSec);
+    }
   }
 
   function boot() {

@@ -2,31 +2,36 @@
   "schema_version": 1,
   "snapshot_date": "2026-12-23",
   "summary": {
-    "total_entities": 2993,
+    "total_entities": 3405,
     "published_entities": 600,
     "impacted_entities": 137,
     "total_impacts": 166,
     "by_source": {
       "boc_rpaa": 2415,
+      "cra_charities": 158,
       "eyeeh_networks": 39,
       "eyeeh_services": 33,
       "hibp": 10,
       "kb_registries": 52,
       "osfi_frfi": 328,
+      "qc_rena": 250,
       "ransomfeed": 98,
       "ransomlook_leaks": 16,
       "ransomware_live": 1,
+      "sec_edgar_ca": 4,
       "xposedornot": 1
     },
     "by_sector": {
-      "energy-utilities": 10,
+      "education-research": 78,
+      "energy-utilities": 11,
       "financial-services": 2783,
-      "healthcare": 23,
+      "healthcare": 103,
       "logistics-supply-chain": 5,
       "other": 126,
+      "public-sector": 250,
       "retail-hospitality": 4,
-      "saas-digital-commerce": 2,
-      "telecom-msp": 40
+      "saas-digital-commerce": 4,
+      "telecom-msp": 41
     }
   },
   "entities": [
@@ -586,6 +591,13 @@
           "occurred_at": "2026-12-04",
           "url": "https://www.ransomfeed.it/index.php?page=post_details&id_post=39754"
         }
+      ],
+      "sec_cik": "0000718940",
+      "tickers": [
+        "BCAEF",
+        "BCE",
+        "BCEFF",
+        "BECEF"
       ]
     },
     {
@@ -596,7 +608,8 @@
       "sector": "financial-services",
       "jurisdiction": "CA",
       "jurisdictions": [
-        "CA"
+        "CA",
+        "ON"
       ],
       "domain": "accounts.shopify.com",
       "asns": [
@@ -622,6 +635,10 @@
           "occurred_at": "2026-12-17",
           "url": "https://www.ransomfeed.it/index.php?page=post_details&id_post=40649"
         }
+      ],
+      "sec_cik": "0001594805",
+      "tickers": [
+        "SHOP"
       ]
     },
     {
@@ -688,7 +705,8 @@
           "occurred_at": "2026-12-21",
           "url": "https://www.ransomlook.io/leaks"
         }
-      ]
+      ],
+      "dnssec_signed": false
     },
     {
       "id": "ent_breach-460realty-com_6f2dec151a85",
@@ -1843,7 +1861,8 @@
           "occurred_at": "2026-12-21",
           "url": "https://www.ransomlook.io/leaks"
         }
-      ]
+      ],
+      "dnssec_signed": false
     },
     {
       "id": "ent_breach-emterra-ca_1eecd2a4c0ff",
@@ -2503,7 +2522,8 @@
           "occurred_at": "2026-12-21",
           "url": "https://www.ransomlook.io/leaks"
         }
-      ]
+      ],
+      "dnssec_signed": false
     },
     {
       "id": "ent_breach-lambtonsac-ca_e01cfe1b6bf5",
@@ -2536,7 +2556,8 @@
           "occurred_at": "2026-12-21",
           "url": "https://www.ransomlook.io/leaks"
         }
-      ]
+      ],
+      "dnssec_signed": false
     },
     {
       "id": "ent_breach-lambertsomec-com_3cee2613a62d",
@@ -2701,7 +2722,8 @@
           "occurred_at": "2026-12-21",
           "url": "https://www.ransomfeed.it/index.php?page=post_details&id_post=41038"
         }
-      ]
+      ],
+      "dnssec_signed": false
     },
     {
       "id": "ent_breach-madrone-ca_b09e0510f51d",
@@ -3460,7 +3482,8 @@
           "occurred_at": "2026-12-21",
           "url": "https://www.ransomlook.io/leaks"
         }
-      ]
+      ],
+      "dnssec_signed": false
     },
     {
       "id": "ent_breach-nanakfoods-com_c9ab88313201",
@@ -4295,12 +4318,13 @@
       "sector": "other",
       "jurisdiction": "CA",
       "jurisdictions": [
+        "BC",
         "CA"
       ],
       "domain": "ubc.ca",
       "asns": [],
       "registry_source": "ransomfeed",
-      "registry_id": null,
+      "registry_id": "BN:108161779RR0001",
       "standing": "active",
       "verification_url": "https://www.ransomfeed.it/index.php?page=post_details&id_post=38693",
       "impact_score": 22,
@@ -4417,7 +4441,8 @@
           "occurred_at": "2026-12-21",
           "url": "https://www.ransomlook.io/leaks"
         }
-      ]
+      ],
+      "dnssec_signed": false
     },
     {
       "id": "ent_breach-wattpad-com_1db7b12b30fa",
@@ -4615,7 +4640,8 @@
           "occurred_at": "2026-12-21",
           "url": "https://www.ransomlook.io/leaks"
         }
-      ]
+      ],
+      "dnssec_signed": false
     },
     {
       "id": "ent_breach-yourcfo-ca_0052fcb6af3b",
@@ -4714,7 +4740,8 @@
           "occurred_at": "2026-12-21",
           "url": "https://www.ransomlook.io/leaks"
         }
-      ]
+      ],
+      "dnssec_signed": false
     },
     {
       "id": "ent_reg-hydro-qu-bec_9ea8439c3adc",
@@ -4922,7 +4949,8 @@
       "breach_count": 0,
       "advisory_count": 0,
       "litigation_count": 0,
-      "impacts": []
+      "impacts": [],
+      "bc_orgbook_id": "FM0040850"
     },
     {
       "id": "ent_asn-8111_4077bcc46318",
@@ -5044,7 +5072,9 @@
       "breach_count": 0,
       "advisory_count": 0,
       "litigation_count": 0,
-      "impacts": []
+      "impacts": [],
+      "lei": "254900VJBCFR9CJI8C82",
+      "bc_orgbook_id": "A0131303"
     },
     {
       "id": "ent_asn-855_21c9720aecf7",
@@ -5073,7 +5103,8 @@
       "breach_count": 0,
       "advisory_count": 0,
       "litigation_count": 0,
-      "impacts": []
+      "impacts": [],
+      "arin_handle": "CANET-ASN-4"
     },
     {
       "id": "ent_asn-36522_83241fc10e9c",
@@ -5106,7 +5137,8 @@
       "breach_count": 0,
       "advisory_count": 0,
       "litigation_count": 0,
-      "impacts": []
+      "impacts": [],
+      "arin_handle": "BELLMOBILITY-1"
     },
     {
       "id": "ent_asn-7122_f1d64a4c66ca",
@@ -5130,7 +5162,8 @@
       "breach_count": 0,
       "advisory_count": 0,
       "litigation_count": 0,
-      "impacts": []
+      "impacts": [],
+      "arin_handle": "MTS-ASN"
     },
     {
       "id": "ent_svc-canada-post_6ccb4f3be2b0",
@@ -5140,7 +5173,8 @@
       "sector": "financial-services",
       "jurisdiction": "CA",
       "jurisdictions": [
-        "CA"
+        "CA",
+        "ON"
       ],
       "domain": "soa-gw.canadapost.ca",
       "asns": [
@@ -5154,7 +5188,8 @@
       "breach_count": 0,
       "advisory_count": 0,
       "litigation_count": 0,
-      "impacts": []
+      "impacts": [],
+      "lei": "549300O6E8FEF6XJHA57"
     },
     {
       "id": "ent_asn-6509_65c7aa927a03",
@@ -5383,7 +5418,9 @@
       "breach_count": 0,
       "advisory_count": 0,
       "litigation_count": 0,
-      "impacts": []
+      "impacts": [],
+      "bc_orgbook_id": "A0126899",
+      "arin_handle": "COGECOWAVE"
     },
     {
       "id": "ent_asn-15296_f2cf57323b17",
@@ -5488,7 +5525,8 @@
       "breach_count": 0,
       "advisory_count": 0,
       "litigation_count": 0,
-      "impacts": []
+      "impacts": [],
+      "arin_handle": "EASTLINK-HSI"
     },
     {
       "id": "ent_asn-1403_a8f8df3de35f",
@@ -5564,7 +5602,8 @@
       "breach_count": 0,
       "advisory_count": 0,
       "litigation_count": 0,
-      "impacts": []
+      "impacts": [],
+      "arin_handle": "FREEDOM-MOBILE-2"
     },
     {
       "id": "ent_svc-google-cloud_0a705400c01d",
@@ -5997,7 +6036,13 @@
       "breach_count": 0,
       "advisory_count": 0,
       "litigation_count": 0,
-      "impacts": []
+      "impacts": [],
+      "sec_cik": "0000733099",
+      "tickers": [
+        "RCI",
+        "RCIAF"
+      ],
+      "arin_handle": "ROGERS-COMMUNICATIONS"
     },
     {
       "id": "ent_asn-803_ad2f0f917dd2",
@@ -6084,7 +6129,8 @@
       "breach_count": 0,
       "advisory_count": 0,
       "litigation_count": 0,
-      "impacts": []
+      "impacts": [],
+      "arin_handle": "SHAW"
     },
     {
       "id": "ent_svc-slack_6c471833c18e",
@@ -6282,6 +6328,7 @@
       "sector": "financial-services",
       "jurisdiction": "CA",
       "jurisdictions": [
+        "BC",
         "CA"
       ],
       "domain": "auth.telus.com",
@@ -6297,7 +6344,11 @@
       "breach_count": 0,
       "advisory_count": 0,
       "litigation_count": 0,
-      "impacts": []
+      "impacts": [],
+      "sec_cik": "0000868675",
+      "tickers": [
+        "TU"
+      ]
     },
     {
       "id": "ent_asn-852_70945a38e769",
@@ -6328,7 +6379,8 @@
       "breach_count": 0,
       "advisory_count": 0,
       "litigation_count": 0,
-      "impacts": []
+      "impacts": [],
+      "arin_handle": "ASN852"
     },
     {
       "id": "ent_asn-20161_7aa7ce77c3e8",
@@ -6429,7 +6481,8 @@
       "breach_count": 0,
       "advisory_count": 0,
       "litigation_count": 0,
-      "impacts": []
+      "impacts": [],
+      "arin_handle": "VIDEOTRON"
     },
     {
       "id": "ent_svc-wagepoint_ce345d484b9f",
@@ -6510,7 +6563,8 @@
       "breach_count": 0,
       "advisory_count": 0,
       "litigation_count": 0,
-      "impacts": []
+      "impacts": [],
+      "arin_handle": "BARR-XPLR-ASN"
     },
     {
       "id": "ent_asn-15290_3432d4fea81b",
@@ -6541,7 +6595,8 @@
       "breach_count": 0,
       "advisory_count": 0,
       "litigation_count": 0,
-      "impacts": []
+      "impacts": [],
+      "arin_handle": "ZAYO-CAN-15290"
     },
     {
       "id": "ent_rpaa-1-chain-finance_d8e6cbbbb8f7",
@@ -12795,7 +12850,14 @@
       "breach_count": 0,
       "advisory_count": 0,
       "litigation_count": 0,
-      "impacts": []
+      "impacts": [],
+      "sec_cik": "0000927971",
+      "tickers": [
+        "AIQD",
+        "BMO",
+        "BRZL",
+        "FNGD"
+      ]
     },
     {
       "id": "ent_osfi-bank-of-montreal-mortga_bf18e67a5fba",
@@ -14294,6 +14356,33 @@
       "impacts": []
     },
     {
+      "id": "ent_sec-0001070235_6cb898a00409",
+      "name": "BlackBerry Limited",
+      "legal_name": "BLACKBERRY Ltd",
+      "type": "dual_listed_issuer",
+      "sector": "saas-digital-commerce",
+      "jurisdiction": "ON",
+      "jurisdictions": [
+        "CA",
+        "ON"
+      ],
+      "domain": null,
+      "asns": [],
+      "registry_source": "sec_edgar_ca",
+      "registry_id": "CIK:0001070235",
+      "standing": "listed",
+      "verification_url": "https://www.sec.gov/edgar/browse/?CIK=0001070235",
+      "impact_score": 0,
+      "breach_count": 0,
+      "advisory_count": 0,
+      "litigation_count": 0,
+      "impacts": [],
+      "sec_cik": "0001070235",
+      "tickers": [
+        "BB"
+      ]
+    },
+    {
       "id": "ent_rpaa-blackfox-software_6daa8cd074fb",
       "name": "BlackFox Software Ltd.",
       "legal_name": "BlackFox Software Ltd.",
@@ -15309,28 +15398,6 @@
       "id": "ent_rpaa-breadx-pay-bc_d5ca8fb785d1",
       "name": "BREADX PAY (BC) Limited",
       "legal_name": "BREADX PAY (BC) Limited",
-      "type": "rpaa_psp",
-      "sector": "financial-services",
-      "jurisdiction": "CA",
-      "jurisdictions": [
-        "CA"
-      ],
-      "domain": null,
-      "asns": [],
-      "registry_source": "boc_rpaa",
-      "registry_id": null,
-      "standing": "registered",
-      "verification_url": "https://www.bankofcanada.ca/core-functions/retail-payments-supervision/psp-registry/",
-      "impact_score": 0,
-      "breach_count": 0,
-      "advisory_count": 0,
-      "litigation_count": 0,
-      "impacts": []
-    },
-    {
-      "id": "ent_rpaa-breinrock_2e5550982dce",
-      "name": "Breinrock Limited",
-      "legal_name": "Breinrock Limited",
       "type": "rpaa_psp",
       "sector": "financial-services",
       "jurisdiction": "CA",

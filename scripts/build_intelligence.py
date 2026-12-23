@@ -21,7 +21,7 @@ OUT_HTML = REPO_ROOT / "site" / "intelligence" / "index.html"
 EYEEH_CSS_HREF = "/assets/css/eyeeh.css?v=13"
 EDITIONS_CSS_HREF = "/assets/css/editions.css?v=2"
 KNOWLEDGE_CSS_HREF = "/assets/css/knowledge.css?v=2"
-INTELLIGENCE_JS_SRC = "/assets/js/intelligence.js?v=1"
+INTELLIGENCE_JS_SRC = "/assets/js/intelligence.js?v=2"
 
 BRAND_SVG = """          <svg class="brand-mark" width="44" height="28" viewBox="0 0 44 28" aria-hidden="true" focusable="false">
             <path class="brand-eye-sclera" d="M2 14C8.2 2.6 35.8 2.6 42 14C35.8 25.4 8.2 25.4 2 14Z"/>
@@ -140,7 +140,7 @@ def render_page() -> str:
       <article class="kb-stat-card">
         <p id="intel-kpi-entities" class="kb-stat-value">{int(ent_summary.get("total_entities", 0)):,}</p>
         <p class="kb-stat-label" data-i18n="kpi_entities">Tracked Entities</p>
-        <p class="kb-stat-detail" data-i18n="kpi_entities_note">OSFI FRFIs, BoC RPAA PSPs, ISPs, monitored services &amp; impacted entities</p>
+        <p class="kb-stat-detail" data-i18n="kpi_entities_note">OSFI FRFIs, BoC RPAA, SEC EDGAR CA, CRA charities, Québec RENA, ISPs &amp; impacted entities</p>
       </article>
       <article class="kb-stat-card">
         <p id="intel-kpi-impacted" class="kb-stat-value">{int(ent_summary.get("impacted_entities", 0)):,}</p>
@@ -155,7 +155,7 @@ def render_page() -> str:
       <article class="kb-stat-card">
         <p id="intel-kpi-sources" class="kb-stat-value">{int(lit_summary.get("sources_active", 0))} / {int(lit_summary.get("sources_total", 0))}</p>
         <p class="kb-stat-label" data-i18n="kpi_sources">Active Sources</p>
-        <p class="kb-stat-detail" data-i18n="kpi_sources_note">Zero-key RSS feeds + optional CanLII REST API v1 metadata adapter</p>
+        <p class="kb-stat-detail" data-i18n="kpi_sources_note">Zero-key APIs (GLEIF, OrgBook, RENA, CRA, EDGAR, LEGISinfo, RDAP, EPSS) + RSS</p>
       </article>
     </div>
 

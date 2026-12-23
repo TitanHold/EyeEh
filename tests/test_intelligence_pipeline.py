@@ -139,6 +139,155 @@ class TestIntelligencePipeline(unittest.TestCase):
             finally:
                 conn.close()
 
+    def test_zero_key_wave_parsers(self) -> None:
+        synced = "2026-12-23T12:00:00Z"
+
+        # Québec RENA: corporate-only, zero personal PII / address leakage
+        rena_doc = {
+            "rena": {
+                "inscription": [
+                    {
+                        "NEQ": "1172411358",
+                        "Nom_entreprise": "Example Construction Inc.",
+                        "Adresse": "123 Secret Street, Montreal QC",
+                        "Nom_personne_physique": "",
+                        "Nom_personne_liee": "Private Person",
+                    },
+                    {
+                        "NEQ": "2222222222",
+                        "Nom_entreprise": "",
+                        "Nom_personne_physique": "John Doe",
+                    },
+                ]
+            }
+        }
+        rena = si.parse_donnees_qc_rena_json(
+            rena_doc, "public-sector", "QC", "https://www.amp.gouv.qc.ca/rena/", synced
+        )
+        self.assertEqual(len(rena), 1)
+        self.assertEqual(rena[0]["registry_id"], "NEQ:1172411358")
+        self.assertEqual(rena[0]["standing"], "ineligible_public_contracts")
+        serialized_rena = json.dumps(rena)
+        self.assertNotIn("Private Person", serialized_rena)
+        self.assertNotIn("123 Secret Street", serialized_rena)
+        self.assertNotIn("John Doe", serialized_rena)
+
+        # CRA Charities
+        cra = si.parse_cra_charities_records(
+            [
+                {
+                    "BN": "886972991RR0001",
+                    "Legal Name": "Example General Hospital",
+                    "Account Name": "Example General Hospital",
+                    "Province": "ON",
+                }
+            ],
+            "healthcare",
+            "https://apps.cra-arc.gc.ca/ebci/hacc/srch/pub/dsplyBscSrch",
+            synced,
+        )
+        self.assertEqual(len(cra), 1)
+        self.assertEqual(cra[0]["registry_id"], "BN:886972991RR0001")
+        self.assertEqual(cra[0]["jurisdiction"], "ON")
+        self.assertEqual(cra[0]["sector_slug"], "healthcare")
+
+        # SEC EDGAR dual-listed Canadian issuer + Item 1.05 disclosure
+        ed_ent, ed_cases = si.parse_sec_edgar_submissions(
+            {
+                "cik": "0001594805",
+                "name": "SHOPIFY INC.",
+                "tickers": ["SHOP"],
+                "filings": {
+                    "recent": {
+                        "form": ["8-K", "10-Q"],
+                        "filingDate": ["2026-12-01", "2026-11-01"],
+                        "items": [["1.05"], []],
+                        "accessionNumber": ["0001594805-26-000010", "0001594805-26-000009"],
+                        "primaryDocument": ["form8k.htm", "form10q.htm"],
+                    }
+                },
+            },
+            {"name": "Shopify Inc.", "cik": "0001594805", "sector_slug": "saas-digital-commerce", "jurisdiction": "ON"},
+            synced,
+        )
+        self.assertEqual(ed_ent["sec_cik"], "0001594805")
+        self.assertEqual(ed_ent["tickers"], ["SHOP"])
+        self.assertEqual(len(ed_cases), 1)
+        self.assertIn("sec_cyber_disclosure", ed_cases[0]["topic_tags"])
+
+        # GLEIF LEI exact match rejects non-matching ETF
+        gleif_doc = {
+            "data": [
+                {
+                    "id": "25490082DZVFY78WQS93",
+                    "attributes": {"entity": {"legalName": {"name": "SavvyLong Shopify ETF"}, "legalAddress": {"region": "CA-ON"}}},
+                },
+                {
+                    "id": "549300HGQ43STJLLP808",
+                    "attributes": {"entity": {"legalName": {"name": "SHOPIFY INC."}, "legalAddress": {"region": "CA-ON"}}},
+                },
+            ]
+        }
+        self.assertEqual(si.parse_gleif_match(gleif_doc, si.normalize_name("Shopify Inc.")), ("549300HGQ43STJLLP808", "ON"))
+        self.assertIsNone(si.parse_gleif_match(gleif_doc, si.normalize_name("Unrelated Corp")))
+
+        # BC OrgBook exact match
+        orgbook_doc = {
+            "results": [
+                {"source_id": "BC1234567", "names": [{"text": "TELUS CORPORATION"}]},
+                {"source_id": "BC9999999", "names": [{"text": "TELUS PENSION TRUST"}]},
+            ]
+        }
+        self.assertEqual(si.parse_bc_orgbook_match(orgbook_doc, si.normalize_name("TELUS Corporation")), "BC1234567")
+        self.assertIsNone(si.parse_bc_orgbook_match(orgbook_doc, si.normalize_name("Other Corp")))
+
+        # ARIN & CIRA RDAP
+        self.assertEqual(si.parse_arin_rdap({"name": "ROGERS-COMMUNICATIONS", "handle": "AS812"}), "ROGERS-COMMUNICATIONS")
+        self.assertEqual(
+            si.parse_cira_rdap({"secureDNS": {"delegationSigned": True}, "status": ["active"]}),
+            (True, ["active"]),
+        )
+
+        # LEGISinfo bills
+        bills_cases, seen_bills = si.parse_legisinfo_bills_json(
+            [
+                {
+                    "NumberCode": "C-8",
+                    "ShortTitleEn": "",
+                    "LongTitleEn": "An Act respecting cyber security, amending the Telecommunications Act",
+                    "StatusNameEn": "Royal assent received",
+                    "ParliamentNumber": 45,
+                    "SessionNumber": 1,
+                },
+                {
+                    "NumberCode": "S-1",
+                    "ShortTitleEn": "Railways Act",
+                    "LongTitleEn": "An Act relating to railways",
+                    "StatusNameEn": "First reading",
+                    "ParliamentNumber": 45,
+                    "SessionNumber": 1,
+                },
+            ],
+            {"key": "parl_legisinfo", "court_code": "parl-ca", "name": "LEGISinfo", "attribution": "parl.ca"},
+            synced,
+        )
+        self.assertEqual(seen_bills, 2)
+        self.assertEqual(len(bills_cases), 1)
+        self.assertIn("legislation", bills_cases[0]["topic_tags"])
+        self.assertEqual(bills_cases[0]["citation"], "Bill C-8 (45-1)")
+
+        # FIRST EPSS sorted descending
+        epss = si.parse_first_epss_json(
+            {
+                "data": [
+                    {"cve": "CVE-2026-0001", "epss": "0.01234", "percentile": "0.5000", "date": "2026-12-23"},
+                    {"cve": "CVE-2024-3400", "epss": "0.99999", "percentile": "0.9999", "date": "2026-12-23"},
+                ]
+            }
+        )
+        self.assertEqual([x["cve"] for x in epss], ["CVE-2024-3400", "CVE-2026-0001"])
+        self.assertEqual(epss[0]["nvd_url"], "https://nvd.nist.gov/vuln/detail/CVE-2024-3400")
+
     def test_build_intelligence_check(self) -> None:
         proc = subprocess.run(
             [sys.executable, str(REPO_ROOT / "scripts" / "build_intelligence.py"), "--check"],
