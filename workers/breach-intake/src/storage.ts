@@ -53,6 +53,14 @@ function bytesToHex(bytes: Uint8Array): string {
   return out;
 }
 
+export async function isNonceUsed(db: D1Database, challengeId: string): Promise<boolean> {
+  const row = await db
+    .prepare("SELECT 1 AS used FROM used_nonces WHERE challenge_id = ? LIMIT 1")
+    .bind(challengeId)
+    .first<{ used: number }>();
+  return row !== null;
+}
+
 export async function consumeNonce(
   db: D1Database,
   challengeId: string,

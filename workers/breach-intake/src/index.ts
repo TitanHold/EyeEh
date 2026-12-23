@@ -7,6 +7,7 @@ import {
   getAdminTipDetail,
   getAdminTipStats,
   getPublicTipReceipt,
+  isNonceUsed,
   listAdminTips,
   reserveIntakeWriteQuota,
   storeOrCorroborateTip,
@@ -240,7 +241,19 @@ export async function processTipSubmission(
     };
   }
 
-  // 4. Daily D1 write quota circuit breaker (E5 shared-account protection)
+  // 4. Read-only replay check BEFORE reserving daily write quota so replayed PoW
+  //    challenges cannot exhaust the daily intake submission cap.
+  if (await isNonceUsed(env.DB, powCheck.challengeId)) {
+    return {
+      httpStatus: 409,
+      body: {
+        error: "challenge_replayed",
+        message: "This PoW challenge token has already been used. Request a fresh challenge.",
+      },
+    };
+  }
+
+  // 5. Daily D1 write quota circuit breaker (E5 shared-account protection)
   const utcDay = new Date(nowMs).toISOString().slice(0, 10);
   const quotaOk = await reserveIntakeWriteQuota(env.DB, utcDay, 6, new Date(nowMs).toISOString());
   if (!quotaOk) {
@@ -254,7 +267,7 @@ export async function processTipSubmission(
     };
   }
 
-  // 5. Single-use nonce consumption in D1
+  // 6. Single-use nonce consumption in D1 (guards concurrent replay races)
   const consumed = await consumeNonce(
     env.DB,
     powCheck.challengeId,
@@ -271,7 +284,7 @@ export async function processTipSubmission(
     };
   }
 
-  // 5. Sensitivity routing & non-PII edge telemetry
+  // 7. Sensitivity routing & non-PII edge telemetry
   const routing = classifyTipChannel(submission);
   const observedClient = extractObservedTelemetry(
     request,
@@ -280,7 +293,7 @@ export async function processTipSubmission(
     powCheck.difficultyBits,
   );
 
-  // 6. Store or deduplicate/corroborate privately in D1 (never auto-publishes)
+  // 8. Store or deduplicate/corroborate privately in D1 (never auto-publishes)
   const stored = await storeOrCorroborateTip(
     env.DB,
     {

@@ -158,19 +158,35 @@ describe("EyeEh Public Breach Intake Worker (intake.eyeeh.ca)", () => {
     assert.equal(s1.deduplicated, false);
     assert.equal(s1.corroborations, 1);
 
-    // Replay same PoW challenge -> 409
-    const replay = await worker.fetch(
-      new Request("https://intake.eyeeh.ca/v1/tips", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...validTipBase({ entity_name: "Another Org Ltd." }),
-          pow: { challenge_token: ch1.challenge_token, nonce: nonce1 },
+    // Replay same PoW challenge -> 409 and MUST NOT burn daily intake_quota_ledger slots
+    const ledgerBeforeReplay = await env.DB.prepare(
+      "SELECT submissions, d1_writes FROM intake_quota_ledger WHERE utc_day = ?",
+    )
+      .bind("2026-12-23")
+      .first<{ submissions: number; d1_writes: number }>();
+    assert.equal(ledgerBeforeReplay?.submissions, 1);
+
+    for (let i = 0; i < 3; i += 1) {
+      const replay = await worker.fetch(
+        new Request("https://intake.eyeeh.ca/v1/tips", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...validTipBase({ entity_name: "Another Org Ltd." }),
+            pow: { challenge_token: ch1.challenge_token, nonce: nonce1 },
+          }),
         }),
-      }),
-      env,
-    );
-    assert.equal(replay.status, 409);
+        env,
+      );
+      assert.equal(replay.status, 409);
+    }
+
+    const ledgerAfterReplay = await env.DB.prepare(
+      "SELECT submissions, d1_writes FROM intake_quota_ledger WHERE utc_day = ?",
+    )
+      .bind("2026-12-23")
+      .first<{ submissions: number; d1_writes: number }>();
+    assert.deepEqual(ledgerAfterReplay, ledgerBeforeReplay);
 
     // Public receipt leaks zero entity, summary, or contact fields
     const receiptRes = await worker.fetch(
@@ -441,6 +457,24 @@ describe("EyeEh Public Breach Intake Worker (intake.eyeeh.ca)", () => {
       env,
     );
     assert.equal(badUrl.status, 400);
+
+    // Rolled-over impossible calendar dates (e.g. Feb 31, Apr 31) -> 400
+    for (const badDate of ["2026-02-31", "2026-04-31"]) {
+      const badDateRes = await worker.fetch(
+        new Request("https://intake.eyeeh.ca/v1/tips", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...validTipBase({ incident_date: badDate }),
+            pow: { challenge_token: "v1.dummy.8.9999999999.sig", nonce: "0" },
+          }),
+        }),
+        env,
+      );
+      assert.equal(badDateRes.status, 400, `Expected 400 for impossible date ${badDate}`);
+      const badDateJson = (await badDateRes.json()) as { errors: string[] };
+      assert.ok(badDateJson.errors.some((e) => e.includes("valid calendar date")));
+    }
 
     // Construct Luhn-valid synthetic SIN dynamically (046-454-286 is CRA sample SIN)
     const sampleSin = "046-454-286";

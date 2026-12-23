@@ -40,11 +40,11 @@ jobs:
           ENTITIES_D1_DATABASE_ID: ${{ secrets.ENTITIES_D1_DATABASE_ID }}
         run: |
           flags="--write-static"
-          if [ -n "${ENTITIES_D1_DATABASE_ID}" ] && [ -n "${CLOUDFLARE_API_TOKEN}" ]; then
+          if [ -n "${ENTITIES_D1_DATABASE_ID}" ] && [ -n "${CLOUDFLARE_API_TOKEN}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID}" ]; then
             npm ci --ignore-scripts
             flags="${flags} --sync-d1"
           else
-            echo "::notice::Skipping D1 sync (ENTITIES_D1_DATABASE_ID not configured)."
+            echo "::notice::Skipping D1 sync (ENTITIES_D1_DATABASE_ID, CLOUDFLARE_API_TOKEN, or CLOUDFLARE_ACCOUNT_ID not configured)."
           fi
           python3 scripts/sync_intelligence.py ${flags}
           python3 scripts/build_intelligence.py

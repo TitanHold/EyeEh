@@ -241,11 +241,15 @@ export function validateTipSubmission(
     if (typeof obj.incident_date !== "string" || !DATE_RE.test(obj.incident_date.trim())) {
       errors.push("incident_date must use YYYY-MM-DD format.");
     } else {
-      const parsedMs = Date.parse(`${obj.incident_date.trim()}T00:00:00Z`);
-      if (!Number.isFinite(parsedMs)) {
+      const trimmedDate = obj.incident_date.trim();
+      const parsedMs = Date.parse(`${trimmedDate}T00:00:00Z`);
+      if (
+        !Number.isFinite(parsedMs) ||
+        new Date(parsedMs).toISOString().slice(0, 10) !== trimmedDate
+      ) {
         errors.push("incident_date is not a valid calendar date.");
       } else {
-        incidentDate = obj.incident_date.trim();
+        incidentDate = trimmedDate;
       }
     }
   }
