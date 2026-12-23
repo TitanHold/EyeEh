@@ -95,6 +95,7 @@ import { computeR2Key, publishArtifactsDelta } from "./r2-publisher.ts";
 import type { PublishArtifactItem } from "./r2-publisher.ts";
 import type {
   ArtifactDigestRow,
+  BreachRow,
   CanonicalStatus,
   Env,
   ExecutionContextLike,
@@ -205,6 +206,43 @@ function pollByAdapter(
         incidents_authoritative: false,
       });
   }
+}
+
+const BREACH_AI_DAILY_BUDGET = 12;
+
+export function pickBreachAiCandidate(breaches: readonly BreachRow[]): BreachRow | null {
+  const eligible = breaches.filter(
+    (b) =>
+      !b.ai_summary &&
+      b.is_canadian === 1 &&
+      (b.source === "hibp" ||
+        b.source === "xposedornot" ||
+        b.source === "ransomfeed" ||
+        b.source === "ransomware_live" ||
+        b.source === "ransomlook_leaks" ||
+        b.source === "databreaches"),
+  );
+  if (eligible.length === 0) return null;
+  const sourceRank = (b: BreachRow): number => {
+    if (b.source === "hibp" || b.source === "xposedornot") return 0;
+    if (b.source === "ransomlook_leaks") return 1;
+    if (b.source === "databreaches") return 2;
+    return 3;
+  };
+  const sevRank = (s: BreachRow["severity"]): number => {
+    if (s === "critical") return 0;
+    if (s === "high") return 1;
+    if (s === "medium") return 2;
+    return 3;
+  };
+  eligible.sort((a, b) => {
+    const sr = sourceRank(a) - sourceRank(b);
+    if (sr !== 0) return sr;
+    const sv = sevRank(a.severity) - sevRank(b.severity);
+    if (sv !== 0) return sv;
+    return b.reported_at_ms - a.reported_at_ms;
+  });
+  return eligible[0];
 }
 
 function toHourlyTupleV3(r: HourlyRollupRow): HourlyCacheTupleV3 {
@@ -683,17 +721,13 @@ export async function runPollTick(
         breachRows = loadedBreaches.rows;
 
         if (env.AI && breachRows.length > 0) {
-          const candidate = breachRows.find(
-            (b) =>
-              !b.ai_summary &&
-              b.is_canadian === 1 &&
-              (b.source === "hibp" ||
-                b.source === "xposedornot" ||
-                b.source === "ransomfeed" ||
-                b.source === "ransomware_live" ||
-                b.source === "ransomlook_leaks" ||
-                b.source === "databreaches"),
-          );
+          const breachQuotaCheck = await loadTodayQuotaUsage(env.EYEEH_DB, utcDay);
+          actualReads += breachQuotaCheck.rowsRead;
+          actualWrites += breachQuotaCheck.rowsWritten;
+          const candidate =
+            breachQuotaCheck.aiCalls < BREACH_AI_DAILY_BUDGET
+              ? pickBreachAiCandidate(breachRows)
+              : null;
           if (candidate) {
             const aiQuota = await reserveAiQuota(env.EYEEH_DB, utcDay, 1, nowMs);
             actualReads += aiQuota.rowsRead;

@@ -796,6 +796,29 @@ class TestRepoInvariants(unittest.TestCase):
                         verify_repo.scan_text_hygiene(root, skip_wiki_dir=False)
                     self.assertIn("Forbidden title", str(ctx.exception))
 
+    def test_d1_migration_0010_ai_quota_guard(self) -> None:
+        import sqlite3
+
+        conn = sqlite3.connect(":memory:")
+        try:
+            for mig in sorted((REPO_ROOT / "migrations" / "d1").glob("*.sql")):
+                conn.executescript(mig.read_text(encoding="utf-8"))
+            conn.execute(
+                "INSERT INTO quota_ledger (utc_day, d1_reads, d1_writes, r2_class_a, cron_runs, updated_at_ms, ai_calls) "
+                "VALUES ('2026-12-23', 0, 0, 0, 0, 0, 25)"
+            )
+            with self.assertRaises(sqlite3.IntegrityError):
+                conn.execute(
+                    "UPDATE quota_ledger SET ai_calls = 26 WHERE utc_day = '2026-12-23'"
+                )
+            with self.assertRaises(sqlite3.IntegrityError):
+                conn.execute(
+                    "INSERT INTO quota_ledger (utc_day, d1_reads, d1_writes, r2_class_a, cron_runs, updated_at_ms, ai_calls) "
+                    "VALUES ('2026-12-24', 0, 0, 0, 0, 0, 26)"
+                )
+        finally:
+            conn.close()
+
 
 if __name__ == "__main__":
     unittest.main()
