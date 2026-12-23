@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>EyeEh — Telecom, ISP &amp; Managed Service Provider (MSP) IT Knowledgebase</title>
+  <meta name="description" content="Plain-English Canadian carrier, ISP, and MSP resilience toolkit — covering Bill C-8 (S.C. 2026, c. 9), CRTC outage rules, RPKI/DNSSEC hygiene, multi-tenant RMM/GDAP hardening, PIPEDA/Law 25 flow-downs, and public funding portals.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="canonical" href="https://eyeeh.ca/knowledge/telecom-msp/">
+  <meta property="og:site_name" content="EyeEh">
+  <meta property="og:title" content="EyeEh — Telecom, ISP &amp; Managed Service Provider (MSP) IT Knowledgebase">
+  <meta property="og:description" content="Plain-English Canadian carrier, ISP, and MSP resilience toolkit — covering Bill C-8 (S.C. 2026, c. 9), CRTC outage rules, RPKI/DNSSEC hygiene, multi-tenant RMM/GDAP hardening, PIPEDA/Law 25 flow-downs, and public funding portals.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://eyeeh.ca/knowledge/telecom-msp/">
+  <meta property="og:locale" content="en_CA">
+  <meta property="og:locale:alternate" content="fr_CA">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="EyeEh — Telecom, ISP &amp; Managed Service Provider (MSP) IT Knowledgebase">
+  <meta name="twitter:description" content="Plain-English Canadian carrier, ISP, and MSP resilience toolkit — covering Bill C-8 (S.C. 2026, c. 9), CRTC outage rules, RPKI/DNSSEC hygiene, multi-tenant RMM/GDAP hardening, PIPEDA/Law 25 flow-downs, and public funding portals.">
+  <link rel="alternate" type="application/atom+xml" title="EyeEh Incident Atom Feed" href="https://data.eyeeh.ca/feed.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Service Status RSS 2.0" href="https://data.eyeeh.ca/rss.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Network &amp; BGP Health RSS 2.0" href="https://data.eyeeh.ca/network.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Breaches &amp; Advisories RSS 2.0" href="https://data.eyeeh.ca/breaches.xml">
+  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=13">
+  <link rel="stylesheet" href="/assets/css/editions.css?v=1">
+  <link rel="stylesheet" href="/assets/css/knowledge.css?v=1">
+  <script src="/assets/js/knowledge.js?v=2" defer></script>
+</head>
+<body>
+  <a id="skip-link" href="#main-content" class="skip-link visually-hidden" data-i18n="skip_to_main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <a class="brand-link" href="/">
+          <svg class="brand-mark" width="44" height="28" viewBox="0 0 44 28" aria-hidden="true" focusable="false">
+            <path class="brand-eye-sclera" d="M2 14C8.2 2.6 35.8 2.6 42 14C35.8 25.4 8.2 25.4 2 14Z"/>
+            <circle class="brand-eye-iris" cx="22" cy="14" r="6.9"/>
+            <g transform="translate(22 13.9) scale(0.96)">
+              <path class="brand-eye-leaf" d="M0-5.1L1.1-3.1L2.3-3.6L1.8-1.1L3.4-2.1L3.7-1.1L5.3-0.8L4.7 0.3L5.2 0.9L2.6 2.1L2.9 2.9L0.4 2.5L0.5 5.1H-0.5L-0.4 2.5L-2.9 2.9L-2.6 2.1L-5.2 0.9L-4.7 0.3L-5.3-0.8L-3.7-1.1L-3.4-2.1L-1.8-1.1L-2.3-3.6L-1.1-3.1Z"/>
+            </g>
+            <circle class="brand-eye-glint" cx="25.8" cy="10.2" r="1.05"/>
+          </svg>
+          <span class="brand-wordmark">Eye<span class="brand-wordmark-eh">Eh</span></span>
+        </a>
+        <p id="site-tagline" class="tagline" data-i18n="tagline">Regulated-Industry Knowledgebase</p>
+      </div>
+
+      <nav id="primary-nav" class="site-nav" aria-label="Primary" data-i18n-aria="nav_primary">
+        <button type="button" id="nav-menu-btn" class="nav-menu-btn" popovertarget="nav-menu" aria-controls="nav-menu">
+          <span id="nav-menu-label" data-i18n="nav_menu">Menu</span>
+        </button>
+        <ul id="nav-menu" class="nav-list" popover="auto">
+          <li><a id="nav-status" href="/" class="nav-link" data-i18n="nav_status">Status</a></li>
+          <li><a id="nav-sectors" href="/sectors/" class="nav-link" data-i18n="nav_sectors">Sectors</a></li>
+          <li><a id="nav-network" href="/network/" class="nav-link" data-i18n="nav_network">Network (CA)</a></li>
+          <li><a id="nav-breaches" href="/breaches/" class="nav-link" data-i18n="nav_breaches">Breaches</a></li>
+          <li><a id="nav-knowledge" href="/knowledge/" class="nav-link" data-i18n="nav_knowledge" aria-current="page">Knowledge</a></li>
+          <li><a id="nav-builder" href="/builder/" class="nav-link" data-i18n="nav_builder">Custom Builder</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <div id="lang-switch" class="segmented lang-switch" role="group" aria-label="Language" data-i18n-aria="lang_group">
+          <button type="button" class="lang-btn" data-lang-choice="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang-choice="fr" aria-pressed="false">FR</button>
+        </div>
+        <div id="theme-switch" class="theme-switch segmented" role="group" aria-label="Color theme" data-i18n-aria="theme_group">
+          <button type="button" class="theme-btn" data-theme-choice="system" aria-pressed="true" data-i18n="theme_system">System</button>
+          <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false" data-i18n="theme_light">Light</button>
+          <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false" data-i18n="theme_dark">Dark</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav id="kb-bar" class="edition-bar" aria-label="Regulated-industry knowledgebases">
+    <div class="container edition-bar-inner">
+      <ul class="edition-bar-list" role="list">
+          <li><a class="edition-chip" href="/knowledge/" data-i18n="kb_all_industries">All Industries</a></li>
+          <li><a class="edition-chip" href="/knowledge/medical-it/"><span class="edition-chip-code" aria-hidden="true">HC</span><span class="edition-chip-name">Medical IT, PHIPA &amp; Clinical AI</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/financial-services/"><span class="edition-chip-code" aria-hidden="true">FS</span><span class="edition-chip-name">Financial Services &amp; Fintech IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/public-sector/"><span class="edition-chip-code" aria-hidden="true">PS</span><span class="edition-chip-name">Public Sector &amp; Municipal IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/legal-accounting/"><span class="edition-chip-code" aria-hidden="true">PR</span><span class="edition-chip-name">Legal, Accounting &amp; Advisory IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/energy-utilities/"><span class="edition-chip-code" aria-hidden="true">EU</span><span class="edition-chip-name">Energy, Utilities &amp; OT Cyber</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/telecom-msp/" aria-current="page"><span class="edition-chip-code" aria-hidden="true">TM</span><span class="edition-chip-name">Telecom, MSP &amp; Cloud Providers</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/education-research/"><span class="edition-chip-code" aria-hidden="true">ER</span><span class="edition-chip-name">Education &amp; Research IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main id="main-content" class="container main-content" tabindex="-1" data-kb-mode="guide" data-kb-slug="telecom-msp" data-kb-title="Telecom &amp; MSP" data-kb-data="/assets/data/kb-telecom-msp.json">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/" data-i18n="bc_home">EyeEh</a></li>
+        <li><a href="/knowledge/" data-i18n="bc_knowledge">Knowledgebase</a></li>
+        <li><a id="bc-kb-current" href="/knowledge/telecom-msp/" aria-current="page">Telecom &amp; MSP</a></li>
+      </ol>
+    </nav>
+
+    <section class="kb-hero" aria-labelledby="page-title">
+      <div class="kb-hero-top">
+        <div class="sector-hero-title-row">
+          <span class="sector-code" aria-hidden="true">TM</span>
+          <h1 id="page-title" class="page-heading">Telecom, ISP &amp; Managed Service Provider (MSP) IT Knowledgebase</h1>
+        </div>
+        <div class="kb-hero-actions">
+          <a id="kb-live-sector-btn" class="btn btn-small btn-secondary" href="/sectors/telecom-msp/" data-label-en="Live Telecom &amp; MSP Status →" data-label-fr="État télécoms et FSG en direct →">Live Telecom &amp; MSP Status →</a>
+          <button type="button" id="kb-print-btn" class="btn btn-small btn-primary" data-i18n="btn_print">Print / Save PDF</button>
+        </div>
+      </div>
+      <p class="sector-tagline">Plain-English Canadian carrier, ISP, and MSP resilience toolkit — covering Bill C-8 (S.C. 2026, c. 9), CRTC outage rules, RPKI/DNSSEC hygiene, multi-tenant RMM/GDAP hardening, PIPEDA/Law 25 flow-downs, and public funding portals.</p>
+      <p class="kb-edition-meta">v1 — Verified Canadian Edition (Bill C-8 Royal Assent / CRTC 2025-225 Review Status, Dec 2026) &middot; <span data-i18n="kb_meta_local">Browser-local interactive tools (zero uploads)</span></p>
+      <p class="kb-disclaimer-banner" data-i18n="kb_disclaimer">Informational context only — not legal, medical, financial, or regulatory advice. EyeEh does not certify compliance and is not affiliated with any monitored vendor, regulator, or funding agency. Always verify current statutes, proclamations, policies, and program deadlines at official primary sources.</p>
+    </section>
+
+    <div class="kb-tabs-wrap">
+      <div id="kb-tablist" class="kb-tablist" role="tablist" aria-label="Telecom, ISP &amp; Managed Service Provider (MSP) IT Knowledgebase sections">
+        <button type="button" role="tab" id="tab-overview" class="kb-tab" aria-selected="true" aria-controls="panel-overview" data-tab="overview">Overview &amp; 8 Modules</button>
+        <button type="button" role="tab" id="tab-assessment" class="kb-tab" aria-selected="false" aria-controls="panel-assessment" data-tab="assessment" tabindex="-1">5-Min Self-Assessment</button>
+        <button type="button" role="tab" id="tab-vendor" class="kb-tab" aria-selected="false" aria-controls="panel-vendor" data-tab="vendor" tabindex="-1">NOC / Sub-Vendor Sign-Off</button>
+        <button type="button" role="tab" id="tab-breach" class="kb-tab" aria-selected="false" aria-controls="panel-breach" data-tab="breach" tabindex="-1">Outage &amp; Breach Playbook</button>
+        <button type="button" role="tab" id="tab-funding" class="kb-tab" aria-selected="false" aria-controls="panel-funding" data-tab="funding" tabindex="-1">Funding &amp; Programs</button>
+        <button type="button" role="tab" id="tab-legal" class="kb-tab" aria-selected="false" aria-controls="panel-legal" data-tab="legal" tabindex="-1">Legal &amp; Sources</button>
+      </div>
+    </div>
+
+    <div id="kb-error" class="banner banner-stale" role="alert" hidden>
+      <p class="banner-title">Unable to load knowledgebase dataset. Refresh the page or read the static summary below.</p>
+    </div>
+
+    <section id="panel-overview" class="kb-panel" role="tabpanel" aria-labelledby="tab-overview" data-panel="overview"></section>
+    <section id="panel-assessment" class="kb-panel" role="tabpanel" aria-labelledby="tab-assessment" data-panel="assessment" hidden></section>
+    <section id="panel-vendor" class="kb-panel" role="tabpanel" aria-labelledby="tab-vendor" data-panel="vendor" hidden></section>
+    <section id="panel-breach" class="kb-panel" role="tabpanel" aria-labelledby="tab-breach" data-panel="breach" hidden></section>
+    <section id="panel-funding" class="kb-panel" role="tabpanel" aria-labelledby="tab-funding" data-panel="funding" hidden></section>
+    <section id="panel-legal" class="kb-panel" role="tabpanel" aria-labelledby="tab-legal" data-panel="legal" hidden></section>
+
+    <section id="kb-attribution" class="kb-attribution" aria-labelledby="kb-attribution-heading">
+      <h2 id="kb-attribution-heading">Sources &amp; Attribution</h2>
+      <ul id="kb-attribution-list">
+        <li>Operational modules, assessment items, provider sign-off criteria, breach playbook, and governance templates compiled by EyeEh from official Canadian primary sources as of 2026-12-23.</li><li>Legislative tracking note: Bill C-26 died on the Order Paper upon January 2025 prorogation. Its successor, Bill C-8 (S.C. 2026, c. 9), received Royal Assent on June 15, 2026; Part 1 (Telecommunications Act amendments) took immediate force, while Part 2 (Critical Cyber Systems Protection Act) awaits phased Governor in Council coming-into-force orders and regulations.</li><li>Regulatory status note: CRTC Telecom Decision 2025-225 (mandatory major outage notification) was temporarily suspended pending a joint carrier review-and-variance application; interim reporting protocols remain active pending final determination.</li><li>Informational context only — not legal, regulatory, or financial advice. EyeEh is not affiliated with any monitored carrier, MSP, vendor, regulator, or funding agency.</li>
+      </ul>
+    </section>
+
+    <noscript>
+      <div class="card noscript-card">
+        <h2>Telecom, ISP &amp; Managed Service Provider (MSP) IT Knowledgebase Summary</h2>
+        <p>Under Canada&#x27;s Telecommunications Act (as amended in force June 15, 2026 by Bill C-8, Part 1), PIPEDA, Quebec Law 25, and CASL, telecom carriers, ISPs, and Managed Service Providers (MSPs) hold direct accountability for routing resilience, multi-tenant administration, and downstream customer data. A single compromised RMM console, missing BGP route filter, or unmonitored subprocessor cascades across every client tenant simultaneously.</p>
+        <h3>8 Core Telecom, ISP &amp; MSP Security Modules</h3>
+        <ul>
+          <li><strong>1. Multi-Tenant RMM, PSA &amp; Microsoft 365 GDAP Hardening</strong> (CCCS ITSM.50.030; Microsoft Partner GDAP; PIPEDA Principle 4.7): A compromised Remote Monitoring and Management (RMM) tool or legacy DAP link turns one technician phish into simultaneous ransomware across every managed client.</li>
+          <li><strong>2. Phishing-Resistant MFA &amp; Privileged Identity Hygiene</strong> (CCCS Baseline Controls; CCCS ITSM.30.031 Guidance): SMS codes and push-approval prompts fail against adversary-in-the-middle proxies and prompt-fatigue attacks targeting telecom NOCs and MSP helpdesks.</li>
+          <li><strong>3. Routing, BGP, RPKI/ROA, MANRS &amp; DNSSEC Hygiene</strong> (MANRS Norms; CCCS ITSAP.40.021; CRTC Post-2022 Resiliency Reviews): Core routing errors and unsigned DNS turn single configuration mistakes into nationwide blackouts, traffic hijacks, or silent credential interception.</li>
+          <li><strong>4. Bill C-8 Telecom Security &amp; Supply-Chain Controls</strong> (Bill C-8 (S.C. 2026, c. 9); Telecommunications Act Part 1): Federal law now directly empowers Ottawa to order removal or prohibition of high-risk network gear, with phased CCSPA cyber-program mandates ahead.</li>
+          <li><strong>5. Immutable Backups, Config Recovery &amp; Forensic Logs</strong> (CCCS Baseline Controls; PIPEDA Safeguards; Law 25): Attackers wipe management planes and backup vaults before dropping ransomware or poisoning router configs — recovery depends on offline golden states.</li>
+          <li><strong>6. PIPEDA, Quebec Law 25 &amp; CASL Flow-Down Duties</strong> (PIPEDA s. 10.1, s. 28; Quebec Law 25; CASL ss. 6–9): MSPs act as processors handling client personal data — contractual silence does not erase statutory breach-notice, residency, or anti-spam obligations.</li>
+          <li><strong>7. Client-Assurance Attestations &amp; Cyber-Insurance Readiness</strong> (CAN/DGSI 104 (SCC CyberSecure Canada); SOC 2 Type II; ISO 27001): Enterprise buyers, regulators, and cyber insurers no longer accept verbal assurances — objective third-party evidence governs renewals and bids.</li>
+          <li><strong>8. First-Hour Outage, 911 Disruption &amp; Breach Response</strong> (CRTC Decision 2025-225 (under review); PIPEDA s. 10.1; Bill C-8): Minutes 0–60 separate an isolated node failure or single-tenant incident from a systemic blackout, 911 disruption, or unreportable forensic wipeout.</li>
+        </ul>
+        <h3>Canadian Telecom, Broadband &amp; Cyber Support Programs (as of 2026-12-23)</h3>
+        <p>6 support program(s), 3 policy commitment(s), and 3 monitored pathway(s). Verify eligibility and deadlines directly at official agency portals.</p>
+        <h3>Authoritative Sources</h3>
+        <ul>
+          <li><a href="https://www.parl.ca/legisinfo/en/bill/45-1/c-8" rel="noopener noreferrer">Bill C-8 (45-1) — An Act respecting cyber security (S.C. 2026, c. 9)</a> &mdash; Parliament of Canada (LEGISinfo)</li>
+          <li><a href="https://laws-lois.justice.gc.ca/eng/acts/t-3.4/" rel="noopener noreferrer">Telecommunications Act (S.C. 1993, c. 38)</a> &mdash; Justice Laws (Canada)</li>
+          <li><a href="https://laws-lois.justice.gc.ca/eng/acts/p-8.6/" rel="noopener noreferrer">PIPEDA (S.C. 2000, c. 5) &amp; Breach Safeguards Regulations</a> &mdash; Justice Laws (Canada)</li>
+          <li><a href="https://laws-lois.justice.gc.ca/eng/acts/e-1.6/" rel="noopener noreferrer">Canada&#x27;s Anti-Spam Legislation (CASL, S.C. 2010, c. 23)</a> &mdash; Justice Laws (Canada)</li>
+          <li><a href="https://crtc.gc.ca/eng/archive/2025/2025-225.htm" rel="noopener noreferrer">Telecom Decision CRTC 2025-225 (Major Outage Notification)</a> &mdash; CRTC</li>
+          <li><a href="https://crtc.gc.ca/eng/internet/anti.htm" rel="noopener noreferrer">CRTC Spam &amp; CASL Compliance and Enforcement Portal</a> &mdash; CRTC</li>
+          <li><a href="https://www.priv.gc.ca/en/privacy-topics/privacy-for-businesses/privacy-breaches-at-your-business/" rel="noopener noreferrer">Privacy Breach Reporting &amp; Recordkeeping Guidance</a> &mdash; OPC Canada</li>
+          <li><a href="https://www.cai.gouv.qc.ca/" rel="noopener noreferrer">Commission d&#x27;acces a l&#x27;information du Quebec (Law 25)</a> &mdash; CAI Quebec</li>
+          <li><a href="https://www.cyber.gc.ca/en/guidance/baseline-cyber-security-controls-small-and-medium-organizations" rel="noopener noreferrer">Baseline Cyber Security Controls for Small and Medium Organizations</a> &mdash; Canadian Centre for Cyber Security</li>
+          <li><a href="https://www.cyber.gc.ca/en/guidance/cyber-security-considerations-consumers-managed-services-itsm50030" rel="noopener noreferrer">Cyber Security Considerations for Consumers of Managed Services (ITSM.50.030)</a> &mdash; Canadian Centre for Cyber Security</li>
+          <li><a href="https://manrs.org/" rel="noopener noreferrer">Mutually Agreed Norms for Routing Security (RPKI / ROA / Filtering)</a> &mdash; MANRS</li>
+          <li><a href="https://www.cira.ca/en/cybersecurity/" rel="noopener noreferrer">CIRA — .CA Registry, DNS Firewall &amp; Cybersecurity Resources</a> &mdash; CIRA</li>
+          <li><a href="https://learn.microsoft.com/en-us/partner-center/customers/gdap-introduction" rel="noopener noreferrer">Partner Center Granular Delegated Admin Privileges (GDAP)</a> &mdash; Microsoft Learn</li>
+          <li><a href="https://ised-isde.canada.ca/site/cybersecure-canada/en" rel="noopener noreferrer">CyberSecure Canada (CAN/DGSI 104 Certification Framework)</a> &mdash; ISED / SCC</li>
+          <li><a href="https://ised-isde.canada.ca/site/high-speed-internet-canada/en/high-speed-internet-all-canadians/universal-broadband-fund" rel="noopener noreferrer">Universal Broadband Fund (UBF)</a> &mdash; ISED</li>
+          <li><a href="https://nrc.canada.ca/en/support-technology-innovation" rel="noopener noreferrer">NRC IRAP Support for Technology Innovation</a> &mdash; NRC Canada</li>
+        </ul>
+      </div>
+    </noscript>
+
+    <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-meta">
+        <p><strong data-i18n="footer_updated">Knowledgebase snapshot:</strong> <time id="kb-updated">2026-12-23</time></p>
+        <p class="footer-note" data-i18n="footer_local_only">Interactive checklists stay strictly inside your browser — zero server uploads or cookies.</p>
+      </div>
+      <div class="footer-disclosures">
+        <p id="footer-non-affiliation">
+          <strong>Non-affiliation:</strong> EyeEh is an independent status aggregator and reference hub operated by TitanHold and is not affiliated with, endorsed by, or sponsored by any monitored vendor, regulator, college, or funding agency.
+        </p>
+        <p id="footer-disclaimer" data-i18n="kb_disclaimer">
+          Informational context only &mdash; not legal, medical, financial, or regulatory advice. Verify statutes, proclamations, policies, and program deadlines at official primary sources.
+        </p>
+        <p id="footer-privacy">
+          <strong>Privacy:</strong> This site uses cookieless Cloudflare Web Analytics. No tracking cookies or personal data are collected.
+        </p>
+        <p class="footer-links">
+          <a href="/" data-i18n="nav_status">Status</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/sectors/" data-i18n="nav_sectors">Sectors</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/network/" data-i18n="nav_network">Network (CA)</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/breaches/" data-i18n="nav_breaches">Breaches</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/knowledge/" data-i18n="nav_knowledge">Knowledge</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/builder/" data-i18n="nav_builder">Custom Builder</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="mailto:security@titanhold.ca">security@titanhold.ca</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>+1 (437) 332-1211 (<a href="https://t.me/TitanHoldCA" rel="noopener noreferrer">Telegram TitanHoldCA</a> / Signal)</span>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh" rel="noopener noreferrer">GitHub Repository</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh/blob/main/SECURITY.md" rel="noopener noreferrer">Security Policy</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>MIT License &copy; 2026 Andrew Paolucci</span>
+        </p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

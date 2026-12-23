@@ -268,6 +268,12 @@ describe("EyeEh pure-static frontend security & invariants", () => {
       "https://eyeeh.ca/breaches/",
       "https://eyeeh.ca/knowledge/",
       "https://eyeeh.ca/knowledge/medical-it/",
+      "https://eyeeh.ca/knowledge/financial-services/",
+      "https://eyeeh.ca/knowledge/public-sector/",
+      "https://eyeeh.ca/knowledge/legal-accounting/",
+      "https://eyeeh.ca/knowledge/energy-utilities/",
+      "https://eyeeh.ca/knowledge/telecom-msp/",
+      "https://eyeeh.ca/knowledge/education-research/",
       "https://eyeeh.ca/builder/",
     ]);
     assert.equal(locMatches.includes("https://eyeeh.ca/sectors/custom/"), false);

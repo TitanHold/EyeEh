@@ -230,6 +230,124 @@
     };
   }
 
+  var DEFAULT_LABELS_MEDICAL = {
+    tab_overview: "Overview & 8 Modules",
+    tab_assessment: "5-Min Self-Assessment",
+    tab_vendor: "IT Sign-Off & Vendors",
+    tab_breach: "Breach Playbook & Templates",
+    tab_funding: "AI Funding Tracker",
+    tab_legal: "Legal & Sources",
+    exec_heading: "Executive Summary: Why Clinic IT Carries Direct Legal Risk",
+    myth_label: "The 'Cloud EMR' Misconception",
+    modules_heading: "8 Plain-English Clinic IT & PHIPA Modules",
+    translator_heading: "Doctor-to-IT Translator & Red-Flag Checklist",
+    col_term: "IT Term",
+    col_ask: "Question to Ask Your IT Provider",
+    col_red_flag: "Red-Flag Answer",
+    assessment_heading: "5-Minute Ontario Clinic IT & PHIPA Self-Assessment",
+    vendor_a_heading: "Part A: Mandatory Clinic Infrastructure Verification (PHIPA s. 10 & s. 12(1))",
+    vendor_b_heading: "Part B: Statutory Vendor Roles & Mandatory PHIPA Contract Terms",
+    vendor_c_heading: "Part C: Active Vendor Register & Printable Sign-Off",
+    role_heading: "Mandatory Written Addendum Clauses",
+    signoff_left_label: "IT Provider Representative & Firm",
+    signoff_right_label: "Clinic HIC / Privacy Contact (PHIPA s. 15)",
+    breach_heading: "First-Hour Cyber & Privacy Breach Playbook",
+    log_heading: "Printable Blank March 1 Internal Breach Log (No PHI Allowed)",
+    templates_heading: "Plug-and-Play Governance Templates & EMR Macros",
+    funding_heading: "Canadian AI Healthcare Funding & Policy Tracker",
+    funding_policies_heading: "Federal Policy Commitments & Headline Envelopes",
+    funding_opportunities_heading: "Open & Monitored Funding Opportunities",
+    funding_programs_heading: "Support Programs, Grants & Incentives",
+    legal_matrix_heading: "Rule-to-Statute Quick Cross-Reference",
+    legal_col_rule: "Clinic Rule",
+    legal_search_placeholder: "Filter rules or statutes (e.g., s. 12, Decision 249, AI, lock-box)...",
+    decisions_heading: "Leading IPC PHIPA Decisions & Court Precedents",
+    sources_heading: "First-Hand Authoritative Sources Directory"
+  };
+
+  var DEFAULT_LABELS_GENERIC = {
+    tab_overview: "Overview & 8 Modules",
+    tab_assessment: "5-Min Self-Assessment",
+    tab_vendor: "Vendor Audit & Contracts",
+    tab_breach: "Breach Playbook & Templates",
+    tab_funding: "Funding & Policy",
+    tab_legal: "Legal & Sources",
+    exec_heading: "Executive Summary: Accountability & Cyber Risk",
+    myth_label: "Common Cloud Misconception",
+    modules_heading: "8 Plain-English Operational IT Modules",
+    translator_heading: "Operator-to-IT Translator & Red-Flag Checklist",
+    col_term: "IT Term",
+    col_ask: "Question to Ask Your IT Provider",
+    col_red_flag: "Red-Flag Answer",
+    assessment_heading: "5-Minute Operational IT Self-Assessment",
+    vendor_a_heading: "Part A: Mandatory Infrastructure Verification",
+    vendor_b_heading: "Part B: Vendor Roles & Mandatory Contract Terms",
+    vendor_c_heading: "Part C: Active Vendor Register & Printable Sign-Off",
+    role_heading: "Mandatory Written Addendum Clauses",
+    signoff_left_label: "IT Provider Representative & Firm",
+    signoff_right_label: "Organization Privacy / Security Officer",
+    breach_heading: "First-Hour Cyber & Privacy Incident Playbook",
+    log_heading: "Printable Blank Internal Incident Log",
+    templates_heading: "Copy-Ready Governance Templates & Notices",
+    funding_heading: "Canadian Funding & Policy Programs",
+    funding_policies_heading: "Policy Commitments & Regulatory Envelopes",
+    funding_opportunities_heading: "Open & Monitored Funding Pathways",
+    funding_programs_heading: "Support Programs, Grants & Incentives",
+    legal_matrix_heading: "Rule-to-Authority Quick Cross-Reference",
+    legal_col_rule: "Operational Rule",
+    legal_search_placeholder: "Filter rules, statutes, or regulatory guidance...",
+    decisions_heading: "Notable Regulatory Actions & Bulletins",
+    sources_heading: "First-Hand Authoritative Sources Directory"
+  };
+
+  function resolveLabels(data) {
+    var slug = data && data.slug ? String(data.slug) : "medical-it";
+    var defaults = slug === "medical-it" ? DEFAULT_LABELS_MEDICAL : DEFAULT_LABELS_GENERIC;
+    var custom = data && data.labels && typeof data.labels === "object" ? data.labels : {};
+    var merged = {};
+    Object.keys(defaults).forEach(function (k) {
+      merged[k] = typeof custom[k] === "string" && custom[k].trim() ? custom[k].trim() : defaults[k];
+    });
+    Object.keys(custom).forEach(function (k) {
+      if (typeof custom[k] === "string" && custom[k].trim()) {
+        merged[k] = custom[k].trim();
+      } else if (Array.isArray(custom[k])) {
+        merged[k] = custom[k];
+      }
+    });
+    return merged;
+  }
+
+  function isProgramsMode(funding) {
+    if (!funding || typeof funding !== "object") return true;
+    if (funding.mode === "programs") return true;
+    return !Array.isArray(funding.awards) || funding.awards.length === 0;
+  }
+
+  function getStorageKeys(slug) {
+    var clean = String(slug || "medical-it").toLowerCase().replace(/[^a-z0-9-]/g, "");
+    if (!clean || clean === "medical-it") {
+      return {
+        assessment: ASSESSMENT_STORAGE_KEY,
+        vendor: VENDOR_STORAGE_KEY
+      };
+    }
+    return {
+      assessment: "eyeeh-kb-" + clean + "-assessment-v1",
+      vendor: "eyeeh-kb-" + clean + "-vendor-v1"
+    };
+  }
+
+  function filterPrograms(programs, query) {
+    var list = Array.isArray(programs) ? programs : [];
+    var q = String(query || "").trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(function (p) {
+      var hay = [p.name, p.agency, p.focus, p.terms].join(" ").toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+  }
+
   function filterAwards(awards, opts) {
     var list = Array.isArray(awards) ? awards : [];
     var o = opts && typeof opts === "object" ? opts : {};
@@ -260,7 +378,11 @@
     parseTabHash: parseTabHash,
     filterIndustries: filterIndustries,
     computeTriage: computeTriage,
-    filterAwards: filterAwards
+    filterAwards: filterAwards,
+    filterPrograms: filterPrograms,
+    resolveLabels: resolveLabels,
+    isProgramsMode: isProgramsMode,
+    getStorageKeys: getStorageKeys
   };
 
   if (typeof window === "undefined" || typeof document === "undefined" || typeof fetch !== "function") {
@@ -314,14 +436,17 @@
     hubStatus: "all",
     hubQuery: "",
     activeTab: "overview",
-    assessmentAnswers: readStorageJson(ASSESSMENT_STORAGE_KEY, {}),
-    vendorChecks: readStorageJson(VENDOR_STORAGE_KEY, {}),
+    assessmentKey: ASSESSMENT_STORAGE_KEY,
+    vendorKey: VENDOR_STORAGE_KEY,
+    assessmentAnswers: {},
+    vendorChecks: {},
     awardsPt: "all",
     awardsProg: "all",
     awardsCls: "all",
     awardsItOnly: false,
     awardsQuery: "",
     awardsPage: 1,
+    programsQuery: "",
     legalQuery: ""
   };
 
@@ -355,6 +480,11 @@
     document.querySelectorAll("[data-lang-choice]").forEach(function (btn) {
       btn.setAttribute("aria-pressed", btn.getAttribute("data-lang-choice") === valid ? "true" : "false");
     });
+    var liveBtn = document.getElementById("kb-live-sector-btn");
+    if (liveBtn) {
+      var liveAttr = liveBtn.getAttribute(valid === "fr" ? "data-label-fr" : "data-label-en");
+      if (liveAttr) liveBtn.textContent = liveAttr;
+    }
     try { localStorage.setItem(LANG_STORAGE_KEY, valid); } catch (_e) {}
   }
 
@@ -465,12 +595,14 @@
     drawIndustries();
   }
 
-  function renderOverview(panel, data) {
+  function renderOverview(panel, data, labels) {
     clearNode(panel);
     var eb = data.executive_brief;
+    var mythLabel = String(labels.myth_label || "").replace(/[\s:]+$/, "") + ": ";
+    var mythBody = eb.cloud_emr_myth || eb.myth || "";
 
     var execSec = el("section", { class: "kb-section-block", "aria-labelledby": "kb-exec-h" });
-    execSec.appendChild(el("h2", { id: "kb-exec-h" }, "Executive Summary: Why Clinic IT Carries Direct Legal Risk"));
+    execSec.appendChild(el("h2", { id: "kb-exec-h" }, labels.exec_heading));
     execSec.appendChild(el("div", { class: "kb-lead-box" }, eb.lead));
 
     var kpiGrid = el("div", { class: "kb-kpi-grid" });
@@ -482,14 +614,16 @@
       ]));
     });
     execSec.appendChild(kpiGrid);
-    execSec.appendChild(el("div", { class: "kb-myth-box" }, [
-      el("strong", null, "The 'Cloud EMR' Misconception: "),
-      eb.cloud_emr_myth
-    ]));
+    if (mythBody) {
+      execSec.appendChild(el("div", { class: "kb-myth-box" }, [
+        el("strong", null, mythLabel),
+        mythBody
+      ]));
+    }
     panel.appendChild(execSec);
 
     var modSec = el("section", { class: "kb-section-block", "aria-labelledby": "kb-mods-h" });
-    modSec.appendChild(el("h2", { id: "kb-mods-h" }, "8 Plain-English Clinic IT & PHIPA Modules"));
+    modSec.appendChild(el("h2", { id: "kb-mods-h" }, labels.modules_heading));
     var modGrid = el("div", { class: "kb-modules-grid" });
     data.core_modules.forEach(function (m) {
       var list = el("ul", { class: "kb-point-list" });
@@ -507,14 +641,14 @@
     panel.appendChild(modSec);
 
     var trSec = el("section", { class: "kb-section-block", "aria-labelledby": "kb-tr-h" });
-    trSec.appendChild(el("h2", { id: "kb-tr-h" }, "Doctor-to-IT Translator & Red-Flag Checklist"));
+    trSec.appendChild(el("h2", { id: "kb-tr-h" }, labels.translator_heading));
     var wrap = el("div", { class: "kb-table-wrap", tabindex: "0", role: "region", "aria-labelledby": "kb-tr-h" });
     var tbl = el("table", { class: "kb-table" });
     tbl.appendChild(el("thead", null, el("tr", null, [
-      el("th", { scope: "col" }, "IT Term"),
+      el("th", { scope: "col" }, labels.col_term),
       el("th", { scope: "col" }, "Plain-English Meaning"),
-      el("th", { scope: "col" }, "Question to Ask Your IT Provider"),
-      el("th", { scope: "col" }, "Red-Flag Answer")
+      el("th", { scope: "col" }, labels.col_ask),
+      el("th", { scope: "col" }, labels.col_red_flag)
     ])));
     var tbody = el("tbody");
     data.translator.forEach(function (row) {
@@ -531,13 +665,20 @@
     panel.appendChild(trSec);
   }
 
-  function renderAssessment(panel, data) {
+  function renderAssessment(panel, data, labels) {
     var sa = data.self_assessment;
+    var isMedical = data.slug === "medical-it";
+    var copyTitle = isMedical
+      ? "EyeEh / SecMed Ontario Clinic IT & PHIPA Self-Assessment"
+      : ("EyeEh \u2014 " + (data.title_en || labels.assessment_heading));
+    var allYesNote = isMedical
+      ? "All 10 safeguards marked Yes. Retain verification screenshots and vendor contracts in your PHIPA governance binder."
+      : ("All " + sa.questions.length + " safeguards marked Yes. Retain verification screenshots and vendor contracts in your governance binder.");
 
     function draw() {
       clearNode(panel);
       var sec = el("section", { class: "kb-section-block", "aria-labelledby": "kb-sa-h" });
-      sec.appendChild(el("h2", { id: "kb-sa-h" }, "5-Minute Ontario Clinic IT & PHIPA Self-Assessment"));
+      sec.appendChild(el("h2", { id: "kb-sa-h" }, labels.assessment_heading));
       sec.appendChild(el("p", { class: "section-note" }, sa.intro));
 
       var triage = computeTriage(sa.questions, state.assessmentAnswers);
@@ -545,7 +686,7 @@
       var copyBtn = el("button", { type: "button", class: "btn btn-small btn-primary" }, "Copy Remediation Plan");
       copyBtn.addEventListener("click", function () {
         var lines = [
-          "EyeEh / SecMed Ontario Clinic IT & PHIPA Self-Assessment",
+          copyTitle,
           "Answered: " + triage.answered + "/" + triage.total + " | Verified Yes: " + triage.yesCount + " | Gaps (No/Unsure): " + triage.gapCount
         ];
         sa.tiers.forEach(function (t) {
@@ -557,7 +698,7 @@
           });
         });
         if (triage.gapCount === 0 && triage.answered === triage.total) {
-          lines.push("", "All 10 safeguards marked Yes. Retain verification screenshots and vendor contracts in your PHIPA governance binder.");
+          lines.push("", allYesNote);
         }
         copyText(lines.join("\n"), copyBtn, "Remediation plan");
       });
@@ -565,7 +706,7 @@
       var resetBtn = el("button", { type: "button", class: "btn btn-small btn-secondary" }, "Reset Answers");
       resetBtn.addEventListener("click", function () {
         state.assessmentAnswers = {};
-        writeStorageJson(ASSESSMENT_STORAGE_KEY, state.assessmentAnswers);
+        writeStorageJson(state.assessmentKey, state.assessmentAnswers);
         draw();
         announce("Self-assessment answers cleared.");
       });
@@ -620,13 +761,13 @@
 
         yesBtn.addEventListener("click", function () {
           state.assessmentAnswers[q.id] = "yes";
-          writeStorageJson(ASSESSMENT_STORAGE_KEY, state.assessmentAnswers);
+          writeStorageJson(state.assessmentKey, state.assessmentAnswers);
           draw();
           announce("Question " + q.number + " marked Yes.");
         });
         noBtn.addEventListener("click", function () {
           state.assessmentAnswers[q.id] = "no";
-          writeStorageJson(ASSESSMENT_STORAGE_KEY, state.assessmentAnswers);
+          writeStorageJson(state.assessmentKey, state.assessmentAnswers);
           draw();
           announce("Question " + q.number + " marked No or Unsure.");
         });
@@ -645,12 +786,12 @@
     draw();
   }
 
-  function renderVendorAudit(panel, data) {
+  function renderVendorAudit(panel, data, labels) {
     clearNode(panel);
     var va = data.vendor_audit;
 
     var secA = el("section", { class: "kb-section-block", "aria-labelledby": "kb-va-h" });
-    secA.appendChild(el("h2", { id: "kb-va-h" }, "Part A: Mandatory Clinic Infrastructure Verification (PHIPA s. 10 & s. 12(1))"));
+    secA.appendChild(el("h2", { id: "kb-va-h" }, labels.vendor_a_heading));
     secA.appendChild(el("p", { class: "section-note" }, va.intro));
 
     var wrap = el("div", { class: "kb-table-wrap", tabindex: "0", role: "region", "aria-labelledby": "kb-va-h" });
@@ -669,7 +810,7 @@
       var dt = el("input", { type: "date", class: "kb-date-input", value: saved.date || "", "aria-label": "Verification date: " + item.area });
       function saveRow() {
         state.vendorChecks[item.id] = { checked: chk.checked, date: dt.value || "" };
-        writeStorageJson(VENDOR_STORAGE_KEY, state.vendorChecks);
+        writeStorageJson(state.vendorKey, state.vendorChecks);
       }
       chk.addEventListener("change", saveRow);
       dt.addEventListener("change", saveRow);
@@ -688,7 +829,7 @@
     panel.appendChild(secA);
 
     var secB = el("section", { class: "kb-section-block", "aria-labelledby": "kb-vb-h" });
-    secB.appendChild(el("h2", { id: "kb-vb-h" }, "Part B: Statutory Vendor Roles & Mandatory PHIPA Contract Terms"));
+    secB.appendChild(el("h2", { id: "kb-vb-h" }, labels.vendor_b_heading));
     var rGrid = el("div", { class: "kb-triage-grid" });
     va.roles.forEach(function (r) {
       rGrid.appendChild(el("article", { class: "kb-card" }, [
@@ -700,36 +841,42 @@
     secB.appendChild(rGrid);
     var clauseList = el("ul", { class: "kb-point-list" });
     va.contract_clauses.forEach(function (c) { clauseList.appendChild(el("li", null, c)); });
-    secB.appendChild(el("h3", null, "Mandatory Written Addendum Clauses"));
+    secB.appendChild(el("h3", null, labels.role_heading));
     secB.appendChild(clauseList);
     panel.appendChild(secB);
 
     var secC = el("section", { class: "kb-section-block", "aria-labelledby": "kb-vc-h" });
-    secC.appendChild(el("h2", { id: "kb-vc-h" }, "Part C: Active Vendor Register & Printable Sign-Off"));
+    secC.appendChild(el("h2", { id: "kb-vc-h" }, labels.vendor_c_heading));
     var regList = el("ul", { class: "kb-check-list", role: "list" });
     va.vendor_register.forEach(function (v, idx) {
       var key = "reg-" + idx;
       var chk = el("input", { type: "checkbox", checked: Boolean((state.vendorChecks[key] || {}).checked) });
       chk.addEventListener("change", function () {
         state.vendorChecks[key] = { checked: chk.checked };
-        writeStorageJson(VENDOR_STORAGE_KEY, state.vendorChecks);
+        writeStorageJson(state.vendorKey, state.vendorChecks);
       });
       regList.appendChild(el("li", null, el("label", { class: "kb-check-label" }, [chk, v])));
     });
     secC.appendChild(regList);
     secC.appendChild(el("div", { class: "kb-signoff-grid" }, [
-      el("div", null, [el("strong", null, "IT Provider Representative & Firm"), el("div", { class: "kb-blank-line" }), el("strong", null, "Signature & Date"), el("div", { class: "kb-blank-line" })]),
-      el("div", null, [el("strong", null, "Clinic HIC / Privacy Contact (PHIPA s. 15)"), el("div", { class: "kb-blank-line" }), el("strong", null, "Signature & Date"), el("div", { class: "kb-blank-line" })])
+      el("div", null, [el("strong", null, labels.signoff_left_label), el("div", { class: "kb-blank-line" }), el("strong", null, "Signature & Date"), el("div", { class: "kb-blank-line" })]),
+      el("div", null, [el("strong", null, labels.signoff_right_label), el("div", { class: "kb-blank-line" }), el("strong", null, "Signature & Date"), el("div", { class: "kb-blank-line" })])
     ]));
     panel.appendChild(secC);
   }
 
-  function renderBreachAndTemplates(panel, data) {
+  function renderBreachAndTemplates(panel, data, labels) {
     clearNode(panel);
     var bp = data.breach_playbook;
+    var logNote = bp.march1_note || labels.log_note || "";
+    var logCols = Array.isArray(bp.march1_columns) && bp.march1_columns.length
+      ? bp.march1_columns
+      : (Array.isArray(labels.log_columns) && labels.log_columns.length
+        ? labels.log_columns
+        : ["Date", "Incident Type", "Systems Affected", "Containment", "External Notice", "Closed By"]);
 
     var escSec = el("section", { class: "kb-section-block", "aria-labelledby": "kb-bp-h" });
-    escSec.appendChild(el("h2", { id: "kb-bp-h" }, "First-Hour Cyber & Privacy Breach Playbook"));
+    escSec.appendChild(el("h2", { id: "kb-bp-h" }, labels.breach_heading));
     escSec.appendChild(el("p", { class: "section-note" }, bp.posting_note));
     var eGrid = el("div", { class: "kb-escalation-grid" });
     bp.escalation_fields.forEach(function (lbl) {
@@ -753,14 +900,14 @@
     panel.appendChild(escSec);
 
     var logSec = el("section", { class: "kb-section-block", "aria-labelledby": "kb-log-h" });
-    logSec.appendChild(el("h2", { id: "kb-log-h" }, "Printable Blank March 1 Internal Breach Log (No PHI Allowed)"));
-    logSec.appendChild(el("div", { class: "kb-myth-box" }, bp.march1_note));
+    logSec.appendChild(el("h2", { id: "kb-log-h" }, labels.log_heading));
+    if (logNote) logSec.appendChild(el("div", { class: "kb-myth-box" }, logNote));
     var wrap = el("div", { class: "kb-table-wrap", tabindex: "0", role: "region", "aria-labelledby": "kb-log-h" });
     var tbl = el("table", { class: "kb-table" });
-    tbl.appendChild(el("thead", null, el("tr", null, bp.march1_columns.map(function (c) { return el("th", { scope: "col" }, c); }))));
+    tbl.appendChild(el("thead", null, el("tr", null, logCols.map(function (c) { return el("th", { scope: "col" }, c); }))));
     var tb = el("tbody");
     for (var i = 0; i < 4; i += 1) {
-      tb.appendChild(el("tr", null, bp.march1_columns.map(function () { return el("td", null, "\u00A0"); })));
+      tb.appendChild(el("tr", null, logCols.map(function () { return el("td", null, "\u00A0"); })));
     }
     tbl.appendChild(tb);
     wrap.appendChild(tbl);
@@ -768,7 +915,7 @@
     panel.appendChild(logSec);
 
     var tplSec = el("section", { class: "kb-section-block", "aria-labelledby": "kb-tpl-h" });
-    tplSec.appendChild(el("h2", { id: "kb-tpl-h" }, "Plug-and-Play Governance Templates & EMR Macros"));
+    tplSec.appendChild(el("h2", { id: "kb-tpl-h" }, labels.templates_heading));
     data.templates.forEach(function (tpl) {
       var btn = el("button", { type: "button", class: "btn btn-small btn-secondary copy-btn" }, "Copy Text");
       btn.addEventListener("click", function () { copyText(tpl.text, btn, tpl.code); });
@@ -784,29 +931,74 @@
     panel.appendChild(tplSec);
   }
 
-  function renderFunding(panel, data) {
+  function appendAttributionPara(parent, attr) {
+    if (!attr || typeof attr !== "object") return;
+    var kids = [];
+    if (attr.title) {
+      kids.push("Compiled from ", el("strong", null, attr.title));
+      if (attr.author) {
+        kids.push(" by ");
+        if (attr.author_url && safeHttpsUrl(attr.author_url)) {
+          kids.push(el("a", { href: attr.author_url, rel: "noopener noreferrer" }, attr.author));
+        } else {
+          kids.push(String(attr.author));
+        }
+      }
+      kids.push(". ");
+    }
+    if (attr.note) kids.push(String(attr.note));
+    if (kids.length) parent.appendChild(el("p", { class: "section-note" }, kids));
+  }
+
+  function renderFunding(panel, data, labels) {
     clearNode(panel);
-    var f = data.funding;
-    var s = f.summary;
+    var f = data.funding || {};
+    var s = f.summary || {};
+    var programsMode = isProgramsMode(f);
+    var policies = Array.isArray(f.policies) ? f.policies : [];
+    var opportunities = Array.isArray(f.opportunities) ? f.opportunities : [];
+    var programs = Array.isArray(f.programs) ? f.programs : [];
+    var asOfSuffix = f.as_of && String(labels.funding_heading).indexOf(String(f.as_of)) === -1
+      ? " (as of " + f.as_of + ")"
+      : "";
 
     var headSec = el("section", { class: "kb-section-block", "aria-labelledby": "kb-f-h" });
-    headSec.appendChild(el("h2", { id: "kb-f-h" }, "Canadian AI Healthcare Funding & Policy Tracker (as of " + f.as_of + ")"));
-    headSec.appendChild(el("p", { class: "section-note" }, [
-      "Adapted from ",
-      el("strong", null, f.attribution.title),
-      " by ",
-      el("a", { href: f.attribution.author_url, rel: "noopener noreferrer" }, f.attribution.author),
-      ". ",
-      f.attribution.note
-    ]));
+    headSec.appendChild(el("h2", { id: "kb-f-h" }, labels.funding_heading + asOfSuffix));
+    if (programsMode) {
+      appendAttributionPara(headSec, f.attribution);
+    } else if (f.attribution) {
+      headSec.appendChild(el("p", { class: "section-note" }, [
+        "Adapted from ",
+        el("strong", null, f.attribution.title),
+        " by ",
+        el("a", { href: f.attribution.author_url, rel: "noopener noreferrer" }, f.attribution.author),
+        ". ",
+        f.attribution.note
+      ]));
+    }
 
     var kpis = el("div", { class: "kb-kpi-grid" });
-    [
-      [formatCadShort(s.verified_cad_total) + " CAD", "Verified Awards Total", s.verified_awards + " verified awards across " + s.unique_verified_recipients + " unique recipients (" + s.class_a_awards + " direct Class A, " + s.class_b_awards + " mixed Class B)."],
-      [String(s.unresolved_records) + " / " + String(s.excluded_records), "Unresolved / Excluded", s.total_records + " total records tracked; " + s.screened_items + " additional items screened; " + s.sources_count + " official source links."],
-      [String(s.health_it_relevant_awards), "Clinical IT / Data / Workflow Awards", "Verified awards matching clinical AI, health data infrastructure, imaging, triage, mental health, or workflow keywords."],
-      [String(f.opportunities.length), "Active / Monitored Pathways", "Verify closing dates, eligibility, and advisor intake directly at each official federal or agency portal."]
-    ].forEach(function (k) {
+    var kpiItems;
+    if (programsMode) {
+      var progCount = s.programs_total !== undefined ? s.programs_total : programs.length;
+      var polCount = s.policies_count !== undefined ? s.policies_count : policies.length;
+      var oppCount = s.opportunities_count !== undefined ? s.opportunities_count : opportunities.length;
+      var srcCount = s.sources_count !== undefined ? s.sources_count : (Array.isArray(data.sources) ? data.sources.length : 0);
+      kpiItems = [
+        [String(progCount), "Support Programs & Portals", "Curated federal, provincial, and agency programs supporting cybersecurity, resilience, and modernization."],
+        [String(polCount), "Policy Commitments", "Published statutory frameworks, regulatory envelopes, and national strategies linked to primary sources."],
+        [String(oppCount), "Open / Monitored Pathways", "Verify intake windows, eligibility criteria, and advisor referrals directly at each official portal."],
+        [String(srcCount), "Official Source Links", "No unverified or fabricated award dollar totals are published in program-directory mode."]
+      ];
+    } else {
+      kpiItems = [
+        [formatCadShort(s.verified_cad_total) + " CAD", "Verified Awards Total", s.verified_awards + " verified awards across " + s.unique_verified_recipients + " unique recipients (" + s.class_a_awards + " direct Class A, " + s.class_b_awards + " mixed Class B)."],
+        [String(s.unresolved_records) + " / " + String(s.excluded_records), "Unresolved / Excluded", s.total_records + " total records tracked; " + s.screened_items + " additional items screened; " + s.sources_count + " official source links."],
+        [String(s.health_it_relevant_awards), "Clinical IT / Data / Workflow Awards", "Verified awards matching clinical AI, health data infrastructure, imaging, triage, mental health, or workflow keywords."],
+        [String(opportunities.length), "Active / Monitored Pathways", "Verify closing dates, eligibility, and advisor intake directly at each official federal or agency portal."]
+      ];
+    }
+    kpiItems.forEach(function (k) {
       kpis.appendChild(el("article", { class: "kb-stat-card" }, [
         el("p", { class: "kb-stat-value" }, k[0]),
         el("p", { class: "kb-stat-label" }, k[1]),
@@ -816,54 +1008,107 @@
     headSec.appendChild(kpis);
     panel.appendChild(headSec);
 
-    var polSec = el("section", { class: "kb-section-block", "aria-labelledby": "kb-fp-h" });
-    polSec.appendChild(el("h2", { id: "kb-fp-h" }, "Federal Policy Commitments & Headline Envelopes"));
-    var pGrid = el("div", { class: "kb-modules-grid" });
-    f.policies.forEach(function (p) {
-      var kids = [
-        el("div", { class: "kb-module-head" }, [
-          el("h3", { class: "kb-module-title" }, p.name),
-          el("span", { class: "kb-module-auth" }, p.date)
-        ]),
-        el("p", { class: "kb-card-body" }, p.description)
-      ];
-      if (p.note) kids.push(el("p", { class: "kb-q-note" }, p.note));
-      if (p.url && safeHttpsUrl(p.url)) {
-        kids.push(el("a", { class: "btn btn-small btn-secondary", href: p.url, rel: "noopener noreferrer" }, "Official Source \u2197"));
-      }
-      pGrid.appendChild(el("article", { class: "kb-module-card" }, kids));
-    });
-    polSec.appendChild(pGrid);
-    panel.appendChild(polSec);
+    if (policies.length) {
+      var polSec = el("section", { class: "kb-section-block", "aria-labelledby": "kb-fp-h" });
+      polSec.appendChild(el("h2", { id: "kb-fp-h" }, labels.funding_policies_heading));
+      var pGrid = el("div", { class: "kb-modules-grid" });
+      policies.forEach(function (p) {
+        var kids = [
+          el("div", { class: "kb-module-head" }, [
+            el("h3", { class: "kb-module-title" }, p.name),
+            p.date ? el("span", { class: "kb-module-auth" }, p.date) : null
+          ]),
+          el("p", { class: "kb-card-body" }, p.description)
+        ];
+        if (p.note) kids.push(el("p", { class: "kb-q-note" }, p.note));
+        if (p.url && safeHttpsUrl(p.url)) {
+          kids.push(el("a", { class: "btn btn-small btn-secondary", href: p.url, rel: "noopener noreferrer" }, "Official Source \u2197"));
+        }
+        pGrid.appendChild(el("article", { class: "kb-module-card" }, kids));
+      });
+      polSec.appendChild(pGrid);
+      panel.appendChild(polSec);
+    }
 
-    var oppSec = el("section", { class: "kb-section-block", "aria-labelledby": "kb-fo-h" });
-    oppSec.appendChild(el("h2", { id: "kb-fo-h" }, "Open & Monitored Funding Opportunities"));
-    var oWrap = el("div", { class: "kb-table-wrap", tabindex: "0", role: "region", "aria-labelledby": "kb-fo-h" });
-    var oTbl = el("table", { class: "kb-table" });
-    oTbl.appendChild(el("thead", null, el("tr", null, [
-      el("th", { scope: "col" }, "Program & Call"),
-      el("th", { scope: "col" }, "Status"),
-      el("th", { scope: "col" }, "Deadline"),
-      el("th", { scope: "col" }, "Terms / Range"),
-      el("th", { scope: "col" }, "Official Link")
-    ])));
-    var oBody = el("tbody");
-    f.opportunities.forEach(function (o) {
-      var linkCell = o.source && safeHttpsUrl(o.source.url)
-        ? el("a", { href: o.source.url, rel: "noopener noreferrer" }, "Guide \u2197")
-        : "\u2014";
-      oBody.appendChild(el("tr", null, [
-        el("td", null, [el("strong", null, o.name), el("div", { class: "kb-q-note" }, o.program_name)]),
-        el("td", null, o.status),
-        el("td", null, o.deadline),
-        el("td", null, (o.amount_range ? o.amount_range + " \u2014 " : "") + o.terms),
-        el("td", null, linkCell)
-      ]));
-    });
-    oTbl.appendChild(oBody);
-    oWrap.appendChild(oTbl);
-    oppSec.appendChild(oWrap);
-    panel.appendChild(oppSec);
+    if (opportunities.length) {
+      var oppSec = el("section", { class: "kb-section-block", "aria-labelledby": "kb-fo-h" });
+      oppSec.appendChild(el("h2", { id: "kb-fo-h" }, labels.funding_opportunities_heading));
+      var oWrap = el("div", { class: "kb-table-wrap", tabindex: "0", role: "region", "aria-labelledby": "kb-fo-h" });
+      var oTbl = el("table", { class: "kb-table" });
+      oTbl.appendChild(el("thead", null, el("tr", null, [
+        el("th", { scope: "col" }, "Program & Call"),
+        el("th", { scope: "col" }, "Status"),
+        el("th", { scope: "col" }, "Deadline"),
+        el("th", { scope: "col" }, "Terms / Range"),
+        el("th", { scope: "col" }, "Official Link")
+      ])));
+      var oBody = el("tbody");
+      opportunities.forEach(function (o) {
+        var oppUrl = (o.source && o.source.url) || o.url || "";
+        var linkCell = oppUrl && safeHttpsUrl(oppUrl)
+          ? el("a", { href: oppUrl, rel: "noopener noreferrer" }, "Guide \u2197")
+          : "\u2014";
+        oBody.appendChild(el("tr", null, [
+          el("td", null, [el("strong", null, o.name || ""), o.program_name ? el("div", { class: "kb-q-note" }, o.program_name) : null]),
+          el("td", null, o.status || "\u2014"),
+          el("td", null, o.deadline || "\u2014"),
+          el("td", null, (o.amount_range ? o.amount_range + " \u2014 " : "") + (o.terms || "\u2014")),
+          el("td", null, linkCell)
+        ]));
+      });
+      oTbl.appendChild(oBody);
+      oWrap.appendChild(oTbl);
+      oppSec.appendChild(oWrap);
+      panel.appendChild(oppSec);
+    }
+
+    if (programsMode) {
+      if (programs.length) {
+        var prSec = el("section", { class: "kb-section-block", "aria-labelledby": "kb-fprog-h" });
+        prSec.appendChild(el("h2", { id: "kb-fprog-h" }, labels.funding_programs_heading + " (" + programs.length + ")"));
+        var prSearch = el("input", { id: "kb-prog-search", type: "search", placeholder: "Filter programs, agencies, or focus areas...", value: state.programsQuery });
+        prSec.appendChild(el("div", { class: "kb-search-wrap" }, [el("label", { for: "kb-prog-search", class: "visually-hidden" }, "Filter support programs"), prSearch]));
+        var prWrap = el("div", { class: "kb-table-wrap", tabindex: "0", role: "region", "aria-labelledby": "kb-fprog-h" });
+        prSec.appendChild(prWrap);
+        panel.appendChild(prSec);
+
+        function drawPrograms() {
+          clearNode(prWrap);
+          var rows = filterPrograms(programs, state.programsQuery);
+          if (!rows.length) {
+            prWrap.appendChild(el("p", { class: "section-note" }, "No support programs match your filter."));
+            return;
+          }
+          var ptbl = el("table", { class: "kb-table" });
+          ptbl.appendChild(el("thead", null, el("tr", null, [
+            el("th", { scope: "col" }, "Program"),
+            el("th", { scope: "col" }, "Agency"),
+            el("th", { scope: "col" }, "Focus"),
+            el("th", { scope: "col" }, "Terms / Eligibility"),
+            el("th", { scope: "col" }, "Official Portal")
+          ])));
+          var ptb = el("tbody");
+          rows.forEach(function (pr) {
+            var pUrl = pr.url || (pr.source && pr.source.url) || "";
+            var pLink = pUrl && safeHttpsUrl(pUrl)
+              ? el("a", { href: pUrl, rel: "noopener noreferrer" }, "Portal \u2197")
+              : "\u2014";
+            ptb.appendChild(el("tr", null, [
+              el("td", null, el("strong", null, pr.name || "")),
+              el("td", null, pr.agency || "\u2014"),
+              el("td", null, pr.focus || "\u2014"),
+              el("td", null, pr.terms || "\u2014"),
+              el("td", null, pLink)
+            ]));
+          });
+          ptbl.appendChild(ptb);
+          prWrap.appendChild(ptbl);
+        }
+        prSearch.addEventListener("input", function () { state.programsQuery = prSearch.value || ""; drawPrograms(); });
+        drawPrograms();
+      }
+      return;
+    }
 
     var ptSec = el("section", { class: "kb-section-block", "aria-labelledby": "kb-fpt-h" });
     ptSec.appendChild(el("h2", { id: "kb-fpt-h" }, "Verified Funding by Province & Territory (10 + 3)"));
@@ -888,7 +1133,7 @@
       f.provinces.map(function (p) { return el("option", { value: p.code }, p.name + " (" + p.awards_count + ")"); })
     ));
     var prSel = el("select", { id: "kb-aw-prog" }, [el("option", { value: "all" }, "All programs")].concat(
-      f.programs.map(function (p) { return el("option", { value: p.id }, p.name + " (" + p.awards_count + ")"); })
+      programs.map(function (p) { return el("option", { value: p.id }, p.name + " (" + p.awards_count + ")"); })
     ));
     var clsSel = el("select", { id: "kb-aw-cls" }, [
       el("option", { value: "all" }, "All classes (A & B)"),
@@ -979,12 +1224,12 @@
     drawAwards();
   }
 
-  function renderLegal(panel, data) {
+  function renderLegal(panel, data, labels) {
     clearNode(panel);
 
     var mSec = el("section", { class: "kb-section-block", "aria-labelledby": "kb-lm-h" });
-    mSec.appendChild(el("h2", { id: "kb-lm-h" }, "Rule-to-Statute Quick Cross-Reference"));
-    var search = el("input", { id: "kb-legal-search", type: "search", placeholder: "Filter rules or statutes (e.g., s. 12, Decision 249, AI, lock-box)..." });
+    mSec.appendChild(el("h2", { id: "kb-lm-h" }, labels.legal_matrix_heading));
+    var search = el("input", { id: "kb-legal-search", type: "search", placeholder: labels.legal_search_placeholder });
     mSec.appendChild(el("div", { class: "kb-search-wrap" }, [el("label", { for: "kb-legal-search", class: "visually-hidden" }, "Filter legal cross-reference"), search]));
     var wrap = el("div", { class: "kb-table-wrap", tabindex: "0", role: "region", "aria-labelledby": "kb-lm-h" });
     mSec.appendChild(wrap);
@@ -999,7 +1244,7 @@
       });
       var tbl = el("table", { class: "kb-table" });
       tbl.appendChild(el("thead", null, el("tr", null, [
-        el("th", { scope: "col" }, "Clinic Rule"),
+        el("th", { scope: "col" }, labels.legal_col_rule),
         el("th", { scope: "col" }, "Primary Legal Authorities"),
         el("th", { scope: "col" }, "Mandate / Standard")
       ])));
@@ -1018,23 +1263,27 @@
     drawMatrix();
 
     var dSec = el("section", { class: "kb-section-block", "aria-labelledby": "kb-dec-h" });
-    dSec.appendChild(el("h2", { id: "kb-dec-h" }, "Leading IPC PHIPA Decisions & Court Precedents"));
+    dSec.appendChild(el("h2", { id: "kb-dec-h" }, labels.decisions_heading));
     var dGrid = el("div", { class: "kb-triage-grid" });
     data.decisions.forEach(function (d) {
-      dGrid.appendChild(el("article", { class: "kb-card" }, [
+      var kids = [
         el("div", { class: "kb-module-head" }, [
           el("h3", { class: "kb-card-title" }, d.name),
           el("span", { class: "kb-module-auth" }, d.date)
         ]),
         el("p", { class: "kb-card-jurisdiction" }, d.topic),
         el("p", { class: "kb-card-body" }, d.summary)
-      ]));
+      ];
+      if (d.url && safeHttpsUrl(d.url)) {
+        kids.push(el("div", { class: "kb-card-actions" }, el("a", { class: "btn btn-small btn-secondary", href: d.url, rel: "noopener noreferrer" }, "Official Source \u2197")));
+      }
+      dGrid.appendChild(el("article", { class: "kb-card" }, kids));
     });
     dSec.appendChild(dGrid);
     panel.appendChild(dSec);
 
     var sSec = el("section", { class: "kb-section-block", "aria-labelledby": "kb-src-h" });
-    sSec.appendChild(el("h2", { id: "kb-src-h" }, "First-Hand Authoritative Sources Directory"));
+    sSec.appendChild(el("h2", { id: "kb-src-h" }, labels.sources_heading));
     var sGrid = el("div", { class: "kb-grid" });
     data.sources.forEach(function (s) {
       var kids = [
@@ -1053,10 +1302,28 @@
   }
 
   function initGuide(data) {
+    var main = document.getElementById("main-content");
+    var slug = (main && main.getAttribute("data-kb-slug")) || data.slug || "medical-it";
+    var kbTitle = (main && main.getAttribute("data-kb-title")) || data.title_en || slug;
+    var labels = resolveLabels(data);
+    var storageKeys = getStorageKeys(slug);
+    state.assessmentKey = storageKeys.assessment;
+    state.vendorKey = storageKeys.vendor;
+    state.assessmentAnswers = readStorageJson(state.assessmentKey, {});
+    state.vendorChecks = readStorageJson(state.vendorKey, {});
+
     var updated = document.getElementById("kb-updated");
     if (updated && data.updated_at) updated.textContent = String(data.updated_at);
+    var bcCurrent = document.getElementById("bc-kb-current");
+    if (bcCurrent && kbTitle) bcCurrent.textContent = String(kbTitle);
+    var tablist = document.getElementById("kb-tablist");
+    if (tablist && kbTitle) tablist.setAttribute("aria-label", String(kbTitle) + " sections");
 
     var tabs = Array.prototype.slice.call(document.querySelectorAll(".kb-tab"));
+    tabs.forEach(function (t) {
+      var tabKey = "tab_" + t.getAttribute("data-tab");
+      if (labels[tabKey]) t.textContent = labels[tabKey];
+    });
     var panels = {
       overview: document.getElementById("panel-overview"),
       assessment: document.getElementById("panel-assessment"),
@@ -1066,12 +1333,12 @@
       legal: document.getElementById("panel-legal")
     };
 
-    renderOverview(panels.overview, data);
-    renderAssessment(panels.assessment, data);
-    renderVendorAudit(panels.vendor, data);
-    renderBreachAndTemplates(panels.breach, data);
-    renderFunding(panels.funding, data);
-    renderLegal(panels.legal, data);
+    renderOverview(panels.overview, data, labels);
+    renderAssessment(panels.assessment, data, labels);
+    renderVendorAudit(panels.vendor, data, labels);
+    renderBreachAndTemplates(panels.breach, data, labels);
+    renderFunding(panels.funding, data, labels);
+    renderLegal(panels.legal, data, labels);
 
     function activateTab(slug, updateHash) {
       var chosen = VALID_TABS.indexOf(slug) !== -1 ? slug : "overview";

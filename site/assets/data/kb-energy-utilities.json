@@ -1,0 +1,900 @@
+{
+  "schema_version": 1,
+  "slug": "energy-utilities",
+  "sector_slug": "energy-utilities",
+  "updated_at": "2026-12-23",
+  "edition_label": "v1 — Verified Canadian Edition (2026-12-23)",
+  "title_en": "Energy, Utilities & OT Cyber Knowledgebase",
+  "title_fr": "Base de connaissances énergie, services publics et cybersécurité TO",
+  "subtitle_en": "Plain-English IT/OT segmentation, Bill C-8 / CCSPA readiness, NERC CIP & provincial grid standards, supply-chain patching, safety-first incident response, and Canadian grid-modernization funding portals.",
+  "subtitle_fr": "Guide pratique sur la segmentation TI/TO, la loi C-8 / LPCSC, les normes NERC CIP et provinciales, la chaîne d'approvisionnement, la réponse axée sur la sécurité et les programmes canadiens de financement.",
+  "attribution_notes": [
+    "Adapted for Canadian electricity, natural gas, pipeline, water-adjacent, and distributed-energy operators from enacted federal legislation (Bill C-8 / CCSPA, S.C. 2026, c. 9), CER regulations, NERC/AESO CIP frameworks, OEB and BCUC orders, CCCS OT/ICS advisories, and NRCan/ISED/CIB funding portals verified as of 2026-12-23.",
+    "Informational context only — not legal, regulatory, safety, or reliability-compliance advice. EyeEh does not certify compliance and is not affiliated with any regulator, system operator, utility, vendor, or funding agency.",
+    "Verify current CCSPA Governor in Council coming-into-force orders, designated-operator notices, provincial CIP effective dates, and program intake windows directly at official primary sources."
+  ],
+  "labels": {
+    "tab_overview": "Overview & 8 Modules",
+    "tab_assessment": "5-Minute Self-Assessment",
+    "tab_vendor": "OT/IT Sign-Off & Vendors",
+    "tab_breach": "OT Incident Playbook & Templates",
+    "tab_funding": "Grid & Energy Funding",
+    "tab_legal": "Legal Matrix & Sources",
+    "exec_heading": "Why Safety, Reliability & Cyber Accountability Stay With the Operator",
+    "myth_label": "The 'Air-Gapped OT' Myth",
+    "modules_heading": "8 Plain-English Energy, Utility & OT Cyber Modules",
+    "translator_heading": "Executive-to-OT/IT Translator",
+    "col_term": "OT / Cyber Term",
+    "col_ask": "Ask Your OT / IT Lead",
+    "col_red_flag": "Red-Flag Answer",
+    "assessment_heading": "5-Minute Utility & OT Readiness Self-Assessment (Browser-Local)",
+    "vendor_a_heading": "Part A — OT/IT Control & Resilience Evidence Checklist",
+    "vendor_b_heading": "Part B — Statutory Roles & CIP-013 / Supply-Chain Clauses",
+    "vendor_c_heading": "Part C — Critical OT & Cloud Vendor Register",
+    "signoff_right_label": "Accountable Officer / VP Operations",
+    "breach_heading": "Safety-First OT / Grid Incident Playbook",
+    "log_heading": "OT & Cyber Incident / Exercise Log (Blank Template)",
+    "log_note": "Log every confirmed or suspected OT/IT cyber incident, anomalous remote login, exposed ICS device discovery, and manual-operation drill internally. Do NOT record active credentials, network IP topologies, exploit details, or unprotected critical-infrastructure schematics in a shared web spreadsheet.",
+    "templates_heading": "Copy-Ready OT Governance Notices, Clauses & Drill Scripts",
+    "funding_heading": "Canadian Energy, Grid & Clean-Tech Support Programs",
+    "decisions_heading": "Verified Statutes, Regulatory Orders & OT Threat Alerts",
+    "sources_heading": "Authoritative Primary Sources Directory"
+  },
+  "executive_brief": {
+    "lead": "Under Canada's newly enacted Bill C-8 (S.C. 2026, c. 9, Royal Assent June 15, 2026 — replacing Bill C-26 which died at the Jan 2025 prorogation), the CER Onshore Pipeline Regulations, NERC CIP / Alberta Reliability Standards, the Ontario Cyber Security Standard, and BCUC Order G-312-25, the licensed utility or pipeline operator — never the SCADA vendor, OEM, or IT contractor — owns public safety, grid reliability, and cyber accountability.",
+    "highlights": [
+      {
+        "id": "bill-c8-ccspa",
+        "stat": "Up to $15M/day",
+        "label": "CCSPA (Bill C-8) Penalty Ceiling",
+        "detail": "Bill C-8 received Royal Assent June 15, 2026 (replacing Bill C-26). Part 2 (Critical Cyber Systems Protection Act) phases in via Governor in Council orders for designated operators (interprovincial pipelines/power lines, nuclear, etc.) with AMPs up to $15M/day for organizations and a s. 17 reporting cap not exceeding 72 hours to CSE plus immediate s. 18 notice to the sector regulator."
+      },
+      {
+        "id": "nerc-cip-1hr",
+        "stat": "1 Hour",
+        "label": "NERC CIP-008 Reportable Incident",
+        "detail": "Bulk Electric System (BES) entities with reportable cyber security incidents must notify E-ISAC (and applicable regional/federal authorities) within 1 hour of determination (attempts by next calendar day)."
+      },
+      {
+        "id": "oeb-iesolighthouse",
+        "stat": "Next Biz Day",
+        "label": "OEB / IESO Lighthouse Reporting",
+        "detail": "Ontario Cyber Security Standard (initial Oct 1, 2024; v3.0 effective Sept 22, 2025; v3.1 Nov 2025) mandates licensed transmitters and distributors to maintain IESO Lighthouse connectivity and report confirmed incidents by end of the next business day."
+      },
+      {
+        "id": "cer-amps",
+        "stat": "$100K/day",
+        "label": "CER Pipeline AMP Maximum",
+        "detail": "Under CER Onshore Pipeline Regulations (SOR/99-294) and AMP Regulations (SOR/2013-138), companies must maintain security management programs (commonly informed by CSA Z246.1) or face administrative penalties up to $100,000 per day per violation."
+      }
+    ],
+    "cloud_emr_myth": "'Our SCADA and substation relays are air-gapped' is almost always false in modern utilities. Corporate billing, smart-metering AMI head-ends, vendor maintenance VPNs, historian replication servers, portable USB laptops, cellular tank gauges, and firmware update downloads routinely bridge IT and OT — and CCCS Alert AL25-016 warns hacktivists actively abuse internet-exposed PLCs, HMIs, and RTUs."
+  },
+  "core_modules": [
+    {
+      "id": "it-ot-segmentation",
+      "number": 1,
+      "title": "IT / OT Segmentation & Eliminating Internet-Exposed ICS",
+      "authority": "CCCS AL25-016 & ITSAP.00.051; NERC CIP-005",
+      "summary": "Physical safety starts by preventing corporate email phishing and public-internet scanners from ever reaching PLCs, RTUs, or HMIs.",
+      "points": [
+        "Zero Direct Internet Exposure: Inventory every PLC, RTU, HMI, relay, automatic tank gauge, and solar/BESS controller; remove direct public-internet routes immediately (CCCS AL25-016, Oct 29, 2025).",
+        "Purdue-Model Zones & Industrial DMZ: Separate enterprise IT (email/ERP) from OT control networks via a strictly firewalled DMZ (Level 3.5) with one-way data diodes or tightly brokered historian replication — never flat switching or bridged dual-homed PCs.",
+        "Electronic Security Perimeters (NERC CIP-005): Document every routable boundary and interactive remote-access path around BES or critical cyber assets, restricting traffic to explicit protocol/port allowlists.",
+        "Default Credentials & Physical Locks: Change 100% of factory default passwords on field controllers and lock substation, pump-station, and control-room cabinets with logged access."
+      ]
+    },
+    {
+      "id": "remote-access-identity",
+      "number": 2,
+      "title": "Remote Maintenance, MFA & Jump-Host Access",
+      "authority": "NERC CIP-004 / CIP-005; CCCS OT Guidance; AESO CIP-004-AB-7",
+      "summary": "Shared vendor VPN accounts and unmanaged field-technician laptops create the #1 lateral bridge from IT into OT.",
+      "points": [
+        "Intermediate System / Jump-Host Architecture: Funnel all remote maintenance (internal or OEM vendor) through hardened, dedicated jump hosts requiring phishing-resistant MFA — never direct VPN access to PLCs or relays.",
+        "Time-Bound Vendor Access: Keep OEM support accounts disabled by default; enable strictly inside approved change tickets with operator oversight and auto-revoke immediately after work finishes.",
+        "Unique Operator IDs & Rapid Revocation: Eliminate shared operator logins across non-safety control functions where feasible, train personnel annually on cyber hygiene (e.g., AESO CIP-004-AB-7 effective Apr 1, 2026), and revoke departing staff/contractor credentials promptly."
+      ]
+    },
+    {
+      "id": "supply-chain-firmware",
+      "number": 3,
+      "title": "Firmware, Supply-Chain Risk & Patch Validation",
+      "authority": "NERC CIP-013; CCSPA (Bill C-8) s. 8–13; IEC 62443",
+      "summary": "Unverified firmware downloads, compromised OEM portals, and unpatched edge VPN gateways expose grids without breaking a single password.",
+      "points": [
+        "CIP-013 Supply-Chain Risk Management Plan: Maintain written vendor risk reviews for software integrity/authenticity, disclosed vulnerabilities, remote access controls, and coordinated incident notification.",
+        "Cryptographic Signature Verification: Verify vendor SHA-256 checksums or digital signatures before loading PLC firmware, relay settings, or HMI software updates.",
+        "Staging Before Production + Compensating Controls: Never auto-patch live protection relays blindly. Test patches in a lab/staging rack during scheduled maintenance windows; where legacy gear cannot patch, wrap it behind strict ACLs, protocol inspection, and physical locks.",
+        "Removable Media Scanning: Ban personal USB drives in OT zones; run scanned, dedicated transfer kiosks with malware scanning and logged custody for field updates."
+      ]
+    },
+    {
+      "id": "backups-manual-ops",
+      "number": 4,
+      "title": "Offline OT Backups & Manual-Operation Drills",
+      "authority": "CCCS OT Ransomware Guidance; NERC CIP-009",
+      "summary": "Unlike office apps, a utility cannot wait a week for cloud recovery while feeders, pipelines, or water pressure stay dark.",
+      "points": [
+        "Gold-Copy Offline Configurations: Store offline, immutable backups of PLC ladder logic, HMI project files, protective-relay settings, RTU configs, historian schemas, and control diagrams completely detached from corporate networks.",
+        "Tested Recovery Plans (CIP-009): Practice rebuilding a spare HMI/workstation from cold backups and document exact restoration steps and spare-hardware inventory.",
+        "Preserve Manual / Safe-Islanding Capability: Regularly rehearse falling back to safe manual operation (local breaker switching, manual valve control, radio dispatch) so ransomware hitting SCADA never forces blind shutdown or unsafe operation."
+      ]
+    },
+    {
+      "id": "asset-inventory-monitoring",
+      "number": 5,
+      "title": "OT Asset Inventory, Passive Monitoring & Forensic Logs",
+      "authority": "CCCS / Joint OT Foundations; OEB OCSF; BCUC CSF 2.0A",
+      "summary": "You cannot defend or report a compromised relay, DER inverter, or RTU you never knew was connected to your network.",
+      "points": [
+        "Complete OT/ICS Asset Inventory: Maintain an offline-accessible taxonomy covering device maker, model, serial, firmware version, network zone, criticality rating, owner, and connected vendor paths.",
+        "Passive OT Visibility Only: Use passive network taps/SPAN ports (never aggressive IT vulnerability scanners that can crash legacy PLCs!) to detect rogue devices, unauthorized Modbus/DNP3 commands, or unexpected outbound beacons.",
+        "Centralized, Time-Synced Logs: Synchronize clocks (authenticated NTP/GPS) across firewalls, jump hosts, historians, and security appliances, shipping logs separately so forensics survive ransomware."
+      ]
+    },
+    {
+      "id": "federal-ccspa-cer",
+      "number": 6,
+      "title": "Federal Frameworks: Bill C-8 / CCSPA & CER Oversight",
+      "authority": "Bill C-8 / S.C. 2026, c. 9; CER OPR (SOR/99-294)",
+      "summary": "Bill C-8 became law on June 15, 2026 — replacing defunct Bill C-26 — with phased obligations coming into force by federal order.",
+      "points": [
+        "Status Check (Dec 2026): Bill C-26 died on the Order Paper at the Jan 2025 prorogation. Successor Bill C-8 received Royal Assent June 15, 2026 (S.C. 2026, c. 9). Part 1 (Telecommunications Act) took effect immediately; Part 2 (CCSPA) applies progressively via Governor in Council orders and regulations naming designated operators.",
+        "CCSPA Core Duties for Designated Operators: Establish a formal Cyber Security Program (within 90 days of designation per Act framework), mitigate supply-chain/third-party risks, maintain records, report material changes, report incidents to CSE within prescribed regulations (not exceeding 72 hours, s. 17), and immediately notify the sector regulator (s. 18).",
+        "CER Onshore Pipeline Regulations (SOR/99-294): Interprovincial/international pipelines already face mandatory management systems and security management programs (commonly benchmarked to CSA Z246.1), CER lifecycle audits, orders, and AMPs up to $100,000/day (SOR/2013-138)."
+      ]
+    },
+    {
+      "id": "provincial-grid-regulators",
+      "number": 7,
+      "title": "Provincial Grid Standards: OEB, AESO, BCUC & Québec",
+      "authority": "OEB OCSS v3.1; AESO ARS-CIP; BCUC G-312-25; NPCC",
+      "summary": "Even utilities outside federal CCSPA designation face binding provincial reliability, maturity, and incident-reporting rules.",
+      "points": [
+        "Ontario (OEB & IESO Lighthouse): The Ontario Cyber Security Standard (initial Oct 1, 2024; v3.0 eff. Sept 22, 2025; v3.1 Nov 2025) under TSC/DSC mandates Ontario Cyber Security Framework maturity tracking, CEO sign-off on independent assessments, IESO Lighthouse participation, and end-of-next-business-day incident reporting.",
+        "Alberta (AESO & AUC): Alberta Reliability Standards (ARS-CIP) adapt NERC CIP for the Alberta Interconnected Electric System (e.g., CIP-004-AB-7 and CIP-011-AB-3 effective Apr 1, 2026) under AESO monitoring and AUC approval.",
+        "British Columbia (BCUC): Order G-312-25 (Dec 22, 2025) finalized the permanent Cybersecurity Framework for Public Utilities 2.0A aligned to NIST CSF 2.0 — requiring scalable programs, annual declarations, and serious-incident reporting alongside BES mandatory reliability standards.",
+        "Québec & Northeast Grid (Hydro-Québec / NPCC / Régie de l'énergie): Bulk transmission interfaces with NPCC regional reliability criteria and NERC CIP standards while provincial tariff/public-interest oversight sits with the Régie de l'énergie."
+      ]
+    },
+    {
+      "id": "safety-first-escalation",
+      "number": 8,
+      "title": "Safety-First OT Incident Escalation & Reporting",
+      "authority": "NERC CIP-008; CCSPA s. 17–18; OEB v3.1; BCUC 2.0A; CCCS",
+      "summary": "In OT cyber incidents, physical safety and safe grid stability ALWAYS override IT containment reflexes — never blindly yank control power.",
+      "points": [
+        "Safety & Process Integrity First: Engage the Control Room Lead / Operations Supervisor before disconnecting any RTU, relay, SCADA server, or historian. Switch affected loops to safe manual/local control before isolating compromised links.",
+        "Preserve Volatile & Boundary Logs: Capture firewall, jump-host, VPN, and historian logs before rebuilding any workstation; restrict incident briefings off potentially compromised corporate email.",
+        "Multi-Clock Mandatory Reporting: Check overlapping timers immediately — NERC CIP-008 (1 hour to E-ISAC for reportable BES incidents; next day for attempts), OEB/IESO Lighthouse (end of next business day), CCSPA (once designated: <= 72 hours to CSE + immediate sector regulator notice), BCUC / CER / provincial regulators, and voluntary CCCS My Cyber Portal (1-833-CYBER-88).",
+        "Customer Privacy Overlap: If smart-meter, billing, or customer portal data containing personal info is exposed, run PIPEDA / Québec Law 25 / AB PIPA breach assessment in parallel."
+      ]
+    }
+  ],
+  "translator": [
+    {
+      "jargon": "Purdue Model / Industrial DMZ (Level 3.5)",
+      "plain_english": "Putting a guarded airlock room between office email/internet computers and the machines controlling power, gas, or water.",
+      "ask_it": "Show me our current network diagram proving zero corporate PCs or vendor laptops can talk directly to a PLC, RTU, or relay without passing through our DMZ.",
+      "red_flag": "Our substations are on a different IP range, so the main switch keeps them separate."
+    },
+    {
+      "jargon": "Interactive Remote Access via Jump Host",
+      "plain_english": "Forcing technicians and OEM vendors into one locked, MFA-guarded check-in computer before touching control gear — with access turned off afterward.",
+      "ask_it": "Are all OEM maintenance accounts disabled by default, logged per session, and routed through an MFA jump host?",
+      "red_flag": "The relay vendor keeps an always-on cellular modem plugged straight into the rack."
+    },
+    {
+      "jargon": "Passive OT Monitoring (No Active Scans)",
+      "plain_english": "Silently listening to control-network traffic for weird commands or rogue gear — without poking fragile legacy hardware.",
+      "ask_it": "Do we passively watch OT links for unauthorized devices or unexpected outbound internet calls, and do we block IT vulnerability scanners from OT VLANs?",
+      "red_flag": "We run the same IT scanner across the plant floor every Sunday night."
+    },
+    {
+      "jargon": "Firmware Signature & Supply-Chain Plan (CIP-013)",
+      "plain_english": "Checking vendor digital seals before installing updates so tampered software or bad parts cannot sneak into critical gear.",
+      "ask_it": "Do we verify SHA-256 hashes/signatures on every PLC/relay update and require vendors to notify us rapidly of vulnerabilities or breaches?",
+      "red_flag": "Technicians grab the newest driver file off a forum or email attachment."
+    },
+    {
+      "jargon": "Offline Gold-Copy OT Backups",
+      "plain_english": "Unplugged, verified copies of every controller program, relay setting, and control diagram so you can rebuild after ransomware.",
+      "ask_it": "When did we last confirm offline, un-erasable copies of every PLC/RTU/relay config and test restoring one onto spare hardware?",
+      "red_flag": "The only working ladder logic lives inside the plant PC and one technician's laptop."
+    },
+    {
+      "jargon": "Safe Manual Fallback (Islanding / Local Control)",
+      "plain_english": "Being able to keep essential power, gas, or water running safely by hand if computers and SCADA screens go dark.",
+      "ask_it": "When did operations last run a tabletop drill simulating total loss of SCADA, email, and VoIP phones simultaneously?",
+      "red_flag": "Everything is automated now — nobody remembers the manual operating procedure."
+    }
+  ],
+  "self_assessment": {
+    "intro": "Mark 'Yes' only when you have current, documented evidence (diagrams, logs, or signed reports). Treat 'Unsure' as 'No'. All scoring executes locally inside your browser — zero topology or posture data leaves your device.",
+    "tiers": [
+      {
+        "tier": 1,
+        "label": "Tier 1: Immediate Safety & Exposed-ICS Blockers",
+        "timeline": "Remediate within 7 days with Operations & OT Lead",
+        "exposure": "Direct risk of hacktivist tampering (CCCS AL25-016), ransomware crossing IT into OT, or loss of control visibility affecting public safety and grid/pipeline reliability."
+      },
+      {
+        "tier": 2,
+        "label": "Tier 2: Statutory, Grid & Supply-Chain Governance",
+        "timeline": "Remediate within 30 days with Accountable Officer",
+        "exposure": "Non-compliance risk under NERC/ARS CIP, OEB OCSS v3.1, BCUC Order G-312-25, CER OPR ($100K/day AMP), and incoming Bill C-8 / CCSPA designation (up to $15M/day)."
+      },
+      {
+        "tier": 3,
+        "label": "Tier 3: Resilience Drills, Telemetry & Privacy Overlap",
+        "timeline": "Standardize within 30–60 days across facilities",
+        "exposure": "Prolonged outage recovery from missing gold-copy configs, unpracticed manual fallback, missed 1-hour/next-day reporting clocks, or unreported customer AMI/billing breaches."
+      }
+    ],
+    "questions": [
+      {
+        "id": "q1",
+        "number": 1,
+        "tier": 1,
+        "title": "Zero Internet-Exposed PLCs, RTUs, HMIs or Tank Gauges",
+        "question": "Have you verified via current asset inventory and external scanning that zero PLCs, RTUs, HMIs, relays, DER controllers, or tank gauges are directly accessible from the public internet?",
+        "why": "CCCS Alert AL25-016 (Oct 2025) warns hacktivists actively exploit internet-exposed ICS devices at energy, water, and gas operators.",
+        "action": "Run authorized external exposure verification, disconnect unnecessary internet links immediately, and eliminate default passwords."
+      },
+      {
+        "id": "q2",
+        "number": 2,
+        "tier": 1,
+        "title": "IT / OT Firewalled DMZ Segmentation",
+        "question": "Are corporate IT networks (email, ERP, billing, guest Wi-Fi) strictly separated from OT control networks via a firewalled DMZ with zero flat routing or bridged dual-NIC workstations?",
+        "why": "Ransomware almost always enters via phishing on corporate IT and pivots laterally into flat OT networks.",
+        "action": "Enforce Purdue-model Level 3.5 DMZ segmentation and remove any direct IT-to-PLC routes or shadow cellular modems."
+      },
+      {
+        "id": "q3",
+        "number": 3,
+        "tier": 1,
+        "title": "MFA Jump Host & Disabled-by-Default Vendor Access",
+        "question": "Does 100% of remote OT maintenance (staff and OEM vendors) pass through an MFA-protected jump host with accounts disabled until an approved ticket opens?",
+        "why": "Compromised vendor credentials and always-on remote modems bypass perimeter firewalls (NERC CIP-005).",
+        "action": "Disable standing vendor remote accounts, deploy session-recorded MFA jump hosts, and lock down physical cabinet keys."
+      },
+      {
+        "id": "q4",
+        "number": 4,
+        "tier": 1,
+        "title": "Offline Gold-Copy OT Backups & USB Control",
+        "question": "Do you hold offline, immutable backups of PLC logic, HMI screens, relay settings, and control diagrams, plus scanned/dedicated USB transfer kiosks barring personal sticks?",
+        "why": "Ransomware wipes online servers and synced backups; infected USB sticks bridge air-gaps (CCCS OT Guidance; CIP-009).",
+        "action": "Verify offline backup currency, test cold restoration on spare gear, and restrict removable media strictly to scanned kiosks."
+      },
+      {
+        "id": "q5",
+        "number": 5,
+        "tier": 2,
+        "title": "Supply-Chain Security & Verified Firmware (CIP-013)",
+        "question": "Do you maintain a written supply-chain risk plan covering OEM vendor vetting, cryptographic verification of firmware/patches, staged lab testing, and vendor breach-notice clauses?",
+        "why": "Required under NERC CIP-013 for applicable BES assets and core to Bill C-8 / CCSPA third-party risk mandates.",
+        "action": "Verify checksums/signatures on every OT update and add CIP-013/vulnerability-disclosure terms to procurement renewals."
+      },
+      {
+        "id": "q6",
+        "number": 6,
+        "tier": 2,
+        "title": "Current Offline OT/ICS Asset Inventory",
+        "question": "Is there an up-to-date, offline-accessible asset register listing every OT device's maker, model, firmware version, zone, owner, and vendor connectivity path?",
+        "why": "Baseline prerequisite for CCCS/joint OT foundations, OEB OCSF, BCUC CSF 2.0A, and CCSPA readiness.",
+        "action": "Consolidate field spreadsheets with passive OT discovery into a single protected, offline-printed inventory."
+      },
+      {
+        "id": "q7",
+        "number": 7,
+        "tier": 2,
+        "title": "Passive OT Monitoring & Time-Synced External Logs",
+        "question": "Are OT segments monitored passively (zero aggressive active scanning on legacy PLCs) with NTP/GPS time-synced firewall, jump-host, and historian logs stored separately?",
+        "why": "Aggressive IT scanners can trip relays; separate logs establish exact compromise timelines during regulator inquiries.",
+        "action": "Verify scanner exclusions on OT VLANs and send critical perimeter/jump-host logs to tamper-resistant storage."
+      },
+      {
+        "id": "q8",
+        "number": 8,
+        "tier": 2,
+        "title": "Regulator Mapping (Bill C-8/CCSPA, CER, OEB, AESO, BCUC)",
+        "question": "Has executive leadership formally mapped which federal and provincial mandates apply (Bill C-8/CCSPA potential designation, CER OPR, NERC/ARS CIP, OEB OCSS v3.1 / IESO Lighthouse, BCUC G-312-25) with annual CEO/executive attestation?",
+        "why": "Overlapping federal and provincial frameworks enforce distinct assessment cycles, CEO sign-offs, and penalty ceilings.",
+        "action": "Document an applicability matrix and assign named executive ownership for annual attestations."
+      },
+      {
+        "id": "q9",
+        "number": 9,
+        "tier": 3,
+        "title": "Manual Fallback & Out-of-Band Comms Drills",
+        "question": "Has the operator run a tabletop or live drill within the past 12 months confirming safe manual operation and backup radio/out-of-band phone dispatch if SCADA and corporate IT go offline?",
+        "why": "Preserving safe manual operations is explicitly prioritized by CCCS OT ransomware guidance.",
+        "action": "Schedule a 90-minute cross-team OT/IT/safety tabletop exercise and log corrective actions."
+      },
+      {
+        "id": "q10",
+        "number": 10,
+        "tier": 3,
+        "title": "Safety-First Reporting Clocks & Customer Privacy Overlap",
+        "question": "Is a printed emergency escalation sheet posted in every control room listing 1-hour (CIP-008), next-business-day (IESO Lighthouse), <= 72-hour (CCSPA), CER/BCUC, CCCS (1-833-CYBER-88), and PIPEDA/Law 25 customer-data contacts?",
+        "why": "Missed reporting windows compound enforcement exposure during high-stress outages; billing/AMI leaks trigger privacy laws too.",
+        "action": "Post printed laminated escalation cards in control rooms with backup satellite/cellular phone numbers."
+      }
+    ]
+  },
+  "vendor_audit": {
+    "intro": "Require OT integrators, OEM SCADA/relay vendors, AMI/cloud providers, and IT MSPs to supply verifiable technical evidence and accept supply-chain contract obligations before connecting to production assets.",
+    "infrastructure_items": [
+      {
+        "id": "inf1",
+        "area": "1. Zero Public-Internet Exposure",
+        "requirement": "Zero PLCs, RTUs, HMIs, relays, DER gateways, or tank gauges exposed directly on public IPs (CCCS AL25-016).",
+        "evidence": "External IP/NAT audit sheet signed by network lead verifying zero direct inbound ICS ports.",
+        "red_flag": "Field techs put the HMI on port forwarding so they can check pressure from home."
+      },
+      {
+        "id": "inf2",
+        "area": "2. Industrial DMZ / Zone Boundaries",
+        "requirement": "Strict firewall rules between corporate IT (Level 4) and OT (Levels 0–3) via DMZ (Level 3.5); zero bridged dual-NIC PCs or unauthorized cellular modems.",
+        "evidence": "Current zone/conduit diagram plus exported firewall deny-by-default rule snapshot.",
+        "red_flag": "Corporate laptops connect to the substation switch during troubleshooting."
+      },
+      {
+        "id": "inf3",
+        "area": "3. MFA Jump Host & Time-Bound Access",
+        "requirement": "All interactive remote access flows via hardened MFA jump hosts; OEM accounts disabled until ticketed approval and session-recorded.",
+        "evidence": "Jump-host config screenshot showing disabled standing vendor accounts and MFA enforced.",
+        "red_flag": "The vendor has a shared permanent VPN login for all 12 of their field techs."
+      },
+      {
+        "id": "inf4",
+        "area": "4. Default Credentials & Physical Cabinet Locks",
+        "requirement": "100% of factory default OT passwords replaced; substation, pump, and control cabinets locked with key/badge logs.",
+        "evidence": "Signed field-walkdown checklist and physical access log sample.",
+        "red_flag": "Default passwords are written on masking tape inside unlocked cabinets."
+      },
+      {
+        "id": "inf5",
+        "area": "5. Firmware Authenticity & Staged Patching",
+        "requirement": "Vendor SHA-256/signature verification for every firmware/software package; staging test rack before production deployment (CIP-013).",
+        "evidence": "Sample completed change ticket showing signature check and staging validation.",
+        "red_flag": "Updates install straight off a vendor email link during peak load."
+      },
+      {
+        "id": "inf6",
+        "area": "6. Offline Gold-Copy Backups",
+        "requirement": "Detached, immutable backups of PLC logic, HMI projects, relay settings, historian schemas, and control diagrams with tested restores (CIP-009).",
+        "evidence": "Offline storage custody log plus date and result of last restoration drill.",
+        "red_flag": "The latest relay settings live only on a single service laptop."
+      },
+      {
+        "id": "inf7",
+        "area": "7. USB / Portable Media Kiosks",
+        "requirement": "Personal USB drives barred in OT zones; scanned transfer kiosks required with dual-engine malware check and custody logging.",
+        "evidence": "Endpoint USB-block policy output and transfer-kiosk scan log sample.",
+        "red_flag": "Contractors carry the same USB stick between client sites."
+      },
+      {
+        "id": "inf8",
+        "area": "8. Passive Monitoring & Separate Logs",
+        "requirement": "Passive OT monitoring active (aggressive IT scanners excluded from OT); NTP/GPS-synced logs shipped to separate retention store.",
+        "evidence": "Scanner exclusion list, time-sync status, and external log retention period.",
+        "red_flag": "Firewall logs overwrite every 72 hours on the firewall itself."
+      },
+      {
+        "id": "inf9",
+        "area": "9. Offboarding & Legacy Decommissioning",
+        "requirement": "Same-day revocation of departing staff/contractor credentials and certified wiping/destruction of retired RTUs, HMIs, laptops, and media.",
+        "evidence": "Offboarding checklist record and hardware sanitization/destruction certificate.",
+        "red_flag": "Retired substations keep old default passwords live on decommissioned hardware."
+      }
+    ],
+    "roles": [
+      {
+        "role": "Owner / Accountable Operator",
+        "cite": "Bill C-8 / CCSPA (S.C. 2026, c. 9); CER OPR; NERC CIP",
+        "desc": "The licensed utility, generator, transmitter, distributor, or pipeline operator holds non-delegable legal responsibility for safety, cyber security programs, reliability, and statutory incident reporting."
+      },
+      {
+        "role": "OT / SCADA / OEM System Vendor",
+        "cite": "NERC CIP-013; IEC 62443-2-4 / 3-3",
+        "desc": "Suppliers of control hardware, firmware, protection relays, AMI head-ends, DER inverters, and maintenance tools must deliver verifiable integrity checks, vulnerability disclosures, and rapid incident notice."
+      },
+      {
+        "role": "Managed Security / IT / Cloud Integrator",
+        "cite": "PIPEDA / Law 25 (customer data); CCSPA Third-Party Risk",
+        "desc": "MSPs, historian cloud hosts, and SOC providers supporting converged IT/OT or customer AMI/billing portals must operate strictly under least-privilege, MFA jump-host, and breach-notice terms."
+      }
+    ],
+    "contract_clauses": [
+      "Vendor Cyber Incident Notification (CIP-013): Requires vendor notification of confirmed/suspected compromises affecting supplied software, firmware, or remote tools rapidly enough to satisfy operator 1-hour / next-day / <= 72-hour regulatory clocks.",
+      "Software & Firmware Integrity / SBOM: Requires cryptographic hashes/signatures, trusted distribution channels, and Software Bill of Materials (SBOM) disclosure where available for critical components.",
+      "Vulnerability & Coordinated Disclosure: Mandates timely notification of disclosed vulnerabilities and vendor-validated mitigation guidance or compensating controls for legacy non-patchable devices.",
+      "Managed Remote Access & Revocation: Prohibits undocumented backdoors or standing modems; requires MFA jump-host routing, named technician IDs, session recording, and immediate access revocation on request.",
+      "Personnel Vetting & Subcontractor Flow-Down: Requires background-check parity (where CIP-004 applies), written confidentiality, and advance disclosure before delegating support to foreign or third-party subcontractors.",
+      "Decommissioning & Return of Control Artifacts: Guarantees delivery of all editable PLC/HMI/relay configs, schemas, and logs without lock-in, plus certified wiping of vendor-held backups at contract end."
+    ],
+    "vendor_register": [
+      "SCADA / DCS / EMS / DMS Software & OEM Platform Vendor",
+      "Protection Relay, PLC, RTU & Substation Automation Suppliers",
+      "Smart-Metering (AMI), DER Inverter & Demand-Response Cloud Platforms",
+      "OT System Integrators & Field Maintenance Contractors",
+      "Corporate IT MSP, M365/Google Cloud & Backup Vault Provider",
+      "Network Firewall, Cellular Modem & Remote Jump-Host Vendors",
+      "Managed SOC / Threat-Monitoring & Passive OT Sensor Provider"
+    ]
+  },
+  "breach_playbook": {
+    "posting_note": "Print, laminate, and post inside every control room, dispatch centre, and backup radio desk — WITH offline phone numbers that work when corporate VoIP, Teams, and email are down. Physical safety ALWAYS comes first.",
+    "escalation_fields": [
+      "Control Room Lead / On-Call Operations Supervisor (Safety First)",
+      "Cyber & OT Incident Commander / Accountable Officer",
+      "Sector Regulator & System Operator Desk (IESO Lighthouse / E-ISAC / CER / BCUC / AESO)",
+      "CCCS (1-833-CYBER-88 / My Cyber Portal) & 24/7 Cyber Insurer / Breach Counsel"
+    ],
+    "steps": [
+      {
+        "number": 1,
+        "title": "Protect Human Safety & Grid/Pipeline Stability (Minutes 0–30)",
+        "actions": [
+          "Do NOT blindly reboot or yank power from live SCADA servers, PLCs, or relays before Operations confirms safe local/manual state.",
+          "Switch affected substations, valves, pumps, or feeders to safe manual/local operation per approved emergency procedures, using backup radio/out-of-band comms if VoIP/email are impacted.",
+          "Sever compromised IT-to-OT links, disable remote vendor jump-host accounts, and drop exposed public-internet routes once Operations approves safe isolation."
+        ]
+      },
+      {
+        "number": 2,
+        "title": "Preserve Forensics & Switch Out-of-Band (Minutes 30–60)",
+        "actions": [
+          "Stop corporate-email discussions of incident details; move triage to an approved out-of-band bridge/phone tree.",
+          "Preserve volatile evidence, firewall/DMZ logs, jump-host session recordings, historian entries, and suspicious firmware/USB artifacts — do NOT wipe or reimage compromised hosts.",
+          "Engage cyber insurer hotline and breach counsel early before issuing external statements or considering any extortion demand."
+        ]
+      },
+      {
+        "number": 3,
+        "title": "Execute Overlapping Regulatory Reporting Clocks",
+        "actions": [
+          "NERC / ARS CIP-008 (BES assets): Reportable Cyber Security Incident -> E-ISAC (and applicable authorities) within 1 HOUR of determination; attempts -> end of next calendar day.",
+          "Ontario (OEB OCSS v3.0/v3.1): Confirmed cyber security incidents -> IESO Lighthouse by END OF NEXT BUSINESS DAY.",
+          "Federal CCSPA (Bill C-8, once designated by order): Cyber security incident -> CSE within prescribed period (<= 72 HOURS, s. 17) + IMMEDIATE notice and copy to primary sector regulator (s. 18).",
+          "Other Authorities: Notify CER (pipelines), BCUC (serious incidents under Framework 2.0A), AESO/AUC, municipal/provincial emergency offices, and CCCS (1-833-CYBER-88 / contact@cyber.gc.ca / My Cyber Portal). Check PIPEDA / Law 25 / AB PIPA if customer billing/AMI personal data was exposed."
+        ]
+      },
+      {
+        "number": 4,
+        "title": "Verified Clean Recovery & Post-Incident Lessons",
+        "actions": [
+          "Rebuild compromised HMIs/servers strictly from offline gold-copy configs verified by SHA-256 signature and malware scan — confirm attacker persistence is eradicated before re-enabling DMZ links.",
+          "Rotate all OT/IT passwords, SSH/VPN keys, and vendor jump-host credentials; inspect cabinet physical logs for tampering.",
+          "Update CIP-013 vendor risk registers, run a formal lessons-learned review with Operations, and re-brief crews on updated manual-fallback procedures."
+        ]
+      }
+    ],
+    "march1_note": "Keep this incident and drill log offline / access-restricted (paper binder + encrypted internal vault). Track exercises, exposed-device remediations, and reportable incidents for regulator audits (e.g., OEB annual assessment, BCUC annual declaration, CER management-system audit, CIP-008 evidence). NEVER write live passwords, IP maps, or exploit details in this sheet.",
+    "march1_columns": [
+      "Date / Time (UTC & Local)",
+      "Site / Zone & Event Type (OT / IT / Exposure / Drill)",
+      "Safety & Manual Fallback Status",
+      "Isolation & Evidence Preserved",
+      "CIP-008 / IESO / CCSPA / CER / BCUC Clock Check",
+      "Customer Privacy Overlap (PIPEDA / Law 25 / AB PIPA)",
+      "Follow-Up Action & Owner"
+    ]
+  },
+  "templates": [
+    {
+      "id": "tpl-eu-cip013",
+      "code": "Template EU-1",
+      "title": "OT / SCADA Vendor Supply-Chain Addendum Clause (CIP-013 Aligned)",
+      "usage": "Attach to RFPs, POs, and renewal agreements for SCADA/DCS/EMS software, relays, PLCs, RTUs, DER gateways, AMI head-ends, and OT support contractors.",
+      "text": "CYBER SECURITY & SUPPLY-CHAIN ADDENDUM — [UTILITY / OPERATOR NAME]\n\n1. Incident Notification: Vendor shall notify [Operator Cyber Desk — 24/7 Phone & Email] immediately — and no later than [12 / 24] hours after confirming or reasonably suspecting — any cyber security incident, malware, compromised update portal, or unauthorized access affecting supplied software, firmware, hardware, or remote support tooling, so Operator can meet statutory reporting clocks (incl. NERC CIP-008, OEB/IESO, BCUC, CER, or CCSPA once designated).\n2. Integrity & Authenticity: Vendor shall distribute firmware, patches, and software exclusively through authenticated channels with published SHA-256 checksums or digital signatures, and shall provide Software Bill of Materials (SBOM) documentation upon reasonable request.\n3. Vulnerability Disclosure: Vendor shall disclose known critical/high vulnerabilities affecting supplied assets promptly, together with verified patches or compensating mitigations suitable for legacy/OT staging environments.\n4. Remote Access Controls: Vendor shall maintain zero undocumented backdoors, default credentials, or standing cellular modems. Any approved remote maintenance shall use Operator's MFA-protected jump host with unique named accounts, session recording, and immediate revocation upon ticket closure.\n5. Subcontractor Transparency: Vendor shall disclose third-party subcontractors and hosting regions supporting critical assets and bind all personnel to equivalent confidentiality and cyber controls."
+    },
+    {
+      "id": "tpl-eu-escalation",
+      "code": "Template EU-2",
+      "title": "Control-Room Laminated Escalation Card (Offline-Ready)",
+      "usage": "Fill in real local numbers, print, laminate, and mount beside every SCADA console, substation office phone, and emergency radio kit.",
+      "text": "CONTROL ROOM CYBER INCIDENT CARD — [SITE / UTILITY NAME]\n\nRULE 1: SAFETY & STABLE OPERATION FIRST. Do NOT yank power or reboot live SCADA/relay servers until Operations confirms safe manual/local state.\n\nSTEP 1 — CALL OPERATIONS LEAD: [Name / 24/7 Cell & Radio Channel]\nSTEP 2 — CALL CYBER INCIDENT COMMANDER: [Name / 24/7 Cell — NO EMAIL]\nSTEP 3 — ISOLATE (ONLY WITH OPS APPROVAL): Unplug IT-to-OT bridge / disable vendor jump host. Do NOT wipe machines.\nSTEP 4 — PRESERVE: Save firewall, jump-host, VPN, and historian logs. Write down UTC timestamp of first anomaly.\nSTEP 5 — CHECK REPORTING CLOCKS (with Legal / Compliance):\n  - NERC / ARS CIP-008 Reportable BES Incident -> E-ISAC: WITHIN 1 HOUR (attempts: next calendar day)\n  - Ontario OEB / IESO Lighthouse -> Confirmed incident: END OF NEXT BUSINESS DAY\n  - Federal CCSPA (if designated under Bill C-8) -> CSE <= 72 HOURS (s. 17) + immediate regulator notice (s. 18)\n  - CER (pipelines) / BCUC (2.0A) / AESO / Provincial Regulator: [Applicable Desk #]\n  - CCCS (voluntary / national coordination): 1-833-CYBER-88 | contact@cyber.gc.ca | My Cyber Portal\n  - Cyber Insurer 24/7 Hotline & Breach Counsel: [Hotline # / Policy #]"
+    },
+    {
+      "id": "tpl-eu-maintenance",
+      "code": "Template EU-3",
+      "title": "Authorized OT Remote-Access & USB Transfer Ticket",
+      "usage": "Require before enabling any OEM vendor remote session or inserting media into an OT workstation.",
+      "text": "OT MAINTENANCE & ACCESS AUTHORIZATION TICKET — [UTILITY / SITE]\n\nTicket #: ______________   Change Window (UTC): ____________ to ____________\nAsset(s) / Zone (Purdue Level): _____________________________________________\nNamed Technician & Company (no shared IDs): _________________________________\nPurpose / Work Scope: _______________________________________________________\nFirmware/File SHA-256 Verified Against Official Source?   [ ] Yes  [ ] N/A\nStaging / Lab Validation Completed (or Compensating Control)? [ ] Yes  [ ] N/A\nUSB Scanned on Dedicated Transfer Kiosk (Scan Log #)?       [ ] Yes  [ ] N/A\nManual Fallback Confirmed Ready Prior to Change?            [ ] Yes\nOperations Approval Signature & Time: _______________________________________\nAccess Auto-Revoked & Session Log Archived At: ____________   By: ___________"
+    },
+    {
+      "id": "tpl-eu-drill",
+      "code": "Template EU-4",
+      "title": "90-Minute Manual-Fallback & IT/OT Tabletop Exercise Script",
+      "usage": "Run annually with Operations, OT, IT, Communications, Legal, and Safety leads. Aligned with CCCS OT ransomware guidance.",
+      "text": "TABLETOP SCENARIO: SIMULTANEOUS CORPORATE RANSOMWARE & EXPOSED-HMI ALERT\n\nInject 1 (T+0 min): Corporate staff report locked Windows screens and ransom notes; VoIP phones and Microsoft 365 fail simultaneously.\n  -> Questions: Who calls Operations via backup radio/cell? How do we verify whether DMZ firewalls and historian links are intact?\nInject 2 (T+20 min): Dispatch notices an unscheduled remote session attempt on an OT jump host tied to an OEM vendor account.\n  -> Questions: Who disables the vendor account? Can operators confirm local breaker/valve safety before isolating the DMZ?\nInject 3 (T+40 min): Compliance flags potential exposure of a legacy cellular tank gauge and asks whether billing/AMI customer data was encrypted.\n  -> Questions: Which reporting clocks start right now (1-hr CIP-008, next-business-day IESO, <= 72-hr CCSPA if designated, PIPEDA/Law 25)?\nInject 4 (T+65 min): IT reports corporate Active Directory is down for 72+ hours.\n  -> Questions: Where are our offline gold-copy PLC/relay configs, printed escalation sheets, and spare laptops? How do crews run safely manually for 72 hours?\n\nDebrief Output (Record Owner & Due Date): 3 technical fixes, 2 procedural gaps, 1 vendor contract update."
+    }
+  ],
+  "funding": {
+    "mode": "programs",
+    "as_of": "2026-12-23",
+    "attribution": {
+      "title": "Official Canadian Energy, Grid & Clean-Tech Support Programs",
+      "author": "EyeEh Primary-Source Directory",
+      "author_url": "https://ised-isde.canada.ca/site/ised/en",
+      "note": "Program directory only — EyeEh does not report fabricated grant totals or utility award figures. Stream availability (including NRCan SREPs intakes) opens and closes periodically; verify live eligibility, project caps, and deadlines directly with each agency."
+    },
+    "summary": {
+      "programs_total": 6,
+      "policies_count": 3,
+      "opportunities_count": 4,
+      "sources_count": 16
+    },
+    "policies": [
+      {
+        "id": "POL-EU-EIP",
+        "name": "NRCan Energy Innovation Program (EIP)",
+        "date": "2026-12-23",
+        "description": "Federal clean-energy RD&D portfolio supporting smart grids, energy storage, modernization, and grid-resilience innovation projects across periodic thematic calls.",
+        "note": "Check individual EIP call status — calls open on scheduled windows rather than continuous intake.",
+        "url": "https://natural-resources.canada.ca/science-and-data/funding-partnerships/funding-opportunities/funding-grants-incentives/energy-innovation-program/18876"
+      },
+      {
+        "id": "POL-EU-SREPS",
+        "name": "Smart Renewables and Electrification Pathways (SREPs)",
+        "date": "2026-12-23",
+        "description": "Multi-year federal grid-modernization, renewable generation, storage, transmission/distribution, and Indigenous-led clean-energy program.",
+        "note": "Streams periodically pause new project intake while approved projects execute — confirm current intake window on NRCan's page.",
+        "url": "https://natural-resources.canada.ca/climate-change/green-infrastructure-programs/smart-renewables-electrification-pathways/23566"
+      },
+      {
+        "id": "POL-EU-SRF",
+        "name": "Strategic Response Fund (SRF) — Transition from SIF",
+        "date": "2026-12-23",
+        "description": "Realigned federal industrial support mechanism (evolving from the Strategic Innovation Fund) supporting domestic supply-chain resilience, critical grid-component manufacturing, and clean industrial scaling.",
+        "note": "Large-scale industrial projects only; consult ISED directly before preparing applications.",
+        "url": "https://ised-isde.canada.ca/site/ised/en/programs-and-initiatives/strategic-response-fund"
+      }
+    ],
+    "opportunities": [
+      {
+        "id": "OPP-EU-SREPS",
+        "program_id": "PROG-EU-SREPS",
+        "program_name": "NRCan SREPs",
+        "name": "Smart Renewables & Electrification Pathways — Grid & Indigenous Streams",
+        "status": "Verify active intake window directly",
+        "soi": null,
+        "deadline": "Periodic calls / stream-dependent",
+        "amount_range": null,
+        "terms": "Supports renewable generation, storage, grid modernization, and Indigenous-led clean-energy capacity.",
+        "checked": "2026-12-23 (checked)",
+        "action": "Confirm whether the relevant utility or Indigenous-led stream is accepting applications before budgeting.",
+        "source": {
+          "label": "NRCan SREPs Program Page",
+          "url": "https://natural-resources.canada.ca/climate-change/green-infrastructure-programs/smart-renewables-electrification-pathways/23566",
+          "kind": "Program guidance"
+        }
+      },
+      {
+        "id": "OPP-EU-EIP",
+        "program_id": "PROG-EU-EIP",
+        "program_name": "NRCan Energy Innovation Program",
+        "name": "EIP — Smart Grids & Clean-Energy RD&D Calls",
+        "status": "Call-based intake; monitor announcements",
+        "soi": null,
+        "deadline": "Varies by published call",
+        "amount_range": null,
+        "terms": "Research, development, and demonstration projects advancing Canadian clean-energy reliability and grid tech.",
+        "checked": "2026-12-23 (checked)",
+        "action": "Monitor NRCan funding announcements for next grid/cyber-resilience call.",
+        "source": {
+          "label": "NRCan Energy Innovation Program",
+          "url": "https://natural-resources.canada.ca/science-and-data/funding-partnerships/funding-opportunities/funding-grants-incentives/energy-innovation-program/18876",
+          "kind": "Program guidance"
+        }
+      },
+      {
+        "id": "OPP-EU-CIB",
+        "program_id": "PROG-EU-CIB",
+        "program_name": "Canada Infrastructure Bank",
+        "name": "CIB Clean Power — Utility-Scale Grid, Storage & Interties",
+        "status": "Project-inquiry pathway (financing, not grants)",
+        "soi": null,
+        "deadline": "Ongoing consultation",
+        "amount_range": null,
+        "terms": "Long-term debt/equity infrastructure financing with public and private partners for clean power and transmission.",
+        "checked": "2026-12-23 (checked)",
+        "action": "Engage CIB's Clean Power sector team for revenue-generating grid or storage projects.",
+        "source": {
+          "label": "CIB Clean Power Sector",
+          "url": "https://cib-bic.ca/en/sectors/clean-energy/",
+          "kind": "Financing portal"
+        }
+      },
+      {
+        "id": "OPP-EU-IRAP",
+        "program_id": "PROG-EU-IRAP",
+        "program_name": "NRC IRAP",
+        "name": "NRC IRAP — OT Cyber & Grid-Software SME R&D",
+        "status": "Advisor-led intake",
+        "soi": null,
+        "deadline": "Contact NRC IRAP prior to project start",
+        "amount_range": null,
+        "terms": "Eligible technical R&D for Canadian SMEs building novel energy, DER, or OT security products.",
+        "checked": "2026-12-23 (checked)",
+        "action": "Confirm eligibility with an NRC Industrial Technology Advisor.",
+        "source": {
+          "label": "NRC Industrial Research Assistance Program",
+          "url": "https://nrc.canada.ca/en/support-technology-innovation/nrc-industrial-research-assistance-program",
+          "kind": "Program guidance"
+        }
+      }
+    ],
+    "programs": [
+      {
+        "id": "PROG-EU-EIP",
+        "name": "Energy Innovation Program (EIP)",
+        "agency": "Natural Resources Canada (NRCan)",
+        "focus": "Clean-energy RD&D including smart grids, storage, modernization, and reliability innovation.",
+        "terms": "Call-specific eligibility and cost-sharing rules; verify active intakes directly.",
+        "url": "https://natural-resources.canada.ca/science-and-data/funding-partnerships/funding-opportunities/funding-grants-incentives/energy-innovation-program/18876"
+      },
+      {
+        "id": "PROG-EU-SREPS",
+        "name": "Smart Renewables and Electrification Pathways (SREPs)",
+        "agency": "Natural Resources Canada (NRCan)",
+        "focus": "Renewable deployment, electricity storage, transmission/distribution modernization, and Indigenous-led clean-energy projects.",
+        "terms": "Stream intakes open and close periodically; confirm status before applying.",
+        "url": "https://natural-resources.canada.ca/climate-change/green-infrastructure-programs/smart-renewables-electrification-pathways/23566"
+      },
+      {
+        "id": "PROG-EU-SRF",
+        "name": "Strategic Response Fund (SRF) / SIF Portal",
+        "agency": "ISED",
+        "focus": "Major industrial investments including domestic grid hardware, transformer manufacturing, and clean-energy supply chains.",
+        "terms": "Transitioned from SIF; large-project eligibility and ministerial review apply.",
+        "url": "https://ised-isde.canada.ca/site/ised/en/programs-and-initiatives/strategic-response-fund"
+      },
+      {
+        "id": "PROG-EU-CIB",
+        "name": "Clean Power Financing",
+        "agency": "Canada Infrastructure Bank (CIB)",
+        "focus": "Low-cost, long-term project financing for clean power, transmission interties, and grid-scale storage.",
+        "terms": "Repayable infrastructure financing — not a direct grant.",
+        "url": "https://cib-bic.ca/en/sectors/clean-energy/"
+      },
+      {
+        "id": "PROG-EU-IRAP",
+        "name": "NRC IRAP",
+        "agency": "National Research Council Canada",
+        "focus": "Advisory and R&D funding for Canadian SMEs innovating in OT cybersecurity, DER controls, and grid analytics.",
+        "terms": "Novel R&D only; routine utility IT hardware replacement is generally ineligible.",
+        "url": "https://nrc.canada.ca/en/support-technology-innovation/nrc-industrial-research-assistance-program"
+      },
+      {
+        "id": "PROG-EU-RDA",
+        "name": "Regional Development Agencies & Business Benefits Finder",
+        "agency": "FedDev Ontario / PacifiCan / PrairiesCan / CED / ACOA / FedNor / CanNor",
+        "focus": "Regional clean-tech, grid-supply-chain, and rural-energy modernization supports across Canada.",
+        "terms": "Eligibility, contribution format, and deadlines vary strictly by region.",
+        "url": "https://ised-isde.canada.ca/site/ised/en"
+      }
+    ],
+    "awards": [],
+    "provinces": []
+  },
+  "legal_matrix": [
+    {
+      "rule": "Federal Critical Cyber Systems Protection Act (enacted via Bill C-8, replacing Bill C-26)",
+      "authorities": "S.C. 2026, c. 9 (Royal Assent June 15, 2026); CCSPA s. 17–18",
+      "status": "Enacted Law — Phased GIC Rollout (up to $15M/day)"
+    },
+    {
+      "rule": "CER pipeline security management system & audits",
+      "authorities": "CER Onshore Pipeline Regulations (SOR/99-294); CSA Z246.1",
+      "status": "Active Federal Regulation"
+    },
+    {
+      "rule": "CER pipeline non-compliance Administrative Monetary Penalties",
+      "authorities": "Administrative Monetary Penalties Regulations (SOR/2013-138)",
+      "status": "Active Federal AMP ($100K/day corp cap)"
+    },
+    {
+      "rule": "BES Cyber Security Incident Reporting (1-hr reportable / next-day attempt)",
+      "authorities": "NERC CIP-008 (as adopted by provincial reliability authorities)",
+      "status": "Mandatory BES Standard"
+    },
+    {
+      "rule": "BES Electronic Security Perimeter & MFA remote-access rules",
+      "authorities": "NERC CIP-005 (as adopted regionally)",
+      "status": "Mandatory BES Standard"
+    },
+    {
+      "rule": "BES Supply-Chain Risk Management (OEM alerts, signatures, vendor access)",
+      "authorities": "NERC CIP-013 (Medium/High BES Cyber Systems)",
+      "status": "Mandatory BES Standard"
+    },
+    {
+      "rule": "Ontario licensed transmitter/distributor cyber standard & IESO Lighthouse",
+      "authorities": "OEB Transmission/Distribution System Codes; OCSS (Oct 2024; v3.0 Sept 22, 2025; v3.1 Nov 2025)",
+      "status": "Active Provincial Mandate (next biz day)"
+    },
+    {
+      "rule": "Alberta Interconnected Electric System CIP updates",
+      "authorities": "AESO Alberta Reliability Standards (incl. CIP-004-AB-7 & CIP-011-AB-3 eff. Apr 1, 2026); AUC",
+      "status": "Active Provincial Mandate"
+    },
+    {
+      "rule": "BC public utility cybersecurity program, annual declaration & incident reports",
+      "authorities": "BCUC Order G-312-25 (Dec 22, 2025) — Framework 2.0A (NIST CSF 2.0)",
+      "status": "Active Provincial Mandate"
+    },
+    {
+      "rule": "Québec & Northeast bulk transmission reliability oversight",
+      "authorities": "NPCC regional criteria; NERC CIP; Régie de l'énergie (provincial tariff/oversight)",
+      "status": "Regional & Provincial Framework"
+    },
+    {
+      "rule": "Customer smart-meter (AMI), billing & portal personal-information breach duties",
+      "authorities": "PIPEDA / Québec Law 25 / Alberta PIPA (where commercial personal info is impacted)",
+      "status": "Overlapping Privacy Mandate"
+    },
+    {
+      "rule": "Eliminating internet-exposed PLCs, HMIs, RTUs & tank gauges",
+      "authorities": "CCCS Alert AL25-016 (Oct 29, 2025) & ITSAP.00.051",
+      "status": "National Cyber Threat Guidance"
+    }
+  ],
+  "decisions": [
+    {
+      "name": "Bill C-8 / CCSPA (S.C. 2026, c. 9)",
+      "date": "June 15, 2026",
+      "topic": "Royal Assent Replacing Defunct Bill C-26",
+      "summary": "Bill C-26 died on the Order Paper at the January 2025 prorogation. Successor Bill C-8 received Royal Assent June 15, 2026: Part 1 (Telecommunications Act) took effect immediately; Part 2 (CCSPA) phases in by Governor in Council order for designated operators (pipelines, power lines, nuclear, etc.) with <= 72-hr CSE reporting (s. 17), immediate regulator notice (s. 18), and up to $15M/day AMPs."
+    },
+    {
+      "name": "BCUC Order G-312-25",
+      "date": "December 22, 2025",
+      "topic": "Permanent Cybersecurity Framework 2.0A (NIST CSF 2.0)",
+      "summary": "Converted BC's pilot framework (effective Jan 1, 2024) into a permanent program aligned with NIST CSF 2.0, requiring scalable programs, annual declarations, and serious-incident reporting from public utilities."
+    },
+    {
+      "name": "CCCS Alert AL25-016",
+      "date": "October 29, 2025",
+      "topic": "Hacktivists Abusing Internet-Accessible ICS Devices",
+      "summary": "Warned Canadian critical-infrastructure operators (energy, water, oil/gas, agri-food) that hacktivists actively exploit internet-exposed PLCs, HMIs, RTUs, and tank gauges — urging immediate removal of public exposure, default-password changes, MFA VPNs, and manual-operation drills."
+    },
+    {
+      "name": "OEB Ontario Cyber Security Standard v3.0 / v3.1",
+      "date": "Sept–Nov 2025",
+      "topic": "IESO Lighthouse Next-Business-Day Reporting & CEO Sign-Off",
+      "summary": "Building on the initial Oct 1, 2024 enforcement date, v3.0 (effective Sept 22, 2025) mandated end-of-next-business-day confirmed-incident reporting to IESO Lighthouse; v3.1 (Nov 2025) clarified CEO sign-off on independent assessment reports."
+    },
+    {
+      "name": "AESO CIP-004-AB-7 & CIP-011-AB-3",
+      "date": "April 1, 2026",
+      "topic": "Alberta Reliability Standards CIP Modernization",
+      "summary": "Updated Alberta's mandatory BES cyber training/access and information-protection rules to align more closely with evolving North American NERC CIP standards."
+    },
+    {
+      "name": "CER Security Management & AMP Framework",
+      "date": "Ongoing",
+      "topic": "Pipeline Lifecycle Audits & $100K/day AMP Authority",
+      "summary": "Enforces security management programs across federally regulated interprovincial pipelines under SOR/99-294 and SOR/2013-138, benchmarked against CSA Z246.1."
+    }
+  ],
+  "sources": [
+    {
+      "category": "Statute (Federal)",
+      "authority": "Parliament of Canada (LEGISinfo)",
+      "title": "Bill C-8 — S.C. 2026, c. 9 (Royal Assent June 15, 2026; CCSPA)",
+      "url": "https://www.parl.ca/legisinfo/en/bill/45-1/c-8",
+      "note": "Successor to Bill C-26 (which died Jan 2025). Check coming-into-force orders and designated-operator regulations."
+    },
+    {
+      "category": "Regulation (Federal)",
+      "authority": "Justice Laws Canada",
+      "title": "Canadian Energy Regulator Onshore Pipeline Regulations (SOR/99-294)",
+      "url": "https://laws-lois.justice.gc.ca/eng/regulations/SOR-99-294/",
+      "note": "Management system and security protection program obligations for federal pipelines."
+    },
+    {
+      "category": "Regulation (Federal)",
+      "authority": "Justice Laws Canada",
+      "title": "CER Administrative Monetary Penalties Regulations (SOR/2013-138)",
+      "url": "https://laws-lois.justice.gc.ca/eng/regulations/SOR-2013-138/",
+      "note": "Statutory penalty framework up to $100,000 per day per corporate violation."
+    },
+    {
+      "category": "Federal Regulator",
+      "authority": "Canada Energy Regulator (CER)",
+      "title": "CER Safety, Security & Compliance Audits",
+      "url": "https://www.cer-rec.gc.ca/en/",
+      "note": "Official CER portal for pipeline/power-line security oversight, orders, and management-system audits."
+    },
+    {
+      "category": "Cyber Threat Guidance",
+      "authority": "Canadian Centre for Cyber Security (CCCS)",
+      "title": "Cyber Centre — Operational Technology & Alerts (incl. AL25-016)",
+      "url": "https://www.cyber.gc.ca/en",
+      "note": "Primary Canadian OT/ICS advisories, ITSAP.00.051 guidance, and My Cyber Portal reporting (1-833-CYBER-88)."
+    },
+    {
+      "category": "Cyber Threat Guidance",
+      "authority": "CCCS",
+      "title": "Protect Your Operational Technology (ITSAP.00.051)",
+      "url": "https://www.cyber.gc.ca/en/guidance/protect-your-operational-technology-itsap00051",
+      "note": "Practical baseline IT/OT segmentation, default-password, and manual-operation guidance."
+    },
+    {
+      "category": "Bulk Electric Standards",
+      "authority": "NERC",
+      "title": "NERC Critical Infrastructure Protection (CIP) Standards",
+      "url": "https://www.nerc.com/standards/reliability-standards/cip",
+      "note": "CIP-004, CIP-005, CIP-008 (1-hr reporting), CIP-009, CIP-011, and CIP-013 supply-chain standards."
+    },
+    {
+      "category": "Bulk Electric Standards",
+      "authority": "NPCC",
+      "title": "Northeast Power Coordinating Council (Regional Entity)",
+      "url": "https://www.npcc.org/",
+      "note": "Regional reliability entity covering Eastern Canada including Ontario and Québec."
+    },
+    {
+      "category": "Provincial Regulator (ON)",
+      "authority": "Ontario Energy Board (OEB)",
+      "title": "OEB Cyber Security Framework & Ontario Cyber Security Standard",
+      "url": "https://www.oeb.ca/",
+      "note": "Covers TSC/DSC compliance, v3.0/v3.1 effective dates, and CEO assessment sign-off."
+    },
+    {
+      "category": "System Operator (ON)",
+      "authority": "IESO",
+      "title": "IESO — Reliability & Lighthouse Cyber Security Service",
+      "url": "https://www.ieso.ca/",
+      "note": "Ontario situational awareness and next-business-day confirmed incident reporting."
+    },
+    {
+      "category": "System Operator (AB)",
+      "authority": "AESO",
+      "title": "Alberta Electric System Operator — Alberta Reliability Standards (CIP)",
+      "url": "https://www.aeso.ca/rules-standards-and-tariff/alberta-reliability-standards/",
+      "note": "Includes CIP-004-AB-7 and CIP-011-AB-3 effective April 1, 2026."
+    },
+    {
+      "category": "Provincial Regulator (BC)",
+      "authority": "BC Utilities Commission (BCUC)",
+      "title": "BCUC Cybersecurity Framework for Public Utilities (Order G-312-25)",
+      "url": "https://www.bcuc.com/",
+      "note": "Permanent Framework 2.0A aligned with NIST CSF 2.0 (issued Dec 22, 2025)."
+    },
+    {
+      "category": "Provincial Regulator (QC)",
+      "authority": "Régie de l'énergie (Québec)",
+      "title": "Régie de l'énergie du Québec",
+      "url": "https://www.regie-energie.qc.ca/",
+      "note": "Québec energy-sector regulatory oversight alongside Hydro-Québec reliability interfaces."
+    },
+    {
+      "category": "International Standards",
+      "authority": "NIST",
+      "title": "NIST Cybersecurity Framework (CSF) 2.0",
+      "url": "https://www.nist.gov/cyberframework",
+      "note": "Foundational risk-management benchmark adopted by BCUC Framework 2.0A and OEB OCSF."
+    },
+    {
+      "category": "Federal Funding",
+      "authority": "Natural Resources Canada (NRCan)",
+      "title": "NRCan Clean Energy & Grid Modernization Funding",
+      "url": "https://natural-resources.canada.ca/",
+      "note": "Portal for Energy Innovation Program (EIP) and SREPs stream announcements."
+    },
+    {
+      "category": "Federal Financing",
+      "authority": "Canada Infrastructure Bank (CIB)",
+      "title": "CIB Clean Power Sector",
+      "url": "https://cib-bic.ca/en/sectors/clean-energy/",
+      "note": "Utility-scale clean power, transmission intertie, and grid-scale storage financing."
+    }
+  ]
+}

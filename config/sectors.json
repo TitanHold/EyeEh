@@ -280,7 +280,16 @@
           "notes_en": "Official link-only entry per E10 (never probed or flagged as an outage).",
           "notes_fr": "Entrée lien officiel uniquement selon E10 (jamais sondée ni signalée en panne)."
         }
-      ]
+      ],
+      "knowledgebase": {
+        "url": "/knowledge/financial-services/",
+        "title_en": "Financial Services & Fintech IT Knowledgebase",
+        "title_fr": "Base de connaissances Services financiers et TI fintech",
+        "summary_en": "OSFI Guideline B-13/B-10 resilience, 24h cyber incident reporting, FINTRAC/PCMLTFA & Bill C-12 AMPs, Bank of Canada RPAA 48h notice, vendor audit, templates, and Canadian fintech/cyber support programs.",
+        "summary_fr": "Guide BSIF B-13/B-10, déclaration d'incidents en 24 h, CANAFE/LRPCFAT, préavis LPAD de 48 h, audit fournisseurs, modèles et programmes canadiens de soutien.",
+        "cta_en": "Open Financial Services Playbook →",
+        "cta_fr": "Ouvrir le guide Services financiers →"
+      }
     },
     {
       "slug": "healthcare",
@@ -802,7 +811,16 @@
           "notes_en": "Direct Données Québec CKAN JSON health endpoint (~600 B).",
           "notes_fr": "Point de santé JSON CKAN direct de Données Québec (~600 o)."
         }
-      ]
+      ],
+      "knowledgebase": {
+        "url": "/knowledge/public-sector/",
+        "title_en": "Public Sector & Municipal IT Knowledgebase",
+        "title_fr": "Base de connaissances Secteur public et TI municipales",
+        "summary_en": "CCCS ITSG-33 & baseline controls, Privacy Act / FIPPA / MFIPPA breach rules (incl. Bill 194 & Bill 97), TBS Algorithmic Impact Assessment, WCAG 2.2 / ACA / AODA accessibility, incident log, templates, and public modernization programs.",
+        "summary_fr": "Contrôles ITSG-33 du CCC, lois sur la vie privée (projets de loi 194 et 97), ÉIA du SCT, accessibilité WCAG 2.2 / LCA / LAPHO, journal d'incidents, modèles et programmes de modernisation.",
+        "cta_en": "Open Public Sector Playbook →",
+        "cta_fr": "Ouvrir le guide Secteur public →"
+      }
     },
     {
       "slug": "logistics-supply-chain",
@@ -1171,7 +1189,16 @@
           "notes_en": "Direct DocuSign OIDC discovery endpoint (~8.9 KB).",
           "notes_fr": "Point de découverte OIDC direct de DocuSign (~8,9 Ko)."
         }
-      ]
+      ],
+      "knowledgebase": {
+        "url": "/knowledge/legal-accounting/",
+        "title_en": "Legal, Accounting & Advisory IT Knowledgebase",
+        "title_fr": "Base de connaissances TI juridiques, comptables et conseil",
+        "summary_en": "Law Society tech competence & AI verification, trust-account BEC safeguards, Québec Law 25 / PIPEDA / PIPA duties, CPA Canada data governance, vendor sign-off, templates, and Canadian firm cyber support programs.",
+        "summary_fr": "Compétence technologique des barreaux et IA, protection des fiducies, Loi 25 / LPRPDE / PIPA, gouvernance CPA Canada, attestation fournisseurs, modèles et programmes cyber.",
+        "cta_en": "Open Legal & Accounting Playbook →",
+        "cta_fr": "Ouvrir le guide Juridique et comptable →"
+      }
     },
     {
       "slug": "telecom-msp",
@@ -1344,7 +1371,16 @@
           "notes_en": "Direct Twilio REST API gateway liveness probe (structured 401 JSON per E10).",
           "notes_fr": "Sonde directe de passerelle REST Twilio (JSON 401 structuré selon E10)."
         }
-      ]
+      ],
+      "knowledgebase": {
+        "url": "/knowledge/telecom-msp/",
+        "title_en": "Telecom, MSP & Cloud Providers Knowledgebase",
+        "title_fr": "Base de connaissances Télécoms, FGS et infonuagique",
+        "summary_en": "Multi-tenant RMM/GDAP hardening, RPKI/MANRS & DNSSEC hygiene, CRTC outage reporting & Bill C-8 (S.C. 2026, c. 9) status, processor flow-down clauses, breach playbook, templates, and Canadian broadband/cyber programs.",
+        "summary_fr": "Sécurisation RMM/GDAP multilocataire, hygiène RPKI/MANRS et DNSSEC, déclarations CRTC et projet de loi C-8, clauses sous-traitants, plan d'incident, modèles et programmes de soutien.",
+        "cta_en": "Open Telecom & MSP Playbook →",
+        "cta_fr": "Ouvrir le guide Télécoms et FGS →"
+      }
     },
     {
       "slug": "education-research",
@@ -1467,7 +1503,16 @@
           "notes_en": "Direct D2L Brightspace OAuth2/LTI 1.3 JWKS signing-key endpoint (~458 B).",
           "notes_fr": "Point JWKS OAuth2/LTI 1.3 direct de D2L Brightspace (~458 o)."
         }
-      ]
+      ],
+      "knowledgebase": {
+        "url": "/knowledge/education-research/",
+        "title_en": "Education & Research IT Knowledgebase",
+        "title_fr": "Base de connaissances TI en éducation et recherche",
+        "summary_en": "Student privacy (FIPPA / MFIPPA / POPA / Law 25), TCPS 2 (2022) research ethics, Tri-Agency RDM, STRAC/NRO research security, lab ransomware resilience, templates, and Canadian research/education programs.",
+        "summary_fr": "Protection des données étudiantes, éthique EPTC 2 (2022), gestion des données des Trois organismes, sécurité de la recherche, résilience des laboratoires, modèles et programmes canadiens.",
+        "cta_en": "Open Education & Research Playbook →",
+        "cta_fr": "Ouvrir le guide Éducation et recherche →"
+      }
     },
     {
       "slug": "energy-utilities",
@@ -1644,7 +1689,16 @@
           "notes_en": "Official link-only entry per E10.",
           "notes_fr": "Entrée lien officiel uniquement selon E10."
         }
-      ]
+      ],
+      "knowledgebase": {
+        "url": "/knowledge/energy-utilities/",
+        "title_en": "Energy, Utilities & OT Cyber Knowledgebase",
+        "title_fr": "Base de connaissances Énergie, services publics et TO",
+        "summary_en": "NERC CIP, CCCS OT/ICS guidance, CER & provincial grid cyber standards (OEB, AESO, BCUC), Bill C-8 (CCSPA) status, IT/OT segmentation, safety-first incident playbook, templates, and Canadian energy modernization programs.",
+        "summary_fr": "NERC CIP, guides TO/SCI du CCC, normes REC et régulateurs provinciaux, projet de loi C-8, segmentation TI/TO, plan d'incident, modèles et programmes de modernisation énergétique.",
+        "cta_en": "Open Energy & Utilities Playbook →",
+        "cta_fr": "Ouvrir le guide Énergie et services publics →"
+      }
     },
     {
       "slug": "saas-digital-commerce",

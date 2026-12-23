@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>EyeEh — Energy, Utilities &amp; OT Cyber Knowledgebase</title>
+  <meta name="description" content="Plain-English IT/OT segmentation, Bill C-8 / CCSPA readiness, NERC CIP &amp; provincial grid standards, supply-chain patching, safety-first incident response, and Canadian grid-modernization funding portals.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="canonical" href="https://eyeeh.ca/knowledge/energy-utilities/">
+  <meta property="og:site_name" content="EyeEh">
+  <meta property="og:title" content="EyeEh — Energy, Utilities &amp; OT Cyber Knowledgebase">
+  <meta property="og:description" content="Plain-English IT/OT segmentation, Bill C-8 / CCSPA readiness, NERC CIP &amp; provincial grid standards, supply-chain patching, safety-first incident response, and Canadian grid-modernization funding portals.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://eyeeh.ca/knowledge/energy-utilities/">
+  <meta property="og:locale" content="en_CA">
+  <meta property="og:locale:alternate" content="fr_CA">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="EyeEh — Energy, Utilities &amp; OT Cyber Knowledgebase">
+  <meta name="twitter:description" content="Plain-English IT/OT segmentation, Bill C-8 / CCSPA readiness, NERC CIP &amp; provincial grid standards, supply-chain patching, safety-first incident response, and Canadian grid-modernization funding portals.">
+  <link rel="alternate" type="application/atom+xml" title="EyeEh Incident Atom Feed" href="https://data.eyeeh.ca/feed.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Service Status RSS 2.0" href="https://data.eyeeh.ca/rss.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Network &amp; BGP Health RSS 2.0" href="https://data.eyeeh.ca/network.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Breaches &amp; Advisories RSS 2.0" href="https://data.eyeeh.ca/breaches.xml">
+  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=13">
+  <link rel="stylesheet" href="/assets/css/editions.css?v=1">
+  <link rel="stylesheet" href="/assets/css/knowledge.css?v=1">
+  <script src="/assets/js/knowledge.js?v=2" defer></script>
+</head>
+<body>
+  <a id="skip-link" href="#main-content" class="skip-link visually-hidden" data-i18n="skip_to_main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <a class="brand-link" href="/">
+          <svg class="brand-mark" width="44" height="28" viewBox="0 0 44 28" aria-hidden="true" focusable="false">
+            <path class="brand-eye-sclera" d="M2 14C8.2 2.6 35.8 2.6 42 14C35.8 25.4 8.2 25.4 2 14Z"/>
+            <circle class="brand-eye-iris" cx="22" cy="14" r="6.9"/>
+            <g transform="translate(22 13.9) scale(0.96)">
+              <path class="brand-eye-leaf" d="M0-5.1L1.1-3.1L2.3-3.6L1.8-1.1L3.4-2.1L3.7-1.1L5.3-0.8L4.7 0.3L5.2 0.9L2.6 2.1L2.9 2.9L0.4 2.5L0.5 5.1H-0.5L-0.4 2.5L-2.9 2.9L-2.6 2.1L-5.2 0.9L-4.7 0.3L-5.3-0.8L-3.7-1.1L-3.4-2.1L-1.8-1.1L-2.3-3.6L-1.1-3.1Z"/>
+            </g>
+            <circle class="brand-eye-glint" cx="25.8" cy="10.2" r="1.05"/>
+          </svg>
+          <span class="brand-wordmark">Eye<span class="brand-wordmark-eh">Eh</span></span>
+        </a>
+        <p id="site-tagline" class="tagline" data-i18n="tagline">Regulated-Industry Knowledgebase</p>
+      </div>
+
+      <nav id="primary-nav" class="site-nav" aria-label="Primary" data-i18n-aria="nav_primary">
+        <button type="button" id="nav-menu-btn" class="nav-menu-btn" popovertarget="nav-menu" aria-controls="nav-menu">
+          <span id="nav-menu-label" data-i18n="nav_menu">Menu</span>
+        </button>
+        <ul id="nav-menu" class="nav-list" popover="auto">
+          <li><a id="nav-status" href="/" class="nav-link" data-i18n="nav_status">Status</a></li>
+          <li><a id="nav-sectors" href="/sectors/" class="nav-link" data-i18n="nav_sectors">Sectors</a></li>
+          <li><a id="nav-network" href="/network/" class="nav-link" data-i18n="nav_network">Network (CA)</a></li>
+          <li><a id="nav-breaches" href="/breaches/" class="nav-link" data-i18n="nav_breaches">Breaches</a></li>
+          <li><a id="nav-knowledge" href="/knowledge/" class="nav-link" data-i18n="nav_knowledge" aria-current="page">Knowledge</a></li>
+          <li><a id="nav-builder" href="/builder/" class="nav-link" data-i18n="nav_builder">Custom Builder</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <div id="lang-switch" class="segmented lang-switch" role="group" aria-label="Language" data-i18n-aria="lang_group">
+          <button type="button" class="lang-btn" data-lang-choice="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang-choice="fr" aria-pressed="false">FR</button>
+        </div>
+        <div id="theme-switch" class="theme-switch segmented" role="group" aria-label="Color theme" data-i18n-aria="theme_group">
+          <button type="button" class="theme-btn" data-theme-choice="system" aria-pressed="true" data-i18n="theme_system">System</button>
+          <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false" data-i18n="theme_light">Light</button>
+          <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false" data-i18n="theme_dark">Dark</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav id="kb-bar" class="edition-bar" aria-label="Regulated-industry knowledgebases">
+    <div class="container edition-bar-inner">
+      <ul class="edition-bar-list" role="list">
+          <li><a class="edition-chip" href="/knowledge/" data-i18n="kb_all_industries">All Industries</a></li>
+          <li><a class="edition-chip" href="/knowledge/medical-it/"><span class="edition-chip-code" aria-hidden="true">HC</span><span class="edition-chip-name">Medical IT, PHIPA &amp; Clinical AI</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/financial-services/"><span class="edition-chip-code" aria-hidden="true">FS</span><span class="edition-chip-name">Financial Services &amp; Fintech IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/public-sector/"><span class="edition-chip-code" aria-hidden="true">PS</span><span class="edition-chip-name">Public Sector &amp; Municipal IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/legal-accounting/"><span class="edition-chip-code" aria-hidden="true">PR</span><span class="edition-chip-name">Legal, Accounting &amp; Advisory IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/energy-utilities/" aria-current="page"><span class="edition-chip-code" aria-hidden="true">EU</span><span class="edition-chip-name">Energy, Utilities &amp; OT Cyber</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/telecom-msp/"><span class="edition-chip-code" aria-hidden="true">TM</span><span class="edition-chip-name">Telecom, MSP &amp; Cloud Providers</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/education-research/"><span class="edition-chip-code" aria-hidden="true">ER</span><span class="edition-chip-name">Education &amp; Research IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main id="main-content" class="container main-content" tabindex="-1" data-kb-mode="guide" data-kb-slug="energy-utilities" data-kb-title="Energy, Utilities &amp; OT Cyber" data-kb-data="/assets/data/kb-energy-utilities.json">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/" data-i18n="bc_home">EyeEh</a></li>
+        <li><a href="/knowledge/" data-i18n="bc_knowledge">Knowledgebase</a></li>
+        <li><a id="bc-kb-current" href="/knowledge/energy-utilities/" aria-current="page">Energy, Utilities &amp; OT Cyber</a></li>
+      </ol>
+    </nav>
+
+    <section class="kb-hero" aria-labelledby="page-title">
+      <div class="kb-hero-top">
+        <div class="sector-hero-title-row">
+          <span class="sector-code" aria-hidden="true">EU</span>
+          <h1 id="page-title" class="page-heading">Energy, Utilities &amp; OT Cyber Knowledgebase</h1>
+        </div>
+        <div class="kb-hero-actions">
+          <a id="kb-live-sector-btn" class="btn btn-small btn-secondary" href="/sectors/energy-utilities/" data-label-en="Live Energy &amp; Utilities Status →" data-label-fr="État énergie en direct →">Live Energy &amp; Utilities Status →</a>
+          <button type="button" id="kb-print-btn" class="btn btn-small btn-primary" data-i18n="btn_print">Print / Save PDF</button>
+        </div>
+      </div>
+      <p class="sector-tagline">Plain-English IT/OT segmentation, Bill C-8 / CCSPA readiness, NERC CIP &amp; provincial grid standards, supply-chain patching, safety-first incident response, and Canadian grid-modernization funding portals.</p>
+      <p class="kb-edition-meta">v1 — Verified Canadian Edition (2026-12-23) &middot; <span data-i18n="kb_meta_local">Browser-local interactive tools (zero uploads)</span></p>
+      <p class="kb-disclaimer-banner" data-i18n="kb_disclaimer">Informational context only — not legal, medical, financial, or regulatory advice. EyeEh does not certify compliance and is not affiliated with any monitored vendor, regulator, or funding agency. Always verify current statutes, proclamations, policies, and program deadlines at official primary sources.</p>
+    </section>
+
+    <div class="kb-tabs-wrap">
+      <div id="kb-tablist" class="kb-tablist" role="tablist" aria-label="Energy, Utilities &amp; OT Cyber Knowledgebase sections">
+        <button type="button" role="tab" id="tab-overview" class="kb-tab" aria-selected="true" aria-controls="panel-overview" data-tab="overview">Overview &amp; 8 Modules</button>
+        <button type="button" role="tab" id="tab-assessment" class="kb-tab" aria-selected="false" aria-controls="panel-assessment" data-tab="assessment" tabindex="-1">5-Minute Self-Assessment</button>
+        <button type="button" role="tab" id="tab-vendor" class="kb-tab" aria-selected="false" aria-controls="panel-vendor" data-tab="vendor" tabindex="-1">OT/IT Sign-Off &amp; Vendors</button>
+        <button type="button" role="tab" id="tab-breach" class="kb-tab" aria-selected="false" aria-controls="panel-breach" data-tab="breach" tabindex="-1">OT Incident Playbook &amp; Templates</button>
+        <button type="button" role="tab" id="tab-funding" class="kb-tab" aria-selected="false" aria-controls="panel-funding" data-tab="funding" tabindex="-1">Grid &amp; Energy Funding</button>
+        <button type="button" role="tab" id="tab-legal" class="kb-tab" aria-selected="false" aria-controls="panel-legal" data-tab="legal" tabindex="-1">Legal Matrix &amp; Sources</button>
+      </div>
+    </div>
+
+    <div id="kb-error" class="banner banner-stale" role="alert" hidden>
+      <p class="banner-title">Unable to load knowledgebase dataset. Refresh the page or read the static summary below.</p>
+    </div>
+
+    <section id="panel-overview" class="kb-panel" role="tabpanel" aria-labelledby="tab-overview" data-panel="overview"></section>
+    <section id="panel-assessment" class="kb-panel" role="tabpanel" aria-labelledby="tab-assessment" data-panel="assessment" hidden></section>
+    <section id="panel-vendor" class="kb-panel" role="tabpanel" aria-labelledby="tab-vendor" data-panel="vendor" hidden></section>
+    <section id="panel-breach" class="kb-panel" role="tabpanel" aria-labelledby="tab-breach" data-panel="breach" hidden></section>
+    <section id="panel-funding" class="kb-panel" role="tabpanel" aria-labelledby="tab-funding" data-panel="funding" hidden></section>
+    <section id="panel-legal" class="kb-panel" role="tabpanel" aria-labelledby="tab-legal" data-panel="legal" hidden></section>
+
+    <section id="kb-attribution" class="kb-attribution" aria-labelledby="kb-attribution-heading">
+      <h2 id="kb-attribution-heading">Sources &amp; Attribution</h2>
+      <ul id="kb-attribution-list">
+        <li>Adapted for Canadian electricity, natural gas, pipeline, water-adjacent, and distributed-energy operators from enacted federal legislation (Bill C-8 / CCSPA, S.C. 2026, c. 9), CER regulations, NERC/AESO CIP frameworks, OEB and BCUC orders, CCCS OT/ICS advisories, and NRCan/ISED/CIB funding portals verified as of 2026-12-23.</li><li>Informational context only — not legal, regulatory, safety, or reliability-compliance advice. EyeEh does not certify compliance and is not affiliated with any regulator, system operator, utility, vendor, or funding agency.</li><li>Verify current CCSPA Governor in Council coming-into-force orders, designated-operator notices, provincial CIP effective dates, and program intake windows directly at official primary sources.</li>
+      </ul>
+    </section>
+
+    <noscript>
+      <div class="card noscript-card">
+        <h2>Energy, Utilities &amp; OT Cyber Knowledgebase Summary</h2>
+        <p>Under Canada&#x27;s newly enacted Bill C-8 (S.C. 2026, c. 9, Royal Assent June 15, 2026 — replacing Bill C-26 which died at the Jan 2025 prorogation), the CER Onshore Pipeline Regulations, NERC CIP / Alberta Reliability Standards, the Ontario Cyber Security Standard, and BCUC Order G-312-25, the licensed utility or pipeline operator — never the SCADA vendor, OEM, or IT contractor — owns public safety, grid reliability, and cyber accountability.</p>
+        <h3>8 Plain-English Energy, Utility &amp; OT Cyber Modules</h3>
+        <ul>
+          <li><strong>1. IT / OT Segmentation &amp; Eliminating Internet-Exposed ICS</strong> (CCCS AL25-016 &amp; ITSAP.00.051; NERC CIP-005): Physical safety starts by preventing corporate email phishing and public-internet scanners from ever reaching PLCs, RTUs, or HMIs.</li>
+          <li><strong>2. Remote Maintenance, MFA &amp; Jump-Host Access</strong> (NERC CIP-004 / CIP-005; CCCS OT Guidance; AESO CIP-004-AB-7): Shared vendor VPN accounts and unmanaged field-technician laptops create the #1 lateral bridge from IT into OT.</li>
+          <li><strong>3. Firmware, Supply-Chain Risk &amp; Patch Validation</strong> (NERC CIP-013; CCSPA (Bill C-8) s. 8–13; IEC 62443): Unverified firmware downloads, compromised OEM portals, and unpatched edge VPN gateways expose grids without breaking a single password.</li>
+          <li><strong>4. Offline OT Backups &amp; Manual-Operation Drills</strong> (CCCS OT Ransomware Guidance; NERC CIP-009): Unlike office apps, a utility cannot wait a week for cloud recovery while feeders, pipelines, or water pressure stay dark.</li>
+          <li><strong>5. OT Asset Inventory, Passive Monitoring &amp; Forensic Logs</strong> (CCCS / Joint OT Foundations; OEB OCSF; BCUC CSF 2.0A): You cannot defend or report a compromised relay, DER inverter, or RTU you never knew was connected to your network.</li>
+          <li><strong>6. Federal Frameworks: Bill C-8 / CCSPA &amp; CER Oversight</strong> (Bill C-8 / S.C. 2026, c. 9; CER OPR (SOR/99-294)): Bill C-8 became law on June 15, 2026 — replacing defunct Bill C-26 — with phased obligations coming into force by federal order.</li>
+          <li><strong>7. Provincial Grid Standards: OEB, AESO, BCUC &amp; Québec</strong> (OEB OCSS v3.1; AESO ARS-CIP; BCUC G-312-25; NPCC): Even utilities outside federal CCSPA designation face binding provincial reliability, maturity, and incident-reporting rules.</li>
+          <li><strong>8. Safety-First OT Incident Escalation &amp; Reporting</strong> (NERC CIP-008; CCSPA s. 17–18; OEB v3.1; BCUC 2.0A; CCCS): In OT cyber incidents, physical safety and safe grid stability ALWAYS override IT containment reflexes — never blindly yank control power.</li>
+        </ul>
+        <h3>Canadian Energy, Grid &amp; Clean-Tech Support Programs (as of 2026-12-23)</h3>
+        <p>6 support program(s), 3 policy commitment(s), and 4 monitored pathway(s). Verify eligibility and deadlines directly at official agency portals.</p>
+        <h3>Authoritative Sources</h3>
+        <ul>
+          <li><a href="https://www.parl.ca/legisinfo/en/bill/45-1/c-8" rel="noopener noreferrer">Bill C-8 — S.C. 2026, c. 9 (Royal Assent June 15, 2026; CCSPA)</a> &mdash; Parliament of Canada (LEGISinfo)</li>
+          <li><a href="https://laws-lois.justice.gc.ca/eng/regulations/SOR-99-294/" rel="noopener noreferrer">Canadian Energy Regulator Onshore Pipeline Regulations (SOR/99-294)</a> &mdash; Justice Laws Canada</li>
+          <li><a href="https://laws-lois.justice.gc.ca/eng/regulations/SOR-2013-138/" rel="noopener noreferrer">CER Administrative Monetary Penalties Regulations (SOR/2013-138)</a> &mdash; Justice Laws Canada</li>
+          <li><a href="https://www.cer-rec.gc.ca/en/" rel="noopener noreferrer">CER Safety, Security &amp; Compliance Audits</a> &mdash; Canada Energy Regulator (CER)</li>
+          <li><a href="https://www.cyber.gc.ca/en" rel="noopener noreferrer">Cyber Centre — Operational Technology &amp; Alerts (incl. AL25-016)</a> &mdash; Canadian Centre for Cyber Security (CCCS)</li>
+          <li><a href="https://www.cyber.gc.ca/en/guidance/protect-your-operational-technology-itsap00051" rel="noopener noreferrer">Protect Your Operational Technology (ITSAP.00.051)</a> &mdash; CCCS</li>
+          <li><a href="https://www.nerc.com/standards/reliability-standards/cip" rel="noopener noreferrer">NERC Critical Infrastructure Protection (CIP) Standards</a> &mdash; NERC</li>
+          <li><a href="https://www.npcc.org/" rel="noopener noreferrer">Northeast Power Coordinating Council (Regional Entity)</a> &mdash; NPCC</li>
+          <li><a href="https://www.oeb.ca/" rel="noopener noreferrer">OEB Cyber Security Framework &amp; Ontario Cyber Security Standard</a> &mdash; Ontario Energy Board (OEB)</li>
+          <li><a href="https://www.ieso.ca/" rel="noopener noreferrer">IESO — Reliability &amp; Lighthouse Cyber Security Service</a> &mdash; IESO</li>
+          <li><a href="https://www.aeso.ca/rules-standards-and-tariff/alberta-reliability-standards/" rel="noopener noreferrer">Alberta Electric System Operator — Alberta Reliability Standards (CIP)</a> &mdash; AESO</li>
+          <li><a href="https://www.bcuc.com/" rel="noopener noreferrer">BCUC Cybersecurity Framework for Public Utilities (Order G-312-25)</a> &mdash; BC Utilities Commission (BCUC)</li>
+          <li><a href="https://www.regie-energie.qc.ca/" rel="noopener noreferrer">Régie de l&#x27;énergie du Québec</a> &mdash; Régie de l&#x27;énergie (Québec)</li>
+          <li><a href="https://www.nist.gov/cyberframework" rel="noopener noreferrer">NIST Cybersecurity Framework (CSF) 2.0</a> &mdash; NIST</li>
+          <li><a href="https://natural-resources.canada.ca/" rel="noopener noreferrer">NRCan Clean Energy &amp; Grid Modernization Funding</a> &mdash; Natural Resources Canada (NRCan)</li>
+          <li><a href="https://cib-bic.ca/en/sectors/clean-energy/" rel="noopener noreferrer">CIB Clean Power Sector</a> &mdash; Canada Infrastructure Bank (CIB)</li>
+        </ul>
+      </div>
+    </noscript>
+
+    <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-meta">
+        <p><strong data-i18n="footer_updated">Knowledgebase snapshot:</strong> <time id="kb-updated">2026-12-23</time></p>
+        <p class="footer-note" data-i18n="footer_local_only">Interactive checklists stay strictly inside your browser — zero server uploads or cookies.</p>
+      </div>
+      <div class="footer-disclosures">
+        <p id="footer-non-affiliation">
+          <strong>Non-affiliation:</strong> EyeEh is an independent status aggregator and reference hub operated by TitanHold and is not affiliated with, endorsed by, or sponsored by any monitored vendor, regulator, college, or funding agency.
+        </p>
+        <p id="footer-disclaimer" data-i18n="kb_disclaimer">
+          Informational context only &mdash; not legal, medical, financial, or regulatory advice. Verify statutes, proclamations, policies, and program deadlines at official primary sources.
+        </p>
+        <p id="footer-privacy">
+          <strong>Privacy:</strong> This site uses cookieless Cloudflare Web Analytics. No tracking cookies or personal data are collected.
+        </p>
+        <p class="footer-links">
+          <a href="/" data-i18n="nav_status">Status</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/sectors/" data-i18n="nav_sectors">Sectors</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/network/" data-i18n="nav_network">Network (CA)</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/breaches/" data-i18n="nav_breaches">Breaches</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/knowledge/" data-i18n="nav_knowledge">Knowledge</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/builder/" data-i18n="nav_builder">Custom Builder</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="mailto:security@titanhold.ca">security@titanhold.ca</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>+1 (437) 332-1211 (<a href="https://t.me/TitanHoldCA" rel="noopener noreferrer">Telegram TitanHoldCA</a> / Signal)</span>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh" rel="noopener noreferrer">GitHub Repository</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh/blob/main/SECURITY.md" rel="noopener noreferrer">Security Policy</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>MIT License &copy; 2026 Andrew Paolucci</span>
+        </p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

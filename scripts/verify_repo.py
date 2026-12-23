@@ -74,6 +74,12 @@ KNOWLEDGE_HTML_REL_PATHS = frozenset(
     {
         "knowledge/index.html",
         "knowledge/medical-it/index.html",
+        "knowledge/financial-services/index.html",
+        "knowledge/public-sector/index.html",
+        "knowledge/legal-accounting/index.html",
+        "knowledge/energy-utilities/index.html",
+        "knowledge/telecom-msp/index.html",
+        "knowledge/education-research/index.html",
     }
 )
 
@@ -100,6 +106,12 @@ REQUIRED_SITE_FILES = {
     "assets/data/regions-ca.json",
     "assets/data/knowledgebase.json",
     "assets/data/kb-medical-it.json",
+    "assets/data/kb-financial-services.json",
+    "assets/data/kb-public-sector.json",
+    "assets/data/kb-legal-accounting.json",
+    "assets/data/kb-energy-utilities.json",
+    "assets/data/kb-telecom-msp.json",
+    "assets/data/kb-education-research.json",
     "sitemap.xml",
     "_headers",
     "robots.txt",

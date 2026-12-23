@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="/assets/css/eyeeh.css?v=13">
   <link rel="stylesheet" href="/assets/css/editions.css?v=1">
   <link rel="stylesheet" href="/assets/css/knowledge.css?v=1">
-  <script src="/assets/js/knowledge.js?v=1" defer></script>
+  <script src="/assets/js/knowledge.js?v=2" defer></script>
 </head>
 <body>
   <a id="skip-link" href="#main-content" class="skip-link visually-hidden" data-i18n="skip_to_main">Skip to main content</a>
@@ -80,22 +80,22 @@
       <ul class="edition-bar-list" role="list">
           <li><a class="edition-chip" href="/knowledge/" data-i18n="kb_all_industries">All Industries</a></li>
           <li><a class="edition-chip" href="/knowledge/medical-it/" aria-current="page"><span class="edition-chip-code" aria-hidden="true">HC</span><span class="edition-chip-name">Medical IT, PHIPA &amp; Clinical AI</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
-          <li><a class="edition-chip kb-chip--planned" href="/knowledge/#planned-financial-services"><span class="edition-chip-code" aria-hidden="true">FS</span><span class="edition-chip-name">Financial Services &amp; Fintech IT</span><span class="kb-chip-status kb-chip-status--planned">Planned</span></a></li>
-          <li><a class="edition-chip kb-chip--planned" href="/knowledge/#planned-public-sector"><span class="edition-chip-code" aria-hidden="true">PS</span><span class="edition-chip-name">Public Sector &amp; Municipal IT</span><span class="kb-chip-status kb-chip-status--planned">Planned</span></a></li>
-          <li><a class="edition-chip kb-chip--planned" href="/knowledge/#planned-legal-accounting"><span class="edition-chip-code" aria-hidden="true">PR</span><span class="edition-chip-name">Legal, Accounting &amp; Advisory IT</span><span class="kb-chip-status kb-chip-status--planned">Planned</span></a></li>
-          <li><a class="edition-chip kb-chip--planned" href="/knowledge/#planned-energy-utilities"><span class="edition-chip-code" aria-hidden="true">EU</span><span class="edition-chip-name">Energy, Utilities &amp; OT Cyber</span><span class="kb-chip-status kb-chip-status--planned">Planned</span></a></li>
-          <li><a class="edition-chip kb-chip--planned" href="/knowledge/#planned-telecom-msp"><span class="edition-chip-code" aria-hidden="true">TM</span><span class="edition-chip-name">Telecom, MSP &amp; Cloud Providers</span><span class="kb-chip-status kb-chip-status--planned">Planned</span></a></li>
-          <li><a class="edition-chip kb-chip--planned" href="/knowledge/#planned-education-research"><span class="edition-chip-code" aria-hidden="true">ER</span><span class="edition-chip-name">Education &amp; Research IT</span><span class="kb-chip-status kb-chip-status--planned">Planned</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/financial-services/"><span class="edition-chip-code" aria-hidden="true">FS</span><span class="edition-chip-name">Financial Services &amp; Fintech IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/public-sector/"><span class="edition-chip-code" aria-hidden="true">PS</span><span class="edition-chip-name">Public Sector &amp; Municipal IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/legal-accounting/"><span class="edition-chip-code" aria-hidden="true">PR</span><span class="edition-chip-name">Legal, Accounting &amp; Advisory IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/energy-utilities/"><span class="edition-chip-code" aria-hidden="true">EU</span><span class="edition-chip-name">Energy, Utilities &amp; OT Cyber</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/telecom-msp/"><span class="edition-chip-code" aria-hidden="true">TM</span><span class="edition-chip-name">Telecom, MSP &amp; Cloud Providers</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/education-research/"><span class="edition-chip-code" aria-hidden="true">ER</span><span class="edition-chip-name">Education &amp; Research IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
       </ul>
     </div>
   </nav>
 
-  <main id="main-content" class="container main-content" tabindex="-1" data-kb-mode="guide" data-kb-slug="medical-it" data-kb-data="/assets/data/kb-medical-it.json">
+  <main id="main-content" class="container main-content" tabindex="-1" data-kb-mode="guide" data-kb-slug="medical-it" data-kb-title="Medical IT &amp; PHIPA" data-kb-data="/assets/data/kb-medical-it.json">
     <nav class="breadcrumb" aria-label="Breadcrumb">
       <ol>
         <li><a href="/" data-i18n="bc_home">EyeEh</a></li>
         <li><a href="/knowledge/" data-i18n="bc_knowledge">Knowledgebase</a></li>
-        <li><a href="/knowledge/medical-it/" aria-current="page">Medical IT &amp; PHIPA</a></li>
+        <li><a id="bc-kb-current" href="/knowledge/medical-it/" aria-current="page">Medical IT &amp; PHIPA</a></li>
       </ol>
     </nav>
 
@@ -106,7 +106,7 @@
           <h1 id="page-title" class="page-heading">Medical IT, PHIPA &amp; Clinical AI Knowledgebase</h1>
         </div>
         <div class="kb-hero-actions">
-          <a class="btn btn-small btn-secondary" href="/sectors/healthcare/" data-i18n="btn_live_sector">Live Healthcare Status &rarr;</a>
+          <a id="kb-live-sector-btn" class="btn btn-small btn-secondary" href="/sectors/healthcare/" data-i18n="btn_live_sector">Live Healthcare Status →</a>
           <button type="button" id="kb-print-btn" class="btn btn-small btn-primary" data-i18n="btn_print">Print / Save PDF</button>
         </div>
       </div>
@@ -116,7 +116,7 @@
     </section>
 
     <div class="kb-tabs-wrap">
-      <div id="kb-tablist" class="kb-tablist" role="tablist" aria-label="Medical IT knowledgebase sections">
+      <div id="kb-tablist" class="kb-tablist" role="tablist" aria-label="Medical IT, PHIPA &amp; Clinical AI Knowledgebase sections">
         <button type="button" role="tab" id="tab-overview" class="kb-tab" aria-selected="true" aria-controls="panel-overview" data-tab="overview">Overview &amp; 8 Modules</button>
         <button type="button" role="tab" id="tab-assessment" class="kb-tab" aria-selected="false" aria-controls="panel-assessment" data-tab="assessment" tabindex="-1">5-Min Self-Assessment</button>
         <button type="button" role="tab" id="tab-vendor" class="kb-tab" aria-selected="false" aria-controls="panel-vendor" data-tab="vendor" tabindex="-1">IT Sign-Off &amp; Vendors</button>

@@ -16,6 +16,12 @@
 - Sector Edition — SaaS, Cloud & Digital Commerce: https://eyeeh.ca/sectors/saas-digital-commerce/
 - Regulated-Industry Knowledgebase Hub: https://eyeeh.ca/knowledge/
 - Medical IT, PHIPA & Clinical AI Knowledgebase: https://eyeeh.ca/knowledge/medical-it/
+- Financial Services & Fintech IT Knowledgebase: https://eyeeh.ca/knowledge/financial-services/
+- Public Sector & Municipal IT Knowledgebase: https://eyeeh.ca/knowledge/public-sector/
+- Legal, Accounting & Advisory IT Knowledgebase: https://eyeeh.ca/knowledge/legal-accounting/
+- Energy, Utilities & OT Cyber Knowledgebase: https://eyeeh.ca/knowledge/energy-utilities/
+- Telecom, MSP & Cloud Providers Knowledgebase: https://eyeeh.ca/knowledge/telecom-msp/
+- Education & Research IT Knowledgebase: https://eyeeh.ca/knowledge/education-research/
 - Custom Monitoring Edition Builder (BYOS): https://eyeeh.ca/builder/
 - Canadian Network & BGP Health: https://eyeeh.ca/network/
 - Breaches & Cyber Advisories Page: https://eyeeh.ca/breaches/
@@ -23,6 +29,12 @@
 - Static Canadian Regions Catalog (Pages): https://eyeeh.ca/assets/data/regions-ca.json
 - Static Knowledgebase Registry (Pages): https://eyeeh.ca/assets/data/knowledgebase.json
 - Static Medical IT & PHIPA Dataset (Pages): https://eyeeh.ca/assets/data/kb-medical-it.json
+- Static Financial Services & Fintech IT Dataset (Pages): https://eyeeh.ca/assets/data/kb-financial-services.json
+- Static Public Sector & Municipal IT Dataset (Pages): https://eyeeh.ca/assets/data/kb-public-sector.json
+- Static Legal, Accounting & Advisory IT Dataset (Pages): https://eyeeh.ca/assets/data/kb-legal-accounting.json
+- Static Energy, Utilities & OT Cyber Dataset (Pages): https://eyeeh.ca/assets/data/kb-energy-utilities.json
+- Static Telecom, MSP & Cloud Providers Dataset (Pages): https://eyeeh.ca/assets/data/kb-telecom-msp.json
+- Static Education & Research IT Dataset (Pages): https://eyeeh.ca/assets/data/kb-education-research.json
 - Data Plane (R2 Custom Domain): https://data.eyeeh.ca/
 - Status JSON: https://data.eyeeh.ca/v1/status.json
 - 24h History JSON: https://data.eyeeh.ca/v1/history-24h.json

@@ -41,6 +41,13 @@ type KbPureApi = {
     awards: Array<Record<string, unknown>>,
     opts: Record<string, unknown>,
   ) => Array<Record<string, unknown>>;
+  filterPrograms: (
+    programs: Array<Record<string, unknown>>,
+    query: string,
+  ) => Array<Record<string, unknown>>;
+  resolveLabels: (data: Record<string, unknown>) => Record<string, string>;
+  isProgramsMode: (funding: Record<string, unknown>) => boolean;
+  getStorageKeys: (slug: string) => { assessment: string; vendor: string };
 };
 
 const REPO_ROOT = resolve(import.meta.dirname, "..", "..");
@@ -136,14 +143,46 @@ describe("EyeEh regulated-industry knowledgebase frontend", () => {
     const registry = JSON.parse(readFileSync(REGISTRY_PATH, "utf8")) as {
       industries: Array<Record<string, unknown>>;
     };
-    assert.equal(api.filterIndustries(registry.industries, "active", "").length, 1);
-    assert.equal(api.filterIndustries(registry.industries, "planned", "OSFI").length, 1);
+    assert.equal(api.filterIndustries(registry.industries, "active", "").length, 7);
+    assert.equal(api.filterIndustries(registry.industries, "planned", "OSFI").length, 0);
+    assert.equal(api.filterIndustries(registry.industries, "active", "OSFI")[0]?.slug, "financial-services");
     assert.equal(api.filterIndustries(registry.industries, "all", "PHIPA")[0]?.slug, "medical-it");
 
     const medical = JSON.parse(readFileSync(MEDICAL_IT_PATH, "utf8")) as {
       self_assessment: { questions: Array<{ id: string; tier: number }> };
       funding: { awards: Array<Record<string, unknown>>; summary: { verified_awards: number; verified_cad_total: number } };
     };
+    assert.equal(api.isProgramsMode(medical.funding as unknown as Record<string, unknown>), false);
+    assert.deepEqual({ ...api.getStorageKeys("medical-it") }, {
+      assessment: "eyeeh-kb-med-assessment-v1",
+      vendor: "eyeeh-kb-med-vendor-v1",
+    });
+    assert.deepEqual({ ...api.getStorageKeys("financial-services") }, {
+      assessment: "eyeeh-kb-financial-services-assessment-v1",
+      vendor: "eyeeh-kb-financial-services-vendor-v1",
+    });
+
+    const newSlugs = [
+      "financial-services",
+      "public-sector",
+      "legal-accounting",
+      "energy-utilities",
+      "telecom-msp",
+      "education-research",
+    ];
+    for (const slug of newSlugs) {
+      const bundle = JSON.parse(
+        readFileSync(join(REPO_ROOT, "site", "assets", "data", `kb-${slug}.json`), "utf8"),
+      ) as Record<string, unknown>;
+      const funding = bundle.funding as Record<string, unknown>;
+      assert.equal(api.isProgramsMode(funding), true, `${slug} must use programs mode`);
+      const resolved = api.resolveLabels(bundle);
+      assert.equal(resolved.translator_heading.includes("Doctor"), false, `${slug} leaked Doctor heading`);
+      assert.equal(resolved.myth_label.includes("Cloud EMR"), false, `${slug} leaked Cloud EMR label`);
+      assert.equal(resolved.signoff_right_label.includes("Clinic HIC"), false, `${slug} leaked Clinic HIC label`);
+      const programs = funding.programs as Array<Record<string, unknown>>;
+      assert.ok(api.filterPrograms(programs, "").length >= 5);
+    }
     const triage = api.computeTriage(medical.self_assessment.questions, {
       q1: "no",
       q2: "yes",

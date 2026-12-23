@@ -12,6 +12,27 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
+ACTIVE_SLUGS = [
+    "medical-it",
+    "financial-services",
+    "public-sector",
+    "legal-accounting",
+    "energy-utilities",
+    "telecom-msp",
+    "education-research",
+]
+
+SECTOR_LINKS = {
+    "healthcare": "/knowledge/medical-it/",
+    "financial-services": "/knowledge/financial-services/",
+    "public-sector": "/knowledge/public-sector/",
+    "professional-services": "/knowledge/legal-accounting/",
+    "energy-utilities": "/knowledge/energy-utilities/",
+    "telecom-msp": "/knowledge/telecom-msp/",
+    "education-research": "/knowledge/education-research/",
+}
+
+
 class TestKnowledgebaseGenerator(unittest.TestCase):
     def test_check_mode_passes(self) -> None:
         proc = subprocess.run(
@@ -31,12 +52,10 @@ class TestKnowledgebaseGenerator(unittest.TestCase):
         self.assertEqual(cfg, mirror)
         self.assertEqual(cfg["schema_version"], 1)
         self.assertEqual(len(cfg["module_blueprint"]), 10)
-        slugs = [i["slug"] for i in cfg["industries"]]
-        self.assertIn("medical-it", slugs)
         active = [i for i in cfg["industries"] if i["status"] == "active"]
         planned = [i for i in cfg["industries"] if i["status"] == "planned"]
-        self.assertEqual([i["slug"] for i in active], ["medical-it"])
-        self.assertGreaterEqual(len(planned), 6)
+        self.assertEqual([i["slug"] for i in active], ACTIVE_SLUGS)
+        self.assertEqual(len(planned), 0)
 
     def test_medical_it_bundle_integrity(self) -> None:
         data = json.loads(
@@ -66,17 +85,65 @@ class TestKnowledgebaseGenerator(unittest.TestCase):
         self.assertEqual(len(funding["provinces"]), 13)
         self.assertEqual(len(funding["programs"]), 18)
 
-    def test_healthcare_sector_cross_link(self) -> None:
+    def test_program_mode_bundles_integrity(self) -> None:
+        for slug in ACTIVE_SLUGS[1:]:
+            with self.subTest(slug=slug):
+                src = REPO_ROOT / "config" / "knowledgebase" / f"{slug}.json"
+                mirror = REPO_ROOT / "site" / "assets" / "data" / f"kb-{slug}.json"
+                self.assertEqual(src.read_bytes().replace(b"\r\n", b"\n"), mirror.read_bytes())
+                data = json.loads(src.read_text(encoding="utf-8"))
+                self.assertEqual(data["slug"], slug)
+                self.assertEqual(len(data["core_modules"]), 8)
+                self.assertEqual(len(data["translator"]), 6)
+                self.assertEqual(len(data["self_assessment"]["tiers"]), 3)
+                self.assertEqual(
+                    [q["id"] for q in data["self_assessment"]["questions"]],
+                    [f"q{i}" for i in range(1, 11)],
+                )
+                self.assertEqual(len(data["vendor_audit"]["infrastructure_items"]), 9)
+                self.assertEqual(len(data["vendor_audit"]["roles"]), 3)
+                self.assertEqual(len(data["vendor_audit"]["contract_clauses"]), 6)
+                self.assertEqual(len(data["vendor_audit"]["vendor_register"]), 7)
+                self.assertEqual(len(data["breach_playbook"]["steps"]), 4)
+                self.assertGreaterEqual(len(data["templates"]), 4)
+                self.assertGreaterEqual(len(data["legal_matrix"]), 10)
+                self.assertGreaterEqual(len(data["decisions"]), 4)
+                self.assertGreaterEqual(len(data["sources"]), 12)
+                self.assertIsInstance(data.get("labels"), dict)
+                funding = data["funding"]
+                self.assertEqual(funding["mode"], "programs")
+                self.assertEqual(funding["awards"], [])
+                self.assertEqual(funding["provinces"], [])
+                self.assertGreaterEqual(len(funding["programs"]), 5)
+                fsum = funding["summary"]
+                self.assertEqual(fsum["programs_total"], len(funding["programs"]))
+                self.assertEqual(fsum["policies_count"], len(funding["policies"]))
+                self.assertEqual(fsum["opportunities_count"], len(funding["opportunities"]))
+                self.assertEqual(fsum["sources_count"], len(data["sources"]))
+
+    def test_sector_cross_links(self) -> None:
+        for sector_slug, kb_url in SECTOR_LINKS.items():
+            with self.subTest(sector=sector_slug):
+                html = (REPO_ROOT / "site" / "sectors" / sector_slug / "index.html").read_text(
+                    encoding="utf-8"
+                )
+                self.assertIn(f'href="{kb_url}"', html)
         hc_html = (REPO_ROOT / "site" / "sectors" / "healthcare" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('href="/knowledge/medical-it/"', hc_html)
         self.assertIn("Medical IT, PHIPA", hc_html)
 
     def test_generated_pages_have_noscript_and_no_inline_code(self) -> None:
-        for rel in ("site/knowledge/index.html", "site/knowledge/medical-it/index.html"):
-            text = (REPO_ROOT / rel).read_text(encoding="utf-8")
-            self.assertIn("<noscript>", text)
-            self.assertIn('<script src="/assets/js/knowledge.js?v=1" defer></script>', text)
-            self.assertNotIn("style=", text)
+        rels = ["site/knowledge/index.html"] + [f"site/knowledge/{s}/index.html" for s in ACTIVE_SLUGS]
+        for rel in rels:
+            with self.subTest(page=rel):
+                text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+                self.assertIn("<noscript>", text)
+                self.assertIn('<script src="/assets/js/knowledge.js?v=2" defer></script>', text)
+                self.assertNotIn("style=", text)
+                if rel != "site/knowledge/index.html":
+                    self.assertIn("data-kb-title=", text)
+                if rel not in ("site/knowledge/index.html", "site/knowledge/medical-it/index.html"):
+                    self.assertNotIn("0 matching award(s)", text)
+                    self.assertNotIn("btn_live_sector", text)
 
 
 if __name__ == "__main__":

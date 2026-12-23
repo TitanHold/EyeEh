@@ -1,0 +1,883 @@
+{
+  "schema_version": 1,
+  "slug": "telecom-msp",
+  "sector_slug": "telecom-msp",
+  "updated_at": "2026-12-23",
+  "edition_label": "v1 — Verified Canadian Edition (Bill C-8 Royal Assent / CRTC 2025-225 Review Status, Dec 2026)",
+  "title_en": "Telecom, ISP & Managed Service Provider (MSP) IT Knowledgebase",
+  "title_fr": "Base de connaissances TI pour télécoms, FSI et fournisseurs de services gérés (FSG)",
+  "subtitle_en": "Plain-English Canadian carrier, ISP, and MSP resilience toolkit — covering Bill C-8 (S.C. 2026, c. 9), CRTC outage rules, RPKI/DNSSEC hygiene, multi-tenant RMM/GDAP hardening, PIPEDA/Law 25 flow-downs, and public funding portals.",
+  "subtitle_fr": "Trousse pratique canadienne de résilience pour télécoms, FSI et FSG — couvrant le projet de loi C-8 (L.C. 2026, ch. 9), les règles du CRTC, RPKI/DNSSEC, la sécurisation RMM/GDAP, LPRPDE/Loi 25 et les portails de financement.",
+  "attribution_notes": [
+    "Operational modules, assessment items, provider sign-off criteria, breach playbook, and governance templates compiled by EyeEh from official Canadian primary sources as of 2026-12-23.",
+    "Legislative tracking note: Bill C-26 died on the Order Paper upon January 2025 prorogation. Its successor, Bill C-8 (S.C. 2026, c. 9), received Royal Assent on June 15, 2026; Part 1 (Telecommunications Act amendments) took immediate force, while Part 2 (Critical Cyber Systems Protection Act) awaits phased Governor in Council coming-into-force orders and regulations.",
+    "Regulatory status note: CRTC Telecom Decision 2025-225 (mandatory major outage notification) was temporarily suspended pending a joint carrier review-and-variance application; interim reporting protocols remain active pending final determination.",
+    "Informational context only — not legal, regulatory, or financial advice. EyeEh is not affiliated with any monitored carrier, MSP, vendor, regulator, or funding agency."
+  ],
+  "labels": {
+    "breadcrumb": "Telecom & MSP",
+    "tab_overview": "Overview & 8 Modules",
+    "tab_assessment": "5-Min Self-Assessment",
+    "tab_vendor": "NOC / Sub-Vendor Sign-Off",
+    "tab_breach": "Outage & Breach Playbook",
+    "tab_funding": "Funding & Programs",
+    "tab_legal": "Legal & Sources",
+    "exec_heading": "Executive Risk Brief: Shared Telecom & Multi-Tenant Accountability",
+    "myth_label": "The 'Upstream Cloud / Carrier Covers Us' Myth",
+    "modules_heading": "8 Core Telecom, ISP & MSP Security Modules",
+    "translator_heading": "Executive-to-NOC / MSP Translator",
+    "col_term": "Technical Term",
+    "col_ask": "Ask Your NOC / MSP / Vendor",
+    "col_red_flag": "Red-Flag Answer",
+    "assessment_heading": "5-Minute Telecom & MSP Resilience Self-Assessment",
+    "vendor_a_heading": "Part A: Technical Infrastructure Evidence Checklist",
+    "vendor_b_heading": "Part B: Statutory & Contractual Roles",
+    "vendor_c_heading": "Part C: Mandatory Sub-Vendor & Client Flow-Down Clauses",
+    "signoff_right_label": "NOC Lead / vCISO / Principal",
+    "breach_heading": "First-Hour Outage, Routing & Cyber Breach Playbook",
+    "log_heading": "Blank Internal Incident, Outage & 24-Month / 5-Year Breach Register",
+    "log_note": "PIPEDA requires keeping records of EVERY breach for at least 24 months (Breach of Security Safeguards Regulations); Quebec Law 25 requires keeping confidentiality incident registers for at least 5 years. NEVER enter raw customer passwords, secret keys, or unnecessary personal data in this log.",
+    "templates_heading": "Copy-Ready Governance Templates & Client Notices",
+    "funding_heading": "Canadian Telecom, Broadband & Cyber Support Programs",
+    "decisions_heading": "Verified Regulatory Decisions, Reports & Enforcement Precedents",
+    "sources_heading": "Authoritative Official Sources Directory",
+    "live_sector_en": "Live Telecom & MSP Status →",
+    "live_sector_fr": "État télécoms et FSG en direct →"
+  },
+  "executive_brief": {
+    "lead": "Under Canada's Telecommunications Act (as amended in force June 15, 2026 by Bill C-8, Part 1), PIPEDA, Quebec Law 25, and CASL, telecom carriers, ISPs, and Managed Service Providers (MSPs) hold direct accountability for routing resilience, multi-tenant administration, and downstream customer data. A single compromised RMM console, missing BGP route filter, or unmonitored subprocessor cascades across every client tenant simultaneously.",
+    "highlights": [
+      {
+        "id": "bill-c8-amps",
+        "stat": "$15M / day",
+        "label": "Bill C-8 Maximum Corporate Penalty",
+        "detail": "Bill C-8 (S.C. 2026, c. 9, Royal Assent June 15, 2026) sets AMPs up to $15 million per day for corporations (each continuing day a separate violation) and up to $500,000 for certain individual violations under its security order and CCSPA frameworks. Part 1 (Telecommunications Act) is in force immediately; Part 2 (CCSPA) phases in by regulation."
+      },
+      {
+        "id": "crtc-casl-amps",
+        "stat": "$10M / $15M",
+        "label": "Telecom Act & CASL Corporate AMPs",
+        "detail": "Telecommunications Act (ss. 72.001–72.009) corporate AMPs reach $10M (first) and $15M (subsequent); CASL (ss. 6–9) reaches $10M per corporate violation ($1M individuals). Recent CRTC undertakings include PH Canada ($500K, Oct 2026) and Indeed Canada ($200K, Aug 2026)."
+      },
+      {
+        "id": "crtc-outage-clocks",
+        "stat": "30 min / 2 hr",
+        "label": "CRTC 2025-225 Outage Clocks (Under Review)",
+        "detail": "Telecom Decision CRTC 2025-225 (Sept 4, 2025) sets 30-min notice for 911/WPA, 2-hr notice for major outages (30+ min, 600,000+ user-minutes, remote communities, relay, or 988), and a 30-day post-outage report. Implementation was temporarily suspended pending review and variance; interim reporting continues."
+      },
+      {
+        "id": "privacy-registers",
+        "stat": "24 mo / 5 yr",
+        "label": "Mandatory Breach Record Retention",
+        "detail": "PIPEDA mandates reporting RROSH breaches 'as soon as feasible', keeping all breach records for 24 months, and carries s. 28 fines up to $100,000. Quebec Law 25 mandates prompt CAI notice, 5-year incident logs, AMPs up to $10M/2% turnover, and penal fines up to $25M/4%."
+      }
+    ],
+    "cloud_emr_myth": "Reselling Microsoft 365, major public cloud, or Tier-1 carrier transit does NOT shift security accountability upstream. MSPs and ISPs remain 100% responsible for Partner Center GDAP least-privilege roles, RMM/PSA tenant isolation, phishing-resistant MFA, RPKI/ROA route hygiene, DNSSEC signing, subcontractor flow-downs, and verifiable client backups."
+  },
+  "core_modules": [
+    {
+      "id": "multi-tenant-rmm-gdap",
+      "number": 1,
+      "title": "Multi-Tenant RMM, PSA & Microsoft 365 GDAP Hardening",
+      "authority": "CCCS ITSM.50.030; Microsoft Partner GDAP; PIPEDA Principle 4.7",
+      "summary": "A compromised Remote Monitoring and Management (RMM) tool or legacy DAP link turns one technician phish into simultaneous ransomware across every managed client.",
+      "points": [
+        "Replace Legacy DAP with Time-Bound GDAP: Eliminate standing Global Admin partner links; assign least-privilege Granular Delegated Admin Privileges (GDAP) roles mapped to specific security groups with automatic expiry.",
+        "Harden RMM, PSA & Remote-Support Consoles: Restrict admin panels via dedicated Privileged Access Workstations (PAWs), strict IP/ZTNA allowlisting, signed scripts only, dual-approval for mass pushes, and immutable audit logging.",
+        "Tenant-Scoped Credentials & Break-Glass Isolation: Ban shared local-admin passwords or reused API tokens across clients; rotate per-tenant secrets automatically and store emergency break-glass credentials offline.",
+        "No Always-On Unlogged Remote Access: Require ticket-linked, logged, MFA-verified Just-in-Time (JIT) sessions so client auditors can trace every technician action back to one named person."
+      ]
+    },
+    {
+      "id": "phishing-resistant-mfa",
+      "number": 2,
+      "title": "Phishing-Resistant MFA & Privileged Identity Hygiene",
+      "authority": "CCCS Baseline Controls; CCCS ITSM.30.031 Guidance",
+      "summary": "SMS codes and push-approval prompts fail against adversary-in-the-middle proxies and prompt-fatigue attacks targeting telecom NOCs and MSP helpdesks.",
+      "points": [
+        "Hardware FIDO2 / Passkeys for Admins: Enforce phishing-resistant MFA (FIDO2/WebAuthn security keys, passkeys, or PKI certificates) on 100% of NOC, BGP router, RMM, PSA, billing, DNS registrar, and Partner Center admin accounts.",
+        "Conditional Access & Session Controls: Block legacy authentication (SMTP/IMAP/POP basic auth), enforce compliant-device checks for admin portals, and shorten session lifetimes on privileged consoles.",
+        "Helpdesk Verification Against Impersonation: Require out-of-band callback or live identity verification before resetting MFA tokens or issuing SIM/port-out overrides, thwarting pretexting and SIM-swap fraud.",
+        "Same-Hour Staff Offboarding: Revoke SSO, VPN, SSH keys, TACACS+/RADIUS, RMM, registrar, and peering-portal access within the same hour when a technician or contractor departs."
+      ]
+    },
+    {
+      "id": "routing-bgp-dns-hygiene",
+      "number": 3,
+      "title": "Routing, BGP, RPKI/ROA, MANRS & DNSSEC Hygiene",
+      "authority": "MANRS Norms; CCCS ITSAP.40.021; CRTC Post-2022 Resiliency Reviews",
+      "summary": "Core routing errors and unsigned DNS turn single configuration mistakes into nationwide blackouts, traffic hijacks, or silent credential interception.",
+      "points": [
+        "RPKI Route Origin Authorizations (ROAs) & Filtering: Publish cryptographically signed ROAs covering every originated IPv4/IPv6 prefix, enable Route Origin Validation (ROV) where supported, and enforce strict BGP max-prefix limits plus IRR-based ingress/egress filters.",
+        "Overload Protection & Staged Maintenance: Directly addressing the 2022 Rogers core-outage root cause (missing IP filter + absent router overload protection), enforce control-plane policing, peer-review configs, out-of-band management (OOBM), and canary/staged rollouts.",
+        "MANRS Alignment & Anti-Spoofing (BCP 38): Implement filtering, anti-spoofing, peer coordination, and global validation across autonomous systems (ASNs) to contain route leaks and DDoS reflection.",
+        "DNSSEC Signing & Registry Lock: Sign authoritative zones (especially .ca and customer core domains) with DNSSEC, enable registry lock on registrar accounts, and deploy protective DNS filtering (e.g., CIRA DNS Firewall) to block known malware and command-and-control lookups."
+      ]
+    },
+    {
+      "id": "supply-chain-bill-c8",
+      "number": 4,
+      "title": "Bill C-8 Telecom Security & Supply-Chain Controls",
+      "authority": "Bill C-8 (S.C. 2026, c. 9); Telecommunications Act Part 1",
+      "summary": "Federal law now directly empowers Ottawa to order removal or prohibition of high-risk network gear, with phased CCSPA cyber-program mandates ahead.",
+      "points": [
+        "Part 1 Is Live (June 15, 2026): Telecommunications Act amendments grant the Governor in Council and Minister of Industry active power to require carriers to secure systems, restrict or remove high-risk supplier gear/services, and report compliance.",
+        "Part 2 CCSPA Readiness (Phased): Once brought into force by order and regulation, designated operators must stand up written cyber security programs within 90 days of designation, manage supply-chain risk, and report incidents (up to a 72-hour outer window).",
+        "Hardware & Firmware Bill of Materials (SBOM): Maintain live inventories of core routers, optical switches, OLTs, CPE, and cloud SaaS suppliers — flagging end-of-support gear and foreign-control risk prior to procurement.",
+        "Signed Network Edge Firmware & Patch Cadence: Validate cryptographic signatures on firmware updates, track CVE/CISA KEV/CCCS advisories daily, and apply emergency patches to exposed VPN/edge appliances immediately."
+      ]
+    },
+    {
+      "id": "backups-immutable-logs",
+      "number": 5,
+      "title": "Immutable Backups, Config Recovery & Forensic Logs",
+      "authority": "CCCS Baseline Controls; PIPEDA Safeguards; Law 25",
+      "summary": "Attackers wipe management planes and backup vaults before dropping ransomware or poisoning router configs — recovery depends on offline golden states.",
+      "points": [
+        "Air-Gapped / Object-Locked Backups: Keep immutable backups of core network configs (OSPF/BGP/ACL/DHCP), AAA databases, DNS zones, billing systems, and MSP documentation completely segregated from production AD/Entra ID credentials.",
+        "Separate SIEM & Retention Policy: Stream firewall, BGP, VPN, DNS, RMM, and Microsoft 365 unified audit logs to a separate read-only vault with sufficient retention (90+ days hot, 12+ months cold) to scope multi-month intrusions.",
+        "Quarterly Bare-Metal Restore Drills: Document time-to-recover (RTO) and data-loss targets (RPO) for both MSP management servers and core ISP provisioning stacks — an untested backup is an assumption."
+      ]
+    },
+    {
+      "id": "privacy-casl-flowdown",
+      "number": 6,
+      "title": "PIPEDA, Quebec Law 25 & CASL Flow-Down Duties",
+      "authority": "PIPEDA s. 10.1, s. 28; Quebec Law 25; CASL ss. 6–9",
+      "summary": "MSPs act as processors handling client personal data — contractual silence does not erase statutory breach-notice, residency, or anti-spam obligations.",
+      "points": [
+        "Subprocessor Flow-Downs & Cross-Border PIAs: Bind all white-label NOCs, helpdesks, and cloud vendors to identical privacy, encryption, breach-notice, and subprocessor-disclosure terms. Complete a Privacy Impact Assessment before transferring Quebec personal information outside Quebec.",
+        "No Unauthorized Software / Telemetry (CASL s. 8): Installing remote agents, browser extensions, or monitoring tools without express contractual authority violates CASL software-installation rules alongside commercial messaging consent (s. 6) and 10-business-day unsubscribe duties.",
+        "Customer Subscriber Record Minimization: Restrict subscriber identity documents, credit data, IP/CDR logs, and lawful-access records by role; purge stale onboarding tickets and decommissioned tenant exports on schedule."
+      ]
+    },
+    {
+      "id": "assurance-cyber-insurance",
+      "number": 7,
+      "title": "Client-Assurance Attestations & Cyber-Insurance Readiness",
+      "authority": "CAN/DGSI 104 (SCC CyberSecure Canada); SOC 2 Type II; ISO 27001",
+      "summary": "Enterprise buyers, regulators, and cyber insurers no longer accept verbal assurances — objective third-party evidence governs renewals and bids.",
+      "points": [
+        "Baseline Certification Pathways: Align Canadian SMB MSP operations with CAN/DGSI 104 (CyberSecure Canada, overseen by the Standards Council of Canada since March 31, 2023) and scale to SOC 2 Type II or ISO/IEC 27001 for enterprise/public-sector tenants.",
+        "Insurance Representation Accuracy: Verify that MFA coverage, immutable backup tests, EDR deployment, and end-of-life asset claims on cyber-insurance applications match live tenant telemetry exactly — inaccurate answers void claims.",
+        "Shared Responsibility Matrix (SRM): Issue every client a clear written matrix stating which controls the MSP operates (e.g., patching, EDR, backups) versus client-owned items (e.g., physical site security, HR offboarding notice, third-party SaaS)."
+      ]
+    },
+    {
+      "id": "outage-incident-readiness",
+      "number": 8,
+      "title": "First-Hour Outage, 911 Disruption & Breach Response",
+      "authority": "CRTC Decision 2025-225 (under review); PIPEDA s. 10.1; Bill C-8",
+      "summary": "Minutes 0–60 separate an isolated node failure or single-tenant incident from a systemic blackout, 911 disruption, or unreportable forensic wipeout.",
+      "points": [
+        "Emergency 911 / WPA & Major Outage Escalation: Maintain pre-staged notification templates ready for CRTC 2025-225 clocks (30 min for 911/Wireless Public Alerting; 2 hr for major 30+ min outages meeting user-minute/remote/relay/988 thresholds; 30-day post-outage root-cause report) — noting interim protocols remain active during the pending review.",
+        "Isolate Compromised Tenants & Preserve Volatile State: Disconnect affected RMM groups, revoke compromised Partner Center/API tokens, freeze router config commits, and capture OOBM console logs without wiping infected hosts.",
+        "Out-of-Band Command Channel: Keep a backup crisis-comms roster (secondary carrier SMS, satellite/LTE failover, offline PDF contacts) so teams can coordinate even when primary VoIP, DNS, or M365 fails.",
+        "Mandatory Incident Registers: Log every PIPEDA breach for 24 months minimum and every Quebec confidentiality incident for 5 years minimum, including minor contained incidents."
+      ]
+    }
+  ],
+  "translator": [
+    {
+      "jargon": "Microsoft Partner GDAP",
+      "plain_english": "Giving an MSP technician only the exact Microsoft 365 permissions needed for a task, with an automatic expiration date.",
+      "ask_it": "Can you confirm zero legacy DAP relationships remain and show our active, time-bound least-privilege GDAP role assignments?",
+      "red_flag": "Every tech has permanent Global Admin on all client tenants because it saves clicks."
+    },
+    {
+      "jargon": "Phishing-Resistant MFA (FIDO2 / Passkeys)",
+      "plain_english": "Hardware keys or cryptographic passkeys tied to the real login site so fake phishing pages cannot steal the code.",
+      "ask_it": "Which percentage of our NOC, RMM, DNS registrar, and billing admins use FIDO2 keys or passkeys instead of SMS or push prompts?",
+      "red_flag": "SMS texts and shared authenticator apps are plenty for our admins."
+    },
+    {
+      "jargon": "RPKI / ROA & BGP Route Filtering",
+      "plain_english": "A digital ownership certificate and automated safety fence stopping bad routing updates from hijacking or crashing the internet.",
+      "ask_it": "Are all our originated IP prefixes covered by valid RPKI ROAs, with strict max-prefix caps and control-plane overload protection?",
+      "red_flag": "We trust our BGP peers automatically and run manual route lists."
+    },
+    {
+      "jargon": "DNSSEC & Registry Lock",
+      "plain_english": "Tamper-proof digital seals on domain lookups plus an extra lock preventing unauthorized domain transfers.",
+      "ask_it": "Are our authoritative zones DNSSEC-signed with rollover automation, and is registry lock enabled at our registrar?",
+      "red_flag": "DNSSEC is too risky to turn on — nobody tampers with DNS anyway."
+    },
+    {
+      "jargon": "Immutable / Air-Gapped Config Backups",
+      "plain_english": "Locked, un-erasable copies of router configs, AD/Entra states, and client backups that attackers cannot delete with admin keys.",
+      "ask_it": "If our RMM and primary identity directory were compromised right now, where are our segregated backups and when was the last restore test?",
+      "red_flag": "Our backups share the same domain admin login and cloud subscription as production."
+    },
+    {
+      "jargon": "Shared Responsibility Matrix & Flow-Down DPA",
+      "plain_english": "A signed sheet defining exactly who handles each security task and binding white-label subcontractors to identical privacy rules.",
+      "ask_it": "Do we have signed privacy flow-downs for every overseas/after-hours helpdesk and a written Shared Responsibility Matrix for every client?",
+      "red_flag": "Our master service quote covers security — we don't list subcontractors."
+    }
+  ],
+  "self_assessment": {
+    "intro": "Mark 'Yes' only if you can produce live technical evidence today. Treat 'Unsure' as 'No' when prioritizing remediation. All answers stay strictly inside your browser — zero data leaves your device.",
+    "tiers": [
+      {
+        "tier": 1,
+        "label": "Tier 1: Multi-Tenant & Core-Network Blockers",
+        "timeline": "Remediate within 7 days",
+        "exposure": "Immediate cascade compromise across all managed tenants or nationwide routing disruption (CCCS ITSM.50.030; CRTC post-2022 resiliency findings; Bill C-8 Telecom Act security duties)."
+      },
+      {
+        "tier": 2,
+        "label": "Tier 2: Statutory Governance, Privacy & Outage Clocks",
+        "timeline": "Remediate within 30 days",
+        "exposure": "CRTC AMPs ($10M/$15M Telecom Act; $10M CASL), Bill C-8 penalty exposure (up to $15M/day for future CCSPA / order breaches), PIPEDA s. 28 ($100K) and Law 25 ($10M–$25M) sanctions."
+      },
+      {
+        "tier": 3,
+        "label": "Tier 3: Routing Cryptographic Hygiene & Client Assurance",
+        "timeline": "Standardize within 30–60 days",
+        "exposure": "BGP route leaks, DNS cache poisoning, failed cyber-insurance claims, and lost enterprise/public-sector procurement eligibility."
+      }
+    ],
+    "questions": [
+      {
+        "id": "q1",
+        "number": 1,
+        "tier": 1,
+        "title": "Phishing-Resistant MFA on All Privileged & Admin Consoles",
+        "question": "Is phishing-resistant MFA (FIDO2/WebAuthn keys, passkeys, or PKI certificates) enforced on 100% of NOC, RMM, PSA, DNS registrar, peering, and Microsoft Partner Center admin accounts?",
+        "why": "One phished admin credential unlocks every managed customer tenant or core network router. Legacy SMS/push MFA fails against adversary-in-the-middle proxies (CCCS ITSM.30.031).",
+        "action": "Roll out FIDO2 security keys or passkeys to every privileged operator, disable legacy auth, and store offline recovery keys in physical custody."
+      },
+      {
+        "id": "q2",
+        "number": 2,
+        "tier": 1,
+        "title": "Microsoft GDAP & Multi-Tenant RMM / PSA Isolation",
+        "question": "Have you eliminated legacy Partner DAP links in favour of time-bound least-privilege GDAP, and locked RMM/PSA consoles behind PAWs/IP allowlists with signed scripts and unique per-tech logins?",
+        "why": "Standing Global Admin rights and open RMM consoles are the #1 vector for supply-chain ransomware affecting Canadian MSP clients simultaneously.",
+        "action": "Audit Partner Center to delete legacy DAP, deploy least-privilege GDAP groups with expiry, enforce JIT ticketing access, and enable immutable console logs."
+      },
+      {
+        "id": "q3",
+        "number": 3,
+        "tier": 1,
+        "title": "Segregated Immutable Backups & Separate Forensic Logs",
+        "question": "Are golden router/DNS configs, AAA systems, MSP management servers, and client backups protected by immutable, credential-isolated copies tested via quarterly restores, with SIEM logs stored separately?",
+        "why": "Attackers delete connected backup vaults and overwrite local logs before disrupting services, blocking root-cause evidence for CRTC, OPC, and CAI inquiries.",
+        "action": "Enforce object-locked backups under separate root accounts, stream logs externally (90+ days hot / 12+ months cold), and document the last restore drill."
+      },
+      {
+        "id": "q4",
+        "number": 4,
+        "tier": 1,
+        "title": "Edge-Appliance Patching & Out-of-Band Management (OOBM)",
+        "question": "Are exposed VPN gateways, firewalls, OLTs, and management interfaces isolated off the public internet (OOBM/ZTNA only) with emergency KEV/CCCS patching executed under documented SLAs?",
+        "why": "Unpatched edge appliances and publicly exposed router SSH/SNMP ports are actively exploited within hours of CVE disclosure.",
+        "action": "Remove management UIs from public IPs, subscribe to CCCS advisories and CISA KEV, verify signed firmware, and patch critical flaws inside 48 hours."
+      },
+      {
+        "id": "q5",
+        "number": 5,
+        "tier": 3,
+        "title": "BGP RPKI / ROA, Overload Protection & Staged Change Control",
+        "question": "If you operate an ASN, are all originated IP prefixes covered by valid RPKI ROAs with BGP max-prefix/IRR filters, router overload protection, and peer-reviewed staged rollouts (Yes if non-BGP MSP)?",
+        "why": "The 2022 Rogers outage stemmed from a maintenance change removing an IP routing filter combined with missing router overload protection.",
+        "action": "Publish ROAs for all prefixes, enable strict ingress/egress prefix filtering and control-plane policing, and require dual-review canary rollouts."
+      },
+      {
+        "id": "q6",
+        "number": 6,
+        "tier": 3,
+        "title": "DNSSEC Signing, Registry Lock & Protective DNS",
+        "question": "Are authoritative zones DNSSEC-signed (with automated key rollover), registrar accounts protected by registry lock, and client/corp networks routed through protective DNS filtering (e.g., CIRA DNS Firewall)?",
+        "why": "DNS hijacking and cache poisoning redirect subscriber traffic, break TLS issuance, and undermine email authentication (CCCS ITSAP.40.021).",
+        "action": "Enable DNSSEC signing on core domains, turn on registrar registry lock + FIDO2 MFA, and roll out protective DNS filtering across endpoints."
+      },
+      {
+        "id": "q7",
+        "number": 7,
+        "tier": 2,
+        "title": "Bill C-8 Supply-Chain Inventory & High-Risk Supplier Governance",
+        "question": "Do you maintain a current hardware/software bill of materials (including core routing, optical, CPE, and SaaS vendors) reviewed against federal telecom security directives under Bill C-8 Part 1?",
+        "why": "Bill C-8 (S.C. 2026, c. 9) Part 1 took force June 15, 2026, empowering federal orders restricting or removing high-risk telecom gear, with CCSPA obligations phasing in next.",
+        "action": "Compile an up-to-date supplier/country-of-origin inventory, flag end-of-support gear, and include termination/replacement clauses in carrier contracts."
+      },
+      {
+        "id": "q8",
+        "number": 8,
+        "tier": 2,
+        "title": "Subprocessor Flow-Downs, PIPEDA/Law 25 PIAs & CASL Controls",
+        "question": "Do you hold signed privacy/security flow-downs with all white-label NOCs/subprocessors, Quebec cross-border PIAs where applicable, and verified CASL consent/10-business-day unsubscribe + software-install controls?",
+        "why": "CRTC issued $200K–$500K CASL undertakings in 2026; PIPEDA and Law 25 require demonstrable processor/subprocessor controls and breach-notice terms.",
+        "action": "Audit subprocessor DPAs, document Quebec cross-border PIAs, verify automated unsubscribe handling within 10 business days, and authorize RMM installs in writing."
+      },
+      {
+        "id": "q9",
+        "number": 9,
+        "tier": 3,
+        "title": "CAN/DGSI 104 / SOC 2 Readiness & Cyber-Insurance Accuracy",
+        "question": "Are operations mapped to CAN/DGSI 104 (CyberSecure Canada), SOC 2 Type II, or ISO 27001, with a written Shared Responsibility Matrix for clients and verified cyber-insurance attestation accuracy?",
+        "why": "Mismatched insurance answers (e.g., claiming 100% MFA or offline backups when exceptions exist) give insurers grounds to deny claims after an incident.",
+        "action": "Issue a signed Shared Responsibility Matrix to every client and reconcile renewal questionnaires against exported technical telemetry before signing."
+      },
+      {
+        "id": "q10",
+        "number": 10,
+        "tier": 2,
+        "title": "Out-of-Band Outage Plan, 911/CRTC Templates & Breach Registers",
+        "question": "Do you maintain an out-of-band crisis channel, pre-staged CRTC/ISED/911 outage notice templates (aligned with Decision 2025-225 pending review), and 24-month PIPEDA / 5-year Law 25 breach registers?",
+        "why": "Outage and breach clocks run in minutes/hours — not days — and statutory registers cover even contained minor incidents.",
+        "action": "Run an annual tabletop simulating simultaneous RMM compromise + ISP loss, test out-of-band SMS/cellular fallback, and maintain the blank incident register."
+      }
+    ]
+  },
+  "vendor_audit": {
+    "intro": "Require every white-label NOC, co-managed IT partner, transit carrier, cloud backup provider, and RMM/PSA supplier to complete this sheet with objective evidence prior to onboarding and annually thereafter.",
+    "infrastructure_items": [
+      {
+        "id": "inf1",
+        "area": "1. Phishing-Resistant Admin MFA",
+        "requirement": "FIDO2/WebAuthn keys, passkeys, or PKI certificates enforced on 100% of privileged admin, NOC, RMM, and Partner Center accounts.",
+        "evidence": "IdP policy export showing zero SMS/legacy exemptions for privileged roles.",
+        "red_flag": "Our night-shift NOC shares one authenticator seed in a chat channel."
+      },
+      {
+        "id": "inf2",
+        "area": "2. GDAP & Least-Privilege Multi-Tenancy",
+        "requirement": "Zero legacy Microsoft DAP links; time-bound GDAP role groups; per-tenant API/secret isolation in RMM and PSA tools.",
+        "evidence": "Partner Center active-relationships export and tenant-scoping architecture note.",
+        "red_flag": "One service account holds Domain Admin/Global Admin across every customer."
+      },
+      {
+        "id": "inf3",
+        "area": "3. Dedicated PAWs & Logged JIT Remote Access",
+        "requirement": "Admin portals unreachable from general web-browsing laptops; ticket-linked, MFA-protected Just-in-Time sessions logged per technician.",
+        "evidence": "Conditional-access / IP-allowlist policy and sample timestamped session audit log.",
+        "red_flag": "Techs remote straight in from home PCs with permanent unattended tokens."
+      },
+      {
+        "id": "inf4",
+        "area": "4. Immutable / Credential-Isolated Backups",
+        "requirement": "Object-locked or air-gapped copies of configs, AAA/DNS state, and customer backups under isolated root accounts.",
+        "evidence": "Immutability policy screenshot plus date/result of most recent restore test.",
+        "red_flag": "Production admins can delete backup snapshots from the same SSO login."
+      },
+      {
+        "id": "inf5",
+        "area": "5. Separate SIEM & Log Retention",
+        "requirement": "Firewall, BGP, VPN, DNS, RMM, and SaaS audit logs streamed to separate tamper-resistant storage (90d hot / 12m cold min.).",
+        "evidence": "Log pipeline diagram confirming retention window and read-only immutability.",
+        "red_flag": "Logs stay on the local router buffer and overwrite every 48 hours."
+      },
+      {
+        "id": "inf6",
+        "area": "6. Routing, RPKI/ROA & Overload Controls",
+        "requirement": "Valid RPKI ROAs, strict BGP prefix/IRR filters, BCP 38 anti-spoofing, and router control-plane overload protection (or N/A for non-BGP).",
+        "evidence": "RPKI validator / MANRS compliance report and peer-review maintenance procedure.",
+        "red_flag": "Maintenance scripts push straight to core routers with no peer review."
+      },
+      {
+        "id": "inf7",
+        "area": "7. DNSSEC, Registry Lock & Signed Firmware",
+        "requirement": "DNSSEC signing on core zones, registrar registry lock, cryptographic firmware verification, and 48-hr critical KEV patching.",
+        "evidence": "DNSSEC validation check, registrar lock confirmation, and patch SLA record.",
+        "red_flag": "We wait for the next annual outage window to patch exposed firewalls."
+      },
+      {
+        "id": "inf8",
+        "area": "8. Hardware / Software Supply-Chain Inventory",
+        "requirement": "Live SBOM/BOM listing core vendors, firmware levels, end-of-support dates, and third-party/foreign-control dependencies (Bill C-8).",
+        "evidence": "Dated asset/vendor inventory flagging EOS/high-risk hardware replacements.",
+        "red_flag": "We don't track which third-party libraries or OEM sub-modules sit in our gear."
+      },
+      {
+        "id": "inf9",
+        "area": "9. Same-Hour Offboarding & Secure Decommissioning",
+        "requirement": "Same-hour access/key revocation on departure; cryptographic wiping and certificate of destruction for retired routers/drives/CPE.",
+        "evidence": "Offboarding runbook SLA, SSH/token rotation policy, and destruction log sample.",
+        "red_flag": "Former contractors keep VPN certs active until quarterly cleanup."
+      }
+    ],
+    "roles": [
+      {
+        "role": "Telecommunications Service Provider / Carrier (TSP)",
+        "cite": "Telecommunications Act (as amended by Bill C-8 Part 1); CRTC Decisions",
+        "desc": "Owns or operates Canadian transmission facilities or telecom services. Subject to Bill C-8 Part 1 security directions, CRTC outage reporting rules (Decision 2025-225 under review), 911/WPA duties, and AMPs up to $10M/$15M."
+      },
+      {
+        "role": "Service Provider / Data Processor (MSP)",
+        "cite": "PIPEDA Principle 4.1.3 & s. 10.1; Quebec Law 25; CCCS ITSM.50.030",
+        "desc": "Processes client or subscriber personal data strictly on documented customer instructions. Must safeguard data at an equivalent level, disclose subprocessors, and give prompt breach notice so the accountable controller can meet statutory clocks."
+      },
+      {
+        "role": "Future Designated Operator (CCSPA)",
+        "cite": "Bill C-8, Part 2 (S.C. 2026, c. 9 — phased coming into force)",
+        "desc": "Vital-sector telecom operators designated by regulation once Part 2 enters force. Will be required to maintain a written cyber security program (90 days), mitigate supply-chain risks, report incidents (up to 72 hr), and face AMPs up to $15M/day."
+      }
+    ],
+    "contract_clauses": [
+      "Immediate Security & Outage Notice: Requires initial notification within 1–2 hours of suspected multi-tenant compromise or major outage (enabling client PIPEDA/Law 25/CRTC obligations) plus full root-cause disclosure.",
+      "Subprocessor Registry & Flow-Down: Lists every white-label NOC, cloud host, and support subcontractor, requires prior notice before changes, and binds subprocessors to identical safeguards and residency limits.",
+      "Phishing-Resistant MFA, GDAP & JIT Remote Access: Mandates FIDO2/passkey MFA, zero legacy DAP, per-tenant credential isolation, and ticket-linked logged sessions — no standing unmonitored tunnels.",
+      "Supply-Chain & Bill C-8 Cooperation: Commits vendor to disclose OEM origin/SBOM changes, notify end-of-support timelines, and cooperate with federal telecom security orders without punitive break fees.",
+      "Independent Assurance & Right to Audit: Supplies annual SOC 2 Type II, ISO 27001, or CAN/DGSI 104 attestation reports (bridging any gap periods) and preserves client right to review scoped audit logs.",
+      "CASL Authorization & Clean Exit: Explicitly documents authorized RMM/agent software installation (CASL s. 8), prohibits unauthorized marketing/scraping, and guarantees clean data/config export plus verified wiping at contract end."
+    ],
+    "vendor_register": [
+      "Upstream IP Transit / Peering & Dark-Fibre Carriers",
+      "RMM, PSA & Remote-Support Platform Vendors",
+      "Domain Registrar, Authoritative DNS & DDoS Scrubbing Providers",
+      "Core Router, Optical, OLT & CPE Hardware Manufacturers",
+      "White-Label / After-Hours NOC & Helpdesk Subcontractors",
+      "Cloud / Object-Locked Immutable Backup & SIEM Providers",
+      "SMS / Email / Billing & Subscriber Onboarding SaaS Platforms"
+    ]
+  },
+  "breach_playbook": {
+    "posting_note": "Keep an offline laminated copy inside the NOC, server cage, and duty-manager go-bag (not only on intranet or M365, which may be unreachable during a DNS, BGP, or tenant takeover event).",
+    "escalation_fields": [
+      "Duty Incident Commander / Principal & Privacy Officer",
+      "Upstream Carrier NOC & IXP / Peering Emergency Contacts",
+      "Cyber Liability Insurer (24/7 Breach Coach Hotline & Policy #)",
+      "CCCS / Law Enforcement / CRTC / OPC / CAI Escalation Desk"
+    ],
+    "steps": [
+      {
+        "number": 1,
+        "title": "Contain & Preserve Volatile State (Minutes 0–60)",
+        "actions": [
+          "Network/BGP outage: halt automated maintenance pushes immediately, roll back the last change via out-of-band management (OOBM), verify RPKI/ROA and prefix-filter state, and confirm 911/WPA routing paths.",
+          "RMM/tenant compromise: revoke Partner Center GDAP/API tokens, isolate affected RMM server/groups, disable compromised technician SSO accounts, and notify active clients via out-of-band channels.",
+          "Do NOT wipe compromised servers or clear router/firewall logs — snapshot memory/disk state and lock separate SIEM buckets immediately to preserve forensic evidence.",
+          "Verify offline/immutable backup integrity on an isolated test host before initiating rebuilds."
+        ]
+      },
+      {
+        "number": 2,
+        "title": "Verify Service Continuity & Escalate Externally",
+        "actions": [
+          "Activate secondary out-of-band command channels (independent cellular/LTE, satellite, alternate DNS/status page) so stakeholders receive verified updates.",
+          "Engage cyber-insurer breach coach and external forensics under legal privilege before sending broad external root-cause statements or negotiating any extortion demand.",
+          "Report active cyber threats voluntarily to the Canadian Centre for Cyber Security (cyber.gc.ca) to aid national indicator sharing."
+        ]
+      },
+      {
+        "number": 3,
+        "title": "Trigger Carrier, Client & Privacy Notifications",
+        "actions": [
+          "CRTC/911/Emergency Management: Follow active interim reporting rules immediately while Decision 2025-225 stays under review — align playbooks to 30-min (911/WPA), 2-hr (major 30+ min outage meeting thresholds), and 30-day post-outage report targets.",
+          "PIPEDA RROSH Breach: Notify affected individuals and the Office of the Privacy Commissioner of Canada (OPC) 'as soon as feasible' (s. 10.1), plus any organization able to reduce harm.",
+          "Quebec Law 25 Confidentiality Incident: Notify the Commission d'acces a l'information (CAI) and affected individuals promptly where the incident presents a risk of serious injury."
+        ]
+      },
+      {
+        "number": 4,
+        "title": "Post-Incident Report, Hardening & Register Retention",
+        "actions": [
+          "Publish a blameless technical post-mortem covering timeline, exact trigger, overload-protection gaps, affected tenant/subscriber counts, and verified preventive controls.",
+          "Rotate all potentially exposed secrets, SSH keys, BGP MD5/TCP-AO keys, API tokens, and RMM certificates — never assume a single-account reset closed lateral persistence.",
+          "Update mandatory breach registers: retain EVERY PIPEDA breach record for at least 24 months and EVERY Quebec confidentiality incident record for at least 5 years."
+        ]
+      }
+    ],
+    "march1_note": "Maintain this internal incident register continuously for ALL cyber breaches, confidentiality incidents, and major network outages — even fully contained minor events. PIPEDA requires 24-month retention (s. 10.3 / Regulations); Quebec Law 25 requires 5-year retention. NEVER paste raw credentials, private keys, or unnecessary customer personal data into this sheet.",
+    "march1_columns": [
+      "Incident / Outage Date (UTC)",
+      "Type (RMM / BGP / DNS / 911 / Privacy / CASL)",
+      "Scope & Root Cause Summary",
+      "Containment & Out-of-Band Notice",
+      "CRTC / 911 / CCCS Report",
+      "PIPEDA / Law 25 Notice Status",
+      "Retention Expiry (24 mo / 5 yr)"
+    ]
+  },
+  "templates": [
+    {
+      "id": "tpl-msp-srm",
+      "code": "Template 1A",
+      "title": "MSP Shared Responsibility Matrix & Subprocessor Notice",
+      "usage": "Attach to every Managed Services Agreement (MSA) so clients see exact security boundaries, GDAP/RMM access terms, and named subprocessors (CCCS ITSM.50.030; PIPEDA; Law 25).",
+      "text": "SHARED RESPONSIBILITY MATRIX & SUBPROCESSOR DISCLOSURE — [MSP NAME]\n\nEffective Date: [YYYY-MM-DD] | Client Tenant: [Client Legal Name]\n\n1. Controls Operated by [MSP Name]\n- Privileged Access: Time-bound Microsoft GDAP least-privilege roles, phishing-resistant MFA (FIDO2/passkey), dedicated admin workstations, ticket-linked logged remote sessions (zero standing unlogged tunnels).\n- Monitoring & Backups: [EDR/MDR tool], patch cadence [schedule], immutable/object-locked backups of [covered workloads], quarterly restore-test summary.\n- Authorized Software (CASL s. 8): Client expressly authorizes installation and automated updating of listed security/management agents solely on in-scope endpoints.\n\n2. Controls Retained by Client\n- Timely written notice of staff departures (same-day revocation SLA starts upon ticket receipt).\n- Governance of unmanaged/BYOD endpoints, physical site access, and SaaS platforms not listed in Schedule A.\n- Legal determinations and statutory notices as accountable organization (e.g., OPC, CAI, IPC, or sector regulator).\n\n3. Subprocessors & Data Residency\n- Primary RMM / PSA: [Vendor, Hosting Region]\n- Backup / SIEM Vault: [Vendor, Hosting Region]\n- After-Hours / White-Label NOC (if any): [Entity, Jurisdiction, Signed Flow-Down Date]\nNotice of new subprocessors handling client personal data will be issued [30] days in advance.\n\n4. Incident Escalation SLA\n[MSP Name] will notify [Client Security Contact] within [1 hour / 2 hours] of confirming a security incident or major outage impacting in-scope systems, preserve forensic logs for [12 months], and deliver a written root-cause summary."
+    },
+    {
+      "id": "tpl-tech-pledge",
+      "code": "Template 1B",
+      "title": "NOC & MSP Technician Privileged Access Pledge",
+      "usage": "Require every technician, dispatcher, and contractor to complete phishing/security training and sign prior to receiving RMM, BGP, DNS, or Partner Center access; renew annually.",
+      "text": "PRIVILEGED ACCESS & ACCEPTABLE USE PLEDGE — [COMPANY NAME]\n\nI understand that my role carries multi-tenant or carrier-level access affecting critical communications and client personal data. Prior to receiving privileged credentials, I agree to:\n\n1. Phishing-Resistant MFA & Unique Identity: I will use only my personal FIDO2 security key / passkey and unique username. I will never share logins, export session cookies, bypass PAW/ZTNA controls, or approve unexpected MFA prompts.\n2. Least Privilege & Strict Purpose Limit: I will access a client tenant, router, or subscriber record solely to resolve an assigned ticket, and never browse customer data, call logs, or traffic outside assigned duties.\n3. Change Control & Overload Safety: I will never push unreviewed BGP/DNS/firewall changes or mass RMM scripts directly to production. All core changes require peer review, staged rollout, and rollback verification.\n4. Helpdesk Verification: I will never reset client MFA tokens, approve SIM swaps, or issue port-out/admin-bypass codes without completing documented out-of-band identity verification.\n5. Immediate Escalation ('Contain, Don't Erase'): I will report suspected phishing, token theft, rogue RMM scripts, or routing anomalies immediately to the Duty Incident Commander without deleting logs or wiping evidence.\n\nName & Role: ____________________________________\nTraining & FIDO2 Key Issuance Date: ____-__-__\nSignature & Date: ________________________________ (Duty survives departure)"
+    },
+    {
+      "id": "tpl-outage-notice",
+      "code": "Template 1C",
+      "title": "Major Telecom Outage & 911 Disruption Holding Notice",
+      "usage": "Pre-approve with legal and regulatory counsel so NOC duty leads can issue clear, accurate public and authority notices within tight windows (aligned to CRTC Decision 2025-225 pending review).",
+      "text": "SERVICE DISRUPTION NOTICE — [CARRIER / ISP NAME]\n\nNotice Issued (UTC / Local): [Timestamp] | Incident ID: [ID]\nAffected Services: [Wireless Voice / Data / Wireline Internet / VoIP / 911 / Wireless Public Alerting]\nAffected Region / Community: [Provinces / Municipalities / Rural-Remote Status]\nStart Time & Status: [Start Time] — [Investigating / Mitigating / Restoring]\n\nCustomer Guidance:\n- Emergency 911 Calls: [State clearly whether 911 is impacted and any alternate calling guidance, e.g., Wi-Fi calling, alternate carrier roaming, or nearby landline.]\n- Current Cause Summary: [Factual plain-English description only — e.g., 'Core routing fault under investigation; no confirmed indicator of customer data compromise at this time' — do NOT speculate.]\n- Next Scheduled Update: [Timestamp, e.g., within 60 minutes] at [Status Page URL / Out-of-Band Social Handle / Toll-Free Number].\n\nRegulatory / Emergency Filing Checklist (Internal):\n[ ] Local 911 PSAPs & provincial/territorial emergency management notified (target: 30 min for 911/WPA)\n[ ] CRTC, ISED & emergency management notified (target: 2 hr for major outage)\n[ ] 30-day post-outage root-cause report owner assigned: [Name / Date Due]"
+    },
+    {
+      "id": "tpl-subvendor-addendum",
+      "code": "Template 1D",
+      "title": "Bill C-8 / Privacy Sub-Vendor Security Addendum Clause",
+      "usage": "Insert into transit, hardware OEM, white-label NOC, and cloud SaaS contracts to ensure cooperation with federal security orders, PIPEDA, and Quebec Law 25.",
+      "text": "SECURITY, PRIVACY & TELECOM SUPPLY-CHAIN ADDENDUM (EXCERPT)\n\n1. Statutory Compliance & Security Orders: Supplier agrees to cooperate promptly with Customer's compliance obligations under Canada's Telecommunications Act (including Part 1 security directions enacted by Bill C-8, S.C. 2026, c. 9), applicable CRTC decisions, PIPEDA, and Quebec Law 25.\n2. Supply-Chain Transparency: Supplier shall maintain and provide upon request a current bill of materials/software bill of materials (BOM/SBOM), hosting jurisdictions, end-of-support roadmap (minimum 12 months' notice), and notification of any material ownership or control change impacting Canadian critical infrastructure risk.\n3. Right to Remediate / Terminate: If a competent Canadian authority issues a binding directive prohibiting or restricting Supplier's equipment or service, Customer may suspend or terminate the affected order without penalty or accelerated termination fee and receive pro-rata refund of prepaid unused fees.\n4. Breach Notification: Supplier shall notify Customer within [2 hours] of confirming any unauthorized access, credential compromise, or confidentiality incident affecting Customer systems or data, preserve logs for [12 months], and provide forensic updates enabling Customer to meet statutory reporting deadlines."
+    },
+    {
+      "id": "tpl-casl-checklist",
+      "code": "Template 1E",
+      "title": "CASL Messaging & Software-Install Pre-Flight Script",
+      "usage": "Run before launching ISP/MSP marketing campaigns, newsletter blasts, or automated RMM/browser-agent deployments (CASL ss. 6–9; max $10M corporate AMP).",
+      "text": "CASL PRE-FLIGHT COMPLIANCE CHECKLIST — [CAMPAIGN / ROLLOUT NAME]\n\n1. Express or Valid Implied Consent Proof (s. 6): Export dated consent source (timestamp, IP/form wording, or existing business relationship expiry date — 2 years post-transaction, 6 months post-inquiry). Suppress expired records.\n2. Sender Identification: Full legal/business name, mailing address, and working phone/email/web contact included clearly in every message.\n3. One-Click Unsubscribe & 10-Business-Day SLA: Test unsubscribe link end-to-end across desktop/mobile before send; confirm automated suppression executes immediately (statutory ceiling: 10 business days).\n4. Third-Party Sender Oversight: Written contract binds any marketing agency or affiliate platform to identical CASL consent and suppression checks.\n5. Software Installation Authority (s. 8): For every RMM agent, remote-control client, or security plugin pushed to customer endpoints, verify signed client contract/ticket expressly covering installation and automatic updates."
+    }
+  ],
+  "funding": {
+    "mode": "programs",
+    "as_of": "2026-12-23",
+    "attribution": {
+      "title": "Canadian Telecom, Broadband & Cyber Support Program Directory",
+      "author": "EyeEh Reference Directory",
+      "author_url": "https://eyeeh.ca/knowledge/",
+      "note": "Official Government of Canada and accredited standards-body portals only. EyeEh does not fabricate award totals or claim open intakes without verified notices; confirm current eligibility, budgets, and deadlines directly at each official portal."
+    },
+    "summary": {
+      "programs_total": 6,
+      "policies_count": 3,
+      "opportunities_count": 3,
+      "sources_count": 16
+    },
+    "policies": [
+      {
+        "id": "POL-UBF-STRATEGY",
+        "name": "Canada's Connectivity Strategy & Universal Broadband Fund",
+        "date": "2026-12-23",
+        "description": "Federal broadband deployment initiative targeting 50/10 Mbps rural and remote connectivity via active contribution agreements and complementary satellite projects.",
+        "note": "UBF core application intake is closed while active projects deploy; monitor official ISED connectivity updates for regional top-ups.",
+        "url": "https://ised-isde.canada.ca/site/high-speed-internet-canada/en/high-speed-internet-all-canadians/universal-broadband-fund"
+      },
+      {
+        "id": "POL-CYBERSECURE-SCC",
+        "name": "CyberSecure Canada Transition to Standards Council of Canada (CAN/DGSI 104)",
+        "date": "2023-03-31",
+        "description": "Program authority transferred from ISED to the Standards Council of Canada (SCC), aligning SME certification with National Standard CAN/DGSI 104 baseline controls.",
+        "note": "Free learning hub remains available via the Canadian Centre for Cyber Security.",
+        "url": "https://ised-isde.canada.ca/site/cybersecure-canada/en"
+      },
+      {
+        "id": "POL-SRED-REFORMS",
+        "name": "SR&ED Legislative Modernization (2025–2026)",
+        "date": "2026-12-23",
+        "description": "CRA SR&ED program updates doubling the enhanced 35% refundable ITC expenditure limit from $3M to $6M, restoring capital expenditure eligibility (acquired on or after Dec 16, 2024), and expanding access to Eligible Canadian Public Corporations.",
+        "note": "Confirm claim-year transition rules and eligibility directly on canada.ca CRA SR&ED pages.",
+        "url": "https://www.canada.ca/en/revenue-agency/services/scientific-research-experimental-development-tax-incentive-program.html"
+      }
+    ],
+    "opportunities": [
+      {
+        "id": "OPP-TEL-01",
+        "program_id": "PROG-IRAP",
+        "program_name": "NRC IRAP",
+        "name": "Advisor-led R&D and Cyber/Network Innovation Support",
+        "status": "Continuous advisor-led intake; confirm budget",
+        "soi": null,
+        "deadline": "Contact NRC IRAP ITA",
+        "amount_range": "Varies by approved project",
+        "terms": "Incorporated Canadian SMEs (up to 500 employees) building novel network, telecom, or cyber tools.",
+        "checked": "2026-12-23 (portal verified)",
+        "action": "Contact an Industrial Technology Advisor (ITA) before starting eligible project work.",
+        "source": {
+          "label": "NRC IRAP official portal",
+          "url": "https://nrc.canada.ca/en/support-technology-innovation",
+          "kind": "Official program portal"
+        }
+      },
+      {
+        "id": "OPP-TEL-02",
+        "program_id": "PROG-SRED",
+        "program_name": "CRA SR&ED",
+        "name": "Annual Scientific Research & Experimental Development Tax Credits",
+        "status": "Ongoing tax-filing pathway",
+        "soi": null,
+        "deadline": "18 months after corporate tax year-end",
+        "amount_range": "Tax credit per eligible R&D expenditure rules",
+        "terms": "Refundable and non-refundable investment tax credits for qualifying technical uncertainty work in networking, routing, or software security.",
+        "checked": "2026-12-23 (portal verified)",
+        "action": "Document technical hypotheses and time logs contemporaneously; check CRA pre-claim tools.",
+        "source": {
+          "label": "CRA SR&ED portal",
+          "url": "https://www.canada.ca/en/revenue-agency/services/scientific-research-experimental-development-tax-incentive-program.html",
+          "kind": "Official program portal"
+        }
+      },
+      {
+        "id": "OPP-TEL-03",
+        "program_id": "PROG-RDA",
+        "program_name": "Regional Development Agencies",
+        "name": "Regional Economic Growth / AI & Digital Adoption Pathways",
+        "status": "Varies by region — check local agency",
+        "soi": null,
+        "deadline": "Agency-specific intake windows",
+        "amount_range": "Varies by regional stream",
+        "terms": "Repayable/non-repayable contributions delivered by FedDev Ontario, FedNor, PrairiesCan, PacifiCan, ACOA, CED, and CanNor.",
+        "checked": "2026-12-23 (portal verified)",
+        "action": "Confirm active intake windows and eligibility with the agency serving your province or territory.",
+        "source": {
+          "label": "ISED Regional AI Initiative (delivered via RDAs)",
+          "url": "https://ised-isde.canada.ca/site/ised/en/regional-artificial-intelligence-initiative",
+          "kind": "Official program portal"
+        }
+      }
+    ],
+    "programs": [
+      {
+        "id": "PROG-UBF",
+        "name": "Universal Broadband Fund (UBF)",
+        "agency": "ISED",
+        "focus": "Rural, remote, and Indigenous high-speed broadband infrastructure targeting 50/10 Mbps access (active projects deploying; intake closed).",
+        "terms": "Federal contribution agreements; check portal for active project maps and any future provincial/federal call announcements.",
+        "url": "https://ised-isde.canada.ca/site/high-speed-internet-canada/en/high-speed-internet-all-canadians/universal-broadband-fund"
+      },
+      {
+        "id": "PROG-CSC",
+        "name": "CyberSecure Canada (CAN/DGSI 104)",
+        "agency": "Standards Council of Canada (SCC) / CCCS Learning Hub",
+        "focus": "Baseline cybersecurity certification for Canadian SMEs and MSPs via SCC-accredited certification bodies.",
+        "terms": "Program authority transitioned from ISED to SCC on March 31, 2023; certification fees set by accredited bodies; free CCCS learning hub.",
+        "url": "https://ised-isde.canada.ca/site/cybersecure-canada/en"
+      },
+      {
+        "id": "PROG-IRAP",
+        "name": "NRC IRAP",
+        "agency": "National Research Council Canada",
+        "focus": "Advisory services and non-repayable R&D contributions for innovative Canadian SMEs developing telecom, ISP, or cybersecurity technology.",
+        "terms": "Advisor-led intake via Industrial Technology Advisors; incorporated SMEs up to 500 employees.",
+        "url": "https://nrc.canada.ca/en/support-technology-innovation"
+      },
+      {
+        "id": "PROG-SRED",
+        "name": "SR&ED Tax Incentive Program",
+        "agency": "Canada Revenue Agency (CRA)",
+        "focus": "Investment tax credits for qualifying Canadian R&D in networking protocols, telecom reliability, software tooling, and cybersecurity.",
+        "terms": "File within 18 months of tax year-end; review 2025–2026 reforms (doubled $6M enhanced limit, restored capital property eligibility).",
+        "url": "https://www.canada.ca/en/revenue-agency/services/scientific-research-experimental-development-tax-incentive-program.html"
+      },
+      {
+        "id": "PROG-RDA",
+        "name": "Regional Development Agencies (RDAs)",
+        "agency": "FedDev Ontario, FedNor, PrairiesCan, PacifiCan, ACOA, CED, CanNor",
+        "focus": "Regional business scale-up, productivity, digital adoption, and Regional AI Initiative funding across Canada.",
+        "terms": "Separate regional eligibility and intake schedules; check your local agency portal before committing project costs.",
+        "url": "https://ised-isde.canada.ca/site/ised/en/regional-artificial-intelligence-initiative"
+      },
+      {
+        "id": "PROG-SRF-ISED",
+        "name": "ISED Innovation & Funding Directory",
+        "agency": "Innovation, Science and Economic Development Canada",
+        "focus": "Central discovery portal for federal telecom, quantum, AI compute, and sovereign digital infrastructure funding programs.",
+        "terms": "Verify active calls, eligibility, and matching requirements directly at linked federal guides.",
+        "url": "https://ised-isde.canada.ca/site/ised/en"
+      }
+    ],
+    "awards": [],
+    "provinces": []
+  },
+  "legal_matrix": [
+    {
+      "rule": "Telecom system security policy objective & binding high-risk supplier orders",
+      "authorities": "Telecommunications Act (as amended by Bill C-8 Part 1, S.C. 2026, c. 9)",
+      "status": "In Force (June 15, 2026)"
+    },
+    {
+      "rule": "CCSPA cyber security program (90 days), supply-chain risk & 72-hr incident reports",
+      "authorities": "Bill C-8 Part 2 (Critical Cyber Systems Protection Act, S.C. 2026, c. 9)",
+      "status": "Enacted — Phased Coming Into Force"
+    },
+    {
+      "rule": "Mandatory major outage alerts (30 min 911/WPA; 2 hr major; 30-day root cause)",
+      "authorities": "Telecom Decision CRTC 2025-225 (Sept 4, 2025)",
+      "status": "Temporarily Suspended Pending Review & Variance"
+    },
+    {
+      "rule": "Corporate AMPs for telecom violations ($10M first / $15M subsequent)",
+      "authorities": "Telecommunications Act, ss. 72.001–72.009",
+      "status": "Statutory Enforcement"
+    },
+    {
+      "rule": "Anti-spam consent, 10-business-day unsubscribe & authorized software installation",
+      "authorities": "CASL, ss. 6–9 (max $10M corp / $1M individual AMP)",
+      "status": "Active CRTC Enforcement"
+    },
+    {
+      "rule": "Breach notice 'as soon as feasible', 24-month breach logs & processor accountability",
+      "authorities": "PIPEDA, s. 10.1, s. 10.3, s. 28 ($100K offence); Principle 4.1.3",
+      "status": "Statutory Mandate"
+    },
+    {
+      "rule": "Quebec confidentiality incident notice, 5-year register & cross-border PIAs",
+      "authorities": "Quebec Law 25 (AMPs up to $10M/2%; penal fines up to $25M/4%)",
+      "status": "In Full Force"
+    },
+    {
+      "rule": "Managed-service vendor vetting, access limits & cloud risk management",
+      "authorities": "CCCS ITSM.50.030; ITSM.50.062; Baseline Controls (13 controls)",
+      "status": "National Security Guidance"
+    },
+    {
+      "rule": "Phishing-resistant MFA & least-privilege Partner Center GDAP",
+      "authorities": "CCCS ITSM.30.031 Guidance; Microsoft GDAP Architecture",
+      "status": "Operational Standard"
+    },
+    {
+      "rule": "BGP routing security, RPKI/ROA, overload protection & DNSSEC validation",
+      "authorities": "MANRS Norms; CCCS ITSAP.40.021; CRTC Xona Technical Review (2022)",
+      "status": "Carrier Resiliency Benchmark"
+    },
+    {
+      "rule": "SME baseline cyber certification aligned to National Standard",
+      "authorities": "CAN/DGSI 104 (CyberSecure Canada, SCC since March 31, 2023)",
+      "status": "Accredited Certification Standard"
+    }
+  ],
+  "decisions": [
+    {
+      "name": "Bill C-8 Royal Assent (S.C. 2026, c. 9)",
+      "date": "June 15, 2026",
+      "topic": "Replaced Bill C-26 (Died Jan 2025 Prorogation)",
+      "summary": "Enacted telecom security amendments (Part 1, immediately in force June 15, 2026) and the Critical Cyber Systems Protection Act (Part 2, phased by regulation), introducing AMPs up to $15M/day for corporate violations."
+    },
+    {
+      "name": "Telecom Decision CRTC 2025-225",
+      "date": "September 4, 2025",
+      "topic": "Mandatory Major Outage Notification (Suspended Pending Review)",
+      "summary": "Set permanent 30-min (911/WPA), 2-hr (major outage), and 30-day post-outage reporting rules slated for Nov 4, 2025. Suspended pending a joint major-carrier review-and-variance application; interim reporting continues."
+    },
+    {
+      "name": "CRTC Undertaking — PH Canada Company",
+      "date": "October 2026",
+      "topic": "CASL Consent & Unsubscribe Enforcement ($500,000)",
+      "summary": "Voluntary compliance undertaking including a $500,000 payment resolving allegations of commercial electronic messages sent without consent and missing or malfunctioning unsubscribe links over a 13-month span."
+    },
+    {
+      "name": "CRTC Undertaking — Indeed Canada Corp.",
+      "date": "August 10, 2026",
+      "topic": "CASL Opt-Out & Third-Party Sender Oversight ($200,000)",
+      "summary": "File 9150-00011 compliance undertaking with a $200,000 payment over messages allegedly sent after consent withdrawal and unsubscribe defects, requiring enhanced compliance oversight of third-party senders."
+    },
+    {
+      "name": "CRTC Technical Review — July 8, 2022 Rogers Outage",
+      "date": "2022–2023",
+      "topic": "IP Route-Filter Deletion & Missing Overload Protection",
+      "summary": "Independent Xona Partners assessment commissioned by the CRTC found a core maintenance update deleted an IP routing filter on routers lacking overload protection, causing cascading failure affecting 12M+ customers and 911."
+    }
+  ],
+  "sources": [
+    {
+      "category": "Statute & Bills",
+      "authority": "Parliament of Canada (LEGISinfo)",
+      "title": "Bill C-8 (45-1) — An Act respecting cyber security (S.C. 2026, c. 9)",
+      "url": "https://www.parl.ca/legisinfo/en/bill/45-1/c-8",
+      "note": "Official status: Royal Assent June 15, 2026; successor to Bill C-26 (died Jan 2025)."
+    },
+    {
+      "category": "Statute & Bills",
+      "authority": "Justice Laws (Canada)",
+      "title": "Telecommunications Act (S.C. 1993, c. 38)",
+      "url": "https://laws-lois.justice.gc.ca/eng/acts/t-3.4/",
+      "note": "Federal carrier regulation, ss. 72.001–72.009 AMPs, and Bill C-8 Part 1 security amendments."
+    },
+    {
+      "category": "Statute & Bills",
+      "authority": "Justice Laws (Canada)",
+      "title": "PIPEDA (S.C. 2000, c. 5) & Breach Safeguards Regulations",
+      "url": "https://laws-lois.justice.gc.ca/eng/acts/p-8.6/",
+      "note": "s. 10.1 breach reporting, 24-month breach records, processor accountability, and s. 28 fines."
+    },
+    {
+      "category": "Statute & Bills",
+      "authority": "Justice Laws (Canada)",
+      "title": "Canada's Anti-Spam Legislation (CASL, S.C. 2010, c. 23)",
+      "url": "https://laws-lois.justice.gc.ca/eng/acts/e-1.6/",
+      "note": "Commercial electronic messages (s. 6), transmission data (s. 7), and software install (s. 8)."
+    },
+    {
+      "category": "Regulator",
+      "authority": "CRTC",
+      "title": "Telecom Decision CRTC 2025-225 (Major Outage Notification)",
+      "url": "https://crtc.gc.ca/eng/archive/2025/2025-225.htm",
+      "note": "Original Nov 4, 2025 effective date suspended pending review-and-variance proceeding."
+    },
+    {
+      "category": "Regulator",
+      "authority": "CRTC",
+      "title": "CRTC Spam & CASL Compliance and Enforcement Portal",
+      "url": "https://crtc.gc.ca/eng/internet/anti.htm",
+      "note": "Published notices of violation, compliance undertakings, and Spam Reporting Centre info."
+    },
+    {
+      "category": "Regulator",
+      "authority": "OPC Canada",
+      "title": "Privacy Breach Reporting & Recordkeeping Guidance",
+      "url": "https://www.priv.gc.ca/en/privacy-topics/privacy-for-businesses/privacy-breaches-at-your-business/",
+      "note": "Assessing real risk of significant harm (RROSH) and maintaining 24-month logs."
+    },
+    {
+      "category": "Regulator",
+      "authority": "CAI Quebec",
+      "title": "Commission d'acces a l'information du Quebec (Law 25)",
+      "url": "https://www.cai.gouv.qc.ca/",
+      "note": "Confidentiality incident reporting, 5-year register guidance, and cross-border PIA rules."
+    },
+    {
+      "category": "Cyber Guidance",
+      "authority": "Canadian Centre for Cyber Security",
+      "title": "Baseline Cyber Security Controls for Small and Medium Organizations",
+      "url": "https://www.cyber.gc.ca/en/guidance/baseline-cyber-security-controls-small-and-medium-organizations",
+      "note": "13 foundational technical and governance controls applicable to SMBs and MSPs."
+    },
+    {
+      "category": "Cyber Guidance",
+      "authority": "Canadian Centre for Cyber Security",
+      "title": "Cyber Security Considerations for Consumers of Managed Services (ITSM.50.030)",
+      "url": "https://www.cyber.gc.ca/en/guidance/cyber-security-considerations-consumers-managed-services-itsm50030",
+      "note": "Vetting MSP admin access, personnel screening, residency, and audit reporting."
+    },
+    {
+      "category": "Routing & DNS Standards",
+      "authority": "MANRS",
+      "title": "Mutually Agreed Norms for Routing Security (RPKI / ROA / Filtering)",
+      "url": "https://manrs.org/",
+      "note": "Global BGP routing resilience norms for network operators, IXPs, and CDNs."
+    },
+    {
+      "category": "Routing & DNS Standards",
+      "authority": "CIRA",
+      "title": "CIRA — .CA Registry, DNS Firewall & Cybersecurity Resources",
+      "url": "https://www.cira.ca/en/cybersecurity/",
+      "note": "DNSSEC, protective DNS filtering, and Canadian internet resilience resources."
+    },
+    {
+      "category": "Cloud Identity",
+      "authority": "Microsoft Learn",
+      "title": "Partner Center Granular Delegated Admin Privileges (GDAP)",
+      "url": "https://learn.microsoft.com/en-us/partner-center/customers/gdap-introduction",
+      "note": "Zero-Trust replacement for legacy DAP standing global-admin tenant links."
+    },
+    {
+      "category": "Standards & Certification",
+      "authority": "ISED / SCC",
+      "title": "CyberSecure Canada (CAN/DGSI 104 Certification Framework)",
+      "url": "https://ised-isde.canada.ca/site/cybersecure-canada/en",
+      "note": "Authority transferred to Standards Council of Canada (SCC) effective March 31, 2023."
+    },
+    {
+      "category": "Public Funding",
+      "authority": "ISED",
+      "title": "Universal Broadband Fund (UBF)",
+      "url": "https://ised-isde.canada.ca/site/high-speed-internet-canada/en/high-speed-internet-all-canadians/universal-broadband-fund",
+      "note": "Federal rural and remote connectivity initiative targeting 50/10 Mbps."
+    },
+    {
+      "category": "Public Funding",
+      "authority": "NRC Canada",
+      "title": "NRC IRAP Support for Technology Innovation",
+      "url": "https://nrc.canada.ca/en/support-technology-innovation",
+      "note": "Advisor-led funding and technical support for innovative Canadian SMEs."
+    }
+  ]
+}

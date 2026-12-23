@@ -1,0 +1,909 @@
+{
+  "schema_version": 1,
+  "slug": "legal-accounting",
+  "sector_slug": "professional-services",
+  "updated_at": "2026-12-23",
+  "edition_label": "v1 — Verified Canadian Edition (2026-12-23)",
+  "title_en": "Legal, Accounting & Advisory IT Knowledgebase",
+  "title_fr": "Base de connaissances TI juridiques, comptables et conseil",
+  "subtitle_en": "Plain-English confidentiality, trust-account wire-fraud defence, generative AI verification, Québec Law 25 / PIPEDA / PIPA breach readiness, and Canadian SME support programs for law firms, CPAs, and advisory practices.",
+  "subtitle_fr": "Guide pratique sur la confidentialité professionnelle, la prévention des fraudes aux comptes en fiducie, la vérification de l'IA générative, la Loi 25 / LPRPDE / PIPA et les programmes canadiens de soutien pour cabinets juridiques et comptables.",
+  "attribution_notes": [
+    "Adapted for Canadian legal, accounting, and advisory practices from public primary-source statutes, provincial Law Society and CPA rules of professional conduct, court decisions, privacy regulator guidance, and official federal funding portals verified as of 2026-12-23.",
+    "Informational context only — not legal, accounting, tax, insurance, or regulatory advice. EyeEh does not certify compliance and is not affiliated with any law society, CPA body, insurer, vendor, or funding agency.",
+    "Verify current provincial rule numbers, court AI practice notices, insurance policy sublimits (including LawPRO 2027 Endorsement No. 14 updates), and program intake windows directly at the linked primary sources."
+  ],
+  "labels": {
+    "tab_overview": "Overview & 8 Modules",
+    "tab_assessment": "5-Minute Self-Assessment",
+    "tab_vendor": "IT Sign-Off & Vendors",
+    "tab_breach": "Breach Playbook & Templates",
+    "tab_funding": "Funding & Support Programs",
+    "tab_legal": "Legal Matrix & Sources",
+    "exec_heading": "Why Managing Partners Cannot Outsource Accountability",
+    "myth_label": "The Cloud Practice-Management Myth",
+    "modules_heading": "8 Plain-English Practice IT & Governance Modules",
+    "translator_heading": "Partner-to-IT Translator",
+    "col_term": "Technical Term",
+    "col_ask": "Ask Your IT Provider",
+    "col_red_flag": "Red-Flag Answer",
+    "assessment_heading": "5-Minute Firm Self-Assessment (100% Browser-Local)",
+    "vendor_a_heading": "Part A — Infrastructure & Security Evidence Checklist",
+    "vendor_b_heading": "Part B — Statutory Roles & Mandatory Vendor Addendum Clauses",
+    "vendor_c_heading": "Part C — Firm Vendor Register to Audit",
+    "signoff_right_label": "Managing Partner / Privacy Officer",
+    "breach_heading": "First-Hour Incident & Wire-Fraud Playbook",
+    "log_heading": "Internal Confidentiality Incident & Breach Register (Blank Template)",
+    "log_note": "Log ALL breaches and confidentiality incidents internally — including minor misdirected emails or lost devices — even when below the external notification threshold. Retain records at least 24 months under PIPEDA (and at least 5 years under Québec Law 25). Never place privileged client substance or raw SINs inside this register.",
+    "templates_heading": "Copy-Ready Governance Notices, Pledges & Client Scripts",
+    "funding_heading": "Canadian Cyber, R&D & AI Adoption Support Programs",
+    "decisions_heading": "Verified Court Decisions, Notices & Regulatory Precedents",
+    "sources_heading": "Authoritative Primary Sources Directory"
+  },
+  "executive_brief": {
+    "lead": "Under Canadian Law Society codes (FLSC Model Code Rules 3.1-2 & 3.3-1), provincial CPA Rules of Professional Conduct (e.g., CPA Ontario Rule 208), PIPEDA, Alberta and BC PIPA, and Québec Law 25, the licensed lawyer, CPA, or managing partner — never the cloud software vendor or outsourced IT provider — retains ultimate accountability for client confidentiality, solicitor-client privilege, trust funds, and filed court work.",
+    "highlights": [
+      {
+        "id": "law25-penalties",
+        "stat": "$10M / $25M",
+        "label": "Québec Law 25 Penalty Ceilings",
+        "detail": "Full phased enforcement completed Sept 22, 2024 (data portability). CAI Administrative Monetary Penalties reach $50,000 (individuals) or $10M / 2% of worldwide turnover (organizations, s. 90.12); penal fines reach $100,000 (individuals) or $25M / 4% of worldwide turnover (s. 91)."
+      },
+      {
+        "id": "wire-fraud-sublimit",
+        "stat": "$250K / $1M",
+        "label": "LawPRO Wire-Fraud Coverage Split",
+        "detail": "For 2024–2026 Ontario policies, LawPRO caps unverified impersonation / wire-diversion fraud at a $250,000 sublimit unless strict written retainer instructions and independent verbal callback verification are used to preserve the $1M per-claim limit. Endorsement No. 14 reshapes 2027 cyber coverage."
+      },
+      {
+        "id": "pipeda-casl",
+        "stat": "$100K / $10M",
+        "label": "PIPEDA Offence & CASL AMP Caps",
+        "detail": "Knowingly failing to report a RROSH breach, notify individuals, or keep a 24-month PIPEDA breach log carries up to $100,000 in fines (s. 28). Non-compliant commercial electronic messages under CASL carry CRTC AMPs up to $1M (individuals) or $10M (organizations)."
+      },
+      {
+        "id": "retention-clocks",
+        "stat": "2 yr / 5 yr / 6 yr",
+        "label": "Incident Log & Tax Retention Clocks",
+        "detail": "Retain internal breach logs at least 24 months (PIPEDA) and 5 years (Québec Law 25, s. 3.8 regulation). Tax books and supporting records generally must be kept 6 years from the end of the tax year under Income Tax Act s. 230(4) — longer for late filings or permanent corporate records."
+      }
+    ],
+    "cloud_emr_myth": "A cloud practice-management, document-management, or tax suite secures only the vendor's hosted infrastructure. Your firm remains 100% responsible for staff laptops, downloaded PDFs and Excel tax exports, office Wi-Fi, Microsoft 365 / Google Workspace email rules, trust-account banking controls, CRA Represent a Client access, third-party intake widgets, and AI prompts typed by lawyers, students, or clerks."
+  },
+  "core_modules": [
+    {
+      "id": "endpoints-encryption",
+      "number": 1,
+      "title": "Workstations, Remote Laptops & Office Networks",
+      "authority": "PIPEDA Principle 4.7; Law 25 s. 10; CPA Rule 208",
+      "summary": "Unencrypted laptops, home printers, and stale local tax exports expose privileged and SIN-bearing files outside the cloud.",
+      "points": [
+        "Full-Disk Encryption & Business OS: Run Windows 11 Pro/Enterprise or macOS (never Windows Home) with BitLocker or FileVault enabled on 100% of firm desktops and laptops, with recovery keys escrowed centrally by IT.",
+        "Automated Patching & Supported Hardware: Retire end-of-life OS versions and unsupported office routers/firewalls; push OS, browser, and PDF-reader security patches automatically after hours.",
+        "Guest Wi-Fi & Home-Office Isolation: Isolate client/visitor Wi-Fi on a separate VLAN/guest network, and require business-grade MFA-protected VPN or zero-trust access for remote hybrid staff.",
+        "Local Export Hygiene: Route tax slips, bank statements, and court productions to an encrypted firm workspace instead of Desktops or USB sticks, and auto-purge local Downloads files older than 7 days."
+      ]
+    },
+    {
+      "id": "identity-access",
+      "number": 2,
+      "title": "Unique Logins, MFA & Ethical-Wall Access Control",
+      "authority": "PIPEDA Principle 4.7; FLSC Rule 3.3-1 & 3.4; Law 25 s. 3.2",
+      "summary": "Every view, download, and CRA filing must trace to one real person — shared accounts break conflict walls and breach forensics.",
+      "points": [
+        "Zero Shared Credentials: Provision individual usernames for every partner, associate, paralegal, articling student, bookkeeper, and temp — including CRA Represent a Client, online banking, and e-filing portals.",
+        "Phishing-Resistant MFA Everywhere: Enforce MFA on 100% of firm email, cloud document repositories, practice-management portals, VPNs, and remote IT support tools.",
+        "Ethical Walls & Need-to-Know: Restrict access to sensitive M&A, family, litigation, or conflict-screened files by matter group rather than granting every staffer firm-wide browse permissions.",
+        "Same-Day Offboarding & Annual Training Logs: Revoke email, cloud, portal, bank, and mobile access on departure day, and log dated annual privacy, phishing, and confidentiality pledge renewals."
+      ]
+    },
+    {
+      "id": "trust-wire-fraud",
+      "number": 3,
+      "title": "Trust Accounts, BEC & Wire-Diversion Safeguards",
+      "authority": "LSO By-Law 9; LawPRO Policy Conditions; CPA Controls",
+      "summary": "Email-intercepted real estate closings, estate distributions, and vendor invoice swaps are the highest-dollar cyber loss in Canadian practices.",
+      "points": [
+        "Written Retainer Wire Clauses: State in every initial retainer or engagement letter how funds are sent/received and warn clients never to act on emailed changes to banking or wire instructions without independent verification.",
+        "Mandatory Out-of-Band Callback Verification: Before releasing trust funds, paying invoices, or updating direct-deposit details, verbally verify any new or changed instructions using a previously established, trusted phone number (never the number inside the email).",
+        "Dual-Authorization Banking & Inbox Rules: Require dual approval for outgoing wires over firm thresholds, enforce DMARC/DKIM/SPF email authentication, and alert IT on hidden inbox forwarding rules or unfamiliar overseas sign-ins.",
+        "Audit Logs for Coverage Protection: Keep dated written records of callback verification and bank confirmations — missing controls can drop LawPRO impersonation-fraud recovery from $1M to $250K."
+      ]
+    },
+    {
+      "id": "vendor-cloud-contracts",
+      "number": 4,
+      "title": "Cloud Vendors, Subprocessors & Cross-Border Rules",
+      "authority": "PIPEDA Principle 4.1.3; Law 25 s. 17–18.3; CPA Rule 208.3",
+      "summary": "Outsourcing storage, transcription, billing, or e-discovery never transfers confidentiality or statutory privacy liability to the vendor.",
+      "points": [
+        "Written Processor Addenda (Law 25 s. 18.3): Execute signed contracts binding IT MSPs, cloud DMS/tax hosts, bookkeepers, court reporters, and translation vendors to use data solely for the mandate, protect confidentiality, ban unauthorized subprocessing, and notify breaches immediately.",
+        "Privacy Impact Assessments (Law 25 s. 17): Document a PIA before transferring Québec personal information outside Québec or deploying a new system holding sensitive client data, assessing legal protections in the destination jurisdiction.",
+        "Privilege & Non-Disclosure Controls: Review click-through terms for audit/inspection clauses, indemnity gaps, and AI-training carve-outs before uploading privileged client files.",
+        "Logged, MFA-Protected Remote Support: Allow outsourced IT technicians only into logged, per-session MFA-protected remote support tools — never permanently open remote desktop ports."
+      ]
+    },
+    {
+      "id": "backups-ransomware",
+      "number": 5,
+      "title": "Immutable Backups, Ransomware & Business Continuity",
+      "authority": "PIPEDA Principle 4.7; OPC Findings #2023-002",
+      "summary": "Ransomware frequently exfiltrates SINs, contracts, and client dossiers before locking systems — synced folders do not survive.",
+      "points": [
+        "3-2-1-1-0 Backup Rule: Keep offline or immutable (object-locked) backups walled off from live firm networks and admin credentials, covering local servers, accounting ledgers, and Microsoft 365 / Google Workspace mail and drives.",
+        "Quarterly Restore Drills: Test restoring a real matter folder and accounting database, recording recovery time so statutory court limitations and tax-filing deadlines are not missed.",
+        "Separate Forensic Log Retention: Ship sign-in, email-audit, firewall, and VPN logs to separate tamper-resistant storage so investigators can confirm whether client files were exfiltrated before deciding on breach notification."
+      ]
+    },
+    {
+      "id": "genai-verification",
+      "number": 6,
+      "title": "Generative AI Confidentiality, Verification & Court Disclosure",
+      "authority": "FLSC Rule 3.1-2 [4A]–[4B]; Federal Court Notice (May 2024); LSO/LSBC/LSA/Barreau",
+      "summary": "Consumer AI chatbots risk waiving privilege and fabricating case citations that trigger costs, contempt proceedings, and discipline.",
+      "points": [
+        "Never Paste Confidential or Privileged Facts Into Public AI: Free/consumer LLMs may retain prompts or train models. Use only firm-approved enterprise tiers with written zero-training, encryption, retention, and cross-border terms.",
+        "Human Verification of Every Citation & Calculation: Treat AI output as an untrusted junior draft. Independently pull and read every case, statute section, pinpoint paragraph, and tax calculation on official sources (CanLII, e-Laws, Justice Laws, ITA) — see Zhang v. Chen (2024 BCSC 285) and Ko v. Li (2025 ONSC 2766).",
+        "Court & Tribunal AI Declarations: Check current court practice notices before filing. The Federal Court's updated May 7, 2024 Notice requires a first-paragraph declaration whenever generative AI creates content in litigation filings (excluding spellcheckers, certified tribunal records, and expert reports governed separately).",
+        "Client Disclosure & Fair Billing: Follow Law Society guidance on transparent billing (do not bill hours not actually worked) and disclose AI use where required by retainer terms, confidentiality risk, or material client expectations."
+      ]
+    },
+    {
+      "id": "retention-casl-portability",
+      "number": 7,
+      "title": "Record Retention, Destruction, Data Portability & CASL",
+      "authority": "ITA s. 230(4); Law 25 (Sept 2024); CASL (S.C. 2010, c. 23)",
+      "summary": "Hoarding expired tax and closed-matter files expands breach blast radius, while sloppy marketing lists trigger heavy CRTC fines.",
+      "points": [
+        "Balanced Retention Schedules: Align firm destruction schedules with CRA's general 6-year rule (Income Tax Act s. 230(4), starting from filing date if late), longer corporate/capital/trust rules, limitation periods, and provincial Law Society/CPA file-closure rules.",
+        "Certified Secure Disposal & Anonymization: Cryptographically wipe returned leased copiers, decommissioned laptops, and backup media; retain destruction certificates. Under Law 25, anonymization must satisfy regulatory criteria.",
+        "Access & Data Portability (Law 25 — Sept 22, 2024): Respond to individual access requests within statutory windows (30 days under PIPEDA/Law 25) and, in Québec, provide computerized personal information collected from the individual in a structured, commonly used technological format.",
+        "CASL Consent for Firm Newsletters & Alerts: Maintain documented express or valid implied consent, sender identification, and working 10-business-day unsubscribe links on tax bulletins, client alerts, and event invites (up to $1M individual / $10M corporate AMPs)."
+      ]
+    },
+    {
+      "id": "breach-response-insurers",
+      "number": 8,
+      "title": "Breach Reporting Clocks, Incident Registers & Insurers",
+      "authority": "PIPEDA s. 10.1–10.3 & s. 28; Law 25 s. 3.5–3.8; AB PIPA",
+      "summary": "Minutes 0–60 preserve forensic proof and insurance coverage — separate legal privilege counsel from IT vendors early.",
+      "points": [
+        "Isolate, Don't Erase: Disconnect affected workstations from LAN/Wi-Fi immediately without rebooting or wiping. Preserve M365/Google sign-in, mailbox-forwarding, firewall, and VPN logs before attackers purge them.",
+        "Notify Insurers & Breach Counsel First: Call your professional liability insurer (e.g., LawPRO for Ontario lawyers, or provincial CPA/commercial cyber carrier) and engage breach counsel to coordinate forensic investigation under solicitor-client privilege where appropriate.",
+        "Multi-Jurisdiction Reporting Thresholds: Assess real risk of significant harm (PIPEDA / Alberta PIPA — notify OPC / AB OIPC & individuals as soon as feasible) and risk of serious injury (Québec Law 25 s. 3.5 — notify CAI & individuals promptly). Note: BC private-sector PIPA historically lacked mandatory breach reporting, though notification is often required under professional duties and cross-provincial exposure.",
+        "Dual-Clock Breach Register & Follow-Through: Log every incident internally (24 months PIPEDA; 5 years Law 25 s. 3.8). Notify affected clients with practical identity-protection steps and review bank/CRA monitoring."
+      ]
+    }
+  ],
+  "translator": [
+    {
+      "jargon": "Full-Disk Encryption + Key Escrow",
+      "plain_english": "Scrambling every laptop hard drive so thieves cannot read client files, with recovery keys stored safely by IT.",
+      "ask_it": "Can you export a device report showing Windows Pro/Mac encryption Active and recovery keys escrowed for 100% of firm computers?",
+      "red_flag": "Staff have login passwords on Windows Home, so the files are protected."
+    },
+    {
+      "jargon": "Phishing-Resistant MFA & Inbox-Rule Alerts",
+      "plain_english": "Requiring a phone tap or security key to sign in — plus automatic alarms if someone adds a hidden email-forwarding rule.",
+      "ask_it": "Is MFA enforced on 100% of mailboxes, cloud drives, VPNs, and admin accounts, and do you alert us on new mailbox forwarding rules?",
+      "red_flag": "Senior partners turned MFA off because prompts interrupt client meetings."
+    },
+    {
+      "jargon": "Immutable / Air-Gapped Backups",
+      "plain_english": "Backup copies locked so ransomware cannot delete or encrypt them, even using an administrator password.",
+      "ask_it": "If ransomware hits our server and Microsoft 365 tenant tonight, where is our untouchable copy and when did you last restore a test file?",
+      "red_flag": "SharePoint / OneDrive version history handles all our backups."
+    },
+    {
+      "jargon": "DMARC / DKIM / SPF Email Authentication",
+      "plain_english": "Digital tamper-seals proving emails claiming to be from your firm really came from your servers, blocking spoofed wire requests.",
+      "ask_it": "Are SPF, DKIM, and DMARC set to quarantine or reject on every domain we send invoices or closing instructions from?",
+      "red_flag": "Those are just marketing settings — our emails send fine without them."
+    },
+    {
+      "jargon": "Data Processing & Cross-Border Addendum",
+      "plain_english": "A written contract binding cloud, IT, tax, and AI vendors to confidentiality, zero AI training, breach notice, and disclosed hosting regions.",
+      "ask_it": "Where are our backups and AI prompts processed geographically, and do our signed contracts ban model training and require rapid breach notice?",
+      "red_flag": "It's a popular US cloud app, so their standard click-through page covers Canadian privacy rules."
+    },
+    {
+      "jargon": "Tamper-Resistant Audit & Sign-In Logs",
+      "plain_english": "A locked diary of who signed in, from what country, and which client folders were downloaded or shared externally.",
+      "ask_it": "How many months of Microsoft 365/Google, VPN, and DMS audit logs are retained separately so we can prove whether files were stolen?",
+      "red_flag": "Default 30-day logs inside the same console are enough."
+    }
+  ],
+  "self_assessment": {
+    "intro": "Mark 'Yes' only when you can show dated proof today. Treat 'Unsure' the same as 'No' when planning fixes. All scoring runs strictly in your browser — zero answers leave your device.",
+    "tiers": [
+      {
+        "tier": 1,
+        "label": "Tier 1: Immediate Financial & Breach Blockers",
+        "timeline": "Remediate within 7 days with IT & banking leads",
+        "exposure": "Highest risk of six-figure wire-diversion loss, ransomware shutdown, exfiltrated SINs/privileged files, or denied cyber/LawPRO full-limit recovery."
+      },
+      {
+        "tier": 2,
+        "label": "Tier 2: Statutory Privacy & Vendor Governance",
+        "timeline": "Remediate within 30 days with Privacy Officer",
+        "exposure": "Direct exposure to Québec Law 25 AMPs ($50K / $10M or 2% global turnover), PIPEDA s. 28 fines ($100K), CASL AMPs ($1M / $10M), and Law Society/CPA discipline."
+      },
+      {
+        "tier": 3,
+        "label": "Tier 3: AI Verification, Retention & Client Rights",
+        "timeline": "Standardize within 30–60 days across practice groups",
+        "exposure": "Court cost/contempt sanctions from unverified AI citations (Zhang v. Chen; Ko v. Li), privilege waiver via public AI, and inflated breach scope from expired tax/matter files."
+      }
+    ],
+    "questions": [
+      {
+        "id": "q1",
+        "number": 1,
+        "tier": 1,
+        "title": "100% Encrypted Business Laptops & Isolated Networks",
+        "question": "Does every firm desktop and laptop run Windows Pro/Enterprise or macOS with BitLocker/FileVault active, escrowed recovery keys, automatic patching, and isolated guest Wi-Fi?",
+        "why": "Lost or stolen unencrypted drives expose privileged files and SINs, triggering PIPEDA, AB PIPA, and Québec Law 25 breach notices.",
+        "action": "Upgrade any Windows Home devices, export encryption attestation reports, and separate client/guest Wi-Fi onto its own VLAN."
+      },
+      {
+        "id": "q2",
+        "number": 2,
+        "tier": 1,
+        "title": "Phishing-Resistant MFA & Unique Accounts Everywhere",
+        "question": "Is MFA enforced on 100% of email, cloud DMS, CRA Represent a Client, online banking, VPN, and IT admin logins — with zero shared passwords?",
+        "why": "Stolen-password account takeovers enable both mass SIN exfiltration and hidden trust-account wire fraud.",
+        "action": "Enforce MFA across every partner, staff, and vendor account and remove all shared generic logins immediately."
+      },
+      {
+        "id": "q3",
+        "number": 3,
+        "tier": 1,
+        "title": "Out-of-Band Wire-Fraud & Trust Callback Protocol",
+        "question": "Do engagement letters warn clients against unexpected wire-change emails, and do staff verbally verify every banking/wire/direct-deposit change using a previously trusted phone number with written logs?",
+        "why": "Missing retainer language or verification logs can cap Ontario LawPRO impersonation-fraud recovery at $250,000 instead of $1,000,000 (2024–2026 policies).",
+        "action": "Update retainer templates, mandate dual wire approval, and keep a written callback-verification log for every funds transfer."
+      },
+      {
+        "id": "q4",
+        "number": 4,
+        "tier": 1,
+        "title": "Immutable Backups, Restore Tests & DMARC",
+        "question": "Does the firm maintain immutable/offline backups (including M365/Google mail and accounting files) with a dated restore test in the past 6 months, plus DMARC/DKIM/SPF set on firm domains?",
+        "why": "Ransomware targets synced drives and version histories; missing DMARC lets criminals spoof firm invoices and closing letters.",
+        "action": "Deploy object-locked backups isolated from admin credentials, run a timed restore drill, and move DMARC to quarantine/reject."
+      },
+      {
+        "id": "q5",
+        "number": 5,
+        "tier": 2,
+        "title": "Published Privacy Officer & Law 25 / PIPEDA Governance",
+        "question": "Has the firm designated a Privacy Officer (published on its website where Québec residents' data is processed), maintained written privacy policies, and documented PIAs for new cloud/cross-border tools?",
+        "why": "Required under Québec Law 25 (s. 3.1–3.3, s. 17) and PIPEDA Principle 4.1; Law 25 AMPs reach $10M or 2% of worldwide turnover.",
+        "action": "Publish the Privacy Officer's title and contact details, adopt written policies, and complete PIAs before cross-border deployments."
+      },
+      {
+        "id": "q6",
+        "number": 6,
+        "tier": 2,
+        "title": "Signed Vendor Confidentiality & Processor Addenda",
+        "question": "Do you hold signed written agreements with your MSP, cloud DMS/tax suite, bookkeeper, e-discovery vendor, courier, and AI platform covering breach notice, subprocessors, and deletion?",
+        "why": "Law 25 s. 18.3, PIPEDA Principle 4.1.3, and CPA Rule 208.3 mandate enforceable written protections before outsourcing client data.",
+        "action": "Audit every vendor touching client records and replace bare quotes or click-through pages with signed addenda."
+      },
+      {
+        "id": "q7",
+        "number": 7,
+        "tier": 2,
+        "title": "Annual Training, Same-Day Offboarding & Ethical Walls",
+        "question": "Do all staff sign confidentiality pledges and finish phishing/privacy training annually, are matter-level ethical walls enforced, and is access revoked on departure day?",
+        "why": "Human error, ex-staff access, and conflict-wall leaks remain top sources of regulatory complaints and insurer exclusions.",
+        "action": "Keep a dated training/pledge register and run a formal offboarding checklist covering email, DMS, CRA, bank, and mobile devices."
+      },
+      {
+        "id": "q8",
+        "number": 8,
+        "tier": 3,
+        "title": "Generative AI Policy, Zero-Training Tools & Citation Verification",
+        "question": "Does the firm ban pasting confidential client data into public AI tools, mandate independent human verification of every AI-generated citation/calculation, and track court AI declaration notices?",
+        "why": "Unverified AI citations led to costs/sanctions in Zhang v. Chen (2024 BCSC 285) and Ko v. Li (2025 ONSC 2766); Federal Court mandates first-paragraph declarations (May 2024).",
+        "action": "Publish a firm AI use policy, whitelist only zero-training enterprise tools, and require CanLII/official-source verification sign-off."
+      },
+      {
+        "id": "q9",
+        "number": 9,
+        "tier": 3,
+        "title": "6-Year Tax / Matter Retention, Safe Disposal & Portability",
+        "question": "Does the firm enforce a written retention/destruction schedule aligned with ITA s. 230(4) (6+ years) and Law Society/CPA rules, wipe leased copiers, and support Québec data portability requests?",
+        "why": "Stale closed-matter archives magnify breach impact; Law 25's data portability right took effect Sept 22, 2024.",
+        "action": "Run an annual purge of expired records with certificates of destruction and test exporting a structured client record."
+      },
+      {
+        "id": "q10",
+        "number": 10,
+        "tier": 2,
+        "title": "First-Hour Playbook, Dual-Clock Breach Register & CASL",
+        "question": "Does the firm keep a printed breach playbook (insurer hotline, breach counsel, bank freeze), log every incident (24 mo PIPEDA / 5 yr Law 25), and verify CASL consent on marketing emails?",
+        "why": "PIPEDA s. 28 fines knowingly deficient breach reporting/logs up to $100,000; CASL carries AMPs up to $1M / $10M.",
+        "action": "Post the 1-page escalation sheet, maintain the internal incident register, and audit newsletter consent/unsubscribe records."
+      }
+    ]
+  },
+  "vendor_audit": {
+    "intro": "Require your outsourced IT Managed Service Provider (MSP), cloud vendor, or internal IT lead to provide written proof — not verbal reassurance — before signing renewals or completing cyber-insurance applications.",
+    "infrastructure_items": [
+      {
+        "id": "inf1",
+        "area": "1. Full-Disk Encryption & Pro/Enterprise OS",
+        "requirement": "Windows 11 Pro/Enterprise or macOS (zero Windows Home PCs), 100% BitLocker/FileVault active, and recovery keys escrowed centrally.",
+        "evidence": "Exported device inventory report showing OS edition, encryption status, and escrowed key count.",
+        "red_flag": "Staff laptops have Windows Home passwords, so encryption isn't needed."
+      },
+      {
+        "id": "inf2",
+        "area": "2. Phishing-Resistant MFA",
+        "requirement": "MFA enforced across 100% of mailboxes, remote DMS, VPN, CRA/e-filing accounts, banking portals, and IT admin tools.",
+        "evidence": "Admin portal screenshot confirming MFA Enforced with zero partner or legacy-protocol exemptions.",
+        "red_flag": "We left IMAP/SMTP legacy sign-in open for older phones and excluded partners."
+      },
+      {
+        "id": "inf3",
+        "area": "3. Immutable Backups & Restore Proof",
+        "requirement": "Offline or object-locked backups isolated from live domain admin accounts covering servers, accounting databases, and M365/Google drives.",
+        "evidence": "Backup architecture diagram plus dated test-restore log with measured recovery time.",
+        "red_flag": "OneDrive/SharePoint recycle bin handles ransomware recovery."
+      },
+      {
+        "id": "inf4",
+        "area": "4. DMARC / DKIM / SPF & Forwarding Alerts",
+        "requirement": "All firm mail domains enforce SPF, DKIM, and DMARC (quarantine/reject); automated alerts fire on external inbox forwarding rules and foreign logins.",
+        "evidence": "DNS validation printout plus alert-rule configuration summary.",
+        "red_flag": "We only check mail rules after a client complains about a fake invoice."
+      },
+      {
+        "id": "inf5",
+        "area": "5. Tamper-Resistant Audit & Sign-In Logs",
+        "requirement": "Firewall, VPN, DMS, and M365/Google audit logs shipped to separate retention storage (minimum 90–365 days) outside attacker wipe scope.",
+        "evidence": "Confirmation of log sink destination and active retention duration.",
+        "red_flag": "Default 14–30 day logs inside the same admin account."
+      },
+      {
+        "id": "inf6",
+        "area": "6. Automated Patching & Supported Firewalls",
+        "requirement": "Zero end-of-life OS, Exchange/SharePoint, or firewall firmware; critical patches roll out automatically within policy windows.",
+        "evidence": "Patch-compliance percentage report and firewall lifecycle expiry dates.",
+        "red_flag": "We only install updates when someone brings a laptop to our desk."
+      },
+      {
+        "id": "inf7",
+        "area": "7. Guest Wi-Fi Isolation & Remote Access",
+        "requirement": "Client/boardroom Wi-Fi strictly isolated from firm LAN/printers; remote staff use MFA VPN or zero-trust gateway (zero exposed RDP).",
+        "evidence": "Firewall VLAN summary and external port-scan confirmation showing zero open RDP/SMB.",
+        "red_flag": "Guests use the same Wi-Fi key as our accountants so they can print."
+      },
+      {
+        "id": "inf8",
+        "area": "8. Downloads Hygiene & Secure Client Portal",
+        "requirement": "Encrypted client portal for SINs, tax returns, and closing packages; local Downloads folders auto-purge files older than 7 days.",
+        "evidence": "Portal link settings (TLS + expiry + MFA) and automated cleanup policy output.",
+        "red_flag": "Staff email unencrypted tax PDFs and leave old productions in Downloads."
+      },
+      {
+        "id": "inf9",
+        "area": "9. Same-Day Offboarding & Drive Destruction",
+        "requirement": "Departure-day revocation of all logins/mobile tokens; cryptographic wiping and destruction certificates for retired PCs and leased copiers.",
+        "evidence": "Sample completed offboarding ticket and recent hardware destruction certificate.",
+        "red_flag": "We disable old accounts during year-end cleanup and ship copiers back as-is."
+      }
+    ],
+    "roles": [
+      {
+        "role": "Custodian / Accountable Organization",
+        "cite": "PIPEDA Principle 4.1; Law 25 s. 3.1; FLSC Rule 3.3-1",
+        "desc": "The law firm, partnership, or CPA practice retains legal responsibility for client data, privilege, conflict walls, and trust funds even when storage, billing, or IT is outsourced."
+      },
+      {
+        "role": "Service Provider / Processor (Mandatory Written Terms)",
+        "cite": "PIPEDA Principle 4.1.3; Law 25 s. 18.3; CPA Rule 208.3",
+        "desc": "IT MSPs, cloud DMS/tax hosts, bookkeepers, couriers, and AI tools processing personal data on the firm's behalf must sign contracts limiting purpose, requiring safeguards, and giving prompt incident notice."
+      },
+      {
+        "role": "Subprocessor & Cross-Border Recipient",
+        "cite": "Law 25 s. 17 & s. 18.3; PIPEDA Openness Principle 4.8",
+        "desc": "Secondary cloud, hosting, or LLM providers used by a primary vendor require flow-down protections, prior disclosure, and a documented PIA before Québec personal information leaves the province."
+      }
+    ],
+    "contract_clauses": [
+      "Strict Purpose Limitation & Confidentiality: Limits use strictly to delivering the firm's mandate and binds all employees and agents to confidentiality compatible with privilege and CPA Rule 208.",
+      "Rapid Breach & Incident Notification: Requires immediate notice (target <= 24 hours of discovery) with forensic cooperation, log preservation, and zero external announcement without firm approval.",
+      "Zero AI Model Training & Output Ownership: Explicitly prohibits training commercial or foundational AI models on firm prompts, client documents, audio, or metadata; confirms firm ownership of outputs.",
+      "Data Residency & Subprocessor Transparency: Lists hosting regions and subprocessors in writing, with advance notice and objection rights prior to any cross-border transfer (supporting Law 25 s. 17 PIAs).",
+      "Logged, MFA-Protected Remote Support Only: Restricts vendor technicians to ticketed, logged, per-session MFA remote access with zero shared admin keys or persistent backdoors.",
+      "Return, Portability & Certified Destruction: Guarantees structured client-record export (supporting Law 25 portability) and cryptographic wiping with written destruction certificates at contract end."
+    ],
+    "vendor_register": [
+      "Outsourced IT / Managed Service Provider (MSP) & RMM Tooling",
+      "Practice-Management, Document-Management (DMS) & Tax Software Suite",
+      "Cloud Email, Collaboration & Immutable Backup Provider (M365 / Google / Vault)",
+      "Secure Client Intake, E-Signature & Large-File Portal",
+      "Trust / Accounting / Payroll / Bookkeeping Service Providers",
+      "E-Discovery, Court Reporting, Transcription & Translation Vendors",
+      "Enterprise Generative AI Research / Drafting Assistant (if used)"
+    ]
+  },
+  "breach_playbook": {
+    "posting_note": "Keep a printed, filled-in copy with the managing partner, Privacy Officer, reception, and trust-accounting lead. Preserve forensic evidence and privilege in minutes 0–60.",
+    "escalation_fields": [
+      "Firm Privacy Officer (PIPEDA / Law 25 s. 3.1 published contact)",
+      "Professional Liability & Cyber Insurer (24/7 Hotline — e.g., LawPRO / CPA Carrier)",
+      "External Breach Counsel (Privilege-Protected Retention)",
+      "Trust Bank Fraud Desk & Outsourced IT Emergency Lead"
+    ],
+    "steps": [
+      {
+        "number": 1,
+        "title": "Contain & Preserve Evidence (Minutes 0–60)",
+        "actions": [
+          "Suspected ransomware/intrusion: unplug LAN cable or disable Wi-Fi on affected machines immediately (unplug the office router if screen-locked). Do NOT reboot, wipe, or reinstall operating systems.",
+          "Suspected email takeover / BEC: revoke active sessions/tokens from a clean device, reset passwords, enforce MFA, export inbox-forwarding rules, and halt all pending outgoing wire or EFT payments.",
+          "Wire diversion already sent: call your bank's fraud desk and the receiving bank IMMEDIATELY to request a wire recall, and preserve full email headers (not forwarded copies)."
+        ]
+      },
+      {
+        "number": 2,
+        "title": "Engage Insurer & Breach Counsel",
+        "actions": [
+          "Call your professional liability / cyber insurer's 24/7 breach hotline BEFORE hiring external IT responders, making public statements, or considering any extortion demand.",
+          "Retain external breach counsel early where privilege protection applies to forensic investigation reports, keeping privileged communications separate from routine operational emails.",
+          "Confirm your insurer's reporting deadline so late notice does not jeopardize coverage or sublimits."
+        ]
+      },
+      {
+        "number": 3,
+        "title": "Assess Risk & Trigger Statutory Notices",
+        "actions": [
+          "PIPEDA (federal / non-exempt provinces): if a breach creates a 'real risk of significant harm' (RROSH), report to the OPC and notify affected individuals as soon as feasible (knowing failure risks s. 28 fines up to $100,000).",
+          "Québec Law 25 (s. 3.5): if a confidentiality incident presents a 'risk of serious injury', notify the CAI and affected individuals promptly, and notify bodies able to reduce risk (e.g., credit bureaus/banks).",
+          "Alberta PIPA (s. 34.1): notify the Alberta OIPC without unreasonable delay if RROSH exists. Check BC OIPC guidance (no standalone private-sector breach mandate historically, though cross-border/professional duties may still require notice) and CRA if taxpayer/EFILE accounts are impacted."
+        ]
+      },
+      {
+        "number": 4,
+        "title": "Register, Remediate & Client Follow-Through",
+        "actions": [
+          "Log every confidentiality incident in the firm's internal register — even minor misdirected emails or lost papers — keeping entries >= 24 months (PIPEDA) and >= 5 years (Québec Law 25 s. 3.8).",
+          "For compromised tax/identity data, give clients clear plain-language steps (bank alerts, credit-bureau monitoring, CRA My Account sign-in check, callback confirmation).",
+          "Verify whether solicitor-client privilege or professional regulator notice rules (Law Society trust shortfall/By-Law 9 or CPA body) apply."
+        ]
+      }
+    ],
+    "march1_note": "Maintain this internal Confidentiality Incident & Breach Register permanently rotated (retain each entry at least 24 months under PIPEDA and at least 5 years under Québec Law 25, Regulation respecting confidentiality incidents). Regulators (OPC / CAI / AB OIPC) may inspect it on demand. NEVER record privileged legal advice, tax returns, or raw SINs in the log.",
+    "march1_columns": [
+      "Incident & Discovery Date",
+      "Incident Type (BEC / Ransomware / Misdirected / Lost Device)",
+      "Data Sensitivity & Jurisdiction (PIPEDA / QC / AB / BC)",
+      "Containment & Bank/IT Action",
+      "RROSH / Serious Injury Assessment",
+      "External Notices (OPC / CAI / OIPC / Insurer / Clients)",
+      "Retention Expiry (2 yr PIPEDA / 5 yr Law 25)"
+    ]
+  },
+  "templates": [
+    {
+      "id": "tpl-retainer-wire",
+      "code": "Template LA-1",
+      "title": "Engagement / Retainer Wire-Fraud Verification Clause",
+      "usage": "Insert into every initial retainer or engagement letter (real estate, corporate M&A, estates, litigation settlements, tax retainers) to establish documented anti-fraud expectations aligned with LawPRO 2024–2026 risk-control conditions.",
+      "text": "SECURITY & WIRE-INSTRUCTION VERIFICATION NOTICE — [FIRM NAME]\n\n[Firm Name] will never change its trust, banking, or wire-transfer instructions solely by email, text message, or messaging app. Before sending any wire transfer, EFT, or retainer funds — and especially if you receive any email claiming our banking or payment details have changed — do NOT rely on contact details inside the message. Stop and call our office directly using our published telephone number ([Firm Published Phone]) or your established contact ([Trusted Contact Name & Number]) to verbally verify the account details.\n\nLikewise, [Firm Name] will not act on emailed instructions from you to redirect settlement, closing, estate, or refund funds to a new bank account without completing an independent verbal callback to the verified phone number on file at intake. All verification calls and confirmed changes are logged in your matter file. [Firm Name] transmits sensitive tax, identity, and closing records exclusively via our encrypted portal ([Portal Domain])."
+    },
+    {
+      "id": "tpl-law25-notice",
+      "code": "Template LA-2",
+      "title": "Client Privacy Notice & Privacy Officer Designation (PIPEDA / Law 25)",
+      "usage": "Publish on the firm website footer and intake package. Québec Law 25 (s. 3.1) requires publishing the Privacy Officer's title and contact information online.",
+      "text": "PRIVACY & CONFIDENTIALITY NOTICE — [FIRM NAME]\n\n1. Accountability & Privacy Officer\n[Firm Name] safeguards client personal information under applicable Canadian privacy laws (PIPEDA, Québec Law 25, Alberta/BC PIPA) and our professional confidentiality duties. Our designated Privacy Officer is [Title / Name], reachable at [Privacy Email] | [Mailing Address] | [Phone].\n\n2. Collection, Service Providers & Cross-Border Safeguards\nWe collect personal, financial, and identity information solely to deliver contracted legal, accounting, or advisory services, verify identity, comply with tax/trust obligations, and maintain conflict records. Where vetted cloud, IT, e-signature, backup, or enterprise AI tools assist our work, written agreements restrict use to our mandate, prohibit commercial AI model training on client files, and protect confidentiality. Some processing may occur outside your province or outside Canada; [Firm Name] conducts privacy assessments and applies contractual safeguards before transferring Québec personal information outside Québec.\n\n3. Retention, Security & Individual Rights\nFiles are safeguarded using encryption, MFA, role-based access, immutable backups, and secure disposal aligned with CRA retention rules (generally 6 years under Income Tax Act s. 230(4)) and professional standards. You may request access, correction, withdrawal of non-essential consent, or (where Québec Law 25 applies) computerized data portability by contacting our Privacy Officer. You may also contact the OPC (priv.gc.ca), CAI Québec (cai.gouv.qc.ca), Alberta OIPC (oipc.ab.ca), or BC OIPC (oipc.bc.ca)."
+    },
+    {
+      "id": "tpl-ai-policy",
+      "code": "Template LA-3",
+      "title": "Internal Firm Generative AI Use & Verification Policy",
+      "usage": "Adopt firm-wide for partners, associates, paralegals, CPAs, clerks, and students. Aligned with FLSC Rule 3.1-2, Federal Court May 2024 Notice, and LSO/LSBC/LSA/Barreau guidance.",
+      "text": "GENERATIVE AI ACCEPTABLE USE POLICY — [FIRM NAME]\n\n1. Prohibited Tools: Never enter client names, matter facts, privileged communications, draft contracts, SINs, tax filings, or banking records into free, personal, or consumer AI tools, browser extensions, or unvetted transcription bots.\n2. Approved Enterprise Tools Only: Use only tools listed on [Firm Approved AI Register] covered by signed zero-training, encryption, retention, and cross-border terms reviewed by the Privacy Officer.\n3. Mandatory Human Verification ('Untrusted Draft' Rule): Every legal citation, pinpoint paragraph, statutory section, quote, tax rule, and numeric calculation assisted by AI MUST be independently opened, read, and verified against an official primary source (CanLII, Justice Laws, provincial e-Laws, CRA/ITA) by a licensed professional prior to sending or filing. Keep a verification record in the file.\n4. Court & Tribunal Declarations: Before filing any court or tribunal document, check current AI practice notices (e.g., Federal Court May 7, 2024 Notice requiring a first-paragraph declaration identifying AI-generated paragraphs).\n5. Client Transparency & Honest Billing: Disclose AI use where required by retainer, engagement scope, or material client risk. Bill strictly in accordance with fair, accurate time/value rules — never bill fictitious human research time for automated output.\n6. Escalation: Report accidental pasting of confidential data into an unapproved AI tool IMMEDIATELY to the Privacy Officer as a potential confidentiality incident."
+    },
+    {
+      "id": "tpl-fedcourt-decl",
+      "code": "Template LA-4",
+      "title": "Litigation Filing AI Declaration Clause (Federal Court Notice Model)",
+      "usage": "Adapt ONLY after checking the specific court/tribunal's current practice notice. Modeled on the Federal Court of Canada's updated May 7, 2024 Notice to the Parties and the Profession.",
+      "text": "DECLARATION REGARDING ARTIFICIAL INTELLIGENCE\n\nArtificial intelligence (AI) was used to generate content in this document [select: in its entirety / at paragraphs (X–Y)]. All legal authorities, quotations, statutory references, and factual assertions contained herein have been independently verified by counsel against official primary sources prior to filing."
+    },
+    {
+      "id": "tpl-staff-pledge",
+      "code": "Template LA-5",
+      "title": "Staff & Contractor Confidentiality, Wire & Incident Pledge (Annual)",
+      "usage": "Sign before first system login and renew annually alongside phishing/security awareness training. Keep dated records for insurer renewals and regulator audits.",
+      "text": "CONFIDENTIALITY, SECURITY & WIRE-VERIFICATION PLEDGE — [FIRM NAME]\n\n1. Need-to-Know & Ethical Walls: I will access only files assigned to me, respect conflict/ethical walls, and maintain lifelong confidentiality over all client and firm information.\n2. Logins, Devices & Portals: I will use only my unique username and MFA, never bypass encryption or screen locks, avoid public Wi-Fi without firm VPN, avoid unapproved USB drives or personal cloud drives, and transmit SINs/tax/closing files via the firm's encrypted portal.\n3. Anti-Fraud Rule: I will never initiate or alter a wire transfer, EFT, trust disbursement, or payroll/vendor bank record solely from an email or chat message without documented out-of-band callback verification.\n4. Approved AI Only: I will never upload firm or client data to unapproved AI tools and will escalate accidental disclosures immediately.\n5. Incident Escalation: If I suspect phishing, ransomware, a misdirected email, or a lost device, I will isolate the network connection (no wiping/rebooting) and notify [Privacy Officer / IT Lead] immediately.\n\nName & Role: _____________________________   Annual Training Date: ____-__-__\nSignature & Date: _________________________"
+    }
+  ],
+  "funding": {
+    "mode": "programs",
+    "as_of": "2026-12-23",
+    "attribution": {
+      "title": "Official Canadian Cyber, Innovation & AI Support Programs",
+      "author": "EyeEh Primary-Source Directory",
+      "author_url": "https://ised-isde.canada.ca/site/ised/en",
+      "note": "Program directory only — EyeEh does not report fabricated grant totals or firm award amounts. The Canada Digital Adoption Program (CDAP) is permanently closed (Boost closed Feb 19, 2024; Grow closed Sept 30, 2024; overall program wound down Mar 31, 2025). Verify current intake status and eligibility directly with each agency."
+    },
+    "summary": {
+      "programs_total": 6,
+      "policies_count": 3,
+      "opportunities_count": 4,
+      "sources_count": 16
+    },
+    "policies": [
+      {
+        "id": "POL-LA-CDAP",
+        "name": "Canada Digital Adoption Program (CDAP) — Permanently Closed",
+        "date": "2025-03-31",
+        "description": "Boost Your Business Technology closed Feb 19, 2024; Grow Your Business Online closed Sept 30, 2024; full program wound down Mar 31, 2025. Firms should not rely on third-party sites advertising new CDAP grants.",
+        "note": "Verified closed status; use BDC financing or active federal innovation programs only where eligible.",
+        "url": "https://ised-isde.canada.ca/site/ised/en"
+      },
+      {
+        "id": "POL-LA-CSC-SCC",
+        "name": "CyberSecure Canada — Certification Baseline",
+        "date": "2026-12-23",
+        "description": "Federal baseline cybersecurity certification framework for Canadian SMEs (13 control areas including backups, patching, access, and incident response). Program authority transitioned to the Standards Council of Canada (SCC) with archived guidance hosted at ISED.",
+        "note": "Useful baseline readiness benchmark for professional firms seeking cyber-insurance posture proof.",
+        "url": "https://ised-isde.canada.ca/site/cybersecure-canada/en"
+      },
+      {
+        "id": "POL-LA-AI-ALL",
+        "name": "AI for All — Canada's National AI Strategy & Regional Streams",
+        "date": "2026-06-04",
+        "description": "Cross-sector federal AI strategy emphasizing commercialization, SME adoption via regional development agencies (RAII), and sovereign compute access. Professional firms typically qualify only when building novel AI products or participating in eligible partnerships.",
+        "note": "Check agency-specific eligibility; routine off-the-shelf SaaS subscriptions are generally ineligible.",
+        "url": "https://ised-isde.canada.ca/site/ised/en/canadas-national-artificial-intelligence-strategy-ai-all"
+      }
+    ],
+    "opportunities": [
+      {
+        "id": "OPP-LA-IRAP",
+        "program_id": "PROG-LA-IRAP",
+        "program_name": "NRC IRAP",
+        "name": "NRC IRAP — Advisory & Technical R&D Support (AI & LegalTech/FinTech Builders)",
+        "status": "Advisor-led intake; verify eligibility",
+        "soi": null,
+        "deadline": "Contact NRC IRAP before project start",
+        "amount_range": null,
+        "terms": "Targets novel technical R&D (not off-the-shelf software purchases or routine IT upgrades).",
+        "checked": "2026-12-23 (checked)",
+        "action": "Speak with an Industrial Technology Advisor to confirm R&D eligibility prior to incurring costs.",
+        "source": {
+          "label": "NRC Industrial Research Assistance Program",
+          "url": "https://nrc.canada.ca/en/support-technology-innovation/nrc-industrial-research-assistance-program",
+          "kind": "Program guidance"
+        }
+      },
+      {
+        "id": "OPP-LA-SRED",
+        "program_id": "PROG-LA-SRED",
+        "program_name": "SR&ED Tax Incentives",
+        "name": "CRA SR&ED — Eligible Experimental Development Tax Credits",
+        "status": "Ongoing annual tax-filing pathway",
+        "soi": null,
+        "deadline": "18 months after end of taxation year",
+        "amount_range": null,
+        "terms": "Tax incentive for eligible scientific research or experimental development conducted in Canada; routine IT deployment does not qualify.",
+        "checked": "2026-12-23 (checked)",
+        "action": "Document technical uncertainties and systematic investigation contemporaneously with your tax advisor.",
+        "source": {
+          "label": "CRA SR&ED Tax Incentives",
+          "url": "https://www.canada.ca/en/revenue-agency/services/scientific-research-experimental-development-tax-incentive-program.html",
+          "kind": "Federal tax program"
+        }
+      },
+      {
+        "id": "OPP-LA-SCALE",
+        "program_id": "PROG-LA-SCALE",
+        "program_name": "Scale AI",
+        "name": "Scale AI — Industry-Led AI Adoption & Supply-Chain Projects",
+        "status": "Rolling proposal assessment",
+        "soi": null,
+        "deadline": "Ongoing (verify alignment & membership)",
+        "amount_range": null,
+        "terms": "Co-investment focused on eligible multi-partner applied AI projects; confirm sector alignment directly.",
+        "checked": "2026-12-23 (checked)",
+        "action": "Confirm eligibility criteria and membership requirements with Scale AI before preparing a proposal.",
+        "source": {
+          "label": "Scale AI",
+          "url": "https://www.scaleai.ca/",
+          "kind": "Innovation cluster"
+        }
+      },
+      {
+        "id": "OPP-LA-RAII",
+        "program_id": "PROG-LA-RDA",
+        "program_name": "Regional Development Agencies (RAII)",
+        "name": "Regional Artificial Intelligence Initiative — Regional Agency Intakes",
+        "status": "Check your regional agency window",
+        "soi": null,
+        "deadline": "Varies by region (FedDev, PacifiCan, PrairiesCan, CED, ACOA, FedNor, CanNor)",
+        "amount_range": null,
+        "terms": "Regional commercialization and AI adoption support; intake dates and priority sectors vary by agency.",
+        "checked": "2026-12-23 (checked)",
+        "action": "Verify live intake dates directly at ISED's national RAII hub.",
+        "source": {
+          "label": "ISED Regional Artificial Intelligence Initiative",
+          "url": "https://ised-isde.canada.ca/site/ised/en/regional-artificial-intelligence-initiative",
+          "kind": "Federal program hub"
+        }
+      }
+    ],
+    "programs": [
+      {
+        "id": "PROG-LA-CSC",
+        "name": "CyberSecure Canada",
+        "agency": "SCC / ISED",
+        "focus": "Baseline cybersecurity certification standard for Canadian SMEs (controls covering backups, patching, access, and incident response).",
+        "terms": "Certification framework (not a direct cash grant); verify accredited certification body options directly.",
+        "url": "https://ised-isde.canada.ca/site/cybersecure-canada/en"
+      },
+      {
+        "id": "PROG-LA-IRAP",
+        "name": "NRC Industrial Research Assistance Program (IRAP)",
+        "agency": "National Research Council Canada",
+        "focus": "Advisory and R&D funding for Canadian SMEs developing novel software, legaltech, accounting-automation, or cyber tools.",
+        "terms": "Eligible technical R&D only — does not subsidize routine off-the-shelf SaaS adoption.",
+        "url": "https://nrc.canada.ca/en/support-technology-innovation/nrc-industrial-research-assistance-program"
+      },
+      {
+        "id": "PROG-LA-SRED",
+        "name": "SR&ED Tax Incentives",
+        "agency": "Canada Revenue Agency (CRA)",
+        "focus": "Federal tax incentives for eligible Canadian research and experimental software/AI development.",
+        "terms": "Claimed with corporate/personal tax filing; strict eligibility and contemporaneous documentation rules apply.",
+        "url": "https://www.canada.ca/en/revenue-agency/services/scientific-research-experimental-development-tax-incentive-program.html"
+      },
+      {
+        "id": "PROG-LA-SCALE",
+        "name": "Scale AI",
+        "agency": "Scale AI (Global Innovation Cluster)",
+        "focus": "Co-funded applied AI commercialization and operational adoption projects across eligible Canadian industry consortia.",
+        "terms": "Cluster membership and project-alignment requirements apply.",
+        "url": "https://www.scaleai.ca/"
+      },
+      {
+        "id": "PROG-LA-RDA",
+        "name": "Regional Artificial Intelligence Initiative (RAII)",
+        "agency": "Canada's Regional Development Agencies",
+        "focus": "Regional AI commercialization, advisory, and adoption initiatives delivered by FedDev Ontario, PacifiCan, PrairiesCan, CED, ACOA, FedNor, and CanNor.",
+        "terms": "Contribution terms, priority sectors, and deadlines vary strictly by region.",
+        "url": "https://ised-isde.canada.ca/site/ised/en/regional-artificial-intelligence-initiative"
+      },
+      {
+        "id": "PROG-LA-BENEFITS",
+        "name": "Business Benefits Finder (CDAP Alternative Search)",
+        "agency": "Government of Canada",
+        "focus": "Official federal/provincial portal to check live grants, financing (incl. BDC pathways post-CDAP), and advisory supports by province and firm size.",
+        "terms": "Updated continuously; verify closing dates directly on the underlying agency portal.",
+        "url": "https://ised-isde.canada.ca/site/ised/en"
+      }
+    ],
+    "awards": [],
+    "provinces": []
+  },
+  "legal_matrix": [
+    {
+      "rule": "Technological competence (understanding AI, cloud, and security risks)",
+      "authorities": "FLSC Model Code Rule 3.1-2, Comm. [4A]–[4B]; LSO/LSBC/LSA/Barreau Codes",
+      "status": "Professional Conduct Duty"
+    },
+    {
+      "rule": "Confidentiality & privilege protection across cloud, email & AI tools",
+      "authorities": "FLSC Rule 3.3-1; CPA Ontario Rule 208 (and provincial CPA equivalents)",
+      "status": "Professional Conduct Duty"
+    },
+    {
+      "rule": "Supervision of staff, outsourced vendors & automated/AI work product",
+      "authorities": "FLSC Rule 6.1-1; CPA Rule 208.3; PIPEDA Principle 4.1.3",
+      "status": "Accountability Mandate"
+    },
+    {
+      "rule": "Québec Law 25 full regime (Privacy Officer, PIAs, data portability Sept 22, 2024)",
+      "authorities": "Act respecting protection of personal information in the private sector, s. 3.1–3.8, s. 17, s. 18.3, s. 90.12, s. 91",
+      "status": "Statutory Mandate ($10M / $25M caps)"
+    },
+    {
+      "rule": "Federal private-sector safeguards, RROSH breach reporting & 24-month log",
+      "authorities": "PIPEDA (S.C. 2000, c. 5), s. 10.1–10.3, s. 28; Principle 4.7",
+      "status": "Statutory Mandate ($100K offence)"
+    },
+    {
+      "rule": "Alberta private-sector mandatory RROSH breach reporting",
+      "authorities": "Personal Information Protection Act (Alberta), s. 34.1; OIPC AB",
+      "status": "Statutory Mandate"
+    },
+    {
+      "rule": "BC private-sector privacy duties (distinct breach-reporting status)",
+      "authorities": "Personal Information Protection Act (BC); OIPC BC",
+      "status": "Statutory Duty (verify ongoing reforms)"
+    },
+    {
+      "rule": "Trust-account safeguards & impersonation/wire-fraud coverage conditions",
+      "authorities": "LSO By-Law 9 (and provincial equivalents); LawPRO 2024–2026 Policy ($250K / $1M)",
+      "status": "Regulatory & Insurance Standard"
+    },
+    {
+      "rule": "Mandatory verification & disclosure of generative AI in court filings",
+      "authorities": "Federal Court Notice (updated May 7, 2024); Zhang v. Chen, 2024 BCSC 285; Ko v. Li, 2025 ONSC 2766",
+      "status": "Judicial Practice & Case Law"
+    },
+    {
+      "rule": "Tax books, supporting records & late-filing retention clocks",
+      "authorities": "Income Tax Act (R.S.C., 1985, c. 1 (5th Supp.)), s. 230(1), s. 230(4)",
+      "status": "Statutory Retention (generally 6 yrs)"
+    },
+    {
+      "rule": "Commercial electronic message consent, ID & unsubscribe controls",
+      "authorities": "CASL (S.C. 2010, c. 23); CRTC Enforcement",
+      "status": "Statutory Mandate ($1M / $10M AMPs)"
+    },
+    {
+      "rule": "Québec confidentiality incident register retention period",
+      "authorities": "Law 25 s. 3.8; Regulation respecting confidentiality incidents",
+      "status": "Statutory Mandate (5 years)"
+    }
+  ],
+  "decisions": [
+    {
+      "name": "Ko v. Li (2025 ONSC 2766 & 2025 ONSC 2965)",
+      "date": "2025",
+      "topic": "Fabricated AI Citations & Contempt Show-Cause",
+      "summary": "Ontario Superior Court ordered counsel to show cause why she should not be cited for contempt after filing a factum with non-existent and misstated AI-generated case authorities. Underscored mandatory human verification of every precedent before filing."
+    },
+    {
+      "name": "Zhang v. Chen (2024 BCSC 285)",
+      "date": "2024",
+      "topic": "Hallucinated ChatGPT Citations & Personal Costs",
+      "summary": "BC Supreme Court ordered counsel personally to pay regular costs to compensate opposing counsel after submitting two fabricated ChatGPT-generated cases, emphasizing technological competence and candour to the court."
+    },
+    {
+      "name": "Federal Court Updated AI Notice",
+      "date": "May 7, 2024",
+      "topic": "First-Paragraph Generative AI Filing Declaration",
+      "summary": "Replaced the Dec 20, 2023 interim notice, requiring counsel and litigants to include a first-paragraph declaration whenever generative AI creates content in litigation filings (excluding basic spellcheckers, certified tribunal records, and separately governed expert reports)."
+    },
+    {
+      "name": "OPC PIPEDA Findings #2023-002",
+      "date": "2023",
+      "topic": "Ransomware Safeguards & Credential Abuse",
+      "summary": "Investigated a ransomware attack where valid administrator credentials enabled exfiltration of SINs and banking records before encryption. Highlighted safeguards proportional to data sensitivity — directly relevant to accounting and law practices."
+    },
+    {
+      "name": "PIPEDA Case Summary #2007-377",
+      "date": "2007",
+      "topic": "Law Firm Accountability & Missing Personal Information",
+      "summary": "OPC review emphasizing file control, access-request duties, and accountability when personal information held by a law firm went missing."
+    },
+    {
+      "name": "LawPRO 2027 Endorsement No. 14 Update",
+      "date": "Late 2026 notice",
+      "topic": "Consolidation of Cyber & Impersonation Fraud Limits",
+      "summary": "Following 2024–2026 policies ($250K default social-manipulation sublimit; $1M if retainer and callback controls met), LawPRO announced Endorsement No. 14 for the 2027 policy year integrating first-party, third-party cyber, and fraud coverage structures — review current policy wording annually."
+    }
+  ],
+  "sources": [
+    {
+      "category": "Statute (Federal)",
+      "authority": "Justice Laws Canada",
+      "title": "PIPEDA (S.C. 2000, c. 5)",
+      "url": "https://laws-lois.justice.gc.ca/eng/acts/p-8.6/",
+      "note": "Private-sector safeguards, breach reporting (s. 10.1–10.3), and s. 28 offence fines up to $100,000."
+    },
+    {
+      "category": "Statute (Federal)",
+      "authority": "Justice Laws Canada",
+      "title": "CASL (S.C. 2010, c. 23)",
+      "url": "https://laws-lois.justice.gc.ca/eng/acts/E-1.6/",
+      "note": "Consent, sender ID, unsubscribe, and CRTC AMP ceilings ($1M individual / $10M organization)."
+    },
+    {
+      "category": "Statute (Federal)",
+      "authority": "Government of Canada (CRA)",
+      "title": "Keeping Records — Income Tax Act s. 230 Guidance",
+      "url": "https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/keeping-records.html",
+      "note": "General 6-year retention rule, late-filing start dates, and electronic record rules."
+    },
+    {
+      "category": "Statute & Regulator (Québec)",
+      "authority": "LégisQuébec",
+      "title": "Act Respecting the Protection of Personal Information in the Private Sector (P-39.1)",
+      "url": "https://www.legisquebec.gouv.qc.ca/fr/document/lc/P-39.1?langCont=en",
+      "note": "Consolidated Law 25 amendments incl. s. 3.5–3.8, s. 17–18.3, portability (Sept 22, 2024), s. 90.12 & s. 91."
+    },
+    {
+      "category": "Regulator (Québec)",
+      "authority": "Commission d'accès à l'information (CAI)",
+      "title": "CAI — Confidentiality Incidents & Law 25 Guidance",
+      "url": "https://www.cai.gouv.qc.ca/",
+      "note": "Official incident reporting portal, 5-year register obligations, and enterprise guidance."
+    },
+    {
+      "category": "Regulator (Federal)",
+      "authority": "Office of the Privacy Commissioner (OPC)",
+      "title": "OPC Privacy Guidance, Breach Reporting & Investigations",
+      "url": "https://www.priv.gc.ca/en/",
+      "note": "Includes Privacy Handbook for Lawyers, RROSH breach portal, and Findings #2023-002."
+    },
+    {
+      "category": "Regulator (Alberta & BC)",
+      "authority": "OIPC Alberta",
+      "title": "Alberta OIPC — PIPA Mandatory Breach Reporting",
+      "url": "https://oipc.ab.ca/",
+      "note": "Breach reporting requirements and decisions under Alberta PIPA."
+    },
+    {
+      "category": "Regulator (Alberta & BC)",
+      "authority": "OIPC British Columbia",
+      "title": "BC OIPC — Private-Sector PIPA Guidance",
+      "url": "https://www.oipc.bc.ca/",
+      "note": "Official BC private-sector privacy resources and legislative updates."
+    },
+    {
+      "category": "Legal Regulators",
+      "authority": "Federation of Law Societies of Canada (FLSC)",
+      "title": "Model Code of Professional Conduct",
+      "url": "https://flsc.ca/what-we-do/model-code-of-professional-conduct/",
+      "note": "National benchmark for Rule 3.1-2 technological competence, confidentiality, and supervision."
+    },
+    {
+      "category": "Legal Regulators",
+      "authority": "Law Society of Ontario (LSO)",
+      "title": "LSO Technology Resource Centre & Generative AI Guidance",
+      "url": "https://lso.ca/lawyers/technology-resource-centre",
+      "note": "White paper, practice note, quick-start checklist, and By-Law 9 trust-account context."
+    },
+    {
+      "category": "Legal Regulators",
+      "authority": "Barreau du Québec",
+      "title": "Barreau du Québec — Generative AI & Professional Conduct Resources",
+      "url": "https://www.barreau.qc.ca/en/",
+      "note": "Practical toolkits and professional-conduct expectations aligned with Québec Law 25."
+    },
+    {
+      "category": "Legal Regulators",
+      "authority": "Law Society of BC",
+      "title": "Law Society of British Columbia — Practice Resources",
+      "url": "https://www.lawsociety.bc.ca/",
+      "note": "Guidance on professional responsibility and generative AI."
+    },
+    {
+      "category": "Legal Regulators",
+      "authority": "Law Society of Alberta",
+      "title": "Law Society of Alberta — Generative AI Playbook & Resources",
+      "url": "https://www.lawsociety.ab.ca/",
+      "note": "Playbook and model firm policy templates for legal AI governance."
+    },
+    {
+      "category": "Courts & Case Law",
+      "authority": "Federal Court of Canada",
+      "title": "Notice to the Parties and the Profession — Use of AI (May 7, 2024)",
+      "url": "https://www.fct-cf.ca/en/home",
+      "note": "Official court notices hub covering mandatory first-paragraph generative AI declarations."
+    },
+    {
+      "category": "Courts & Case Law",
+      "authority": "CanLII",
+      "title": "Canadian Legal Information Institute (Zhang v. Chen; Ko v. Li)",
+      "url": "https://www.canlii.org/en/",
+      "note": "Primary free database to verify citations (2024 BCSC 285; 2025 ONSC 2766; 2025 ONSC 2965)."
+    },
+    {
+      "category": "Accounting & Insurance",
+      "authority": "CPA Canada & LawPRO",
+      "title": "CPA Canada Cybersecurity Resources & LawPRO Insurance",
+      "url": "https://www.cpacanada.ca/",
+      "note": "CPA guidance alongside provincial CPA rules (e.g., CPA Ontario Rule 208); see also lawpro.ca for policy updates."
+    }
+  ]
+}
