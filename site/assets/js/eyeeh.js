@@ -1177,9 +1177,14 @@
       if (mode === "category") {
         var ca = CATEGORY_ORDER.indexOf(a.category);
         var cb = CATEGORY_ORDER.indexOf(b.category);
-        var caRank = ca === -1 ? 99 : ca;
-        var cbRank = cb === -1 ? 99 : cb;
-        if (caRank !== cbRank) return caRank - cbRank;
+        if (ca === -1 && cb === -1) {
+          var catCmp = String(a.category || "").localeCompare(String(b.category || ""));
+          if (catCmp !== 0) return catCmp;
+        } else {
+          var caRank = ca === -1 ? 99 : ca;
+          var cbRank = cb === -1 ? 99 : cb;
+          if (caRank !== cbRank) return caRank - cbRank;
+        }
         return getWallboardServiceName(a).localeCompare(getWallboardServiceName(b));
       }
       if (mode === "latency") {
@@ -1533,11 +1538,18 @@
         node.textContent = t(en, fr);
       }
     };
+    var primaryNav = getEl("primary-nav");
+    if (primaryNav) {
+      primaryNav.setAttribute("aria-label", t("Primary", "Navigation principale"));
+    }
     setText("skip-link", "Skip to main content", "Aller au contenu principal");
     setText("site-tagline", "Canadian Business Service Status", "État des services aux entreprises canadiennes");
-    setText("nav-status", "Service Status", "État des services");
-    setText("nav-network", "Network Health", "Santé réseau");
-    setText("nav-breaches", "Breaches & Advisories", "Fuites et avis");
+    setText("nav-menu-label", "Menu", "Menu");
+    setText("nav-status", "Status", "État");
+    setText("nav-sectors", "Sectors", "Secteurs");
+    setText("nav-network", "Network (CA)", "Réseau (CA)");
+    setText("nav-breaches", "Breaches", "Fuites");
+    setText("nav-builder", "Custom Builder", "Concepteur");
     setText("network-pulse-title", "Canadian Network & BGP Pulse:", "Pouls réseau et BGP du Canada :");
     setText("network-pulse-link", "Explore Network Health \u2192", "Explorer la santé réseau \u2192");
     renderNetworkPulse();
@@ -1595,8 +1607,10 @@
     setText("copy-table-md-btn", "Copy Markdown", "Copier Markdown");
     setText("copy-table-html-btn", "Copy HTML", "Copier HTML");
     setText("last-updated-label", "Last updated:", "Dernière mise à jour :");
-    setText("footer-network-link", "Network Health", "Santé réseau");
-    setText("footer-breaches-link", "Breaches & Advisories", "Fuites et avis");
+    setText("footer-sectors-link", "Sectors", "Secteurs");
+    setText("footer-network-link", "Network (CA)", "Réseau (CA)");
+    setText("footer-breaches-link", "Breaches", "Fuites");
+    setText("footer-builder-link", "Custom Builder", "Concepteur");
 
     if (refs.searchInput) {
       refs.searchInput.setAttribute(
@@ -2015,10 +2029,42 @@
 
     state.caImpactedCount = deriveCaIncidentCount(payload, incidents, fallbackMode);
 
-    // Dynamically update "All (N)" button label
-    for (var cb = 0; cb < refs.catBtns.length; cb += 1) {
-      if (refs.catBtns[cb].getAttribute("data-category") === "all") {
-        refs.catBtns[cb].textContent = t("All (", "Tous (") + services.length + ")";
+    // Rebuild category buttons when BYOS snapshot includes custom categories, otherwise update All (N)
+    if (refs.catBar) {
+      var groupedAll = Object.create(null);
+      var hasExtraCats = false;
+      for (var csIdx = 0; csIdx < services.length; csIdx += 1) {
+        var cName = services[csIdx].category;
+        groupedAll[cName] = true;
+        if (CATEGORY_ORDER.indexOf(cName) === -1) {
+          hasExtraCats = true;
+        }
+      }
+      if (hasExtraCats) {
+        clearNode(refs.catBar);
+        refs.catBar.appendChild(el("button", {
+          type: "button",
+          class: "cat-btn",
+          "data-category": "all",
+          "aria-pressed": state.filters.category === "all" ? "true" : "false"
+        }, t("All (", "Tous (") + services.length + ")"));
+        var allCats = getOrderedCategories(groupedAll);
+        for (var acIdx = 0; acIdx < allCats.length; acIdx += 1) {
+          var catName = allCats[acIdx];
+          refs.catBar.appendChild(el("button", {
+            type: "button",
+            class: "cat-btn",
+            "data-category": catName,
+            "aria-pressed": state.filters.category === catName ? "true" : "false"
+          }, categoryLabel(catName)));
+        }
+        refs.catBtns = refs.catBar.querySelectorAll(".cat-btn[data-category]");
+      } else {
+        for (var cb = 0; cb < refs.catBtns.length; cb += 1) {
+          if (refs.catBtns[cb].getAttribute("data-category") === "all") {
+            refs.catBtns[cb].textContent = t("All (", "Tous (") + services.length + ")";
+          }
+        }
       }
     }
 
@@ -2767,7 +2813,14 @@
       if (col === "category") {
         var ac = CATEGORY_ORDER.indexOf(a.category);
         var bc = CATEGORY_ORDER.indexOf(b.category);
-        if (ac !== bc) return (ac - bc) * dir;
+        if (ac === -1 && bc === -1) {
+          var cmp = String(a.category || "").localeCompare(String(b.category || ""));
+          if (cmp !== 0) return cmp * dir;
+        } else {
+          var acRank = ac === -1 ? 99 : ac;
+          var bcRank = bc === -1 ? 99 : bc;
+          if (acRank !== bcRank) return (acRank - bcRank) * dir;
+        }
         return a.display_name.localeCompare(b.display_name);
       }
       if (col === "status") {
@@ -3747,8 +3800,9 @@
         if (!wbGrouped[wSvc.category]) wbGrouped[wSvc.category] = [];
         wbGrouped[wSvc.category].push(wSvc);
       }
-      for (var wc = 0; wc < CATEGORY_ORDER.length; wc += 1) {
-        var wCat = CATEGORY_ORDER[wc];
+      var wbCategories = getOrderedCategories(wbGrouped);
+      for (var wc = 0; wc < wbCategories.length; wc += 1) {
+        var wCat = wbCategories[wc];
         var wItems = wbGrouped[wCat];
         if (!wItems || wItems.length === 0) continue;
         refs.serviceGrid.appendChild(
@@ -3798,8 +3852,9 @@
       grouped[svc.category].push(svc);
     }
 
-    for (var c = 0; c < CATEGORY_ORDER.length; c += 1) {
-      var category = CATEGORY_ORDER[c];
+    var orderedCats = getOrderedCategories(grouped);
+    for (var c = 0; c < orderedCats.length; c += 1) {
+      var category = orderedCats[c];
       var items = grouped[category];
       if (!items || items.length === 0) {
         continue;
@@ -3815,6 +3870,20 @@
         ])
       );
     }
+  }
+
+  function getOrderedCategories(grouped) {
+    var seen = Object.create(null);
+    var out = [];
+    for (var i = 0; i < CATEGORY_ORDER.length; i += 1) {
+      var cat = CATEGORY_ORDER[i];
+      if (Object.prototype.hasOwnProperty.call(grouped, cat)) {
+        seen[cat] = true;
+        out.push(cat);
+      }
+    }
+    var extra = Object.keys(grouped).filter(function (k) { return !seen[k]; }).sort();
+    return out.concat(extra);
   }
 
   function buildAiAnalysisCard(ai) {
@@ -4656,12 +4725,24 @@
       });
     }
 
-    for (var c = 0; c < refs.catBtns.length; c += 1) {
-      refs.catBtns[c].addEventListener("click", function (event) {
-        state.filters.category = event.currentTarget.getAttribute("data-category") || "all";
+    if (refs.catBar) {
+      refs.catBar.addEventListener("click", function (event) {
+        var target = event.target;
+        if (!(target instanceof Element)) return;
+        var catBtn = target.closest(".cat-btn[data-category]");
+        if (!catBtn) return;
+        state.filters.category = catBtn.getAttribute("data-category") || "all";
         updateHashFromFilters();
         renderAll();
       });
+    } else {
+      for (var c = 0; c < refs.catBtns.length; c += 1) {
+        refs.catBtns[c].addEventListener("click", function (event) {
+          state.filters.category = event.currentTarget.getAttribute("data-category") || "all";
+          updateHashFromFilters();
+          renderAll();
+        });
+      }
     }
 
     refs.statusSelect.addEventListener("change", function () {
@@ -5040,6 +5121,7 @@
     refs.langBtns = document.querySelectorAll(".lang-btn[data-lang-choice]");
     refs.themeBtns = document.querySelectorAll(".theme-btn[data-theme-choice]");
     refs.kpiBtns = document.querySelectorAll(".kpi-btn[data-kpi-filter]");
+    refs.catBar = getEl("category-bar");
     refs.catBtns = document.querySelectorAll(".cat-btn[data-category]");
     refs.viewBtns = document.querySelectorAll(".view-btn[data-view-choice]");
     refs.rangeBtns = document.querySelectorAll(".range-btn[data-range-choice]");

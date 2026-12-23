@@ -9,8 +9,13 @@ import { IODA_ATTRIBUTION } from "../adapters/network-health.ts";
 import type { AtlasCaSummary, CaCountryStats, CaIxpEntry } from "../adapters/network-health.ts";
 import { RADAR_ATTRIBUTION } from "../adapters/radar-ca.ts";
 import type { RadarCaSummary } from "../adapters/radar-ca.ts";
+import { buildAccuracySnapshot } from "../accuracy/correlation.ts";
+import type { AdvisorySignalItem } from "../accuracy/confidence.ts";
+import type { EnrichedServiceStateRow } from "../accuracy/correlation.ts";
+import type { ConfidenceLevel, VantageHoldSummary } from "../accuracy/types.ts";
 import { STATUS_RANK } from "../catalog.ts";
 import { toHourBucketMs } from "../d1-ledger.ts";
+import type { ProvinceCode } from "../geo-ca.ts";
 import { CANADIAN_NETWORKS, DNS_RESOLVER_PROBES, buildAsnExternalLinks } from "../network-registry.ts";
 import { deriveCaImpacted, validateHttpsUrl, validatePublicHttpsUrl } from "../sanitize.ts";
 import type {
@@ -31,6 +36,7 @@ import type {
   ServiceConfig,
   ServiceStateRow,
   ServicesCatalog,
+  VendorDnsHealthEntry,
 } from "../types.ts";
 
 /** RFC 9111 Cache-Control for fast-changing artifacts (/v1/status.json, /feed.xml). */
@@ -63,6 +69,8 @@ export interface PublicIncident {
   updated_at: string;
   resolved_at: string | null;
   ai_analysis: AiOutageAnalysis | null;
+  confidence_level: ConfidenceLevel | null;
+  suspected_cause: string | null;
 }
 
 export interface BreachesJsonInput {
@@ -81,6 +89,9 @@ export interface HourlyBar {
   checks_maintenance: number;
   checks_unknown: number;
   uptime_pct: number | null;
+  avg_latency_ms: number | null;
+  max_latency_ms: number | null;
+  checks_flap: number;
 }
 
 export interface StatusJsonInput {
@@ -89,6 +100,11 @@ export interface StatusJsonInput {
   incidents: readonly IncidentRow[];
   hourly24h: readonly HourlyRollupRow[];
   generatedAtMs: number;
+  feedSyncStates?: readonly FeedSyncStateRow[];
+  vendorDnsBySlug?: ReadonlyMap<string, VendorDnsHealthEntry>;
+  networkIsps?: readonly NetworkIspStateRow[];
+  networkDns?: readonly NetworkDnsStateRow[];
+  vantage?: VantageHoldSummary | null;
 }
 
 export interface History24hJsonInput {
@@ -224,6 +240,8 @@ function toPublicIncident(
     updated_at: toIsoStrict(inc.updated_at_ms),
     resolved_at: inc.resolved_at_ms === null ? null : toIsoStrict(inc.resolved_at_ms),
     ai_analysis: parseAiAnalysis(inc.ai_analysis_json),
+    confidence_level: inc.confidence_level ?? null,
+    suspected_cause: inc.suspected_cause ?? null,
   };
 }
 
@@ -266,6 +284,9 @@ function buildBars24h(
         checks_maintenance: 0,
         checks_unknown: 0,
         uptime_pct: null,
+        avg_latency_ms: null,
+        max_latency_ms: null,
+        checks_flap: 0,
       });
       continue;
     }
@@ -280,12 +301,23 @@ function buildBars24h(
         checks_maintenance: 0,
         checks_unknown: 0,
         uptime_pct: null,
+        avg_latency_ms: null,
+        max_latency_ms: null,
+        checks_flap: 0,
       });
       continue;
     }
     sumTotal += row.checks_total;
     sumOp += row.checks_operational;
     sumMaint += row.checks_maintenance;
+    const avgLatencyMs =
+      typeof row.avg_latency_ms === "number" && Number.isFinite(row.avg_latency_ms)
+        ? Math.round(row.avg_latency_ms)
+        : typeof row.latency_count === "number" &&
+            row.latency_count > 0 &&
+            typeof row.latency_sum_ms === "number"
+          ? Math.round(row.latency_sum_ms / row.latency_count)
+          : null;
     bars.push({
       hour: new Date(bucketMs).toISOString(),
       status: row.worst_status,
@@ -300,6 +332,12 @@ function buildBars24h(
         row.checks_operational,
         row.checks_maintenance,
       ),
+      avg_latency_ms: avgLatencyMs,
+      max_latency_ms:
+        typeof row.max_latency_ms === "number" && Number.isFinite(row.max_latency_ms)
+          ? Math.round(row.max_latency_ms)
+          : null,
+      checks_flap: Math.max(0, Math.trunc(row.checks_flap ?? 0)),
     });
   }
 
@@ -309,9 +347,35 @@ function buildBars24h(
   };
 }
 
+const ASN_PROVINCES_MAP: ReadonlyMap<number, readonly ProvinceCode[]> = new Map(
+  CANADIAN_NETWORKS.map((n) => [n.asn, n.provinces]),
+);
+
+function toEnrichedStateRow(row: ServiceStateRow): EnrichedServiceStateRow {
+  return {
+    ...row,
+    lat_ewma_ln: row.lat_ewma_mu ?? null,
+    lat_ewmv_ln: row.lat_ewma_var ?? null,
+    lat_fast_ln: row.lat_ewma_fast ?? null,
+    last_colo: row.lat_last_colo ?? null,
+    vantage_holds: row.held_ticks ?? 0,
+  };
+}
+
 /** Builds self-contained primary snapshot (/v1/status.json). */
 export function buildStatusJson(input: StatusJsonInput): Record<string, unknown> {
-  const { catalog, states, incidents, hourly24h, generatedAtMs } = input;
+  const {
+    catalog,
+    states,
+    incidents,
+    hourly24h,
+    generatedAtMs,
+    feedSyncStates,
+    vendorDnsBySlug,
+    networkIsps,
+    networkDns,
+    vantage,
+  } = input;
   const serviceMap = new Map<string, ServiceConfig>(
     catalog.services.map((svc) => [svc.slug, svc]),
   );
@@ -319,6 +383,7 @@ export function buildStatusJson(input: StatusJsonInput): Record<string, unknown>
   const endBucketMs = toHourBucketMs(generatedAtMs);
 
   const activeBySlug = new Map<string, PublicIncident[]>();
+  const activeAdvisoriesBySlug = new Map<string, AdvisorySignalItem[]>();
   let totalActiveIncidents = 0;
   let activeVendorAdvisories = 0;
   let caImpactedIncidents = 0;
@@ -338,12 +403,58 @@ export function buildStatusJson(input: StatusJsonInput): Record<string, unknown>
     totalActiveIncidents += 1;
     if (pub.source === "vendor_advisory") {
       activeVendorAdvisories += 1;
+      let advList = activeAdvisoriesBySlug.get(inc.slug);
+      if (!advList) {
+        advList = [];
+        activeAdvisoriesBySlug.set(inc.slug, advList);
+      }
+      advList.push({
+        impact: pub.impact,
+        ca_impacted: pub.ca_impacted,
+        updated_at_ms: inc.updated_at_ms,
+      });
     }
     if (pub.ca_impacted) {
       caImpactedIncidents += 1;
       caImpactedSlugs.add(inc.slug);
     }
   }
+
+  const enrichedStates = new Map<string, EnrichedServiceStateRow>();
+  for (const [slug, row] of states.entries()) {
+    enrichedStates.set(slug, toEnrichedStateRow(row));
+  }
+
+  const feedSyncByKey = new Map<string, FeedSyncStateRow>(
+    (feedSyncStates ?? []).map((s) => [s.feed_key, s]),
+  );
+
+  const accuracySnap = buildAccuracySnapshot({
+    nowMs: generatedAtMs,
+    services: catalog.services.map((svc) => ({
+      slug: svc.slug,
+      display_name: svc.display_name,
+      adapter: svc.adapter,
+      has_advisory_feed: svc.advisory_config !== null,
+      asns: svc.network.asns,
+      region_filters: svc.region_filters,
+      ca_cloud_regions: svc.ca_cloud_regions,
+    })),
+    states: enrichedStates,
+    activeAdvisoriesBySlug,
+    feedSyncByKey,
+    vendorDnsBySlug,
+    networkIsps: (networkIsps ?? []).map((isp) => ({
+      asn: isp.asn,
+      name: isp.name,
+      tier: isp.tier,
+      status: isp.status,
+      updated_at_ms: isp.updated_at_ms,
+    })),
+    networkDns: networkDns ?? [],
+    asnProvinces: ASN_PROVINCES_MAP,
+    vantage: vantage ?? null,
+  });
 
   const summary = {
     total: catalog.services.length,
@@ -357,6 +468,7 @@ export function buildStatusJson(input: StatusJsonInput): Record<string, unknown>
     active_incidents: totalActiveIncidents,
     active_vendor_advisories: activeVendorAdvisories,
     ca_impacted_incidents: caImpactedIncidents,
+    confidence: accuracySnap.confidenceSummary,
   };
 
   let globalStatus: CanonicalStatus = "operational";
@@ -406,12 +518,15 @@ export function buildStatusJson(input: StatusJsonInput): Record<string, unknown>
       http_status: isLinkOnly ? null : (row?.last_http_status ?? null),
       network: svc.network,
       region_filters: [...svc.region_filters],
+      sector_tags: [...(svc.sector_tags ?? [])],
+      ca_cloud_regions: [...(svc.ca_cloud_regions ?? [])],
       region_summary: isLinkOnly ? {} : parseRegionSummary(row?.region_summary_json ?? "{}"),
       last_checked_at: lastCheckedAt,
       last_changed_at: lastChangedAt,
       uptime_24h_pct: uptime24hPct,
       bars_24h: bars,
       active_incidents: activeBySlug.get(svc.slug) ?? [],
+      assessment: accuracySnap.assessmentsBySlug.get(svc.slug) ?? null,
     };
   });
 
@@ -421,10 +536,13 @@ export function buildStatusJson(input: StatusJsonInput): Record<string, unknown>
 
   return {
     schema_version: 4,
+    accuracy_model: accuracySnap.accuracy_model,
     generated_at: new Date(generatedAtMs).toISOString(),
     global_status: globalStatus,
     ca_impacted_count: caImpactedSlugs.size,
     summary,
+    correlation: accuracySnap.correlation,
+    ca_access: accuracySnap.ca_access,
     services: servicesOut,
   };
 }
@@ -484,6 +602,9 @@ export function buildHistory90dJson(input: History90dJsonInput): Record<string, 
         checks_maintenance: number;
         checks_unknown: number;
         uptime_pct: number | null;
+        avg_latency_ms: number | null;
+        max_latency_ms: number | null;
+        checks_flap: number;
       }>;
     }
   > = {};
@@ -512,6 +633,15 @@ export function buildHistory90dJson(input: History90dJsonInput): Record<string, 
           row.checks_operational,
           row.checks_maintenance,
         ),
+        avg_latency_ms:
+          typeof row.avg_latency_ms === "number" && Number.isFinite(row.avg_latency_ms)
+            ? Math.round(row.avg_latency_ms)
+            : null,
+        max_latency_ms:
+          typeof row.max_latency_ms === "number" && Number.isFinite(row.max_latency_ms)
+            ? Math.round(row.max_latency_ms)
+            : null,
+        checks_flap: Math.max(0, Math.trunc(row.checks_flap ?? 0)),
       };
     });
     services[svc.slug] = {
@@ -809,6 +939,8 @@ export function buildCatalogJson(input: CatalogJsonInput): Record<string, unknow
       has_vendor_advisory_feed: svc.advisory_config !== null,
       network: svc.network,
       region_filters: [...svc.region_filters],
+      sector_tags: [...(svc.sector_tags ?? [])],
+      ca_cloud_regions: [...(svc.ca_cloud_regions ?? [])],
     })),
   };
 }
@@ -871,6 +1003,7 @@ export function buildNetworkCaJson(input: NetworkCaJsonInput): Record<string, un
       name: entry.name,
       tier: entry.tier,
       region: entry.region,
+      provinces: [...entry.provinces],
       notes: entry.notes,
       status: row?.status ?? "unknown",
       status_detail: row?.status_detail ?? "Awaiting telemetry",

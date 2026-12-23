@@ -13,7 +13,19 @@ import { fetchDueCanadianNetworkHealth } from "./adapters/network-health.ts";
 import { fetchRadarCaSummary } from "./adapters/radar-ca.ts";
 import { pollPlatformProbe } from "./adapters/platform-probe.ts";
 import { pollVendorAdvisory } from "./adapters/vendor-advisories.ts";
-import { VENDOR_DNS_META_KEY, probeDueVendorDnsBatch } from "./adapters/vendor-doh.ts";
+import {
+  VENDOR_DNS_META_KEY,
+  parseVendorDnsSnapshot,
+  probeDueVendorDnsBatch,
+} from "./adapters/vendor-doh.ts";
+import {
+  computeExtraSubrequestBudget,
+  createSubrequestBudget,
+  detectAndApplyVantageHold,
+  getPrimaryOriginAsn,
+} from "./accuracy/correlation.ts";
+import { selectTickColo } from "./accuracy/latency-model.ts";
+import type { SubrequestBudget } from "./accuracy/types.ts";
 import {
   MAX_AI_CALLS_PER_TICK,
   analyzeBreachWithAi,
@@ -38,19 +50,21 @@ import {
   buildStatusRssXml,
 } from "./artifacts/rss.ts";
 import { buildBadgeSvg } from "./artifacts/svg.ts";
-import { CATALOG, SERVICES, SERVICES_BY_SLUG, getShardServices } from "./catalog.ts";
+import { CATALOG, SERVICES, SERVICES_BY_SLUG, STATUS_RANK, getShardServices } from "./catalog.ts";
 import {
   adjustQuotaDelta,
+  computeNextServiceStateRow,
+  extractBufferedHourlyRows,
   loadAllServiceStates,
   loadArtifactDigests,
   loadDailyRollups90d,
   loadEnrichedRansomLookIds,
   loadFeedSyncStates,
   loadHourlyRollups24h,
-  loadHourlyRollupsForBucket,
   loadNetworkDnsStates,
   loadNetworkIspStates,
   loadNetworkMeta,
+  loadNetworkMetaByKey,
   loadPollCache,
   loadRecentBreaches,
   loadRecentIncidents,
@@ -86,12 +100,16 @@ import type {
   ExecutionContextLike,
   FeedSyncStateRow,
   FetchLike,
+  HourlyRollupRow,
   IncidentRow,
+  NetworkDnsStateRow,
+  NetworkIspStateRow,
   NetworkMetaRow,
   PollResult,
   ScheduledEventController,
   ServiceConfig,
   ServiceStateRow,
+  VendorDnsHealthEntry,
 } from "./types.ts";
 
 export { computeR2Key };
@@ -107,6 +125,21 @@ const CONTENT_TYPE_JSON = "application/json; charset=utf-8";
 const CONTENT_TYPE_ATOM = "application/atom+xml; charset=utf-8";
 const CONTENT_TYPE_RSS = "application/rss+xml; charset=utf-8";
 const CONTENT_TYPE_SVG = "image/svg+xml; charset=utf-8";
+
+type HourlyCacheTupleV3 = [
+  string,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  CanonicalStatus,
+  number | null,
+  number | null,
+  number,
+];
 
 export interface PollTickSummary {
   skipped: boolean;
@@ -129,12 +162,17 @@ function pollByAdapter(
   prevState: ServiceStateRow | undefined,
   nowMs: number,
   fetchImpl: FetchLike | undefined,
+  budget: SubrequestBudget,
+  activeAdvisoryImpaired: boolean,
   openProbeInc?: IncidentRow,
 ): Promise<PollResult> {
   const opts = {
     prevState: prevState ?? null,
     nowMs,
     fetchImpl,
+    budget,
+    activeAdvisoryImpaired,
+    prevColo: prevState?.lat_last_colo ?? null,
     openProbeIncident: openProbeInc
       ? {
           incident_id: openProbeInc.incident_id,
@@ -169,30 +207,95 @@ function pollByAdapter(
   }
 }
 
-function toUpdatedStateRow(prev: ServiceStateRow | undefined, result: PollResult): ServiceStateRow {
-  const isLinkOnly = result.status === "link_only";
-  const lastCheckedAtMs = isLinkOnly ? 0 : Math.trunc(result.checked_at_ms);
-  const lastChangedAtMs = isLinkOnly
-    ? 0
-    : prev && prev.status === result.status
-      ? Math.trunc(prev.last_changed_at_ms)
-      : lastCheckedAtMs;
+function toHourlyTupleV3(r: HourlyRollupRow): HourlyCacheTupleV3 {
+  return [
+    r.slug,
+    r.hour_bucket_ms,
+    r.checks_total,
+    r.checks_operational,
+    r.checks_degraded,
+    r.checks_outage,
+    r.checks_maintenance,
+    r.checks_unknown,
+    r.worst_status,
+    r.avg_latency_ms ?? null,
+    r.max_latency_ms ?? null,
+    r.checks_flap ?? 0,
+  ];
+}
+
+function fromHourlyTupleV3(t: HourlyCacheTupleV3): HourlyRollupRow {
   return {
-    slug: result.slug,
-    shard: result.shard,
-    status: result.status,
-    status_detail: result.status_detail,
-    region_summary_json: JSON.stringify(result.region_summary),
-    etag: result.etag,
-    last_modified: result.last_modified,
-    content_sha256: result.content_sha256,
-    last_checked_at_ms: lastCheckedAtMs,
-    last_changed_at_ms: lastChangedAtMs,
-    consecutive_failures: Math.max(0, Math.trunc(result.consecutive_failures)),
-    backoff_until_ms: Math.max(0, Math.trunc(result.backoff_until_ms)),
-    last_latency_ms: isLinkOnly ? null : result.latency_ms,
-    last_http_status: isLinkOnly ? null : result.http_status,
+    slug: t[0],
+    hour_bucket_ms: t[1],
+    checks_total: t[2],
+    checks_operational: t[3],
+    checks_degraded: t[4],
+    checks_outage: t[5],
+    checks_maintenance: t[6],
+    checks_unknown: t[7],
+    worst_status: t[8],
+    avg_latency_ms: t[9] ?? null,
+    max_latency_ms: t[10] ?? null,
+    checks_flap: t[11] ?? 0,
   };
+}
+
+function mergeHourlyRowsAdditive(
+  baseRows: readonly HourlyRollupRow[],
+  extraRows: readonly HourlyRollupRow[],
+): HourlyRollupRow[] {
+  const byKey = new Map<string, HourlyRollupRow>();
+  const addRow = (r: HourlyRollupRow) => {
+    const key = `${r.slug}::${r.hour_bucket_ms}`;
+    const prev = byKey.get(key);
+    if (!prev) {
+      byKey.set(key, { ...r });
+      return;
+    }
+    const prevLatCnt =
+      prev.latency_count ?? (prev.avg_latency_ms !== null && prev.avg_latency_ms !== undefined ? prev.checks_total : 0);
+    const prevLatSum =
+      prev.latency_sum_ms ??
+      (prev.avg_latency_ms !== null && prev.avg_latency_ms !== undefined
+        ? prev.avg_latency_ms * prev.checks_total
+        : 0);
+    const curLatCnt =
+      r.latency_count ?? (r.avg_latency_ms !== null && r.avg_latency_ms !== undefined ? r.checks_total : 0);
+    const curLatSum =
+      r.latency_sum_ms ??
+      (r.avg_latency_ms !== null && r.avg_latency_ms !== undefined ? r.avg_latency_ms * r.checks_total : 0);
+    const totCnt = prevLatCnt + curLatCnt;
+    const totSum = prevLatSum + curLatSum;
+    const maxLat =
+      prev.max_latency_ms === null || prev.max_latency_ms === undefined
+        ? (r.max_latency_ms ?? null)
+        : r.max_latency_ms === null || r.max_latency_ms === undefined
+          ? prev.max_latency_ms
+          : Math.max(prev.max_latency_ms, r.max_latency_ms);
+    byKey.set(key, {
+      slug: r.slug,
+      hour_bucket_ms: r.hour_bucket_ms,
+      checks_total: prev.checks_total + r.checks_total,
+      checks_operational: prev.checks_operational + r.checks_operational,
+      checks_degraded: prev.checks_degraded + r.checks_degraded,
+      checks_outage: prev.checks_outage + r.checks_outage,
+      checks_maintenance: prev.checks_maintenance + r.checks_maintenance,
+      checks_unknown: prev.checks_unknown + r.checks_unknown,
+      worst_status:
+        STATUS_RANK[r.worst_status] > STATUS_RANK[prev.worst_status]
+          ? r.worst_status
+          : prev.worst_status,
+      avg_latency_ms: totCnt > 0 ? Math.round(totSum / totCnt) : (r.avg_latency_ms ?? prev.avg_latency_ms ?? null),
+      max_latency_ms: maxLat,
+      checks_flap: (prev.checks_flap ?? 0) + (r.checks_flap ?? 0),
+      latency_sum_ms: totSum,
+      latency_count: totCnt,
+    });
+  };
+  for (const r of baseRows) addRow(r);
+  for (const r of extraRows) addRow(r);
+  return [...byKey.values()];
 }
 
 /**
@@ -301,6 +404,18 @@ export async function runPollTick(
     }
     const openProbeSlugs = new Set<string>(openProbeBySlug.keys());
 
+    const nowDate = new Date(nowMs);
+    const minuteOfHour = nowDate.getUTCMinutes();
+    const hourOfDay = nowDate.getUTCHours();
+    const isQuarterHour = minuteOfHour % 15 <= 1;
+    const isTopOfHour = minuteOfHour <= 1;
+
+    const hasBreachDigests =
+      existingDigests.has(computeR2Key("/v1/breaches.json")) &&
+      existingDigests.has(computeR2Key("/breaches.xml"));
+    const needBreaches = minuteOfHour <= 5 || !hasBreachDigests;
+    const isNetworkWindow = !needBreaches && minuteOfHour >= 12 && !isQuarterHour;
+
     const shardServices = getShardServices(shard);
     const dueServices: ServiceConfig[] = [];
     let backoffSkipped = 0;
@@ -317,11 +432,82 @@ export async function runPollTick(
       dueServices.push(svc);
     }
 
+    const advisoryServices = shardServices.filter((svc) => svc.advisory_config !== null);
+    const probeTargets = dueServices.reduce(
+      (sum, svc) => sum + (svc.probe_config?.secondary_url ? 2 : 1),
+      0,
+    );
+    const iodaFallback = dueServices.some((svc) => svc.probe_type === "bgp_as_overview") ? 1 : 0;
+    const breachSubrequests = needBreaches ? (minuteOfHour === 0 ? 10 : 12) : 0;
+    const networkSubrequests = isNetworkWindow ? 8 : 0;
+    const { reserved: reservedSubrequests } = computeExtraSubrequestBudget({
+      probeTargets,
+      iodaFallback,
+      advisoryFeeds: advisoryServices.length,
+      breachSubrequests,
+      networkSubrequests,
+    });
+    const subrequestBudget = createSubrequestBudget(reservedSubrequests);
+
     const pollResults = await mapWithConcurrency(
       dueServices,
       MAX_CONCURRENCY,
-      (svc) => pollByAdapter(svc, statesMap.get(svc.slug), nowMs, fetchImpl, openProbeBySlug.get(svc.slug)),
+      (svc) =>
+        pollByAdapter(
+          svc,
+          statesMap.get(svc.slug),
+          nowMs,
+          fetchImpl,
+          subrequestBudget,
+          openAdvisorySlugs.has(svc.slug),
+          openProbeBySlug.get(svc.slug),
+        ),
     );
+
+    // Stamp modal Worker colo across polled services and apply 1-tick probe-vantage hold if triggered.
+    const tickColo = selectTickColo(pollResults.map((r) => r.colo));
+    if (tickColo) {
+      for (const r of pollResults) {
+        if (!r.colo) {
+          r.colo = tickColo;
+        }
+      }
+    }
+
+    const vantageEval = detectAndApplyVantageHold(
+      (shard % 3) as 0 | 1 | 2,
+      pollResults.map((r) => {
+        const svc = SERVICES_BY_SLUG.get(r.slug);
+        const prev = statesMap.get(r.slug);
+        return {
+          slug: r.slug,
+          status: r.status,
+          failure_class: r.failure_class ?? "none",
+          consecutive_failures: r.consecutive_failures,
+          primary_asn: svc ? (getPrimaryOriginAsn(svc.network.asns)?.asn ?? null) : null,
+          prev_status: prev?.status ?? null,
+          prev_consecutive_failures: prev?.consecutive_failures ?? 0,
+          prev_vantage_holds: prev?.held_ticks ?? 0,
+        };
+      }),
+    );
+
+    for (const r of pollResults) {
+      const dec = vantageEval.decisionsBySlug.get(r.slug);
+      if (!dec) continue;
+      if (dec.hold) {
+        r.status = dec.status;
+        r.consecutive_failures = dec.consecutive_failures;
+        r.failure_class = "vantage_hold";
+        r.probe_phase = "held";
+        r.held_ticks = dec.next_vantage_holds;
+        r.incidents = [];
+        r.incidents_authoritative = false;
+        r.status_detail = "Probe vantage network anomaly held (1 tick max); awaiting confirmation";
+      } else {
+        r.held_ticks = dec.next_vantage_holds;
+      }
+    }
 
     const persistRes = await persistShardResults(
       env.EYEEH_DB,
@@ -340,7 +526,6 @@ export async function runPollTick(
     const syncMap = new Map(syncRes.rows.map((r) => [r.feed_key, r]));
 
     // Dual-signal vendor status-page advisories (strictly isolated from direct probe status; conditional GET + SHA-256 skip).
-    const advisoryServices = shardServices.filter((svc) => svc.advisory_config !== null);
     const advisoryResults = await mapWithConcurrency(
       advisoryServices,
       MAX_CONCURRENCY,
@@ -399,14 +584,11 @@ export async function runPollTick(
       if (result.failed) {
         failedCount += 1;
       }
-      statesMap.set(result.slug, toUpdatedStateRow(statesMap.get(result.slug), result));
+      const nextState =
+        persistRes.updatedStates.get(result.slug) ??
+        computeNextServiceStateRow(statesMap.get(result.slug), result, nowMs).row;
+      statesMap.set(result.slug, nextState);
     }
-
-    const nowDate = new Date(nowMs);
-    const minuteOfHour = nowDate.getUTCMinutes();
-    const hourOfDay = nowDate.getUTCHours();
-    const isQuarterHour = minuteOfHour % 15 <= 1;
-    const isTopOfHour = minuteOfHour <= 1;
 
     if (persistRes.incidentsMutated || advPersistRes.incidentsMutated) {
       incidentsRes = await loadRecentIncidents(env.EYEEH_DB, nowMs - 90 * DAY_MS, 200);
@@ -454,16 +636,11 @@ export async function runPollTick(
     }
 
     // Scheduled Canadian & global breach / cyber advisory sync (<=3 feeds/tick at :00-:05 or cold start).
-    const hasBreachDigests =
-      existingDigests.has(computeR2Key("/v1/breaches.json")) &&
-      existingDigests.has(computeR2Key("/breaches.xml"));
-    const needBreaches = minuteOfHour <= 5 || !hasBreachDigests;
     let needBreachPublish = !hasBreachDigests;
     let breachRows = [] as Awaited<ReturnType<typeof loadRecentBreaches>>["rows"];
     let feedSyncRows: FeedSyncStateRow[] = [...syncMap.values()];
     if (needBreaches) {
-      // Keep worst-case external subrequests comfortably under Workers Free 50/invocation
-      // (Shard 0 worst-case 29 + 2 feeds x 2 + 3 details x 2 = 39/50; Shard 1: 26 + 3 x 2 + 3 x 2 = 38/50).
+      // Keep worst-case external subrequests strictly <= 40/50 via hoisted SubrequestBudget.
       const maxBreachBatch = minuteOfHour === 0 ? 2 : 3;
       const prevRl = syncMap.get("ransomlook_leaks");
       let enrichedRlIds: Set<string> | undefined;
@@ -536,20 +713,20 @@ export async function runPollTick(
     }
 
     // Scheduled Canadian ISP BGP, DNS/DNSSEC, IXP & outage telemetry sync (staggered away from :00-:05 and quarter-hour ticks).
-    const isNetworkWindow =
-      !needBreaches &&
-      minuteOfHour >= 12 &&
-      !isQuarterHour;
     const hasNetworkDigests =
       existingDigests.has(computeR2Key("/v1/network-ca.json")) &&
       existingDigests.has(computeR2Key("/network.xml"));
     let networkDidWork = !hasNetworkDigests;
     let needNetworkPublish = !hasNetworkDigests;
-    let networkIsps = [] as Awaited<ReturnType<typeof loadNetworkIspStates>>["rows"];
-    let networkDns = [] as Awaited<ReturnType<typeof loadNetworkDnsStates>>["rows"];
+    let networkIsps: NetworkIspStateRow[] = [];
+    let networkDns: NetworkDnsStateRow[] = [];
     let networkEvents = [] as Awaited<ReturnType<typeof loadRecentNetworkEvents>>["rows"];
     let networkMeta = [] as Awaited<ReturnType<typeof loadNetworkMeta>>["rows"];
     let networkSyncRows: FeedSyncStateRow[] = feedSyncRows;
+    let statusNetworkIsps: NetworkIspStateRow[] = [];
+    let statusNetworkDns: NetworkDnsStateRow[] = [];
+    let vendorDnsMetaRow: NetworkMetaRow | null = null;
+
     if (isNetworkWindow || !hasNetworkDigests) {
       const ispLoad = await loadNetworkIspStates(env.EYEEH_DB);
       actualReads += ispLoad.rowsRead;
@@ -650,10 +827,11 @@ export async function runPollTick(
         }
       }
 
+      statusNetworkIsps = [...ispMap.values()].sort((a, b) => a.asn - b.asn);
       if (networkDidWork) {
         needNetworkPublish = true;
         networkSyncRows = [...syncMap.values()];
-        networkIsps = [...ispMap.values()].sort((a, b) => a.asn - b.asn);
+        networkIsps = statusNetworkIsps;
         const [freshDns, freshEvents] = await Promise.all([
           loadNetworkDnsStates(env.EYEEH_DB),
           loadRecentNetworkEvents(env.EYEEH_DB, 60),
@@ -663,25 +841,57 @@ export async function runPollTick(
           actualWrites += r.rowsWritten;
         }
         networkDns = freshDns.rows;
+        statusNetworkDns = freshDns.rows;
         networkEvents = freshEvents.rows;
         if (metaMap) {
           networkMeta = [...metaMap.values()];
+          vendorDnsMetaRow = metaMap.get(VENDOR_DNS_META_KEY) ?? null;
         } else {
           const freshMeta = await loadNetworkMeta(env.EYEEH_DB);
           actualReads += freshMeta.rowsRead;
           actualWrites += freshMeta.rowsWritten;
           networkMeta = freshMeta.rows;
+          vendorDnsMetaRow = freshMeta.rows.find((m) => m.meta_key === VENDOR_DNS_META_KEY) ?? null;
         }
+      } else {
+        const dnsOnly = await loadNetworkDnsStates(env.EYEEH_DB);
+        actualReads += dnsOnly.rowsRead;
+        actualWrites += dnsOnly.rowsWritten;
+        statusNetworkDns = dnsOnly.rows;
+        vendorDnsMetaRow = metaMap?.get(VENDOR_DNS_META_KEY) ?? null;
       }
+    } else {
+      // Lightweight read for publish-time accuracy corroboration (offset by Tier B eliminating current-hour rollup reads).
+      const [ispLoad, dnsLoad, vendorMetaLoad] = await Promise.all([
+        loadNetworkIspStates(env.EYEEH_DB),
+        loadNetworkDnsStates(env.EYEEH_DB),
+        loadNetworkMetaByKey(env.EYEEH_DB, VENDOR_DNS_META_KEY),
+      ]);
+      for (const r of [ispLoad, dnsLoad, vendorMetaLoad]) {
+        actualReads += r.rowsRead;
+        actualWrites += r.rowsWritten;
+      }
+      statusNetworkIsps = ispLoad.rows;
+      statusNetworkDns = dnsLoad.rows;
+      vendorDnsMetaRow = vendorMetaLoad.row;
     }
 
-  // Use poll_cache (compact v2 tuples) for immutable past 23 hours so normal ticks only read the current hour (~33 rows vs ~792).
+    const vendorDnsSnapshot = parseVendorDnsSnapshot(vendorDnsMetaRow?.payload_json);
+    const vendorDnsBySlug = new Map<string, VendorDnsHealthEntry>(
+      Object.entries(vendorDnsSnapshot.entries),
+    );
+    feedSyncRows = [...syncMap.values()];
+
+  // Tier B: poll_cache v3 holds completed past 23 hours (patched in-memory on hour rollover);
+  // live current-hour rollups come straight from service_state hr_* accumulators (0 extra D1 reads).
   const currentBucketMs = toHourBucketMs(nowMs);
-  let hourlyRows: Awaited<ReturnType<typeof loadHourlyRollups24h>>["rows"];
+  const minWindowBucketMs = currentBucketMs - 23 * HOUR_MS;
   const cacheLoad = await loadPollCache(env.EYEEH_DB, HOURLY_CACHE_KEY);
   actualReads += cacheLoad.rowsRead;
   actualWrites += cacheLoad.rowsWritten;
-  let cachedPastRows: typeof hourlyRows | null = null;
+
+  let pastCompletedRows: HourlyRollupRow[] | null = null;
+  let cacheDirty = false;
   if (cacheLoad.row) {
     try {
       const parsed = JSON.parse(cacheLoad.row.payload_json) as {
@@ -689,53 +899,59 @@ export async function runPollTick(
         end_bucket_ms?: unknown;
         tuples?: unknown;
       };
-      if (parsed.v === 2 && parsed.end_bucket_ms === currentBucketMs && Array.isArray(parsed.tuples)) {
-        cachedPastRows = (parsed.tuples as Array<[string, number, number, number, number, number, number, number, CanonicalStatus]>).map(
-          (t) => ({
-            slug: t[0],
-            hour_bucket_ms: t[1],
-            checks_total: t[2],
-            checks_operational: t[3],
-            checks_degraded: t[4],
-            checks_outage: t[5],
-            checks_maintenance: t[6],
-            checks_unknown: t[7],
-            worst_status: t[8],
-          }),
+      if (
+        parsed.v === 3 &&
+        Array.isArray(parsed.tuples) &&
+        (parsed.end_bucket_ms === currentBucketMs || parsed.end_bucket_ms === currentBucketMs - HOUR_MS)
+      ) {
+        const decoded = (parsed.tuples as HourlyCacheTupleV3[])
+          .map(fromHourlyTupleV3)
+          .filter((row) => row.hour_bucket_ms >= minWindowBucketMs && row.hour_bucket_ms < currentBucketMs);
+        if (parsed.end_bucket_ms === currentBucketMs - HOUR_MS) {
+          cacheDirty = true;
+        }
+        const flushedPast = persistRes.flushedHourlyRows.filter(
+          (row) => row.hour_bucket_ms >= minWindowBucketMs && row.hour_bucket_ms < currentBucketMs,
         );
+        if (flushedPast.length > 0) {
+          pastCompletedRows = mergeHourlyRowsAdditive(decoded, flushedPast);
+          cacheDirty = true;
+        } else {
+          pastCompletedRows = decoded;
+        }
       }
     } catch {
-      cachedPastRows = null;
+      pastCompletedRows = null;
     }
   }
-  if (cachedPastRows !== null) {
-    const curRes = await loadHourlyRollupsForBucket(env.EYEEH_DB, currentBucketMs);
-    actualReads += curRes.rowsRead;
-    actualWrites += curRes.rowsWritten;
-    hourlyRows = [...cachedPastRows, ...curRes.rows];
-  } else {
-    const hourlyRes = await loadHourlyRollups24h(env.EYEEH_DB, currentBucketMs - 23 * HOUR_MS);
-    actualReads += hourlyRes.rowsRead;
-    actualWrites += hourlyRes.rowsWritten;
-    hourlyRows = hourlyRes.rows;
-    if (cacheLoad.available) {
-      const tuples = hourlyRows
-        .filter((row) => row.hour_bucket_ms < currentBucketMs)
-        .map((r) => [
-          r.slug,
-          r.hour_bucket_ms,
-          r.checks_total,
-          r.checks_operational,
-          r.checks_degraded,
-          r.checks_outage,
-          r.checks_maintenance,
-          r.checks_unknown,
-          r.worst_status,
-        ]);
+
+  let hourlyRows: HourlyRollupRow[];
+  const bufferedRows = extractBufferedHourlyRows(statesMap.values(), minWindowBucketMs);
+  if (pastCompletedRows !== null) {
+    if (cacheDirty && cacheLoad.available) {
+      const tuples = pastCompletedRows.map(toHourlyTupleV3);
       const cacheSave = await upsertPollCache(
         env.EYEEH_DB,
         HOURLY_CACHE_KEY,
-        JSON.stringify({ v: 2, end_bucket_ms: currentBucketMs, tuples }),
+        JSON.stringify({ v: 3, end_bucket_ms: currentBucketMs, tuples }),
+        nowMs,
+      );
+      actualReads += cacheSave.rowsRead;
+      actualWrites += cacheSave.rowsWritten;
+    }
+    hourlyRows = mergeHourlyRowsAdditive(pastCompletedRows, bufferedRows);
+  } else {
+    const hourlyResDb = await loadHourlyRollups24h(env.EYEEH_DB, minWindowBucketMs);
+    actualReads += hourlyResDb.rowsRead;
+    actualWrites += hourlyResDb.rowsWritten;
+    const completedDbRows = hourlyResDb.rows.filter((row) => row.hour_bucket_ms < currentBucketMs);
+    hourlyRows = mergeHourlyRowsAdditive(hourlyResDb.rows, bufferedRows);
+    if (cacheLoad.available) {
+      const tuples = completedDbRows.map(toHourlyTupleV3);
+      const cacheSave = await upsertPollCache(
+        env.EYEEH_DB,
+        HOURLY_CACHE_KEY,
+        JSON.stringify({ v: 3, end_bucket_ms: currentBucketMs, tuples }),
         nowMs,
       );
       actualReads += cacheSave.rowsRead;
@@ -786,6 +1002,11 @@ export async function runPollTick(
           incidents: incidentsRes.rows,
           hourly24h: hourlyRes.rows,
           generatedAtMs: nowMs,
+          feedSyncStates: feedSyncRows,
+          vendorDnsBySlug,
+          networkIsps: statusNetworkIsps,
+          networkDns: statusNetworkDns,
+          vantage: vantageEval.vantage,
         }),
       ),
       contentType: CONTENT_TYPE_JSON,

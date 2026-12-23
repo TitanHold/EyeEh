@@ -3,7 +3,7 @@
  *
  * Pulls coalesced BGP, active probing, probe connectivity, IXP, and DNS/DNSSEC health
  * from open public APIs under strict E3/E6/E10 quarantine & pacing bounds:
- *  - DoH DNS/DNSSEC (15m): Cloudflare 1.1.1.1 JSON, Google 8.8.8.8 JSON, CIRA Canadian Shield RFC 8484 wireformat
+ *  - DoH DNS/DNSSEC (15m): Cloudflare 1.1.1.1 JSON, Google 8.8.8.8 JSON, CIRA Canadian Shield & Quad9 9.9.9.9 RFC 8484 wireformat
  *  - IODA Georgia Tech (30m): batched BGP /24 + ping-slash24 signals & CA outage events
  *  - RIPE Atlas (60m): CA connected/disconnected probes & anchors per ASN
  *  - RIPEstat (6h country stats; rotating 2h/ASN as-overview + best-effort routing-status; sourceapp=eyeeh-titanhold)
@@ -614,7 +614,7 @@ export function parsePeeringDbIxpsJson(jsonBody: string): CaIxpEntry[] {
     out.push({ id, name, city, net_count: netCount, website: safeSite });
   }
   out.sort((a, b) => b.net_count - a.net_count || a.name.localeCompare(b.name));
-  return out.slice(0, 20);
+  return out.slice(0, 30);
 }
 
 /**

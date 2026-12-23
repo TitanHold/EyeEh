@@ -176,7 +176,10 @@ describe("EyeEh pure-static frontend security & invariants", () => {
       "ev" + "al(",
       "new " + "Function",
     ];
-    const forbiddenTitle = new RegExp("\\b" + "eng" + "ineer\\w*", "i");
+    const forbiddenTitle = new RegExp(
+      "\\b(?:" + "eng" + "ineer\\w*|ing" + "[e\\u00e9]nieur\\w*|ing" + "[e\\u00e9]nierie\\w*)",
+      "i",
+    );
     const forbiddenPhone = "416" + "-" + "276" + "-" + "2021";
     const uuidRe = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i;
     const hex32Re = /\b[0-9a-f]{32}\b/i;
@@ -211,16 +214,51 @@ describe("EyeEh pure-static frontend security & invariants", () => {
       "index.html script tag must be exact external deferred eyeeh.js",
     );
 
+    const builderHtml = readFileSync(join(SITE_DIR, "builder", "index.html"), "utf8");
+    const builderScripts = [...builderHtml.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi)];
+    assert.equal(builderScripts.length, 1, "builder/index.html must include exactly one script tag");
+    assert.match(
+      builderScripts[0][0],
+      /^<script src="\/assets\/js\/builder\.js(?:\?v=\d+)?" defer><\/script>$/,
+    );
+
+    for (const filePath of walkFiles(join(SITE_DIR, "sectors"))) {
+      if (!filePath.endsWith(".html")) continue;
+      const html = readFileSync(filePath, "utf8");
+      const scripts = [...html.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi)];
+      assert.equal(scripts.length, 1, `${filePath} must include exactly one script tag`);
+      assert.match(
+        scripts[0][0],
+        /^<script src="\/assets\/js\/sector\.js(?:\?v=\d+)?" defer><\/script>$/,
+      );
+    }
+
     const notFoundHtml = readFileSync(NOT_FOUND_PATH, "utf8");
     assert.equal(/<script\b/i.test(notFoundHtml), false, "404.html must contain zero script tags");
+    const regionUnavailableHtml = readFileSync(join(SITE_DIR, "region-unavailable", "index.html"), "utf8");
+    assert.equal(/<script\b/i.test(regionUnavailableHtml), false, "region-unavailable/index.html must contain zero script tags");
 
     const sitemapXml = readFileSync(SITEMAP_PATH, "utf8");
     const locMatches = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     assert.deepEqual(locMatches, [
       "https://eyeeh.ca/",
+      "https://eyeeh.ca/sectors/",
+      "https://eyeeh.ca/sectors/financial-services/",
+      "https://eyeeh.ca/sectors/healthcare/",
+      "https://eyeeh.ca/sectors/retail-hospitality/",
+      "https://eyeeh.ca/sectors/public-sector/",
+      "https://eyeeh.ca/sectors/logistics-supply-chain/",
+      "https://eyeeh.ca/sectors/professional-services/",
+      "https://eyeeh.ca/sectors/telecom-msp/",
+      "https://eyeeh.ca/sectors/education-research/",
+      "https://eyeeh.ca/sectors/energy-utilities/",
+      "https://eyeeh.ca/sectors/saas-digital-commerce/",
       "https://eyeeh.ca/network/",
       "https://eyeeh.ca/breaches/",
+      "https://eyeeh.ca/builder/",
     ]);
+    assert.equal(locMatches.includes("https://eyeeh.ca/sectors/custom/"), false);
+    assert.equal(locMatches.includes("https://eyeeh.ca/region-unavailable/"), false);
   });
 
   it("enforces Modern Web Guidance native dialog, dark mode, and strict CSP headers", () => {
@@ -265,6 +303,9 @@ describe("EyeEh pure-static frontend security & invariants", () => {
       "form-action 'none'",
     ]) {
       assert.ok(headers.includes(directive), `Missing CSP directive: ${directive}`);
+    }
+    for (const routeRule of ["/sectors/", "/sectors/*", "/builder/", "/builder/index.html"]) {
+      assert.ok(headers.includes(routeRule), `Missing _headers route rule: ${routeRule}`);
     }
     assert.equal(headers.includes("'unsafe-inline'"), false, "CSP must not allow 'unsafe-inline'");
   });
@@ -531,6 +572,7 @@ describe("EyeEh pure-static frontend security & invariants", () => {
 
     const allowedKeys = [
       "adapter",
+      "ca_cloud_regions",
       "canadian_focus",
       "category",
       "display_name",
@@ -541,6 +583,7 @@ describe("EyeEh pure-static frontend security & invariants", () => {
       "probe_endpoint",
       "probe_type",
       "region_filters",
+      "sector_tags",
       "slug",
     ];
     const forbiddenKeys = [

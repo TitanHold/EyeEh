@@ -1,0 +1,1888 @@
+{
+  "schema_version": 1,
+  "default_weights": {
+    "critical": 3,
+    "high": 2,
+    "supporting": 1
+  },
+  "sectors": [
+    {
+      "slug": "financial-services",
+      "code": "FS",
+      "order": 1,
+      "icon": "landmark",
+      "name_en": "Financial Services & Banking",
+      "name_fr": "Services financiers et bancaires",
+      "tagline_en": "Real-time resilience for Canadian banking, payments, wealth, and fintech.",
+      "tagline_fr": "Résilience en temps réel pour les banques, paiements et fintechs au Canada.",
+      "description_en": "Payment rail, IdP, or national carrier outages halt Interac settlement, card acquiring, and CRA remittances while starting mandatory 24-hour OSFI and 48-hour Bank of Canada RPAA clocks.",
+      "description_fr": "Les pannes de rails de paiement, d'identité ou de télécoms bloquent le règlement Interac, l'acquisition de cartes et les versements à l'ARC, déclenchant les délais du BSIF et de la LPAD.",
+      "regulatory": {
+        "summary_en": "Federally regulated institutions report material technology and cyber incidents to OSFI within 24 hours under Guideline B-13/B-10; retail payment providers notify the Bank of Canada within 48 hours under RPAA.",
+        "summary_fr": "Les institutions fédérales déclarent les incidents technologiques majeurs au BSIF en 24 h (lignes directrices B-13/B-10); les fournisseurs de paiement avisent la Banque du Canada en 48 h selon la LPAD.",
+        "sla_target_pct": 99.99,
+        "latency_budget_ms": 1500,
+        "frameworks": [
+          {
+            "code": "OSFI B-13 / B-10",
+            "name_en": "OSFI Technology, Cyber & Third-Party Risk",
+            "name_fr": "BSIF B-13 / B-10 — Risque technologique et tiers",
+            "scope_en": "24-hour technology/cyber incident reporting and third-party availability governance for FRFIs.",
+            "scope_fr": "Déclaration des incidents en 24 h et gouvernance de la disponibilité des tiers pour les IFF.",
+            "url": "https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/technology-cyber-risk-management",
+            "allowed_hosts": ["www.osfi-bsif.gc.ca"]
+          },
+          {
+            "code": "RPAA / LPAD",
+            "name_en": "Bank of Canada Retail Payment Activities Act",
+            "name_fr": "Loi sur les activités associées aux paiements de détail",
+            "scope_en": "48-hour material operational incident notice and end-user funds safeguarding for Canadian PSPs.",
+            "scope_fr": "Avis d'incident opérationnel majeur en 48 h et protection des fonds des utilisateurs finaux.",
+            "url": "https://www.bankofcanada.ca/core-functions/retail-payments-supervision/",
+            "allowed_hosts": ["www.bankofcanada.ca"]
+          },
+          {
+            "code": "FINTRAC / PCI-DSS",
+            "name_en": "FINTRAC PCMLTFA & PCI-DSS v4.0.1",
+            "name_fr": "CANAFE (LRPCFAT) et PCI-DSS v4.0.1",
+            "scope_en": "Anti-money-laundering reporting continuity and cardholder environment availability controls.",
+            "scope_fr": "Continuité des déclarations CANAFE et contrôles de sécurité des données de titulaires de carte.",
+            "url": "https://fintrac-canafe.canada.ca/intro-eng",
+            "allowed_hosts": ["fintrac-canafe.canada.ca"]
+          },
+          {
+            "code": "PIPEDA / Law 25",
+            "name_en": "PIPEDA & Québec Law 25",
+            "name_fr": "LPRPDE et Loi 25 du Québec",
+            "scope_en": "Private-sector personal data breach notification and cross-border impact assessment duties.",
+            "scope_fr": "Notification des incidents de confidentialité et évaluation des facteurs relatifs à la vie privée.",
+            "url": "https://www.priv.gc.ca/en/privacy-topics/privacy-laws-in-canada/the-personal-information-protection-and-electronic-documents-act-pipeda/",
+            "allowed_hosts": ["www.priv.gc.ca"]
+          }
+        ]
+      },
+      "service_tiers": {
+        "critical": [
+          "interac",
+          "moneris",
+          "stripe",
+          "microsoft-365",
+          "microsoft-azure",
+          "aws",
+          "cloudflare",
+          "okta",
+          "cisco-duo",
+          "bell",
+          "rogers",
+          "cra"
+        ],
+        "high": [
+          "google-cloud",
+          "1password",
+          "cisco-meraki",
+          "dayforce",
+          "telus"
+        ],
+        "supporting": [
+          "github",
+          "slack",
+          "zoom",
+          "atlassian",
+          "clover",
+          "square",
+          "shopify",
+          "intuit-quickbooks",
+          "canada-post",
+          "purolator"
+        ]
+      },
+      "provinces": ["ON", "QC", "BC", "AB", "MB", "NS", "NB", "SK", "PE", "NL", "YT", "NT", "NU"],
+      "priority_asns": [577, 812, 852, 855, 6327, 5769, 21949, 15290, 20161, 2675, 40568],
+      "priority_ixps": ["TorIX", "ONIX", "CANIX Montreal", "VANIX", "YYCIX"],
+      "breach_profile": {
+        "sector_tags": ["financial-services", "finance", "banking", "insurance"],
+        "keywords": ["bank", "credit union", "desjardins", "rbc", "td bank", "scotiabank", "bmo", "cibc", "wealthsimple", "manulife", "sun life", "canada life", "fintech", "insurance", "mortgage", "interac", "moneris", "payment"],
+        "priority_sources": ["cccs", "hibp", "ransomfeed", "ransomware_live", "cisa_kev"]
+      },
+      "wallboard_preset": {
+        "noc": true,
+        "density": "compact",
+        "cols": "3",
+        "sort": "severity",
+        "refreshSec": 120,
+        "widgets": ["b", "k", "s", "i", "r"]
+      },
+      "byos_presets": [
+        {
+          "slug": "bank-of-canada",
+          "display_name": "Bank of Canada Valet API",
+          "category": "Canadian Financial Infrastructure",
+          "canadian_focus_en": "Official Bank of Canada FX, yield, and benchmark rates JSON API.",
+          "canadian_focus_fr": "API JSON officielle de la Banque du Canada (taux de change et rendements).",
+          "official_status_url": "https://www.bankofcanada.ca/valet/",
+          "allowed_hosts": ["www.bankofcanada.ca"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://www.bankofcanada.ca/valet/observations/FXUSDCAD/json?recent=1",
+          "probe_type": "api_health",
+          "probe_docs_url": "https://www.bankofcanada.ca/valet/docs",
+          "probe_config": {
+            "url": "https://www.bankofcanada.ca/valet/observations/FXUSDCAD/json?recent=1",
+            "method": "GET",
+            "expect_status": [200],
+            "expect_content_type": "json",
+            "expect_body_contains": "FXUSDCAD",
+            "expect_json_keys": ["terms.url", "seriesDetail.FXUSDCAD"],
+            "degraded_latency_ms": 2000
+          },
+          "asns": [{ "asn": 13335, "holder": "Cloudflare, Inc.", "role": "edge" }],
+          "notes_en": "Direct keyless Bank of Canada Valet JSON endpoint (~695 B).",
+          "notes_fr": "Point de terminaison JSON direct sans clé de l'API Valet de la Banque du Canada (~695 o)."
+        },
+        {
+          "slug": "rbc-bgp",
+          "display_name": "Royal Bank of Canada (BGP AS16730)",
+          "category": "Canadian Banking Backbones",
+          "canadian_focus_en": "BGP route-announcement visibility for RBC origin network AS16730.",
+          "canadian_focus_fr": "Visibilité BGP des annonces de routes du réseau RBC (AS16730).",
+          "official_status_url": "https://www.rbcroyalbank.com/personal.html",
+          "allowed_hosts": ["www.rbcroyalbank.com", "stat.ripe.net", "api.ioda.inetintel.cc.gatech.edu"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://stat.ripe.net/data/as-overview/data.json?resource=AS16730&sourceapp=eyeeh-titanhold",
+          "probe_type": "bgp_as_overview",
+          "probe_docs_url": "https://stat.ripe.net/docs/02.data-api/as-overview.html",
+          "probe_config": {
+            "url": "https://stat.ripe.net/data/as-overview/data.json?resource=AS16730&sourceapp=eyeeh-titanhold",
+            "method": "GET",
+            "expect_status": [200],
+            "expect_content_type": "json",
+            "expect_body_contains": "\"announced\":true",
+            "expect_json_equals": { "data.announced": true },
+            "degraded_latency_ms": 3500
+          },
+          "asns": [{ "asn": 16730, "holder": "Royal Bank of Canada", "role": "origin" }],
+          "notes_en": "Monitors RBC BGP reachability via RIPEstat instead of probing WAF-protected retail banking portals (E10).",
+          "notes_fr": "Surveille la joignabilité BGP de RBC via RIPEstat sans sonder les portails bancaires protégés par WAF (E10)."
+        },
+        {
+          "slug": "td-bank-bgp",
+          "display_name": "TD Bank (BGP AS7734)",
+          "category": "Canadian Banking Backbones",
+          "canadian_focus_en": "BGP route-announcement visibility for Toronto-Dominion Bank AS7734.",
+          "canadian_focus_fr": "Visibilité BGP des annonces de routes de la Banque TD (AS7734).",
+          "official_status_url": "https://www.td.com/ca/en/personal-banking",
+          "allowed_hosts": ["www.td.com", "stat.ripe.net", "api.ioda.inetintel.cc.gatech.edu"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://stat.ripe.net/data/as-overview/data.json?resource=AS7734&sourceapp=eyeeh-titanhold",
+          "probe_type": "bgp_as_overview",
+          "probe_docs_url": "https://stat.ripe.net/docs/02.data-api/as-overview.html",
+          "probe_config": {
+            "url": "https://stat.ripe.net/data/as-overview/data.json?resource=AS7734&sourceapp=eyeeh-titanhold",
+            "method": "GET",
+            "expect_status": [200],
+            "expect_content_type": "json",
+            "expect_body_contains": "\"announced\":true",
+            "expect_json_equals": { "data.announced": true },
+            "degraded_latency_ms": 3500
+          },
+          "asns": [{ "asn": 7734, "holder": "Toronto-Dominion Bank", "role": "origin" }],
+          "notes_en": "Monitors TD Bank BGP reachability via RIPEstat (E10 compliant).",
+          "notes_fr": "Surveille la joignabilité BGP de la Banque TD via RIPEstat (conforme E10)."
+        },
+        {
+          "slug": "bmo-bgp",
+          "display_name": "BMO Financial Group (BGP AS15160)",
+          "category": "Canadian Banking Backbones",
+          "canadian_focus_en": "BGP route-announcement visibility for Bank of Montreal AS15160.",
+          "canadian_focus_fr": "Visibilité BGP des annonces de routes de la Banque de Montréal (AS15160).",
+          "official_status_url": "https://www.bmo.com/main/personal",
+          "allowed_hosts": ["www.bmo.com", "stat.ripe.net", "api.ioda.inetintel.cc.gatech.edu"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://stat.ripe.net/data/as-overview/data.json?resource=AS15160&sourceapp=eyeeh-titanhold",
+          "probe_type": "bgp_as_overview",
+          "probe_docs_url": "https://stat.ripe.net/docs/02.data-api/as-overview.html",
+          "probe_config": {
+            "url": "https://stat.ripe.net/data/as-overview/data.json?resource=AS15160&sourceapp=eyeeh-titanhold",
+            "method": "GET",
+            "expect_status": [200],
+            "expect_content_type": "json",
+            "expect_body_contains": "\"announced\":true",
+            "expect_json_equals": { "data.announced": true },
+            "degraded_latency_ms": 3500
+          },
+          "asns": [{ "asn": 15160, "holder": "Bank of Montreal", "role": "origin" }],
+          "notes_en": "Monitors BMO BGP reachability via RIPEstat (E10 compliant).",
+          "notes_fr": "Surveille la joignabilité BGP de BMO via RIPEstat (conforme E10)."
+        },
+        {
+          "slug": "cibc-bgp",
+          "display_name": "CIBC (BGP AS4199)",
+          "category": "Canadian Banking Backbones",
+          "canadian_focus_en": "BGP route-announcement visibility for Canadian Imperial Bank of Commerce AS4199.",
+          "canadian_focus_fr": "Visibilité BGP des annonces de routes de la Banque CIBC (AS4199).",
+          "official_status_url": "https://www.cibc.com/en/personal-banking.html",
+          "allowed_hosts": ["www.cibc.com", "stat.ripe.net", "api.ioda.inetintel.cc.gatech.edu"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://stat.ripe.net/data/as-overview/data.json?resource=AS4199&sourceapp=eyeeh-titanhold",
+          "probe_type": "bgp_as_overview",
+          "probe_docs_url": "https://stat.ripe.net/docs/02.data-api/as-overview.html",
+          "probe_config": {
+            "url": "https://stat.ripe.net/data/as-overview/data.json?resource=AS4199&sourceapp=eyeeh-titanhold",
+            "method": "GET",
+            "expect_status": [200],
+            "expect_content_type": "json",
+            "expect_body_contains": "\"announced\":true",
+            "expect_json_equals": { "data.announced": true },
+            "degraded_latency_ms": 3500
+          },
+          "asns": [{ "asn": 4199, "holder": "Canadian Imperial Bank of Commerce", "role": "origin" }],
+          "notes_en": "Monitors CIBC BGP reachability via RIPEstat (E10 compliant).",
+          "notes_fr": "Surveille la joignabilité BGP de la CIBC via RIPEstat (conforme E10)."
+        },
+        {
+          "slug": "desjardins-bgp",
+          "display_name": "Desjardins (BGP AS64258)",
+          "category": "Canadian Banking Backbones",
+          "canadian_focus_en": "BGP route-announcement visibility for Groupe Technologies Desjardins AS64258.",
+          "canadian_focus_fr": "Visibilité BGP des annonces de routes de Desjardins (AS64258).",
+          "official_status_url": "https://www.desjardins.com/ca/personal/index.jsp",
+          "allowed_hosts": ["www.desjardins.com", "stat.ripe.net", "api.ioda.inetintel.cc.gatech.edu"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://stat.ripe.net/data/as-overview/data.json?resource=AS64258&sourceapp=eyeeh-titanhold",
+          "probe_type": "bgp_as_overview",
+          "probe_docs_url": "https://stat.ripe.net/docs/02.data-api/as-overview.html",
+          "probe_config": {
+            "url": "https://stat.ripe.net/data/as-overview/data.json?resource=AS64258&sourceapp=eyeeh-titanhold",
+            "method": "GET",
+            "expect_status": [200],
+            "expect_content_type": "json",
+            "expect_body_contains": "\"announced\":true",
+            "expect_json_equals": { "data.announced": true },
+            "degraded_latency_ms": 3500
+          },
+          "asns": [{ "asn": 64258, "holder": "Groupe Technologies Desjardins Inc.", "role": "origin" }],
+          "notes_en": "Monitors Desjardins BGP reachability via RIPEstat (E10 compliant).",
+          "notes_fr": "Surveille la joignabilité BGP de Desjardins via RIPEstat (conforme E10)."
+        },
+        {
+          "slug": "payments-canada",
+          "display_name": "Payments Canada (Lynx & ACSS)",
+          "category": "Canadian Financial Infrastructure",
+          "canadian_focus_en": "National clearing and settlement systems link-only reference (Lynx, ACSS, RTR).",
+          "canadian_focus_fr": "Lien officiel vers les systèmes nationaux de compensation et règlement (Lynx, SACR, PTR).",
+          "official_status_url": "https://www.payments.ca/systems-services",
+          "allowed_hosts": ["www.payments.ca"],
+          "adapter": "official_link_only",
+          "probe_endpoint": null,
+          "probe_type": null,
+          "probe_docs_url": "https://www.payments.ca/systems-services",
+          "probe_config": null,
+          "asns": [],
+          "notes_en": "Official link-only entry per E10 (never probed or flagged as an outage).",
+          "notes_fr": "Entrée lien officiel uniquement selon E10 (jamais sondée ni signalée en panne)."
+        }
+      ]
+    },
+    {
+      "slug": "healthcare",
+      "code": "HC",
+      "order": 2,
+      "icon": "heart-pulse",
+      "name_en": "Healthcare & Life Sciences",
+      "name_fr": "Santé et sciences de la vie",
+      "tagline_en": "Clinical continuity for Canadian hospitals, clinics, pharmacies, and telehealth.",
+      "tagline_fr": "Continuité clinique pour hôpitaux, cliniques, pharmacies et télésanté au Canada.",
+      "description_en": "Cloud, telehealth, IdP, or carrier disruptions delay patient triage, EMR charting, e-prescribing, lab courier dispatch, and pharmacy billing across urban and northern health authorities.",
+      "description_fr": "Les perturbations infonuagiques, de télésanté ou de télécoms retardent le triage, les dossiers médicaux électroniques, l'ordonnance électronique et la logistique de laboratoire.",
+      "regulatory": {
+        "summary_en": "Health information custodians operate under provincial and territorial health privacy statutes (PHIPA, HIA, Québec Law 5, PHIA, HIPA, HIPMA) alongside Health Canada SaMD oversight.",
+        "summary_fr": "Les dépositaires de renseignements sur la santé relèvent des lois provinciales et territoriales (LPRPS, Loi 5 du Québec, HIA, PHIA, HIPA, HIPMA) et des lignes directrices de Santé Canada.",
+        "sla_target_pct": 99.95,
+        "latency_budget_ms": 2000,
+        "frameworks": [
+          {
+            "code": "PHIPA / HIA / Law 5",
+            "name_en": "Provincial & Territorial Health Privacy Statutes",
+            "name_fr": "Lois provinciales et territoriales sur la santé (Loi 5, LPRPS, HIA)",
+            "scope_en": "Safeguards, audit logging, and breach notification for personal health information across all 10+3 jurisdictions.",
+            "scope_fr": "Mesures de protection, journalisation et avis d'incident pour les renseignements de santé dans les 13 juridictions.",
+            "url": "https://www.ipc.on.ca/en/health-individuals/personal-health-information-protection-act-phipa",
+            "allowed_hosts": ["www.ipc.on.ca"]
+          },
+          {
+            "code": "Infoway CA Core+",
+            "name_en": "Canada Health Infoway Interoperability Standards",
+            "name_fr": "Inforoute Santé du Canada — Normes FHIR CA Core+",
+            "scope_en": "Pan-Canadian FHIR R4 terminology and clinical data exchange reliability expectations.",
+            "scope_fr": "Normes pancanadiennes de terminologie FHIR R4 et d'échange de données cliniques.",
+            "url": "https://www.infoway-inforoute.ca/en/",
+            "allowed_hosts": ["www.infoway-inforoute.ca"]
+          },
+          {
+            "code": "PIPEDA / OIPC",
+            "name_en": "PIPEDA & Provincial Privacy Commissioners",
+            "name_fr": "LPRPDE et commissaires provinciaux à la vie privée",
+            "scope_en": "Private clinic, pharmacy, and virtual-care breach reporting and vendor oversight.",
+            "scope_fr": "Déclaration des fuites et surveillance des fournisseurs pour les cliniques privées et pharmacies.",
+            "url": "https://www.priv.gc.ca/en/privacy-topics/privacy-laws-in-canada/the-personal-information-protection-and-electronic-documents-act-pipeda/",
+            "allowed_hosts": ["www.priv.gc.ca"]
+          }
+        ]
+      },
+      "service_tiers": {
+        "critical": [
+          "microsoft-365",
+          "microsoft-azure",
+          "zoom",
+          "okta",
+          "cisco-duo",
+          "bell",
+          "telus"
+        ],
+        "high": [
+          "aws",
+          "cloudflare",
+          "ubiquiti",
+          "cisco-meraki",
+          "moneris",
+          "dayforce",
+          "rogers",
+          "purolator"
+        ],
+        "supporting": [
+          "google-workspace",
+          "google-cloud",
+          "1password",
+          "synology",
+          "clover",
+          "square",
+          "stripe",
+          "interac",
+          "intuit-quickbooks",
+          "wagepoint",
+          "canada-post",
+          "cra"
+        ]
+      },
+      "provinces": ["ON", "QC", "BC", "AB", "MB", "SK", "NS", "NB", "NL", "PE", "YT", "NT", "NU"],
+      "priority_asns": [577, 852, 812, 855, 6327, 5769, 803, 7122, 11260, 6058, 22684, 22995, 36522, 14593],
+      "priority_ixps": ["TorIX", "CANIX Montreal", "VANIX", "YYCIX", "MBIX", "CANIX Halifax"],
+      "breach_profile": {
+        "sector_tags": ["healthcare", "health", "medical"],
+        "keywords": ["hospital", "health", "clinic", "medical", "pharma", "dental", "lifelabs", "radiologie", "patient", "emr", "long-term care", "ahs", "phsa", "ciusss", "cisss"],
+        "priority_sources": ["cccs", "oipc_ab", "ransomfeed", "ransomware_live", "databreaches", "cisa_kev"]
+      },
+      "wallboard_preset": {
+        "noc": true,
+        "density": "compact",
+        "cols": "3",
+        "sort": "severity",
+        "refreshSec": 120,
+        "widgets": ["b", "k", "s", "i", "r"]
+      },
+      "byos_presets": [
+        {
+          "slug": "telus-health",
+          "display_name": "TELUS Health Identity (OIDC)",
+          "category": "Canadian Healthcare & Clinical Platforms",
+          "canadian_focus_en": "TELUS Health identity gateway supporting Canadian EMR, eClaims, and pharmacy services.",
+          "canadian_focus_fr": "Passerelle d'identité TELUS Santé pour les DME, demandes électroniques et pharmacies.",
+          "official_status_url": "https://www.telus.com/en/health",
+          "allowed_hosts": ["www.telus.com", "auth.telushealth.com"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://auth.telushealth.com/.well-known/openid-configuration",
+          "probe_type": "oidc_discovery",
+          "probe_docs_url": "https://www.telus.com/en/health",
+          "probe_config": {
+            "url": "https://auth.telushealth.com/.well-known/openid-configuration",
+            "method": "GET",
+            "expect_status": [200],
+            "expect_content_type": "json",
+            "expect_body_contains": "auth.telushealth.com",
+            "expect_json_keys": ["issuer", "authorization_endpoint", "token_endpoint", "jwks_uri"],
+            "degraded_latency_ms": 2500
+          },
+          "asns": [{ "asn": 852, "holder": "TELUS Communications Inc.", "role": "backbone" }],
+          "notes_en": "Direct TELUS Health OIDC discovery endpoint (~5.7 KB).",
+          "notes_fr": "Point de découverte OIDC direct de TELUS Santé (~5,7 Ko)."
+        },
+        {
+          "slug": "infoway-fhir",
+          "display_name": "Canada Health Infoway Terminology FHIR",
+          "category": "Canadian Healthcare & Clinical Platforms",
+          "canadian_focus_en": "Pan-Canadian National Terminology Server (SNOMED CT CA, pCLOCD, CCDD) FHIR endpoint.",
+          "canadian_focus_fr": "Serveur terminologique national FHIR d'Inforoute Santé du Canada (SNOMED CT CA, pCLOCD).",
+          "official_status_url": "https://accelero.infoway-inforoute.ca/en/tools/standards-tools/terminology-server",
+          "allowed_hosts": ["accelero.infoway-inforoute.ca", "terminologystandardsservice.ca"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://terminologystandardsservice.ca/fhir/metadata?mode=terminology&_format=json",
+          "probe_type": "api_health",
+          "probe_docs_url": "https://accelero.infoway-inforoute.ca/en/terminology-server-fhir-api",
+          "probe_config": {
+            "url": "https://terminologystandardsservice.ca/fhir/metadata?mode=terminology&_format=json",
+            "method": "GET",
+            "expect_status": [200],
+            "expect_content_type": "json",
+            "expect_body_contains": "TerminologyCapabilities",
+            "expect_json_equals": { "resourceType": "TerminologyCapabilities", "status": "active" },
+            "degraded_latency_ms": 2500
+          },
+          "asns": [{ "asn": 8075, "holder": "Microsoft Corporation", "role": "edge" }],
+          "notes_en": "Direct HL7 FHIR TerminologyCapabilities endpoint (~2.5 KB).",
+          "notes_fr": "Point de terminaison HL7 FHIR TerminologyCapabilities direct (~2,5 Ko)."
+        },
+        {
+          "slug": "jane-app",
+          "display_name": "Jane App (Canadian Clinic EMR)",
+          "category": "Canadian Healthcare & Clinical Platforms",
+          "canadian_focus_en": "Vancouver-headquartered Canadian clinic booking, charting, and telehealth link-only reference.",
+          "canadian_focus_fr": "Lien officiel pour Jane App, plateforme canadienne de gestion clinique et télésanté.",
+          "official_status_url": "https://jane.app/guide",
+          "allowed_hosts": ["jane.app"],
+          "adapter": "official_link_only",
+          "probe_endpoint": null,
+          "probe_type": null,
+          "probe_docs_url": "https://jane.app/guide",
+          "probe_config": null,
+          "asns": [],
+          "notes_en": "Official link-only entry per E10 (no unauthenticated public API health endpoint).",
+          "notes_fr": "Entrée lien officiel uniquement selon E10 (aucune API de santé publique sans authentification)."
+        }
+      ]
+    },
+    {
+      "slug": "retail-hospitality",
+      "code": "RH",
+      "order": 3,
+      "icon": "store",
+      "name_en": "Retail, Hospitality & POS",
+      "name_fr": "Commerce de détail, hôtellerie et PDV",
+      "tagline_en": "Checkout, payment terminal, e-commerce, and store WAN health across Canada.",
+      "tagline_fr": "Disponibilité des caisses, terminaux de paiement et réseaux en magasin au Canada.",
+      "description_en": "Minute-by-minute revenue halts when Moneris, Interac, Clover, Square, Shopify, or multi-site Meraki/UniFi/ISP store links degrade during peak retail and dining hours.",
+      "description_fr": "Chaque minute d'indisponibilité de Moneris, Interac, Clover, Square, Shopify ou des liaisons réseau en magasin bloque les ventes aux heures de pointe.",
+      "regulatory": {
+        "summary_en": "Canadian merchants must maintain PCI-DSS v4.0.1 cardholder security, PIPEDA / Québec Law 25 / PIPA customer privacy controls, and CASL electronic-commerce hygiene.",
+        "summary_fr": "Les commerçants canadiens doivent respecter PCI-DSS v4.0.1, la LPRPDE / Loi 25 / PIPA pour la vie privée des clients et la LCAP.",
+        "sla_target_pct": 99.95,
+        "latency_budget_ms": 2000,
+        "frameworks": [
+          {
+            "code": "PCI-DSS v4.0.1",
+            "name_en": "Payment Card Industry Data Security Standard",
+            "name_fr": "Norme de sécurité PCI-DSS v4.0.1",
+            "scope_en": "POS terminal network segmentation, TLS hygiene, and payment processor availability monitoring.",
+            "scope_fr": "Segmentation réseau des terminaux PDV, hygiène TLS et suivi des processeurs de paiement.",
+            "url": "https://www.pcisecuritystandards.org/standards/",
+            "allowed_hosts": ["www.pcisecuritystandards.org"]
+          },
+          {
+            "code": "PIPEDA / Law 25",
+            "name_en": "PIPEDA, Québec Law 25 & AB/BC PIPA",
+            "name_fr": "LPRPDE, Loi 25 et PIPA (AB/C.-B.)",
+            "scope_en": "Customer loyalty, e-commerce order, and POS breach notification duties across Canada.",
+            "scope_fr": "Obligations d'avis de fuite pour les programmes de fidélité, commandes en ligne et PDV.",
+            "url": "https://www.priv.gc.ca/en/privacy-topics/privacy-laws-in-canada/the-personal-information-protection-and-electronic-documents-act-pipeda/",
+            "allowed_hosts": ["www.priv.gc.ca"]
+          },
+          {
+            "code": "CASL / LCAP",
+            "name_en": "Canada's Anti-Spam Legislation & Payment Card Code",
+            "name_fr": "Loi canadienne anti-pourriel et Code des cartes de paiement",
+            "scope_en": "Digital receipt, consent, and merchant acquiring transparency standards in Canada.",
+            "scope_fr": "Normes de reçus numériques, consentement et transparence pour les commerçants canadiens.",
+            "url": "https://ised-isde.canada.ca/site/canada-anti-spam-legislation/en",
+            "allowed_hosts": ["ised-isde.canada.ca"]
+          }
+        ]
+      },
+      "service_tiers": {
+        "critical": [
+          "moneris",
+          "interac",
+          "clover",
+          "square",
+          "shopify",
+          "stripe",
+          "aws",
+          "cloudflare",
+          "ubiquiti",
+          "cisco-meraki",
+          "rogers"
+        ],
+        "high": [
+          "microsoft-365",
+          "google-workspace",
+          "google-cloud",
+          "intuit-quickbooks",
+          "wagepoint",
+          "dayforce",
+          "bell",
+          "telus",
+          "canada-post",
+          "purolator",
+          "cra"
+        ],
+        "supporting": [
+          "microsoft-azure",
+          "slack",
+          "1password",
+          "okta",
+          "cisco-duo",
+          "synology",
+          "ring",
+          "xero"
+        ]
+      },
+      "provinces": ["ON", "QC", "BC", "AB", "MB", "SK", "NS", "NB", "NL", "PE", "YT", "NT", "NU"],
+      "priority_asns": [812, 6327, 577, 852, 5769, 7992, 11260, 803, 7122, 5645, 22995, 36522],
+      "priority_ixps": ["TorIX", "CANIX Montreal", "VANIX", "YYCIX", "MBIX", "CANIX Halifax"],
+      "breach_profile": {
+        "sector_tags": ["retail-hospitality", "retail", "hospitality", "ecommerce"],
+        "keywords": ["retail", "pos", "store", "restaurant", "hotel", "hospitality", "sobeys", "loblaws", "london drugs", "canadian tire", "indigo", "tim hortons", "giant tiger", "lululemon", "aritzia", "cineplex", "shopify", "ecommerce"],
+        "priority_sources": ["hibp", "ransomfeed", "ransomware_live", "xposedornot", "databreaches"]
+      },
+      "wallboard_preset": {
+        "noc": true,
+        "density": "compact",
+        "cols": "3",
+        "sort": "severity",
+        "refreshSec": 120,
+        "widgets": ["b", "k", "s", "i", "r"]
+      },
+      "byos_presets": [
+        {
+          "slug": "lightspeed-pos",
+          "display_name": "Lightspeed Retail & Hospitality POS API",
+          "category": "Canadian POS, Payments & E-Commerce",
+          "canadian_focus_en": "Montréal-headquartered retail, golf, and hospitality POS platform API gateway.",
+          "canadian_focus_fr": "Passerelle API de la plateforme PDV montréalaise Lightspeed (détail et restauration).",
+          "official_status_url": "https://developers.lightspeedhq.com/",
+          "allowed_hosts": ["developers.lightspeedhq.com", "api.merchantos.com"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://api.merchantos.com/API/V3/Account.json",
+          "probe_type": "api_auth_gateway",
+          "probe_docs_url": "https://developers.lightspeedhq.com/retail/introduction/introduction/",
+          "probe_config": {
+            "url": "https://api.merchantos.com/API/V3/Account.json",
+            "method": "GET",
+            "expect_status": [401],
+            "expect_content_type": "json",
+            "expect_body_contains": "AuthException",
+            "expect_json_equals": { "httpCode": "401", "errorClass": "AuthException" },
+            "degraded_latency_ms": 2500
+          },
+          "asns": [{ "asn": 13335, "holder": "Cloudflare, Inc.", "role": "edge" }],
+          "notes_en": "Direct Lightspeed API v3 liveness probe (structured 401 JSON per E10).",
+          "notes_fr": "Sonde directe de disponibilité API v3 Lightspeed (JSON 401 structuré selon E10)."
+        }
+      ]
+    },
+    {
+      "slug": "public-sector",
+      "code": "PS",
+      "order": 4,
+      "icon": "building-columns",
+      "name_en": "Public Sector & GovTech",
+      "name_fr": "Secteur public et GovTech",
+      "tagline_en": "Federal, provincial, territorial, and municipal digital service availability.",
+      "tagline_fr": "Disponibilité des services numériques fédéraux, provinciaux, territoriaux et municipaux.",
+      "description_en": "Citizen tax filing, benefits access, municipal payments, and northern government portals depend on Shared Services Canada (AS2675), .ca DNSSEC (AS40568), and Canadian cloud regions.",
+      "description_fr": "Les déclarations fiscales, prestations, paiements municipaux et portails nordiques dépendent de Services partagés Canada (AS2675), DNSSEC .ca (AS40568) et des régions nuagiques canadiennes.",
+      "regulatory": {
+        "summary_en": "Public institutions follow the GC TBS Directive on Service & Digital, CCCS ITSG-33 Protected B Canadian data residency, provincial/territorial FIPPA/ATIPP laws, and WCAG 2.2 AA accessibility.",
+        "summary_fr": "Les organismes publics suivent la Directive sur les services et le numérique du SCT, ITSG-33 (Protégé B au Canada), les lois FIPPA/ATIPP/Loi 25 et l'accessibilité WCAG 2.2 AA.",
+        "sla_target_pct": 99.9,
+        "latency_budget_ms": 2000,
+        "frameworks": [
+          {
+            "code": "TBS Service & Digital",
+            "name_en": "GC Directive on Service and Digital",
+            "name_fr": "Directive sur les services et le numérique (GC)",
+            "scope_en": "Federal service resilience, open standards, bilingual delivery, and accessibility mandates.",
+            "scope_fr": "Résilience des services fédéraux, normes ouvertes, prestation bilingue et accessibilité.",
+            "url": "https://www.tbs-sct.canada.ca/pol/doc-eng.aspx?id=32601",
+            "allowed_hosts": ["www.tbs-sct.canada.ca"]
+          },
+          {
+            "code": "CCCS ITSG-33",
+            "name_en": "Canadian Centre for Cyber Security ITSG-33",
+            "name_fr": "Centre canadien pour la cybersécurité ITSG-33",
+            "scope_en": "Protected B security controls and Canadian cloud region residency guidance.",
+            "scope_fr": "Contrôles de sécurité Protégé B et hébergement infonuagique au Canada.",
+            "url": "https://www.cyber.gc.ca/en/guidance/it-security-risk-management-lifecycle-approach-itsg-33",
+            "allowed_hosts": ["www.cyber.gc.ca"]
+          },
+          {
+            "code": "ACA / AODA",
+            "name_en": "Accessible Canada Act & Provincial Accessibility",
+            "name_fr": "Loi canadienne sur l'accessibilité et LAPHO",
+            "scope_en": "WCAG 2.2 AA digital accessibility and official languages compliance.",
+            "scope_fr": "Accessibilité numérique WCAG 2.2 AA et conformité aux langues officielles.",
+            "url": "https://www.canada.ca/en/employment-social-development/programs/accessible-canada.html",
+            "allowed_hosts": ["www.canada.ca"]
+          }
+        ]
+      },
+      "service_tiers": {
+        "critical": [
+          "cra",
+          "interac",
+          "canada-post",
+          "microsoft-365",
+          "microsoft-azure",
+          "cloudflare",
+          "cisco-duo",
+          "bell"
+        ],
+        "high": [
+          "aws",
+          "zoom",
+          "okta",
+          "cisco-meraki",
+          "moneris",
+          "dayforce",
+          "rogers",
+          "telus"
+        ],
+        "supporting": [
+          "google-cloud",
+          "github",
+          "atlassian",
+          "1password"
+        ]
+      },
+      "provinces": ["ON", "QC", "BC", "AB", "SK", "MB", "NB", "NS", "PE", "NL", "YT", "NT", "NU"],
+      "priority_asns": [2675, 40568, 27299, 577, 855, 812, 852, 5769, 803, 7122, 6058, 22684, 11260, 32277, 22995],
+      "priority_ixps": ["CANIX Ottawa", "TorIX", "CANIX Montreal", "CANIX Quebec City", "VANIX", "YYCIX", "YEGIX", "MBIX", "YXEIX", "CANIX Halifax", "CANIX Moncton", "CANIX Charlottetown"],
+      "breach_profile": {
+        "sector_tags": ["public-sector", "government", "municipal"],
+        "keywords": ["government", "municipality", "city of", "town of", "ministry", "cra", "canada.ca", "gov.", "police", "transit", "public sector", "federal", "provincial", "icbc", "saaq", "metrolinx", "library"],
+        "priority_sources": ["cccs", "oipc_ab", "ransomfeed", "ransomware_live", "therecord", "cisa_kev"]
+      },
+      "wallboard_preset": {
+        "noc": true,
+        "density": "compact",
+        "cols": "3",
+        "sort": "severity",
+        "refreshSec": 120,
+        "widgets": ["b", "k", "s", "i", "r"]
+      },
+      "byos_presets": [
+        {
+          "slug": "cira-rdap",
+          "display_name": "CIRA .ca Registry RDAP API",
+          "category": "Canadian Public & DNS Infrastructure",
+          "canadian_focus_en": "Official IETF RFC 7480 .ca domain registration data API operated by CIRA.",
+          "canadian_focus_fr": "API RDAP officielle RFC 7480 du registre de domaines .ca exploitée par l'ACEI.",
+          "official_status_url": "https://www.cira.ca/en/ca-domains/whois/",
+          "allowed_hosts": ["www.cira.ca", "rdap.ca.fury.ca"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://rdap.ca.fury.ca/rdap/domain/cira.ca",
+          "probe_type": "api_health",
+          "probe_docs_url": "https://www.cira.ca/en/ca-domains/whois/",
+          "probe_config": {
+            "url": "https://rdap.ca.fury.ca/rdap/domain/cira.ca",
+            "method": "GET",
+            "expect_status": [200],
+            "expect_content_type": "json",
+            "expect_body_contains": "cira.ca",
+            "expect_json_equals": { "ldhName": "cira.ca", "objectClassName": "domain" },
+            "degraded_latency_ms": 2000
+          },
+          "asns": [{ "asn": 27299, "holder": "CIRA .ca Registry", "role": "origin" }],
+          "notes_en": "Direct CIRA RDAP JSON endpoint (~6.8 KB).",
+          "notes_fr": "Point de terminaison JSON RDAP direct de l'ACEI (~6,8 Ko)."
+        },
+        {
+          "slug": "open-canada",
+          "display_name": "Open Government Canada (CKAN API)",
+          "category": "Canadian Public & GovTech Portals",
+          "canadian_focus_en": "Government of Canada Open Data portal CKAN status endpoint on Shared Services Canada.",
+          "canadian_focus_fr": "API CKAN du portail Gouvernement ouvert du Canada hébergée sur Services partagés Canada.",
+          "official_status_url": "https://open.canada.ca/en",
+          "allowed_hosts": ["open.canada.ca"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://open.canada.ca/data/api/3/action/status_show",
+          "probe_type": "api_health",
+          "probe_docs_url": "https://open.canada.ca/en/access-our-application-programming-interface-api",
+          "probe_config": {
+            "url": "https://open.canada.ca/data/api/3/action/status_show",
+            "method": "GET",
+            "expect_status": [200],
+            "expect_content_type": "json",
+            "expect_body_contains": "\"success\": true",
+            "expect_json_equals": { "success": true },
+            "degraded_latency_ms": 2500
+          },
+          "asns": [{ "asn": 2675, "holder": "Shared Services Canada", "role": "origin" }],
+          "notes_en": "Direct CKAN health endpoint (~601 B) on federal infrastructure.",
+          "notes_fr": "Point de santé CKAN direct (~601 o) sur l'infrastructure fédérale."
+        },
+        {
+          "slug": "ontario-signin",
+          "display_name": "My Ontario Account (OIDC)",
+          "category": "Canadian Public & GovTech Portals",
+          "canadian_focus_en": "Government of Ontario citizen and business sign-in OIDC discovery endpoint.",
+          "canadian_focus_fr": "Point de découverte OIDC du service d'authentification Mon compte Ontario.",
+          "official_status_url": "https://www.ontario.ca/page/my-ontario-account",
+          "allowed_hosts": ["www.ontario.ca", "signin.ontario.ca"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://signin.ontario.ca/.well-known/openid-configuration",
+          "probe_type": "oidc_discovery",
+          "probe_docs_url": "https://www.ontario.ca/page/my-ontario-account",
+          "probe_config": {
+            "url": "https://signin.ontario.ca/.well-known/openid-configuration",
+            "method": "GET",
+            "expect_status": [200],
+            "expect_content_type": "json",
+            "expect_body_contains": "signin.ontario.ca",
+            "expect_json_keys": ["issuer", "authorization_endpoint", "token_endpoint", "jwks_uri"],
+            "degraded_latency_ms": 2500
+          },
+          "asns": [{ "asn": 13335, "holder": "Cloudflare, Inc.", "role": "edge" }],
+          "notes_en": "Direct Ontario Sign-In OIDC discovery endpoint (~2.8 KB).",
+          "notes_fr": "Point de découverte OIDC direct d'authentification de l'Ontario (~2,8 Ko)."
+        },
+        {
+          "slug": "bc-gov-sso",
+          "display_name": "BC Gov SSO / BC Services Card (OIDC)",
+          "category": "Canadian Public & GovTech Portals",
+          "canadian_focus_en": "Province of British Columbia Common Hosted SSO Keycloak OIDC discovery endpoint.",
+          "canadian_focus_fr": "Point de découverte OIDC du service d'authentification unique de la Colombie-Britannique.",
+          "official_status_url": "https://bcgov.github.io/sso-requests/",
+          "allowed_hosts": ["bcgov.github.io", "loginproxy.gov.bc.ca"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://loginproxy.gov.bc.ca/auth/realms/standard/.well-known/openid-configuration",
+          "probe_type": "oidc_discovery",
+          "probe_docs_url": "https://bcgov.github.io/aps-infra-platform/guides/keycloak-rbac/",
+          "probe_config": {
+            "url": "https://loginproxy.gov.bc.ca/auth/realms/standard/.well-known/openid-configuration",
+            "method": "GET",
+            "expect_status": [200],
+            "expect_content_type": "json",
+            "expect_body_contains": "loginproxy.gov.bc.ca",
+            "expect_json_keys": ["issuer", "authorization_endpoint", "token_endpoint", "jwks_uri"],
+            "degraded_latency_ms": 2500
+          },
+          "asns": [{ "asn": 16509, "holder": "Amazon.com, Inc.", "role": "edge" }],
+          "notes_en": "Direct BC Gov Keycloak OIDC discovery endpoint (~8.1 KB).",
+          "notes_fr": "Point de découverte OIDC Keycloak direct du gouvernement de C.-B. (~8,1 Ko)."
+        },
+        {
+          "slug": "donnees-quebec",
+          "display_name": "Données Québec (CKAN API)",
+          "category": "Canadian Public & GovTech Portals",
+          "canadian_focus_en": "Gouvernement du Québec open data portal CKAN API status endpoint.",
+          "canadian_focus_fr": "Point de santé de l'API CKAN du portail Données Québec.",
+          "official_status_url": "https://www.donneesquebec.ca/",
+          "allowed_hosts": ["www.donneesquebec.ca"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://www.donneesquebec.ca/recherche/api/3/action/status_show",
+          "probe_type": "api_health",
+          "probe_docs_url": "https://www.donneesquebec.ca/aide/",
+          "probe_config": {
+            "url": "https://www.donneesquebec.ca/recherche/api/3/action/status_show",
+            "method": "GET",
+            "expect_status": [200],
+            "expect_content_type": "json",
+            "expect_body_contains": "\"success\": true",
+            "expect_json_equals": { "success": true },
+            "degraded_latency_ms": 2500
+          },
+          "asns": [{ "asn": 16509, "holder": "Amazon.com, Inc.", "role": "edge" }],
+          "notes_en": "Direct Données Québec CKAN JSON health endpoint (~600 B).",
+          "notes_fr": "Point de santé JSON CKAN direct de Données Québec (~600 o)."
+        }
+      ]
+    },
+    {
+      "slug": "logistics-supply-chain",
+      "code": "LS",
+      "order": 5,
+      "icon": "truck",
+      "name_en": "Logistics, Aviation & Supply Chain",
+      "name_fr": "Logistique, aviation et chaîne d'approvisionnement",
+      "tagline_en": "Parcel APIs, freight corridors, customs workflows, and fleet connectivity.",
+      "tagline_fr": "API de colis, corridors de fret, dédouanement et connectivité de flotte.",
+      "description_en": "Shipping gateway outages (Canada Post, Purolator) or carrier WAN drops stall label printing, warehouse scanning, cross-border customs manifests, and northern air/parcel resupply.",
+      "description_fr": "Les pannes des passerelles d'expédition (Postes Canada, Purolator) ou des réseaux bloquent l'étiquetage, les entrepôts, le dédouanement et le ravitaillement nordique.",
+      "regulatory": {
+        "summary_en": "Transportation operators face Transport Canada aviation, marine, and rail cyber directives, CBSA CARM customs filing timelines, and federal vital-system rules under Bill C-8 (CCSPA).",
+        "summary_fr": "Les transporteurs sont soumis aux directives cyber de Transports Canada (aviation, maritime, rail), au portail GCRA de l'ASFC et aux règles sur les systèmes vitaux.",
+        "sla_target_pct": 99.9,
+        "latency_budget_ms": 2000,
+        "frameworks": [
+          {
+            "code": "Transport Canada Cyber",
+            "name_en": "Transport Canada Aviation, Marine & Rail Security",
+            "name_fr": "Transports Canada — Sécurité aérienne, maritime et ferroviaire",
+            "scope_en": "Operational continuity for federally regulated Canadian carriers, ports, and aviation systems.",
+            "scope_fr": "Continuité opérationnelle des transporteurs, ports et systèmes aéronautiques fédéraux.",
+            "url": "https://tc.canada.ca/en/corporate-services/policies",
+            "allowed_hosts": ["tc.canada.ca"]
+          },
+          {
+            "code": "CBSA CARM / GCRA",
+            "name_en": "CBSA Assessment and Revenue Management",
+            "name_fr": "Gestion des cotisations et des recettes de l'ASFC (GCRA)",
+            "scope_en": "Electronic commercial customs declarations, bond tracking, and cross-border clearance.",
+            "scope_fr": "Déclarations douanières commerciales électroniques et dédouanement transfrontalier.",
+            "url": "https://www.cbsa-asfc.gc.ca/services/carm-gcra/menu-eng.html",
+            "allowed_hosts": ["www.cbsa-asfc.gc.ca"]
+          },
+          {
+            "code": "PIPEDA / Law 25",
+            "name_en": "PIPEDA & Québec Law 25",
+            "name_fr": "LPRPDE et Loi 25 du Québec",
+            "scope_en": "Recipient shipment data, telematics driver records, and breach notice compliance.",
+            "scope_fr": "Protection des données d'expédition, de télématique et notification des incidents.",
+            "url": "https://www.priv.gc.ca/en/privacy-topics/privacy-laws-in-canada/the-personal-information-protection-and-electronic-documents-act-pipeda/",
+            "allowed_hosts": ["www.priv.gc.ca"]
+          }
+        ]
+      },
+      "service_tiers": {
+        "critical": [
+          "canada-post",
+          "purolator",
+          "aws",
+          "rogers"
+        ],
+        "high": [
+          "microsoft-365",
+          "microsoft-azure",
+          "google-cloud",
+          "cloudflare",
+          "ubiquiti",
+          "cisco-meraki",
+          "shopify",
+          "moneris",
+          "interac",
+          "intuit-quickbooks",
+          "dayforce",
+          "bell",
+          "telus",
+          "cra"
+        ],
+        "supporting": [
+          "google-workspace",
+          "1password",
+          "okta",
+          "cisco-duo",
+          "synology",
+          "ring",
+          "stripe",
+          "wagepoint"
+        ]
+      },
+      "provinces": ["BC", "ON", "QC", "AB", "MB", "NS", "NB", "SK", "NL", "PE", "YT", "NT", "NU"],
+      "priority_asns": [812, 6327, 577, 852, 5769, 11260, 803, 6058, 22684, 22995, 36522, 18988, 14593],
+      "priority_ixps": ["VANIX", "TorIX", "CANIX Montreal", "YYCIX", "MBIX", "CANIX Halifax", "CANIX Moncton"],
+      "breach_profile": {
+        "sector_tags": ["logistics-supply-chain", "logistics", "transportation"],
+        "keywords": ["logistics", "freight", "shipping", "courier", "airline", "airport", "westjet", "air canada", "port of", "rail", "trucking", "warehouse", "canada post", "purolator", "customs", "supply chain", "translink", "metrolinx"],
+        "priority_sources": ["cccs", "ransomfeed", "ransomware_live", "therecord", "cisa_kev"]
+      },
+      "wallboard_preset": {
+        "noc": true,
+        "density": "compact",
+        "cols": "3",
+        "sort": "severity",
+        "refreshSec": 120,
+        "widgets": ["b", "k", "s", "i", "r"]
+      },
+      "byos_presets": [
+        {
+          "slug": "nav-canada-wx",
+          "display_name": "NAV CANADA Aviation Weather API",
+          "category": "Canadian Aviation & Logistics Telemetry",
+          "canadian_focus_en": "Official NAV CANADA Collaborative Flight Planning Services METAR/TAF JSON API.",
+          "canadian_focus_fr": "API JSON météo aéronautique officielle METAR/TAF de NAV CANADA.",
+          "official_status_url": "https://plan.navcanada.ca/",
+          "allowed_hosts": ["plan.navcanada.ca"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://plan.navcanada.ca/weather/api/alpha/?site=CYYZ&alpha=metar",
+          "probe_type": "api_health",
+          "probe_docs_url": "https://plan.navcanada.ca/",
+          "probe_config": {
+            "url": "https://plan.navcanada.ca/weather/api/alpha/?site=CYYZ&alpha=metar",
+            "method": "GET",
+            "expect_status": [200],
+            "expect_content_type": "json",
+            "expect_body_contains": "metar",
+            "expect_json_keys": ["meta.now", "data.0.type"],
+            "expect_json_nonempty": ["data"],
+            "degraded_latency_ms": 2500
+          },
+          "asns": [{ "asn": 16509, "holder": "Amazon.com, Inc.", "role": "edge" }],
+          "notes_en": "Direct NAV CANADA METAR weather API (~381 B).",
+          "notes_fr": "API météo METAR directe de NAV CANADA (~381 o)."
+        },
+        {
+          "slug": "eccc-geomet",
+          "display_name": "ECCC MSC GeoMet Weather Alerts API",
+          "category": "Canadian Aviation & Logistics Telemetry",
+          "canadian_focus_en": "Environment and Climate Change Canada OGC API covering alerts across all 10+3 regions.",
+          "canadian_focus_fr": "API OGC d'Environnement et Changement climatique Canada pour les alertes météo pancanadiennes.",
+          "official_status_url": "https://api.weather.gc.ca/",
+          "allowed_hosts": ["api.weather.gc.ca"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://api.weather.gc.ca/collections/weather-alerts?f=json",
+          "probe_type": "api_health",
+          "probe_docs_url": "https://eccc-msc.github.io/open-data/msc-geomet/ogc_api_en/",
+          "probe_config": {
+            "url": "https://api.weather.gc.ca/collections/weather-alerts?f=json",
+            "method": "GET",
+            "expect_status": [200],
+            "expect_content_type": "json",
+            "expect_body_contains": "weather-alerts",
+            "expect_json_equals": { "id": "weather-alerts" },
+            "degraded_latency_ms": 2500
+          },
+          "asns": [{ "asn": 2675, "holder": "Shared Services Canada", "role": "origin" }],
+          "notes_en": "Direct ECCC GeoMet OGC JSON endpoint (~3.1 KB).",
+          "notes_fr": "Point de terminaison JSON OGC GeoMet direct d'ECCC (~3,1 Ko)."
+        },
+        {
+          "slug": "geotab-fleet",
+          "display_name": "Geotab Fleet Telematics API",
+          "category": "Canadian Aviation & Logistics Telemetry",
+          "canadian_focus_en": "Oakville, ON headquartered commercial fleet telematics JSON-RPC API.",
+          "canadian_focus_fr": "API JSON-RPC de télématique de flotte commerciale Geotab (siège à Oakville, ON).",
+          "official_status_url": "https://developers.geotab.com/myGeotab/apiReference/",
+          "allowed_hosts": ["developers.geotab.com", "my.geotab.com"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://my.geotab.com/apiv1/GetVersion",
+          "probe_type": "api_health",
+          "probe_docs_url": "https://developers.geotab.com/myGeotab/apiReference/",
+          "probe_config": {
+            "url": "https://my.geotab.com/apiv1/GetVersion",
+            "method": "GET",
+            "expect_status": [200],
+            "expect_content_type": "json",
+            "expect_body_contains": "jsonrpc",
+            "expect_json_equals": { "jsonrpc": "2.0" },
+            "expect_json_keys": ["result"],
+            "degraded_latency_ms": 2000
+          },
+          "asns": [{ "asn": 15169, "holder": "Google LLC", "role": "edge" }],
+          "notes_en": "Direct Geotab GetVersion JSON-RPC endpoint (~37 B).",
+          "notes_fr": "Point JSON-RPC GetVersion direct de Geotab (~37 o)."
+        },
+        {
+          "slug": "air-canada",
+          "display_name": "Air Canada Travel Alerts",
+          "category": "Canadian Aviation & Logistics Telemetry",
+          "canadian_focus_en": "National flag carrier flight operations and travel alert link-only reference.",
+          "canadian_focus_fr": "Lien officiel vers les avis de voyage et opérations d'Air Canada.",
+          "official_status_url": "https://www.aircanada.com/ca/en/aco/home/fly/flight-information/daily-travel-outlook.html",
+          "allowed_hosts": ["www.aircanada.com"],
+          "adapter": "official_link_only",
+          "probe_endpoint": null,
+          "probe_type": null,
+          "probe_docs_url": "https://www.aircanada.com/ca/en/aco/home/fly/flight-information/daily-travel-outlook.html",
+          "probe_config": null,
+          "asns": [],
+          "notes_en": "Official link-only entry per E10 (WAF-protected consumer travel portal).",
+          "notes_fr": "Entrée lien officiel uniquement selon E10 (portail voyageurs protégé par WAF)."
+        }
+      ]
+    },
+    {
+      "slug": "professional-services",
+      "code": "PR",
+      "order": 6,
+      "icon": "briefcase",
+      "name_en": "Legal, Accounting & Professional Services",
+      "name_fr": "Services juridiques, comptables et professionnels",
+      "tagline_en": "Cloud accounting, payroll, CRA portals, and client confidentiality for Canadian firms.",
+      "tagline_fr": "Comptabilité infonuagique, paie, portails de l'ARC et confidentialité client.",
+      "description_en": "Tax-season CRA, QuickBooks, Xero, Dayforce, or Wagepoint disruptions risk missed statutory payroll and GST/HST cutoffs, while email or MFA failures impact client confidentiality.",
+      "description_fr": "Les pannes de l'ARC, QuickBooks, Xero, Dayforce ou Wagepoint compromettent les échéances fiscales et de paie, tandis que les incidents de messagerie ou MFA affectent le secret professionnel.",
+      "regulatory": {
+        "summary_en": "Canadian law and accounting practices align with Federation of Law Societies technological competence rules, CPA Canada assurance standards, CRA filing deadlines, FINTRAC, and PIPEDA / Québec Law 25.",
+        "summary_fr": "Les cabinets canadiens respectent les règles de compétence technologique des barreaux, les normes de CPA Canada, les échéances de l'ARC, CANAFE et la LPRPDE / Loi 25.",
+        "sla_target_pct": 99.9,
+        "latency_budget_ms": 2500,
+        "frameworks": [
+          {
+            "code": "FLSC / Barreau",
+            "name_en": "Law Societies Technological Competence & Privilege",
+            "name_fr": "Fédération des ordres professionnels de juristes et Barreau",
+            "scope_en": "Protection of solicitor-client privilege, trust accounting systems, and cloud practice continuity.",
+            "scope_fr": "Protection du secret professionnel, comptabilité en fidéicommis et continuité infonuagique.",
+            "url": "https://flsc.ca/national-initiatives/model-code-of-professional-conduct/",
+            "allowed_hosts": ["flsc.ca"]
+          },
+          {
+            "code": "CPA Canada / CRA",
+            "name_en": "CPA Canada Standards & CRA EFILE Continuity",
+            "name_fr": "Normes CPA Canada et continuité TED de l'ARC",
+            "scope_en": "Statutory payroll remittance, corporate T2/T4, and GST/HST electronic filing readiness.",
+            "scope_fr": "Remises de paie, déclarations T2/T4 et production électronique TPS/TVH.",
+            "url": "https://www.canada.ca/en/revenue-agency/services/e-services/e-services-businesses.html",
+            "allowed_hosts": ["www.canada.ca"]
+          },
+          {
+            "code": "PIPEDA / Law 25",
+            "name_en": "PIPEDA, Québec Law 25 & AB/BC PIPA",
+            "name_fr": "LPRPDE, Loi 25 et PIPA (AB/C.-B.)",
+            "scope_en": "Client record safeguards, retention, and mandatory privacy breach reporting.",
+            "scope_fr": "Protection des dossiers clients, conservation et déclaration obligatoire des incidents.",
+            "url": "https://www.priv.gc.ca/en/privacy-topics/privacy-laws-in-canada/the-personal-information-protection-and-electronic-documents-act-pipeda/",
+            "allowed_hosts": ["www.priv.gc.ca"]
+          }
+        ]
+      },
+      "service_tiers": {
+        "critical": [
+          "intuit-quickbooks",
+          "xero",
+          "dayforce",
+          "cra",
+          "microsoft-365"
+        ],
+        "high": [
+          "microsoft-azure",
+          "google-workspace",
+          "zoom",
+          "1password",
+          "okta",
+          "cisco-duo",
+          "synology",
+          "stripe",
+          "interac",
+          "wagepoint",
+          "rogers",
+          "bell",
+          "canada-post"
+        ],
+        "supporting": [
+          "aws",
+          "cloudflare",
+          "slack",
+          "ubiquiti",
+          "cisco-meraki",
+          "shopify",
+          "square",
+          "moneris",
+          "telus",
+          "purolator"
+        ]
+      },
+      "provinces": ["ON", "QC", "BC", "AB", "MB", "SK", "NS", "NB", "NL", "PE", "YT", "NT", "NU"],
+      "priority_asns": [577, 812, 852, 5769, 6327, 7992, 21949, 5645, 20161, 2675],
+      "priority_ixps": ["TorIX", "ONIX", "CANIX Montreal", "VANIX", "YYCIX", "CANIX Ottawa"],
+      "breach_profile": {
+        "sector_tags": ["professional-services", "legal", "accounting"],
+        "keywords": ["law firm", "legal", "llp", "barrister", "accounting", "cpa", "audit", "tax", "payroll", "notary", "consulting", "real estate", "stantec", "brokerage"],
+        "priority_sources": ["oipc_ab", "ransomfeed", "ransomware_live", "databreaches", "hibp"]
+      },
+      "wallboard_preset": {
+        "noc": true,
+        "density": "compact",
+        "cols": "3",
+        "sort": "severity",
+        "refreshSec": 120,
+        "widgets": ["b", "k", "s", "i", "r"]
+      },
+      "byos_presets": [
+        {
+          "slug": "clio-ca",
+          "display_name": "Clio Manage Canada (ca.app.clio.com)",
+          "category": "Canadian Legal & Accounting Platforms",
+          "canadian_focus_en": "Burnaby, BC headquartered cloud legal practice management API (Canadian data residency region).",
+          "canadian_focus_fr": "API de gestion juridique infonuagique Clio (siège à Burnaby, C.-B., région de résidence canadienne).",
+          "official_status_url": "https://docs.developers.clio.com/handbook/getting-started/regions/",
+          "allowed_hosts": ["docs.developers.clio.com", "ca.app.clio.com"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://ca.app.clio.com/api/v4/users/who_am_i.json",
+          "probe_type": "api_auth_gateway",
+          "probe_docs_url": "https://docs.developers.clio.com/clio-manage/api-reference/",
+          "probe_config": {
+            "url": "https://ca.app.clio.com/api/v4/users/who_am_i.json",
+            "method": "GET",
+            "expect_status": [401],
+            "expect_content_type": "json",
+            "expect_body_contains": "UnauthorizedError",
+            "expect_json_equals": { "error.code": "unauthorized" },
+            "degraded_latency_ms": 2500
+          },
+          "asns": [{ "asn": 16509, "holder": "Amazon.com, Inc.", "role": "edge" }],
+          "notes_en": "Direct Canadian-region Clio Manage v4 API gateway liveness probe (structured 401 JSON per E10).",
+          "notes_fr": "Sonde directe API v4 Clio région Canada (JSON 401 structuré selon E10)."
+        },
+        {
+          "slug": "freshbooks",
+          "display_name": "FreshBooks Accounting API",
+          "category": "Canadian Legal & Accounting Platforms",
+          "canadian_focus_en": "Toronto-headquartered Canadian SMB cloud invoicing and accounting API gateway.",
+          "canadian_focus_fr": "Passerelle API de facturation et comptabilité infonuagique FreshBooks (siège à Toronto).",
+          "official_status_url": "https://www.freshbooks.com/api/start",
+          "allowed_hosts": ["www.freshbooks.com", "api.freshbooks.com"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://api.freshbooks.com/auth/api/v1/users/me",
+          "probe_type": "api_auth_gateway",
+          "probe_docs_url": "https://www.freshbooks.com/api/start",
+          "probe_config": {
+            "url": "https://api.freshbooks.com/auth/api/v1/users/me",
+            "method": "GET",
+            "expect_status": [401],
+            "expect_content_type": "json",
+            "expect_body_contains": "unauthenticated",
+            "expect_json_equals": { "error": "unauthenticated" },
+            "degraded_latency_ms": 2500
+          },
+          "asns": [{ "asn": 15169, "holder": "Google LLC", "role": "edge" }],
+          "notes_en": "Direct FreshBooks Auth API liveness probe (structured 401 JSON per E10).",
+          "notes_fr": "Sonde directe API FreshBooks (JSON 401 structuré selon E10)."
+        },
+        {
+          "slug": "docusign",
+          "display_name": "DocuSign Identity (OIDC)",
+          "category": "Canadian Legal & Accounting Platforms",
+          "canadian_focus_en": "Electronic signature and agreement execution identity gateway used across Canadian law and real estate.",
+          "canadian_focus_fr": "Passerelle d'identité de signature électronique utilisée par les cabinets juridiques et immobiliers.",
+          "official_status_url": "https://developers.docusign.com/",
+          "allowed_hosts": ["developers.docusign.com", "account.docusign.com"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://account.docusign.com/.well-known/openid-configuration",
+          "probe_type": "oidc_discovery",
+          "probe_docs_url": "https://developers.docusign.com/platform/auth/",
+          "probe_config": {
+            "url": "https://account.docusign.com/.well-known/openid-configuration",
+            "method": "GET",
+            "expect_status": [200],
+            "expect_content_type": "json",
+            "expect_body_contains": "account.docusign.com",
+            "expect_json_keys": ["authorization_endpoint", "token_endpoint", "jwks_uri"],
+            "degraded_latency_ms": 2500
+          },
+          "asns": [{ "asn": 20940, "holder": "Akamai International B.V.", "role": "edge" }],
+          "notes_en": "Direct DocuSign OIDC discovery endpoint (~8.9 KB).",
+          "notes_fr": "Point de découverte OIDC direct de DocuSign (~8,9 Ko)."
+        }
+      ]
+    },
+    {
+      "slug": "telecom-msp",
+      "code": "TM",
+      "order": 7,
+      "icon": "network",
+      "name_en": "Telecom, MSP & IT Infrastructure",
+      "name_fr": "Télécoms, MSP et infrastructure TI",
+      "tagline_en": "Backbone BGP, .ca DNSSEC, multi-tenant cloud networking, and Zero Trust identity.",
+      "tagline_fr": "Routage BGP, DNSSEC .ca, réseaux infonuagiques multilocataires et identité Zero Trust.",
+      "description_en": "Carrier BGP withdrawals, Cloudflare/DNSSEC faults, or Meraki, UniFi, Okta, and Duo outages cascade simultaneously across dozens or hundreds of downstream Canadian business client tenants.",
+      "description_fr": "Les retraits BGP, pannes DNSSEC ou incidents Meraki, UniFi, Okta et Duo se répercutent simultanément sur des dizaines ou centaines de clients d'affaires canadiens.",
+      "regulatory": {
+        "summary_en": "Canadian telecom carriers and MSPs align with CRTC/ISED network reliability outage reporting, Bill C-8 (CCSPA) vital telecommunications rules, and CCCS CyberSecure Canada / SOC 2 controls.",
+        "summary_fr": "Les opérateurs télécoms et MSP canadiens s'alignent sur les avis de panne CRTC/ISDE, les règles sur les systèmes vitaux et CyberSécuritaire Canada / SOC 2.",
+        "sla_target_pct": 99.99,
+        "latency_budget_ms": 1500,
+        "frameworks": [
+          {
+            "code": "CRTC / ISED Reliability",
+            "name_en": "CRTC & ISED Telecommunications Reliability Framework",
+            "name_fr": "Cadre de fiabilité des télécommunications CRTC / ISDE",
+            "scope_en": "Major outage notification, emergency calling resilience, and mutual carrier assistance.",
+            "scope_fr": "Notification des pannes majeures, résilience 9-1-1 et entraide entre opérateurs.",
+            "url": "https://crtc.gc.ca/eng/phone/911/outage.htm",
+            "allowed_hosts": ["crtc.gc.ca"]
+          },
+          {
+            "code": "CyberSecure Canada",
+            "name_en": "ISED & CCCS CyberSecure Canada Baseline",
+            "name_fr": "Certification CyberSécuritaire Canada (ISDE / CCCS)",
+            "scope_en": "Baseline security, MFA, patching, and backup controls for Canadian MSPs and SMBs.",
+            "scope_fr": "Contrôles de base en sécurité, MFA, correctifs et sauvegardes pour les PME et MSP canadiens.",
+            "url": "https://ised-isde.canada.ca/site/cybersecure-canada/en",
+            "allowed_hosts": ["ised-isde.canada.ca"]
+          },
+          {
+            "code": "CCCS Advisories",
+            "name_en": "Canadian Centre for Cyber Security Alerts",
+            "name_fr": "Alertes du Centre canadien pour la cybersécurité",
+            "scope_en": "Active vulnerability advisories targeting firewalls, VPN appliances, and RMM tooling.",
+            "scope_fr": "Avis de vulnérabilités ciblant les pare-feu, VPN et plateformes de gestion à distance.",
+            "url": "https://www.cyber.gc.ca/en/alerts-advisories",
+            "allowed_hosts": ["www.cyber.gc.ca"]
+          }
+        ]
+      },
+      "service_tiers": {
+        "critical": [
+          "rogers",
+          "bell",
+          "telus",
+          "cloudflare",
+          "aws",
+          "okta",
+          "cisco-duo",
+          "ubiquiti",
+          "cisco-meraki"
+        ],
+        "high": [
+          "microsoft-365",
+          "microsoft-azure",
+          "github",
+          "slack",
+          "atlassian",
+          "1password",
+          "synology"
+        ],
+        "supporting": [
+          "google-workspace",
+          "google-cloud",
+          "zoom",
+          "ring",
+          "intuit-quickbooks",
+          "xero",
+          "wagepoint",
+          "dayforce",
+          "cra"
+        ]
+      },
+      "provinces": ["ON", "QC", "BC", "AB", "SK", "MB", "NB", "NS", "PE", "NL", "YT", "NT", "NU"],
+      "priority_asns": [812, 6327, 577, 855, 36522, 852, 5769, 20365, 22995, 15290, 7992, 11260, 803, 7122, 6058, 22684, 5645, 21949, 20161, 33164, 14593, 40568, 27299],
+      "priority_ixps": ["TorIX", "ONIX", "YYCIX", "CANIX Montreal", "VANIX", "MBIX", "YXEIX", "CANIX Halifax", "CANIX Ottawa", "CANIX Moncton", "YEGIX"],
+      "breach_profile": {
+        "sector_tags": ["telecom-msp", "telecom", "technology", "msp"],
+        "keywords": ["msp", "telecom", "isp", "firewall", "vpn", "fortinet", "ivanti", "cisco", "ubiquiti", "n-able", "connectwise", "rmm", "rogers", "bell", "telus", "hosting", "datacenter", "cloudflare", "dns"],
+        "priority_sources": ["cccs", "cisa_kev", "therecord", "ransomfeed", "ransomware_live"]
+      },
+      "wallboard_preset": {
+        "noc": true,
+        "density": "compact",
+        "cols": "3",
+        "sort": "severity",
+        "refreshSec": 120,
+        "widgets": ["b", "k", "n", "s", "i", "r"]
+      },
+      "byos_presets": [
+        {
+          "slug": "backblaze-b2",
+          "display_name": "Backblaze B2 Cloud Backup API",
+          "category": "MSP Backup & Security Tooling",
+          "canadian_focus_en": "Off-site cloud object backup API (ca-east-006 Toronto region) widely used by Canadian MSPs.",
+          "canadian_focus_fr": "API de sauvegarde infonuagique Backblaze B2 (région ca-east-006 Toronto) utilisée par les MSP canadiens.",
+          "official_status_url": "https://www.backblaze.com/apidocs/b2-authorize-account",
+          "allowed_hosts": ["www.backblaze.com", "api.backblazeb2.com"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://api.backblazeb2.com/b2api/v3/b2_authorize_account",
+          "probe_type": "api_auth_gateway",
+          "probe_docs_url": "https://www.backblaze.com/apidocs/b2-authorize-account",
+          "probe_config": {
+            "url": "https://api.backblazeb2.com/b2api/v3/b2_authorize_account",
+            "method": "GET",
+            "expect_status": [401],
+            "expect_content_type": "json",
+            "expect_body_contains": "bad_auth_token",
+            "expect_json_equals": { "code": "bad_auth_token", "status": 401 },
+            "degraded_latency_ms": 2500
+          },
+          "asns": [{ "asn": 40475, "holder": "Backblaze, Inc.", "role": "origin" }],
+          "notes_en": "Direct Backblaze B2 v3 authorize API gateway liveness probe (structured 401 JSON per E10).",
+          "notes_fr": "Sonde directe de disponibilité API Backblaze B2 v3 (JSON 401 structuré selon E10)."
+        },
+        {
+          "slug": "datadog-api",
+          "display_name": "Datadog Observability API",
+          "category": "MSP Backup & Security Tooling",
+          "canadian_focus_en": "Multi-tenant infrastructure and APM observability validation gateway.",
+          "canadian_focus_fr": "Passerelle de validation API de surveillance et d'observabilité multilocataire Datadog.",
+          "official_status_url": "https://docs.datadoghq.com/api/latest/authentication/",
+          "allowed_hosts": ["docs.datadoghq.com", "api.datadoghq.com"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://api.datadoghq.com/api/v1/validate",
+          "probe_type": "api_auth_gateway",
+          "probe_docs_url": "https://docs.datadoghq.com/api/latest/authentication/",
+          "probe_config": {
+            "url": "https://api.datadoghq.com/api/v1/validate",
+            "method": "GET",
+            "expect_status": [403],
+            "expect_content_type": "json",
+            "expect_body_contains": "Forbidden",
+            "expect_json_nonempty": ["errors"],
+            "degraded_latency_ms": 2500
+          },
+          "asns": [{ "asn": 16509, "holder": "Amazon.com, Inc.", "role": "edge" }],
+          "notes_en": "Direct Datadog API /v1/validate liveness probe (structured 403 JSON per E10).",
+          "notes_fr": "Sonde directe API Datadog /v1/validate (JSON 403 structuré selon E10)."
+        },
+        {
+          "slug": "twilio-api",
+          "display_name": "Twilio Voice & SMS API",
+          "category": "MSP Backup & Security Tooling",
+          "canadian_focus_en": "Programmable SMS, MFA delivery, and SIP trunking API gateway.",
+          "canadian_focus_fr": "Passerelle API programmable de SMS, authentification MFA et téléphonie SIP.",
+          "official_status_url": "https://www.twilio.com/docs/usage/api",
+          "allowed_hosts": ["www.twilio.com", "api.twilio.com"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://api.twilio.com/2010-04-01/Accounts.json",
+          "probe_type": "api_auth_gateway",
+          "probe_docs_url": "https://www.twilio.com/docs/usage/api",
+          "probe_config": {
+            "url": "https://api.twilio.com/2010-04-01/Accounts.json",
+            "method": "GET",
+            "expect_status": [401],
+            "expect_content_type": "json",
+            "expect_body_contains": "20003",
+            "expect_json_equals": { "code": 20003, "status": 401 },
+            "degraded_latency_ms": 2500
+          },
+          "asns": [{ "asn": 16509, "holder": "Amazon.com, Inc.", "role": "edge" }],
+          "notes_en": "Direct Twilio REST API gateway liveness probe (structured 401 JSON per E10).",
+          "notes_fr": "Sonde directe de passerelle REST Twilio (JSON 401 structuré selon E10)."
+        }
+      ]
+    },
+    {
+      "slug": "education-research",
+      "code": "ER",
+      "order": 8,
+      "icon": "graduation-cap",
+      "name_en": "Education & Research",
+      "name_fr": "Éducation et recherche",
+      "tagline_en": "Campus collaboration, NREN/CANARIE peering, and digital learning across Canada.",
+      "tagline_fr": "Collaboration universitaire, interconnexion RNER/CANARIE et apprentissage numérique.",
+      "description_en": "M365, Google Workspace, Zoom, or CANARIE/provincial REN disruptions halt lectures, online exams, federated eduroam access, research transfers, and remote northern schooling.",
+      "description_fr": "Les pannes de M365, Google Workspace, Zoom ou des réseaux CANARIE/RNER bloquent les cours, examens en ligne, accès fédérés eduroam et transferts de recherche.",
+      "regulatory": {
+        "summary_en": "Canadian universities, colleges, and school boards operate under provincial FIPPA/MFIPPA/LAFOIP and Québec Law 25 public-body rules, Tri-Agency Research Data Management policies, and CANARIE federation standards.",
+        "summary_fr": "Les universités, collèges, cégeps et commissions scolaires suivent les lois FIPPA/Loi 25, la Politique des trois organismes sur les données de recherche et les normes CANARIE.",
+        "sla_target_pct": 99.9,
+        "latency_budget_ms": 2500,
+        "frameworks": [
+          {
+            "code": "NREN / CANARIE",
+            "name_en": "Canada's National Research and Education Network",
+            "name_fr": "Réseau national de recherche et d'éducation (CANARIE)",
+            "scope_en": "High-capacity optical peering, Canadian Access Federation SSO, and eduroam resilience.",
+            "scope_fr": "Interconnexion optique, fédération d'identité canadienne et résilience eduroam.",
+            "url": "https://www.canarie.ca/network/",
+            "allowed_hosts": ["www.canarie.ca"]
+          },
+          {
+            "code": "FIPPA / Law 25",
+            "name_en": "Public-Body Student Privacy Legislation",
+            "name_fr": "Protection des renseignements étudiants (FIPPA / Loi 25)",
+            "scope_en": "Student data residency, breach response, and vendor compliance for public institutions.",
+            "scope_fr": "Résidence des données étudiantes, réponse aux incidents et conformité des fournisseurs.",
+            "url": "https://www.ipc.on.ca/en/access-organizations/freedom-of-information-and-protection-of-privacy-act-fippa",
+            "allowed_hosts": ["www.ipc.on.ca"]
+          },
+          {
+            "code": "Tri-Agency RDM",
+            "name_en": "Tri-Agency Research Data Management Policy",
+            "name_fr": "Politique des trois organismes sur la gestion des données",
+            "scope_en": "Research dataset stewardship, institutional repositories, and availability continuity.",
+            "scope_fr": "Intendance des ensembles de données de recherche et continuité des dépôts institutionnels.",
+            "url": "https://science.gc.ca/site/science/en/interagency-research-funding/policies-and-guidelines/research-data-management",
+            "allowed_hosts": ["science.gc.ca"]
+          }
+        ]
+      },
+      "service_tiers": {
+        "critical": [
+          "microsoft-365",
+          "google-workspace",
+          "zoom"
+        ],
+        "high": [
+          "microsoft-azure",
+          "google-cloud",
+          "cloudflare",
+          "github",
+          "okta",
+          "cisco-duo",
+          "ubiquiti",
+          "dayforce",
+          "rogers",
+          "bell",
+          "telus"
+        ],
+        "supporting": [
+          "aws",
+          "slack",
+          "atlassian",
+          "1password",
+          "synology",
+          "cisco-meraki",
+          "stripe",
+          "moneris",
+          "interac",
+          "canada-post",
+          "cra"
+        ]
+      },
+      "provinces": ["ON", "QC", "BC", "AB", "SK", "MB", "NS", "NB", "NL", "PE", "YT", "NT", "NU"],
+      "priority_asns": [6509, 26677, 376, 271, 15296, 8111, 6579, 7860, 577, 812, 852, 803, 6058, 14593],
+      "priority_ixps": ["TorIX", "CANIX Montreal", "VANIX", "YYCIX", "YEGIX", "MBIX", "YXEIX", "CANIX Halifax", "CANIX Ottawa"],
+      "breach_profile": {
+        "sector_tags": ["education-research", "education", "research"],
+        "keywords": ["university", "college", "school", "district", "board of education", "polytechnic", "cegep", "cégep", "campus", "student", "research", "powerschool", "brightspace", "d2l", "library"],
+        "priority_sources": ["cccs", "oipc_ab", "ransomfeed", "ransomware_live", "databreaches", "therecord"]
+      },
+      "wallboard_preset": {
+        "noc": true,
+        "density": "compact",
+        "cols": "3",
+        "sort": "severity",
+        "refreshSec": 120,
+        "widgets": ["b", "k", "s", "i", "r"]
+      },
+      "byos_presets": [
+        {
+          "slug": "d2l-brightspace",
+          "display_name": "D2L Brightspace Identity (JWKS)",
+          "category": "Canadian Education & LMS Platforms",
+          "canadian_focus_en": "Kitchener-headquartered learning management platform used across Canadian universities and K-12.",
+          "canadian_focus_fr": "Plateforme d'apprentissage canadienne D2L Brightspace (Kitchener, ON) pour universités et écoles.",
+          "official_status_url": "https://docs.valence.desire2learn.com/basic/oauth2.html",
+          "allowed_hosts": ["docs.valence.desire2learn.com", "auth.brightspace.com"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://auth.brightspace.com/core/.well-known/jwks",
+          "probe_type": "jwks_keys",
+          "probe_docs_url": "https://docs.valence.desire2learn.com/basic/oauth2.html",
+          "probe_config": {
+            "url": "https://auth.brightspace.com/core/.well-known/jwks",
+            "method": "GET",
+            "expect_status": [200],
+            "expect_content_type": "json",
+            "expect_json_keys": ["keys.0.kty", "keys.0.kid"],
+            "expect_json_nonempty": ["keys"],
+            "degraded_latency_ms": 2500
+          },
+          "asns": [{ "asn": 16509, "holder": "Amazon.com, Inc.", "role": "edge" }],
+          "notes_en": "Direct D2L Brightspace OAuth2/LTI 1.3 JWKS signing-key endpoint (~458 B).",
+          "notes_fr": "Point JWKS OAuth2/LTI 1.3 direct de D2L Brightspace (~458 o)."
+        }
+      ]
+    },
+    {
+      "slug": "energy-utilities",
+      "code": "EU",
+      "order": 9,
+      "icon": "bolt",
+      "name_en": "Energy, Resources & Utilities",
+      "name_fr": "Énergie, ressources et services publics",
+      "tagline_en": "Cloud SCADA backhaul, field connectivity, and grid-adjacent IT across Canada.",
+      "tagline_fr": "Connectivité de terrain, liaisons infonuagiques et résilience TI du secteur énergétique.",
+      "description_en": "Rural and northern telecom (AS6058, AS14593, AS22995, AS803, AS852), cloud, or MFA outages cut remote mine, wellsite, and substation backhaul as well as customer outage portals.",
+      "description_fr": "Les pannes des réseaux ruraux/nordiques, infonuagiques ou MFA perturbent les liaisons des mines, puits et postes électriques ainsi que les portails d'information pannes.",
+      "regulatory": {
+        "summary_en": "Bulk electric, pipeline, and nuclear operators follow NERC CIP (enforced by IESO, AESO, Hydro-Québec, BCUC, NB, NS, SK, MB), Canada Energy Regulator pipeline cyber guidance, CNSC REGDOC-2.5.2, and Bill C-8 (CCSPA).",
+        "summary_fr": "Les exploitants électriques, pipeliniers et nucléaires appliquent NERC CIP (SIERE, AESO, Hydro-Québec), les normes de la Régie de l'énergie du Canada et REGDOC-2.5.2 de la CCSN.",
+        "sla_target_pct": 99.95,
+        "latency_budget_ms": 2000,
+        "frameworks": [
+          {
+            "code": "NERC CIP (CA)",
+            "name_en": "NERC Critical Infrastructure Protection (Canadian Enforcement)",
+            "name_fr": "Normes NERC CIP (application canadienne)",
+            "scope_en": "Bulk electric system cyber security enforced via provincial system operators and regulators.",
+            "scope_fr": "Cybersécurité du réseau électrique principal appliquée par les opérateurs provinciaux.",
+            "url": "https://www.ieso.ca/Sector-Participants/Market-Operations/Reliability-Standards",
+            "allowed_hosts": ["www.ieso.ca"]
+          },
+          {
+            "code": "CER / REC",
+            "name_en": "Canada Energy Regulator Pipeline & Facility Security",
+            "name_fr": "Régie de l'énergie du Canada — Sécurité des pipelines",
+            "scope_en": "Operational technology resilience and incident reporting for interprovincial energy corridors.",
+            "scope_fr": "Résilience des technologies opérationnelles et déclaration d'incidents pour les corridors énergétiques.",
+            "url": "https://www.cer-rec.gc.ca/en/safety-environment/industry-performance/security/",
+            "allowed_hosts": ["www.cer-rec.gc.ca"]
+          },
+          {
+            "code": "CNSC REGDOC-2.5.2",
+            "name_en": "CNSC Nuclear Cyber Security (CSA N290.7)",
+            "name_fr": "CCSN REGDOC-2.5.2 — Cybersécurité nucléaire",
+            "scope_en": "High-assurance digital asset protection for Canadian nuclear generation facilities.",
+            "scope_fr": "Protection de haute assurance des actifs numériques des centrales nucléaires canadiennes.",
+            "url": "https://www.cnsc-ccsn.gc.ca/eng/acts-and-regulations/regulatory-documents/",
+            "allowed_hosts": ["www.cnsc-ccsn.gc.ca"]
+          }
+        ]
+      },
+      "service_tiers": {
+        "critical": [
+          "microsoft-365",
+          "microsoft-azure",
+          "bell",
+          "telus"
+        ],
+        "high": [
+          "aws",
+          "cloudflare",
+          "okta",
+          "cisco-duo",
+          "cisco-meraki",
+          "interac",
+          "dayforce",
+          "rogers",
+          "cra"
+        ],
+        "supporting": [
+          "google-cloud",
+          "1password",
+          "ubiquiti",
+          "synology",
+          "ring",
+          "intuit-quickbooks",
+          "purolator"
+        ]
+      },
+      "provinces": ["AB", "BC", "SK", "ON", "QC", "NL", "MB", "NB", "NS", "PE", "YT", "NT", "NU"],
+      "priority_asns": [852, 6327, 577, 812, 855, 803, 7122, 6058, 22684, 11260, 14593, 32277, 22995, 18988, 15290],
+      "priority_ixps": ["YYCIX", "YEGIX", "VANIX", "TorIX", "CANIX Montreal", "YXEIX", "MBIX", "CANIX Halifax"],
+      "breach_profile": {
+        "sector_tags": ["energy-utilities", "energy", "utilities", "mining"],
+        "keywords": ["hydro", "energy", "utility", "power", "pipeline", "mining", "oil", "gas", "enbridge", "suncor", "cenovus", "bc hydro", "hydro-québec", "hydro-quebec", "ieso", "aeso", "saskpower", "scada", "ics", "nuclear", "forestry"],
+        "priority_sources": ["cccs", "cisa_kev", "ransomfeed", "ransomware_live", "therecord"]
+      },
+      "wallboard_preset": {
+        "noc": true,
+        "density": "compact",
+        "cols": "3",
+        "sort": "severity",
+        "refreshSec": 120,
+        "widgets": ["b", "k", "s", "i", "r"]
+      },
+      "byos_presets": [
+        {
+          "slug": "ieso-ontario",
+          "display_name": "IESO Ontario Grid Public Reports",
+          "category": "Canadian Energy & Grid Telemetry",
+          "canadian_focus_en": "Ontario Independent Electricity System Operator hourly demand and generation public feed.",
+          "canadian_focus_fr": "Flux public de demande et production électrique horaire de la SIERE (Ontario).",
+          "official_status_url": "https://www.ieso.ca/power-data",
+          "allowed_hosts": ["www.ieso.ca", "reports-public.ieso.ca"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://reports-public.ieso.ca/public/Demand/PUB_Demand.csv",
+          "probe_type": "http_head",
+          "probe_docs_url": "https://reports-public.ieso.ca/public/Demand/",
+          "probe_config": {
+            "url": "https://reports-public.ieso.ca/public/Demand/PUB_Demand.csv",
+            "method": "HEAD",
+            "expect_status": [200],
+            "expect_content_type": "text/csv",
+            "expect_headers": { "etag": "" },
+            "degraded_latency_ms": 2500
+          },
+          "asns": [{ "asn": 15290, "holder": "Zayo Bandwidth", "role": "edge" }],
+          "notes_en": "Lightweight HEAD liveness probe against IESO public demand report server (zero body transfer).",
+          "notes_fr": "Sonde HEAD légère vers le serveur de rapports publics de la SIERE (transfert minimal)."
+        },
+        {
+          "slug": "hydro-quebec-data",
+          "display_name": "Hydro-Québec Open Data API",
+          "category": "Canadian Energy & Grid Telemetry",
+          "canadian_focus_en": "Hydro-Québec public open data catalog API covering provincial grid datasets.",
+          "canadian_focus_fr": "API de données ouvertes d'Hydro-Québec couvrant les jeux de données du réseau québécois.",
+          "official_status_url": "https://donnees.hydroquebec.com/",
+          "allowed_hosts": ["donnees.hydroquebec.com"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://donnees.hydroquebec.com/api/explore/v2.1/catalog/datasets?limit=1",
+          "probe_type": "api_health",
+          "probe_docs_url": "https://donnees.hydroquebec.com/api/explore/v2.1/console",
+          "probe_config": {
+            "url": "https://donnees.hydroquebec.com/api/explore/v2.1/catalog/datasets?limit=1",
+            "method": "GET",
+            "expect_status": [200],
+            "expect_content_type": "json",
+            "expect_body_contains": "total_count",
+            "expect_json_keys": ["total_count", "results.0.dataset_id"],
+            "expect_json_nonempty": ["results"],
+            "degraded_latency_ms": 2500
+          },
+          "asns": [{ "asn": 16509, "holder": "Amazon.com, Inc.", "role": "edge" }],
+          "notes_en": "Direct Hydro-Québec OpenDataSoft v2.1 JSON catalog probe (~9.2 KB).",
+          "notes_fr": "Sonde JSON directe sur le catalogue de données ouvertes d'Hydro-Québec (~9,2 Ko)."
+        },
+        {
+          "slug": "bc-hydro-outages",
+          "display_name": "BC Hydro Outages Portal",
+          "category": "Canadian Energy & Grid Telemetry",
+          "canadian_focus_en": "British Columbia provincial electric utility outage map link-only reference.",
+          "canadian_focus_fr": "Lien officiel vers la carte des pannes d'électricité de BC Hydro.",
+          "official_status_url": "https://www.bchydro.com/power-outages/app/outage-map.html",
+          "allowed_hosts": ["www.bchydro.com"],
+          "adapter": "official_link_only",
+          "probe_endpoint": null,
+          "probe_type": null,
+          "probe_docs_url": "https://www.bchydro.com/power-outages/app/outage-map.html",
+          "probe_config": null,
+          "asns": [],
+          "notes_en": "Official link-only entry per E10.",
+          "notes_fr": "Entrée lien officiel uniquement selon E10."
+        },
+        {
+          "slug": "aeso-alberta",
+          "display_name": "AESO Alberta Electricity Market",
+          "category": "Canadian Energy & Grid Telemetry",
+          "canadian_focus_en": "Alberta Electric System Operator live supply and demand portal link-only reference.",
+          "canadian_focus_fr": "Lien officiel vers les données en direct du réseau électrique albertain (AESO).",
+          "official_status_url": "https://www.aeso.ca/market/market-and-system-reporting/",
+          "allowed_hosts": ["www.aeso.ca"],
+          "adapter": "official_link_only",
+          "probe_endpoint": null,
+          "probe_type": null,
+          "probe_docs_url": "https://www.aeso.ca/market/market-and-system-reporting/",
+          "probe_config": null,
+          "asns": [],
+          "notes_en": "Official link-only entry per E10.",
+          "notes_fr": "Entrée lien officiel uniquement selon E10."
+        }
+      ]
+    },
+    {
+      "slug": "saas-digital-commerce",
+      "code": "SD",
+      "order": 10,
+      "icon": "cloud",
+      "name_en": "SaaS, Cloud & Digital Commerce",
+      "name_fr": "SaaS, infonuagique et commerce numérique",
+      "tagline_en": "Canadian cloud regions, CI/CD pipelines, edge DNS, and digital checkout.",
+      "tagline_fr": "Régions infonuagiques canadiennes, pipelines CI/CD, DNS et paiement en ligne.",
+      "description_en": "Cloud region (ca-central-1, ca-west-1, Canada Central/East, northamerica-northeast1/2), GitHub, Cloudflare, Stripe, or Shopify faults directly impact SaaS uptime, releases, and billing.",
+      "description_fr": "Les pannes des régions nuagiques canadiennes, de GitHub, Cloudflare, Stripe ou Shopify affectent directement la disponibilité SaaS, les déploiements et la facturation.",
+      "regulatory": {
+        "summary_en": "Canadian SaaS and digital commerce teams align with PIPEDA, Québec Law 25 cross-border Privacy Impact Assessments, AB/BC PIPA, PCI-DSS v4.0.1, CASL, and SOC 2 / ISO 27001 uptime commitments.",
+        "summary_fr": "Les équipes SaaS et de commerce numérique canadiennes se conforment à la LPRPDE, aux EFVP transfrontalières de la Loi 25, à PCI-DSS v4.0.1, à la LCAP et aux engagements SOC 2 / ISO 27001.",
+        "sla_target_pct": 99.95,
+        "latency_budget_ms": 1500,
+        "frameworks": [
+          {
+            "code": "Québec Law 25",
+            "name_en": "Québec Law 25 Cross-Border & Privacy Governance",
+            "name_fr": "Loi 25 du Québec — Gouvernance et transferts",
+            "scope_en": "Mandatory Privacy Impact Assessments before transferring personal data outside Québec.",
+            "scope_fr": "Évaluations des facteurs relatifs à la vie privée avant tout transfert hors Québec.",
+            "url": "https://www.cai.gouv.qc.ca/entreprises/",
+            "allowed_hosts": ["www.cai.gouv.qc.ca"]
+          },
+          {
+            "code": "PIPEDA / PIPA",
+            "name_en": "Federal PIPEDA & AB/BC PIPA",
+            "name_fr": "LPRPDE fédérale et PIPA (AB/C.-B.)",
+            "scope_en": "SaaS data safeguarding, breach recordkeeping, and real risk of significant harm notifications.",
+            "scope_fr": "Protection des données SaaS, registre des incidents et avis en cas de risque réel de préjudice grave.",
+            "url": "https://www.priv.gc.ca/en/privacy-topics/privacy-laws-in-canada/the-personal-information-protection-and-electronic-documents-act-pipeda/",
+            "allowed_hosts": ["www.priv.gc.ca"]
+          },
+          {
+            "code": "PCI-DSS / CASL",
+            "name_en": "PCI-DSS v4.0.1 & CASL Compliance",
+            "name_fr": "Conformité PCI-DSS v4.0.1 et LCAP",
+            "scope_en": "Online subscription billing security and transactional messaging hygiene.",
+            "scope_fr": "Sécurité de la facturation par abonnement et hygiène des communications électroniques.",
+            "url": "https://www.pcisecuritystandards.org/standards/",
+            "allowed_hosts": ["www.pcisecuritystandards.org"]
+          }
+        ]
+      },
+      "service_tiers": {
+        "critical": [
+          "aws",
+          "google-cloud",
+          "cloudflare",
+          "github",
+          "shopify",
+          "stripe",
+          "okta",
+          "google-workspace"
+        ],
+        "high": [
+          "microsoft-365",
+          "microsoft-azure",
+          "slack",
+          "atlassian",
+          "1password",
+          "rogers",
+          "bell"
+        ],
+        "supporting": [
+          "zoom",
+          "cisco-duo",
+          "interac",
+          "intuit-quickbooks",
+          "xero",
+          "wagepoint",
+          "dayforce",
+          "telus",
+          "canada-post",
+          "purolator",
+          "cra"
+        ]
+      },
+      "provinces": ["ON", "QC", "BC", "AB", "NS", "MB", "SK", "NB", "NL", "PE", "YT", "NT", "NU"],
+      "priority_asns": [21949, 577, 812, 852, 6327, 5769, 40029, 15290, 20161, 40568],
+      "priority_ixps": ["TorIX", "ONIX", "CANIX Montreal", "VANIX", "YYCIX"],
+      "breach_profile": {
+        "sector_tags": ["saas-digital-commerce", "technology", "saas"],
+        "keywords": ["saas", "cloud", "github", "api", "breach", "credential", "shopify", "npm", "supply chain", "startup", "software", "opentext", "hootsuite", "wattpad", "blackberry", "cve"],
+        "priority_sources": ["cisa_kev", "cccs", "hibp", "therecord", "databreaches"]
+      },
+      "wallboard_preset": {
+        "noc": true,
+        "density": "compact",
+        "cols": "3",
+        "sort": "severity",
+        "refreshSec": 120,
+        "widgets": ["b", "k", "s", "i", "r"]
+      },
+      "byos_presets": [
+        {
+          "slug": "ovhcloud-ca",
+          "display_name": "OVHcloud Canada (BHS Beauharnois)",
+          "category": "Canadian Sovereign & Multi-Cloud",
+          "canadian_focus_en": "Beauharnois, QC sovereign cloud and bare-metal API endpoint (ca.api.ovh.com).",
+          "canadian_focus_fr": "Point de terminaison API infonuagique OVHcloud Canada (centre de données BHS Beauharnois, QC).",
+          "official_status_url": "https://ca.api.ovh.com/",
+          "allowed_hosts": ["ca.api.ovh.com"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://ca.api.ovh.com/1.0/auth/time",
+          "probe_type": "api_health",
+          "probe_docs_url": "https://ca.api.ovh.com/console/",
+          "probe_config": {
+            "url": "https://ca.api.ovh.com/1.0/auth/time",
+            "method": "GET",
+            "expect_status": [200],
+            "expect_content_type": "json",
+            "degraded_latency_ms": 2000
+          },
+          "asns": [{ "asn": 16276, "holder": "OVH SAS", "role": "origin" }],
+          "notes_en": "Direct unauthenticated OVHcloud Canada time-sync JSON endpoint (~10 B).",
+          "notes_fr": "Point JSON direct sans authentification d'OVHcloud Canada (~10 o)."
+        },
+        {
+          "slug": "digitalocean",
+          "display_name": "DigitalOcean Cloud (TOR1 Toronto)",
+          "category": "Canadian Sovereign & Multi-Cloud",
+          "canadian_focus_en": "Developer cloud API backing TOR1 Toronto data centre workloads.",
+          "canadian_focus_fr": "API infonuagique DigitalOcean desservant la région canadienne TOR1 (Toronto).",
+          "official_status_url": "https://docs.digitalocean.com/reference/api/",
+          "allowed_hosts": ["docs.digitalocean.com", "api.digitalocean.com"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://api.digitalocean.com/v2/account",
+          "probe_type": "api_auth_gateway",
+          "probe_docs_url": "https://docs.digitalocean.com/reference/api/api-reference/",
+          "probe_config": {
+            "url": "https://api.digitalocean.com/v2/account",
+            "method": "GET",
+            "expect_status": [401],
+            "expect_content_type": "json",
+            "expect_body_contains": "Unauthorized",
+            "expect_json_equals": { "id": "Unauthorized" },
+            "degraded_latency_ms": 2000
+          },
+          "asns": [{ "asn": 14061, "holder": "DigitalOcean, LLC", "role": "origin" }],
+          "notes_en": "Direct DigitalOcean v2 API gateway liveness probe (structured 401 JSON per E10).",
+          "notes_fr": "Sonde directe de passerelle API v2 DigitalOcean (JSON 401 structuré selon E10)."
+        },
+        {
+          "slug": "ibm-cloud-ca",
+          "display_name": "IBM Cloud IAM (ca-tor Toronto)",
+          "category": "Canadian Sovereign & Multi-Cloud",
+          "canadian_focus_en": "IBM Cloud identity gateway supporting Toronto multi-zone region (ca-tor).",
+          "canadian_focus_fr": "Passerelle d'identité IBM Cloud pour la région multizone de Toronto (ca-tor).",
+          "official_status_url": "https://cloud.ibm.com/docs/account",
+          "allowed_hosts": ["cloud.ibm.com", "iam.cloud.ibm.com"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://iam.cloud.ibm.com/identity/.well-known/openid-configuration",
+          "probe_type": "oidc_discovery",
+          "probe_docs_url": "https://cloud.ibm.com/docs/account?topic=account-iamoverview",
+          "probe_config": {
+            "url": "https://iam.cloud.ibm.com/identity/.well-known/openid-configuration",
+            "method": "GET",
+            "expect_status": [200],
+            "expect_content_type": "json",
+            "expect_body_contains": "iam.cloud.ibm.com",
+            "expect_json_keys": ["issuer", "authorization_endpoint", "token_endpoint", "jwks_uri"],
+            "degraded_latency_ms": 2500
+          },
+          "asns": [{ "asn": 36351, "holder": "SoftLayer Technologies Inc.", "role": "origin" }],
+          "notes_en": "Direct IBM Cloud IAM OIDC discovery endpoint (~2 KB).",
+          "notes_fr": "Point de découverte OIDC direct d'IBM Cloud IAM (~2 Ko)."
+        },
+        {
+          "slug": "vercel",
+          "display_name": "Vercel Edge & API",
+          "category": "SaaS & AI Platform APIs",
+          "canadian_focus_en": "Frontend deployment and edge platform API used by Canadian SaaS teams.",
+          "canadian_focus_fr": "API de déploiement frontal et périphérique Vercel utilisée par les équipes SaaS canadiennes.",
+          "official_status_url": "https://vercel.com/docs/rest-api",
+          "allowed_hosts": ["vercel.com", "api.vercel.com"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://api.vercel.com/v2/user",
+          "probe_type": "api_auth_gateway",
+          "probe_docs_url": "https://vercel.com/docs/rest-api",
+          "probe_config": {
+            "url": "https://api.vercel.com/v2/user",
+            "method": "GET",
+            "expect_status": [403],
+            "expect_content_type": "json",
+            "expect_body_contains": "forbidden",
+            "expect_json_equals": { "error.code": "forbidden" },
+            "degraded_latency_ms": 2000
+          },
+          "asns": [{ "asn": 16509, "holder": "Amazon.com, Inc.", "role": "edge" }],
+          "notes_en": "Direct Vercel REST API gateway liveness probe (structured 403 JSON per E10).",
+          "notes_fr": "Sonde directe de passerelle REST Vercel (JSON 403 structuré selon E10)."
+        },
+        {
+          "slug": "openai-api",
+          "display_name": "OpenAI API",
+          "category": "SaaS & AI Platform APIs",
+          "canadian_focus_en": "Production LLM inference API gateway used across Canadian SaaS applications.",
+          "canadian_focus_fr": "Passerelle API d'inférence IA OpenAI utilisée dans les applications SaaS canadiennes.",
+          "official_status_url": "https://platform.openai.com/docs/api-reference",
+          "allowed_hosts": ["platform.openai.com", "api.openai.com"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://api.openai.com/v1/models",
+          "probe_type": "api_auth_gateway",
+          "probe_docs_url": "https://platform.openai.com/docs/api-reference",
+          "probe_config": {
+            "url": "https://api.openai.com/v1/models",
+            "method": "GET",
+            "expect_status": [401],
+            "expect_content_type": "json",
+            "expect_body_contains": "invalid_request_error",
+            "expect_json_equals": { "error.type": "invalid_request_error" },
+            "degraded_latency_ms": 2500
+          },
+          "asns": [{ "asn": 13335, "holder": "Cloudflare, Inc.", "role": "edge" }],
+          "notes_en": "Direct OpenAI v1/models API gateway liveness probe (structured 401 JSON per E10).",
+          "notes_fr": "Sonde directe API OpenAI v1/models (JSON 401 structuré selon E10)."
+        },
+        {
+          "slug": "anthropic-api",
+          "display_name": "Anthropic Claude API",
+          "category": "SaaS & AI Platform APIs",
+          "canadian_focus_en": "Production Claude inference API gateway used across Canadian SaaS products.",
+          "canadian_focus_fr": "Passerelle API d'inférence Claude d'Anthropic utilisée dans les produits SaaS canadiens.",
+          "official_status_url": "https://docs.anthropic.com/en/api/overview",
+          "allowed_hosts": ["docs.anthropic.com", "api.anthropic.com"],
+          "adapter": "platform_probe",
+          "probe_endpoint": "https://api.anthropic.com/v1/models",
+          "probe_type": "api_auth_gateway",
+          "probe_docs_url": "https://docs.anthropic.com/en/api/overview",
+          "probe_config": {
+            "url": "https://api.anthropic.com/v1/models",
+            "method": "GET",
+            "expect_status": [401],
+            "expect_content_type": "json",
+            "expect_body_contains": "authentication_error",
+            "expect_json_equals": { "error.type": "authentication_error" },
+            "degraded_latency_ms": 2500
+          },
+          "asns": [{ "asn": 13335, "holder": "Cloudflare, Inc.", "role": "edge" }],
+          "notes_en": "Direct Anthropic v1/models API gateway liveness probe (structured 401 JSON per E10).",
+          "notes_fr": "Sonde directe API Anthropic v1/models (JSON 401 structuré selon E10)."
+        }
+      ]
+    }
+  ]
+}

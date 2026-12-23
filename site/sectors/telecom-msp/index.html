@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>EyeEh — Telecom, MSP &amp; IT Infrastructure Sector Edition</title>
+  <meta name="description" content="Telecom, MSP &amp; IT Infrastructure: Backbone BGP, .ca DNSSEC, multi-tenant cloud networking, and Zero Trust identity. Weighted readiness score, 13-region Canadian telemetry, and regulatory context.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="canonical" href="https://eyeeh.ca/sectors/telecom-msp/">
+  <meta property="og:site_name" content="EyeEh">
+  <meta property="og:title" content="EyeEh — Telecom, MSP &amp; IT Infrastructure Sector Edition">
+  <meta property="og:description" content="Telecom, MSP &amp; IT Infrastructure: Backbone BGP, .ca DNSSEC, multi-tenant cloud networking, and Zero Trust identity. Weighted readiness score, 13-region Canadian telemetry, and regulatory context.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://eyeeh.ca/sectors/telecom-msp/">
+  <meta property="og:locale" content="en_CA">
+  <meta property="og:locale:alternate" content="fr_CA">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="EyeEh — Telecom, MSP &amp; IT Infrastructure Sector Edition">
+  <meta name="twitter:description" content="Telecom, MSP &amp; IT Infrastructure: Backbone BGP, .ca DNSSEC, multi-tenant cloud networking, and Zero Trust identity. Weighted readiness score, 13-region Canadian telemetry, and regulatory context.">
+  <link rel="alternate" type="application/atom+xml" title="EyeEh Incident Atom Feed" href="https://data.eyeeh.ca/feed.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Service Status RSS 2.0" href="https://data.eyeeh.ca/rss.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Network &amp; BGP Health RSS 2.0" href="https://data.eyeeh.ca/network.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Breaches &amp; Advisories RSS 2.0" href="https://data.eyeeh.ca/breaches.xml">
+  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=13">
+  <link rel="stylesheet" href="/assets/css/editions.css?v=1">
+  <script src="/assets/js/sector.js?v=1" defer></script>
+</head>
+<body>
+  <a id="skip-link" href="#main-content" class="skip-link visually-hidden" data-i18n="skip_to_main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <a class="brand-link" href="/">
+          <svg class="brand-mark" width="44" height="28" viewBox="0 0 44 28" aria-hidden="true" focusable="false">
+            <path class="brand-eye-sclera" d="M2 14C8.2 2.6 35.8 2.6 42 14C35.8 25.4 8.2 25.4 2 14Z"/>
+            <circle class="brand-eye-iris" cx="22" cy="14" r="6.9"/>
+            <g transform="translate(22 13.9) scale(0.96)">
+              <path class="brand-eye-leaf" d="M0-5.1L1.1-3.1L2.3-3.6L1.8-1.1L3.4-2.1L3.7-1.1L5.3-0.8L4.7 0.3L5.2 0.9L2.6 2.1L2.9 2.9L0.4 2.5L0.5 5.1H-0.5L-0.4 2.5L-2.9 2.9L-2.6 2.1L-5.2 0.9L-4.7 0.3L-5.3-0.8L-3.7-1.1L-3.4-2.1L-1.8-1.1L-2.3-3.6L-1.1-3.1Z"/>
+            </g>
+            <circle class="brand-eye-glint" cx="25.8" cy="10.2" r="1.05"/>
+          </svg>
+          <span class="brand-wordmark">Eye<span class="brand-wordmark-eh">Eh</span></span>
+        </a>
+        <p id="site-tagline" class="tagline" data-i18n="tagline">Canadian Sector Editions</p>
+      </div>
+
+      <nav id="primary-nav" class="site-nav" aria-label="Primary" data-i18n-aria="nav_primary">
+        <button type="button" id="nav-menu-btn" class="nav-menu-btn" popovertarget="nav-menu" aria-controls="nav-menu">
+          <span id="nav-menu-label" data-i18n="nav_menu">Menu</span>
+        </button>
+        <ul id="nav-menu" class="nav-list" popover="auto">
+          <li><a id="nav-status" href="/" class="nav-link" data-i18n="nav_status">Status</a></li>
+          <li><a id="nav-sectors" href="/sectors/" class="nav-link" data-i18n="nav_sectors" aria-current="true">Sectors</a></li>
+          <li><a id="nav-network" href="/network/" class="nav-link" data-i18n="nav_network">Network (CA)</a></li>
+          <li><a id="nav-breaches" href="/breaches/" class="nav-link" data-i18n="nav_breaches">Breaches</a></li>
+          <li><a id="nav-builder" href="/builder/" class="nav-link" data-i18n="nav_builder">Custom Builder</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <div id="lang-switch" class="segmented lang-switch" role="group" aria-label="Language" data-i18n-aria="lang_group">
+          <button type="button" class="lang-btn" data-lang-choice="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang-choice="fr" aria-pressed="false">FR</button>
+        </div>
+        <div id="theme-switch" class="theme-switch segmented" role="group" aria-label="Color theme" data-i18n-aria="theme_group">
+          <button type="button" class="theme-btn" data-theme-choice="system" aria-pressed="true" data-i18n="theme_system">System</button>
+          <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false" data-i18n="theme_light">Light</button>
+          <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false" data-i18n="theme_dark">Dark</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav id="edition-bar" class="edition-bar" aria-label="Sector editions" data-i18n-aria="edition_bar_label">
+    <div class="container edition-bar-inner">
+      <ul class="edition-bar-list" role="list">
+          <li><a class="edition-chip" href="/" data-i18n="edition_all_canada">All Canada</a></li>
+          <li><a class="edition-chip" href="/sectors/financial-services/" data-sector="financial-services"><span class="edition-chip-code" aria-hidden="true">FS</span><span class="edition-chip-name">Financial Services &amp; Banking</span><span class="edition-chip-state" data-band="unknown"><span aria-hidden="true">?</span><span class="visually-hidden">: status pending</span></span></a></li>
+          <li><a class="edition-chip" href="/sectors/healthcare/" data-sector="healthcare"><span class="edition-chip-code" aria-hidden="true">HC</span><span class="edition-chip-name">Healthcare &amp; Life Sciences</span><span class="edition-chip-state" data-band="unknown"><span aria-hidden="true">?</span><span class="visually-hidden">: status pending</span></span></a></li>
+          <li><a class="edition-chip" href="/sectors/retail-hospitality/" data-sector="retail-hospitality"><span class="edition-chip-code" aria-hidden="true">RH</span><span class="edition-chip-name">Retail, Hospitality &amp; POS</span><span class="edition-chip-state" data-band="unknown"><span aria-hidden="true">?</span><span class="visually-hidden">: status pending</span></span></a></li>
+          <li><a class="edition-chip" href="/sectors/public-sector/" data-sector="public-sector"><span class="edition-chip-code" aria-hidden="true">PS</span><span class="edition-chip-name">Public Sector &amp; GovTech</span><span class="edition-chip-state" data-band="unknown"><span aria-hidden="true">?</span><span class="visually-hidden">: status pending</span></span></a></li>
+          <li><a class="edition-chip" href="/sectors/logistics-supply-chain/" data-sector="logistics-supply-chain"><span class="edition-chip-code" aria-hidden="true">LS</span><span class="edition-chip-name">Logistics, Aviation &amp; Supply Chain</span><span class="edition-chip-state" data-band="unknown"><span aria-hidden="true">?</span><span class="visually-hidden">: status pending</span></span></a></li>
+          <li><a class="edition-chip" href="/sectors/professional-services/" data-sector="professional-services"><span class="edition-chip-code" aria-hidden="true">PR</span><span class="edition-chip-name">Legal, Accounting &amp; Professional Services</span><span class="edition-chip-state" data-band="unknown"><span aria-hidden="true">?</span><span class="visually-hidden">: status pending</span></span></a></li>
+          <li><a class="edition-chip" href="/sectors/telecom-msp/" data-sector="telecom-msp" aria-current="page"><span class="edition-chip-code" aria-hidden="true">TM</span><span class="edition-chip-name">Telecom, MSP &amp; IT Infrastructure</span><span class="edition-chip-state" data-band="unknown"><span aria-hidden="true">?</span><span class="visually-hidden">: status pending</span></span></a></li>
+          <li><a class="edition-chip" href="/sectors/education-research/" data-sector="education-research"><span class="edition-chip-code" aria-hidden="true">ER</span><span class="edition-chip-name">Education &amp; Research</span><span class="edition-chip-state" data-band="unknown"><span aria-hidden="true">?</span><span class="visually-hidden">: status pending</span></span></a></li>
+          <li><a class="edition-chip" href="/sectors/energy-utilities/" data-sector="energy-utilities"><span class="edition-chip-code" aria-hidden="true">EU</span><span class="edition-chip-name">Energy, Resources &amp; Utilities</span><span class="edition-chip-state" data-band="unknown"><span aria-hidden="true">?</span><span class="visually-hidden">: status pending</span></span></a></li>
+          <li><a class="edition-chip" href="/sectors/saas-digital-commerce/" data-sector="saas-digital-commerce"><span class="edition-chip-code" aria-hidden="true">SD</span><span class="edition-chip-name">SaaS, Cloud &amp; Digital Commerce</span><span class="edition-chip-state" data-band="unknown"><span aria-hidden="true">?</span><span class="visually-hidden">: status pending</span></span></a></li>
+          <li><a class="edition-chip edition-chip--custom" href="/builder/" data-i18n="edition_custom_cta">+ Custom</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main id="main-content" class="container main-content" tabindex="-1" data-sector-slug="telecom-msp">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/" data-i18n="bc_home">EyeEh</a></li>
+        <li><a href="/sectors/" data-i18n="bc_sectors">Sectors</a></li>
+        <li><a id="bc-sector" href="/sectors/telecom-msp/" aria-current="page">Telecom, MSP &amp; IT Infrastructure</a></li>
+      </ol>
+    </nav>
+
+    <section id="custom-empty-state" class="card ed-empty-state" hidden></section>
+
+    <div id="edition-content">
+      <section class="sector-hero" aria-labelledby="page-title">
+        <div class="sector-hero-copy">
+          <div class="sector-hero-title-row">
+            <span id="sector-code" class="sector-code" aria-hidden="true">TM</span>
+            <h1 id="page-title" class="page-heading">Telecom, MSP &amp; IT Infrastructure</h1>
+          </div>
+          <p id="sector-tagline" class="sector-tagline">Backbone BGP, .ca DNSSEC, multi-tenant cloud networking, and Zero Trust identity.</p>
+          <ul id="sector-regimes" class="regime-chips" role="list" aria-label="Regulatory context" data-i18n-aria="callout_regimes_heading"></ul>
+        </div>
+
+        <section id="readiness-card" class="readiness-card" aria-labelledby="readiness-heading" data-band="unknown">
+          <div class="readiness-head">
+            <h2 id="readiness-heading" class="readiness-title" data-i18n="readiness_heading">Sector Readiness</h2>
+            <button id="readiness-why-btn" type="button" class="btn-link" popovertarget="readiness-why" data-i18n="readiness_why_btn">How is this calculated?</button>
+          </div>
+          <div id="readiness-why" class="ed-popover" popover="auto"></div>
+          <p class="readiness-score">
+            <span id="readiness-value" class="readiness-value">&mdash;</span>
+            <span class="readiness-unit">/100</span>
+            <span id="readiness-band" class="readiness-band" data-band="unknown"></span>
+          </p>
+          <meter id="readiness-meter" class="readiness-meter" min="0" max="100" low="70" high="90" optimum="100" value="0" aria-labelledby="readiness-heading"></meter>
+          <p id="readiness-meta" class="readiness-meta"></p>
+          <div class="readiness-actions">
+            <a id="sector-wallboard-link" class="btn btn-small btn-secondary" href="/#wb" data-i18n="btn_wallboard">Wallboard</a>
+            <a id="sector-kiosk-link" class="btn btn-small btn-secondary" href="/#wb" data-i18n="btn_kiosk">Kiosk</a>
+            <button id="sector-embed-btn" type="button" class="btn btn-small btn-primary" data-i18n="btn_embed">Embed &amp; Export</button>
+            <a id="sector-builder-link" class="btn btn-small btn-secondary" href="/builder/?sector=telecom-msp" data-i18n="btn_customize">Customize in Builder</a>
+          </div>
+        </section>
+      </section>
+
+      <div id="sector-banners">
+        <div id="stale-banner" class="banner banner-stale" role="status" hidden>
+          <p id="stale-banner-text" class="banner-title" data-i18n="stale_banner">Live status snapshot is unavailable or older than 15 minutes. Verify directly with official vendor status portals.</p>
+        </div>
+        <div id="coverage-banner" class="banner banner-advisory" role="status" hidden>
+          <p id="coverage-banner-text" class="banner-title"></p>
+        </div>
+        <div id="critical-banner" class="banner banner-global" data-tone="major_outage" role="status" hidden>
+          <p id="critical-banner-text" class="banner-title"></p>
+        </div>
+        <div id="custom-ignored-banner" class="banner banner-advisory" role="status" hidden>
+          <p id="custom-ignored-banner-text" class="banner-title"></p>
+        </div>
+      </div>
+
+      <aside id="sector-callout" class="ed-callout" aria-labelledby="callout-heading"></aside>
+
+      <section class="kpi-section" aria-labelledby="sector-kpi-heading">
+        <h2 id="sector-kpi-heading" class="visually-hidden" data-i18n="kpi_heading">Sector Status Summary</h2>
+        <div id="sector-kpis" class="kpi-strip" role="group" aria-label="Sector Status Summary" data-i18n-aria="kpi_heading"></div>
+      </section>
+
+      <section id="tier-section" class="tier-section" aria-labelledby="tier-heading">
+        <h2 id="tier-heading" data-i18n="tier_heading">Services by Criticality Tier</h2>
+        <div id="tier-groups"></div>
+      </section>
+
+      <section id="region-section" class="region-section" aria-labelledby="region-heading">
+        <div class="section-heading-row">
+          <h2 id="region-heading" data-i18n="region_heading">Canadian Provinces &amp; Territories (10 + 3)</h2>
+          <div class="region-controls">
+            <div class="segmented" role="group" aria-label="Regional scope">
+              <button type="button" class="view-btn" data-region-scope="sector" aria-pressed="true" data-i18n="region_scope_sector">Sector view</button>
+              <button type="button" class="view-btn" data-region-scope="all" aria-pressed="false" data-i18n="region_scope_all">All monitored</button>
+            </div>
+            <div class="segmented" role="group" aria-label="Regional view">
+              <button type="button" class="view-btn" data-region-view="matrix" aria-pressed="true" data-i18n="region_view_matrix">Matrix</button>
+              <button type="button" class="view-btn" data-region-view="table" aria-pressed="false" data-i18n="region_view_table">Table</button>
+            </div>
+            <button type="button" id="region-sort-btn" class="btn btn-small btn-secondary" aria-pressed="false" data-i18n="region_sort_worst">Worst first</button>
+          </div>
+        </div>
+        <p id="region-note" class="section-note" data-i18n="region_note">Health is derived only from monitored Canadian networks, exchanges, and cloud regions mapped to each province or territory. "No data" means not measured &mdash; never a green light.</p>
+        <div id="region-matrix-wrap" class="region-matrix-wrap">
+          <ul id="region-matrix" class="region-matrix" role="list"></ul>
+        </div>
+        <div id="region-table-wrap" class="region-table-wrap" tabindex="0" role="region" aria-labelledby="region-heading" hidden></div>
+        <section id="region-detail" class="region-detail" aria-labelledby="region-detail-title" aria-live="polite" tabindex="-1" hidden></section>
+      </section>
+
+      <div class="two-col">
+        <section id="sector-incidents-section" class="ed-feed-panel" aria-labelledby="sector-incidents-heading">
+          <h2 id="sector-incidents-heading" data-i18n="incidents_heading">Sector-Filtered Incidents &amp; Advisories</h2>
+          <div id="sector-incidents-list"></div>
+        </section>
+
+        <section id="sector-breaches-section" class="ed-feed-panel" aria-labelledby="sector-breaches-heading">
+          <h2 id="sector-breaches-heading" data-i18n="breaches_heading">Sector-Relevant Canadian Breaches &amp; Alerts</h2>
+          <div id="sector-breaches-list"></div>
+        </section>
+      </div>
+
+      <section id="private-endpoints-section" class="private-endpoints-section" aria-labelledby="private-endpoints-heading" hidden>
+        <h2 id="private-endpoints-heading" data-i18n="private_heading">Your Private Endpoints (Local Only)</h2>
+        <p class="section-note" data-i18n="private_note">Stored only in this browser. EyeEh never probes custom endpoints and never includes them in shareable URLs (E6/E10).</p>
+        <ul id="private-endpoints-list" class="private-endpoints-list" role="list"></ul>
+      </section>
+    </div>
+
+    <noscript>
+      <div class="card noscript-card">
+        <h2>Telecom, MSP &amp; IT Infrastructure / <span lang="fr">Télécoms, MSP et infrastructure TI</span></h2>
+        <p>Backbone BGP, .ca DNSSEC, multi-tenant cloud networking, and Zero Trust identity. Read live public telemetry directly from <code>data.eyeeh.ca</code>:</p>
+        <p lang="fr">Routage BGP, DNSSEC .ca, réseaux infonuagiques multilocataires et identité Zero Trust. Consultez la télémétrie publique en direct depuis <code>data.eyeeh.ca</code> :</p>
+          <ul>
+            <li><strong>Critical / Critique:</strong> <a href="https://www.rogers.com/support/outage" rel="noopener noreferrer">Rogers</a></li>
+            <li><strong>Critical / Critique:</strong> <a href="https://support.bell.ca/outage-check" rel="noopener noreferrer">Bell Canada</a></li>
+            <li><strong>Critical / Critique:</strong> <a href="https://www.telus.com/en/support/article/telus-service-status" rel="noopener noreferrer">Telus</a></li>
+            <li><strong>Critical / Critique:</strong> <a href="https://www.cloudflarestatus.com/" rel="noopener noreferrer">Cloudflare</a></li>
+            <li><strong>Critical / Critique:</strong> <a href="https://health.aws.amazon.com/health/status" rel="noopener noreferrer">Amazon Web Services (AWS)</a></li>
+            <li><strong>Critical / Critique:</strong> <a href="https://status.okta.com/" rel="noopener noreferrer">Okta</a></li>
+            <li><strong>Critical / Critique:</strong> <a href="https://status.duo.com/" rel="noopener noreferrer">Cisco Duo</a></li>
+            <li><strong>Critical / Critique:</strong> <a href="https://status.ui.com/" rel="noopener noreferrer">Ubiquiti (UniFi Cloud)</a></li>
+            <li><strong>Critical / Critique:</strong> <a href="https://status.meraki.net/" rel="noopener noreferrer">Cisco Meraki</a></li>
+            <li><strong>High / Élevé:</strong> <a href="https://status.cloud.microsoft/" rel="noopener noreferrer">Microsoft 365</a></li>
+            <li><strong>High / Élevé:</strong> <a href="https://azure.status.microsoft/en-us/status" rel="noopener noreferrer">Microsoft Azure</a></li>
+            <li><strong>High / Élevé:</strong> <a href="https://www.githubstatus.com/" rel="noopener noreferrer">GitHub</a></li>
+            <li><strong>High / Élevé:</strong> <a href="https://slack-status.com/" rel="noopener noreferrer">Slack</a></li>
+            <li><strong>High / Élevé:</strong> <a href="https://status.atlassian.com/" rel="noopener noreferrer">Atlassian</a></li>
+            <li><strong>High / Élevé:</strong> <a href="https://status.1password.com/" rel="noopener noreferrer">1Password</a></li>
+            <li><strong>High / Élevé:</strong> <a href="https://www.synology.com/en-ca/support/synology_service" rel="noopener noreferrer">Synology</a></li>
+            <li><strong>Supporting / Soutien:</strong> <a href="https://www.google.com/appsstatus/dashboard/" rel="noopener noreferrer">Google Workspace</a></li>
+            <li><strong>Supporting / Soutien:</strong> <a href="https://status.cloud.google.com/" rel="noopener noreferrer">Google Cloud</a></li>
+            <li><strong>Supporting / Soutien:</strong> <a href="https://www.zoomstatus.com/" rel="noopener noreferrer">Zoom</a></li>
+            <li><strong>Supporting / Soutien:</strong> <a href="https://status.ring.com/" rel="noopener noreferrer">Ring</a></li>
+            <li><strong>Supporting / Soutien:</strong> <a href="https://status.developer.intuit.com/" rel="noopener noreferrer">Intuit QuickBooks (Canada)</a></li>
+            <li><strong>Supporting / Soutien:</strong> <a href="https://status.xero.com/" rel="noopener noreferrer">Xero</a></li>
+            <li><strong>Supporting / Soutien:</strong> <a href="https://trust.wagepoint.com/" rel="noopener noreferrer">Wagepoint</a></li>
+            <li><strong>Supporting / Soutien:</strong> <a href="https://www.dayforce.com/" rel="noopener noreferrer">Dayforce</a></li>
+            <li><strong>Supporting / Soutien:</strong> <a href="https://www.canada.ca/en/revenue-agency/services/e-services/cra-login-services.html" rel="noopener noreferrer">CRA My Business Account</a></li>
+          </ul>
+        <ul>
+            <li><a href="https://data.eyeeh.ca/v1/status.json">Status JSON (/v1/status.json)</a></li>
+            <li><a href="https://data.eyeeh.ca/v1/incidents.json">Incidents JSON (/v1/incidents.json)</a></li>
+            <li><a href="https://data.eyeeh.ca/v1/network-ca.json">Canadian Network &amp; BGP Health JSON (/v1/network-ca.json)</a></li>
+            <li><a href="https://data.eyeeh.ca/v1/breaches.json">Canadian Breaches JSON (/v1/breaches.json)</a></li>
+            <li><a href="https://data.eyeeh.ca/rss.xml">Service Status RSS 2.0 (/rss.xml)</a></li>
+            <li><a href="https://data.eyeeh.ca/feed.xml">Atom Feed (/feed.xml)</a></li>
+            <li><a href="https://data.eyeeh.ca/network.xml">Network Health RSS 2.0 (/network.xml)</a></li>
+            <li><a href="https://data.eyeeh.ca/breaches.xml">Breaches RSS 2.0 (/breaches.xml)</a></li>
+        </ul>
+      </div>
+    </noscript>
+
+    <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+    <dialog id="sector-embed-dialog" closedby="any" aria-labelledby="sector-embed-title">
+      <div class="dialog-header">
+        <h2 id="sector-embed-title" class="dialog-title" data-i18n="embed_dialog_title">Embed &amp; Export Sector Edition</h2>
+        <form method="dialog">
+          <button type="submit" value="close" class="btn btn-secondary" autofocus data-i18n="btn_close">Close</button>
+        </form>
+      </div>
+      <div id="sector-embed-body" class="dialog-body"></div>
+    </dialog>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-meta">
+        <p><strong data-i18n="footer_last_update">Last updated:</strong> <time id="last-updated">&mdash;</time></p>
+        <div class="footer-poll-row">
+          <p id="poll-status" class="footer-note" data-i18n="footer_poll_active">Auto-refresh every 2m (pauses when tab is hidden).</p>
+          <button type="button" id="pause-poll-btn" class="btn btn-small btn-secondary" aria-pressed="false" data-i18n="btn_pause_poll">Pause auto-refresh</button>
+        </div>
+      </div>
+      <div class="footer-disclosures">
+        <p id="footer-non-affiliation">
+          <strong>Non-affiliation:</strong> EyeEh is an independent status aggregator operated by TitanHold and is not affiliated with, endorsed by, or sponsored by any monitored vendor or regulator. Trademarks belong to their respective owners.
+        </p>
+        <p id="footer-sector-note" data-i18n="callout_disclaimer">
+          Informational context only &mdash; not legal advice. EyeEh does not assess your organization's compliance and is not affiliated with any monitored vendor or regulator.
+        </p>
+        <p id="footer-privacy">
+          <strong>Privacy:</strong> This dashboard uses cookieless Cloudflare Web Analytics. No tracking cookies or personal data are collected.
+        </p>
+        <p class="footer-links">
+          <a href="/" data-i18n="nav_status">Status</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/sectors/" data-i18n="nav_sectors">Sectors</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/network/" data-i18n="nav_network">Network (CA)</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/breaches/" data-i18n="nav_breaches">Breaches</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/builder/" data-i18n="nav_builder">Custom Builder</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="mailto:security@titanhold.ca">security@titanhold.ca</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>+1 (437) 332-1211 (<a href="https://t.me/TitanHoldCA" rel="noopener noreferrer">Telegram TitanHoldCA</a> / Signal)</span>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh" rel="noopener noreferrer">GitHub Repository</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh/blob/main/SECURITY.md" rel="noopener noreferrer">Security Policy</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>MIT License &copy; 2026 Andrew Paolucci</span>
+        </p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

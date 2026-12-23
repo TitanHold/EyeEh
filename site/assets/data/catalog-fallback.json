@@ -55,7 +55,23 @@
         ],
         "bgp_monitor_ready": true
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": [
+        "azure:canadacentral",
+        "azure:canadaeast"
+      ]
     },
     {
       "slug": "microsoft-azure",
@@ -99,6 +115,22 @@
         "Canada Central",
         "Canada East",
         "Americas"
+      ],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": [
+        "azure:canadacentral",
+        "azure:canadaeast"
       ]
     },
     {
@@ -139,7 +171,20 @@
         ],
         "bgp_monitor_ready": true
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "healthcare",
+        "retail-hospitality",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": [
+        "gcp:northamerica-northeast1",
+        "gcp:northamerica-northeast2"
+      ]
     },
     {
       "slug": "google-cloud",
@@ -183,6 +228,21 @@
       "region_filters": [
         "northamerica-northeast1",
         "northamerica-northeast2"
+      ],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": [
+        "gcp:northamerica-northeast1",
+        "gcp:northamerica-northeast2"
       ]
     },
     {
@@ -228,6 +288,22 @@
       "region_filters": [
         "ca-central-1",
         "ca-west-1"
+      ],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": [
+        "aws:ca-central-1",
+        "aws:ca-west-1"
       ]
     },
     {
@@ -275,8 +351,22 @@
         "YYC",
         "YOW",
         "YWG",
-        "YHZ"
-      ]
+        "YHZ",
+        "YXE"
+      ],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "github",
@@ -319,7 +409,15 @@
         ],
         "bgp_monitor_ready": true
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "financial-services",
+        "public-sector",
+        "telecom-msp",
+        "education-research",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "slack",
@@ -359,7 +457,16 @@
         ],
         "bgp_monitor_ready": false
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "financial-services",
+        "retail-hospitality",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "zoom",
@@ -405,7 +512,17 @@
         ],
         "bgp_monitor_ready": true
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "public-sector",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "atlassian",
@@ -445,7 +562,15 @@
         ],
         "bgp_monitor_ready": true
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "financial-services",
+        "public-sector",
+        "telecom-msp",
+        "education-research",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "1password",
@@ -488,6 +613,21 @@
       "region_filters": [
         "1password.ca",
         "Canada"
+      ],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": [
+        "aws:ca-central-1"
       ]
     },
     {
@@ -533,7 +673,20 @@
         ],
         "bgp_monitor_ready": true
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "cisco-duo",
@@ -573,7 +726,20 @@
         ],
         "bgp_monitor_ready": false
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "ubiquiti",
@@ -613,7 +779,17 @@
         ],
         "bgp_monitor_ready": false
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "healthcare",
+        "retail-hospitality",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "synology",
@@ -653,7 +829,17 @@
         ],
         "bgp_monitor_ready": false
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "healthcare",
+        "retail-hospitality",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "ring",
@@ -693,7 +879,14 @@
         ],
         "bgp_monitor_ready": false
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "retail-hospitality",
+        "logistics-supply-chain",
+        "telecom-msp",
+        "energy-utilities"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "cisco-meraki",
@@ -733,7 +926,19 @@
         ],
         "bgp_monitor_ready": true
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "clover",
@@ -773,7 +978,13 @@
         ],
         "bgp_monitor_ready": false
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "shopify",
@@ -817,7 +1028,15 @@
         ],
         "bgp_monitor_ready": true
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "financial-services",
+        "retail-hospitality",
+        "logistics-supply-chain",
+        "professional-services",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "square",
@@ -864,7 +1083,14 @@
       },
       "region_filters": [
         "Canada"
-      ]
+      ],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "professional-services"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "stripe",
@@ -904,7 +1130,17 @@
         ],
         "bgp_monitor_ready": true
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "logistics-supply-chain",
+        "professional-services",
+        "education-research",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "moneris",
@@ -944,7 +1180,17 @@
         ],
         "bgp_monitor_ready": true
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "education-research"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "interac",
@@ -984,7 +1230,19 @@
         ],
         "bgp_monitor_ready": false
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "intuit-quickbooks",
@@ -1024,7 +1282,18 @@
         ],
         "bgp_monitor_ready": false
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "xero",
@@ -1064,7 +1333,14 @@
         ],
         "bgp_monitor_ready": false
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "retail-hospitality",
+        "professional-services",
+        "telecom-msp",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "wagepoint",
@@ -1102,7 +1378,16 @@
         ],
         "bgp_monitor_ready": false
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "healthcare",
+        "retail-hospitality",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "dayforce",
@@ -1142,7 +1427,20 @@
         ],
         "bgp_monitor_ready": true
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "rogers",
@@ -1201,7 +1499,20 @@
         ],
         "bgp_monitor_ready": true
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "bell",
@@ -1248,7 +1559,20 @@
         ],
         "bgp_monitor_ready": true
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "telus",
@@ -1293,7 +1617,20 @@
         ],
         "bgp_monitor_ready": true
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "canada-post",
@@ -1333,7 +1670,18 @@
         ],
         "bgp_monitor_ready": false
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "education-research",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "purolator",
@@ -1373,7 +1721,17 @@
         ],
         "bgp_monitor_ready": false
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "logistics-supply-chain",
+        "professional-services",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     },
     {
       "slug": "cra",
@@ -1413,7 +1771,20 @@
         ],
         "bgp_monitor_ready": true
       },
-      "region_filters": []
+      "region_filters": [],
+      "sector_tags": [
+        "financial-services",
+        "healthcare",
+        "retail-hospitality",
+        "public-sector",
+        "logistics-supply-chain",
+        "professional-services",
+        "telecom-msp",
+        "education-research",
+        "energy-utilities",
+        "saas-digital-commerce"
+      ],
+      "ca_cloud_regions": []
     }
   ]
 }

@@ -21,16 +21,20 @@ import { pollPlatformProbe } from "../../src/adapters/platform-probe.ts";
 import { pollVendorAdvisory } from "../../src/adapters/vendor-advisories.ts";
 import { fetchRadarCaSummary } from "../../src/adapters/radar-ca.ts";
 import { sanitizeAiOutageAnalysis } from "../../src/ai-analyzer.ts";
+import { createSubrequestBudget } from "../../src/accuracy/correlation.ts";
 import { buildBreachesJson } from "../../src/artifacts/json.ts";
 import { buildBreachesRssXml } from "../../src/artifacts/rss.ts";
-import { SERVICES_BY_SLUG } from "../../src/catalog.ts";
+import { CATALOG, SERVICES_BY_SLUG, validateCatalog } from "../../src/catalog.ts";
 import {
   loadEnrichedRansomLookIds,
   loadRecentIncidents,
   persistShardResults,
   persistVendorAdvisories,
   pruneRetentionTick,
+  refreshDailyRollups,
+  toUtcDay,
   upsertBreaches,
+  upsertNetworkIspStates,
 } from "../../src/d1-ledger.ts";
 import { runPollTick } from "../../src/index.ts";
 import { CANADIAN_NETWORKS } from "../../src/network-registry.ts";
@@ -64,6 +68,7 @@ class SqliteD1Adapter implements D1LikeDatabase {
       "0006_network_health.sql",
       "0007_audit_optimizations.sql",
       "0008_audit_indexes.sql",
+      "0009_accuracy_engine.sql",
     ]) {
       this.db.exec(readFileSync(join(REPO_ROOT, "migrations", "d1", file), "utf8"));
     }
@@ -121,8 +126,12 @@ class SqliteD1Adapter implements D1LikeDatabase {
 
 class SpyR2 implements R2LikeBucket {
   readonly puts: string[] = [];
-  async put(key: string): Promise<unknown> {
+  readonly objects = new Map<string, string>();
+  async put(key: string, value: unknown): Promise<unknown> {
     this.puts.push(key);
+    if (typeof value === "string") {
+      this.objects.set(key, value);
+    }
     return { key };
   }
 }
@@ -439,7 +448,7 @@ describe("audit regression fixes (SQL, quota, BGP, breaches, AI, RSS)", () => {
     const cacheRow = d1.db.prepare("SELECT payload_json FROM poll_cache WHERE cache_key = 'hourly_prev_23h'").all() as Array<{ payload_json: string }>;
     assert.equal(cacheRow.length, 1);
     const parsedCache = JSON.parse(cacheRow[0].payload_json) as { v: number; tuples: unknown[] };
-    assert.equal(parsedCache.v, 2);
+    assert.equal(parsedCache.v, 3);
     assert.equal(parsedCache.tuples.length, 759);
   });
 
@@ -1014,5 +1023,304 @@ describe("remediation regression coverage (H1, M1-M3, L2, L3, 0008)", () => {
     assert.match(networkJs, /\blastFetchAttemptMs\b/);
     assert.match(networkJs, /\bbuildRadarLinksRow\b/);
     assert.match(networkJs, /ageSinceFetch >= BASE_POLL_MS/);
+  });
+
+  it("Tier B: buffers current-hour checks on service_state, flushes once on hour rollover, and UNION ALLs into daily_rollups", async () => {
+    const d1 = new SqliteD1Adapter();
+    const hour1 = Date.parse("2026-12-22T10:00:00.000Z");
+    const hour2 = Date.parse("2026-12-22T11:00:00.000Z");
+    const makeOk = (ts: number, latency: number, flap = false) => ({
+      slug: "github",
+      shard: 0 as const,
+      status: "operational" as const,
+      status_detail: "OK",
+      region_summary: {},
+      incidents: [],
+      etag: null,
+      last_modified: null,
+      content_sha256: null,
+      checked_at_ms: ts,
+      latency_ms: latency,
+      http_status: 200,
+      not_modified: false,
+      failed: false,
+      consecutive_failures: 0,
+      backoff_until_ms: 0,
+      flap,
+    });
+
+    const p1 = await persistShardResults(d1, new Map(), [makeOk(hour1 + 120_000, 100)], hour1 + 120_000);
+    const p2 = await persistShardResults(d1, p1.updatedStates, [makeOk(hour1 + 480_000, 200, true)], hour1 + 480_000);
+
+    // Same hour: zero hourly_rollups rows written yet (Tier B compaction).
+    const beforeRollover = d1.db.prepare("SELECT * FROM hourly_rollups WHERE slug = 'github'").all();
+    assert.equal(beforeRollover.length, 0);
+    assert.equal(p2.flushedHourlyRows.length, 0);
+    assert.equal(p2.updatedStates.get("github")?.hr_total, 2);
+    assert.equal(p2.updatedStates.get("github")?.hr_flaps, 1);
+
+    // Daily rollup UNION ALL includes buffered current-hour rows without flushing.
+    const day = toUtcDay(hour1);
+    await refreshDailyRollups(d1, day, hour1 + 480_000);
+    const dayBefore = d1.db
+      .prepare("SELECT checks_total, avg_latency_ms, max_latency_ms, checks_flap FROM daily_rollups WHERE slug = 'github' AND utc_day = ?1")
+      .get(day) as { checks_total: number; avg_latency_ms: number; max_latency_ms: number; checks_flap: number };
+    assert.equal(dayBefore.checks_total, 2);
+    assert.equal(dayBefore.avg_latency_ms, 150);
+    assert.equal(dayBefore.max_latency_ms, 200);
+    assert.equal(dayBefore.checks_flap, 1);
+
+    // Hour rollover flushes hour1 once into hourly_rollups and starts hour2 on service_state.
+    const p3 = await persistShardResults(d1, p2.updatedStates, [makeOk(hour2 + 120_000, 300)], hour2 + 120_000);
+    assert.equal(p3.flushedHourlyRows.length, 1);
+    const flushed = d1.db
+      .prepare("SELECT checks_total, avg_latency_ms, max_latency_ms, checks_flap FROM hourly_rollups WHERE slug = 'github' AND hour_bucket_ms = ?1")
+      .get(hour1) as { checks_total: number; avg_latency_ms: number; max_latency_ms: number; checks_flap: number };
+    assert.equal(flushed.checks_total, 2);
+    assert.equal(flushed.avg_latency_ms, 150);
+    assert.equal(flushed.max_latency_ms, 200);
+    assert.equal(flushed.checks_flap, 1);
+
+    // Daily rollup combines flushed hour1 + buffered hour2 with zero double-counting.
+    await refreshDailyRollups(d1, day, hour2 + 120_000);
+    const dayAfter = d1.db
+      .prepare("SELECT checks_total, avg_latency_ms, max_latency_ms, checks_flap FROM daily_rollups WHERE slug = 'github' AND utc_day = ?1")
+      .get(day) as { checks_total: number; avg_latency_ms: number; max_latency_ms: number; checks_flap: number };
+    assert.equal(dayAfter.checks_total, 3);
+    assert.equal(dayAfter.avg_latency_ms, 200);
+    assert.equal(dayAfter.max_latency_ms, 300);
+    assert.equal(dayAfter.checks_flap, 1);
+  });
+
+  it("R2: upsertNetworkIspStates dirty-guard skips unchanged IODA/Atlas ticks while preserving H1 last_ripestat_at_ms rotation", async () => {
+    const d1 = new SqliteD1Adapter();
+    const baseRow: NetworkIspStateRow = {
+      asn: 812,
+      slug: "rogers-core",
+      name: "Rogers Communications",
+      tier: "national",
+      region: "National",
+      announced: 1,
+      holder: "ROGERS-CABLE",
+      v4_prefixes_ris: 900,
+      v6_prefixes_ris: 40,
+      v4_ips: 8_000_000,
+      v6_48s: 65_536,
+      ris_peers_v4_seeing: 300,
+      ris_peers_v4_total: 310,
+      ris_peers_v6_seeing: 290,
+      ris_peers_v6_total: 300,
+      observed_neighbours: 12,
+      ioda_bgp_latest: 22920.2,
+      ioda_bgp_baseline: 22920.0,
+      ioda_ping_latest: 1500.1,
+      atlas_probes_connected: 45,
+      atlas_probes_disconnected: 2,
+      atlas_anchors: 3,
+      last_ripestat_at_ms: NOW_MS - 3_600_000,
+      last_ioda_at_ms: NOW_MS - 1_800_000,
+      last_atlas_at_ms: NOW_MS - 3_600_000,
+      status: "operational",
+      status_detail: "BGP routes announced and visible",
+      updated_at_ms: NOW_MS - 1_800_000,
+    };
+
+    const first = await upsertNetworkIspStates(d1, [baseRow]);
+    assert.equal(first.rowsWritten, 1);
+
+    // Same metrics + sub-1 IODA float noise + bumped last_ioda_at_ms -> 0 D1 writes!
+    const noisyNoop = await upsertNetworkIspStates(d1, [
+      {
+        ...baseRow,
+        ioda_bgp_latest: 22920.7,
+        last_ioda_at_ms: NOW_MS,
+        updated_at_ms: NOW_MS,
+      },
+    ]);
+    assert.equal(noisyNoop.rowsWritten, 0);
+
+    // Substantive >=1 IODA /24 delta -> writes 1 row.
+    const realChange = await upsertNetworkIspStates(d1, [
+      {
+        ...baseRow,
+        ioda_bgp_latest: 22910.0,
+        last_ioda_at_ms: NOW_MS + 60_000,
+        updated_at_ms: NOW_MS + 60_000,
+      },
+    ]);
+    assert.equal(realChange.rowsWritten, 1);
+
+    // RIPEstat rotation timestamp bump (H1 cursor) MUST always persist even when metrics match.
+    const ripeBump = await upsertNetworkIspStates(d1, [
+      {
+        ...baseRow,
+        ioda_bgp_latest: 22910.0,
+        last_ripestat_at_ms: NOW_MS + 120_000,
+        updated_at_ms: NOW_MS + 120_000,
+      },
+    ]);
+    assert.equal(ripeBump.rowsWritten, 1);
+  });
+
+  it("publishes accuracy_model, assessment, correlation, ca_access[13], catalog sector_tags, and BYOS catalog validation", async () => {
+    const d1 = new SqliteD1Adapter();
+    const spyR2 = new SpyR2();
+    const env: Env = {
+      EYEEH_DB: d1,
+      EYEEH_SNAPSHOTS: spyR2,
+      PUBLIC_DATA_ORIGIN: "https://data.eyeeh.ca",
+      PUBLIC_SITE_ORIGIN: "https://eyeeh.ca",
+      SHARD_COUNT: "3",
+    };
+    await runPollTick(env, NOW_MS, makeFakeHealthyFetch());
+
+    const statusDoc = JSON.parse(spyR2.objects.get("v1/status.json")!) as {
+      accuracy_model: string;
+      summary: { confidence: { high: number; medium: number; low: number } };
+      correlation: { clusters: unknown[]; vantage: unknown };
+      ca_access: { status: string; provinces: Array<{ code: string; status: string }> };
+      services: Array<{
+        slug: string;
+        sector_tags: string[];
+        ca_cloud_regions: string[];
+        assessment: { confidence: { level: string; signals: unknown[] }; latency: { warm: boolean } };
+        bars_24h: Array<{ avg_latency_ms: number | null; max_latency_ms: number | null; checks_flap: number }>;
+      }>;
+    };
+    assert.equal(statusDoc.accuracy_model, "eyeeh-accuracy/1");
+    assert.equal(statusDoc.ca_access.provinces.length, 13);
+    assert.equal(statusDoc.ca_access.status, "no_data");
+    assert.equal(
+      statusDoc.summary.confidence.high + statusDoc.summary.confidence.medium + statusDoc.summary.confidence.low,
+      33,
+    );
+    const cf = statusDoc.services.find((s) => s.slug === "cloudflare")!;
+    assert.ok(cf.sector_tags.length >= 1);
+    assert.equal(cf.assessment.confidence.signals.length, 4);
+    assert.equal(typeof cf.bars_24h[23].checks_flap, "number");
+
+    const catalogDoc = JSON.parse(spyR2.objects.get("v1/catalog.json")!) as {
+      services: Array<{ slug: string; sector_tags: string[]; ca_cloud_regions: string[]; region_filters: string[] }>;
+    };
+    const cfCat = catalogDoc.services.find((s) => s.slug === "cloudflare")!;
+    assert.ok(cfCat.region_filters.includes("YXE"));
+    assert.ok(cfCat.sector_tags.includes("telecom-msp"));
+
+    const netDoc = JSON.parse(spyR2.objects.get("v1/network-ca.json")!) as {
+      networks: Array<{ asn: number; provinces: string[] }>;
+    };
+    assert.equal(netDoc.networks.length, CANADIAN_NETWORKS.length);
+    assert.ok(netDoc.networks.every((n) => Array.isArray(n.provinces) && n.provinces.length > 0));
+
+    // BYOS catalog validation allows 1..45 services with optional network metadata when edition_profile is set.
+    const byosSubset = {
+      ...CATALOG,
+      edition_profile: { name: "Custom CA Stack" },
+      services: [
+        {
+          ...CATALOG.services[0],
+          network: {
+            ...CATALOG.services[0].network,
+            asns: [],
+            observed_prefixes: [],
+            authoritative_ns: [],
+            dns_cert_targets: [],
+          },
+        },
+      ],
+    };
+    const validatedByos = validateCatalog(byosSubset);
+    assert.equal(validatedByos.services.length, 1);
+    assert.throws(() => validateCatalog({ ...CATALOG, services: [CATALOG.services[0]] }));
+  });
+
+  it("platform-probe: runs budgeted retry recovery (flap=true) and 2-step outage -> recovering -> ok hysteresis", async () => {
+    const gh = SERVICES_BY_SLUG.get("github")!;
+    let attempts = 0;
+    const budget = createSubrequestBudget(37); // 3 extra subrequests available
+    const retryRes = await pollPlatformProbe(gh, {
+      nowMs: NOW_MS,
+      budget,
+      retryDelayMs: 0,
+      fetchImpl: async () => {
+        attempts += 1;
+        if (attempts === 1) {
+          return new Response("transient", { status: 503 });
+        }
+        return new Response('{"keys":[{"kty":"RSA","kid":"1"}]}', {
+          status: 200,
+          headers: { "content-type": "application/json", "cf-ray": "abc123-YYZ" },
+        });
+      },
+    });
+    assert.equal(attempts, 2);
+    assert.equal(retryRes.status, "operational");
+    assert.equal(retryRes.flap, true);
+    assert.equal(retryRes.colo, "YYZ");
+    assert.equal(retryRes.checks?.length, 2);
+
+    // Outage -> first healthy probe enters recovering (monitoring) -> second resolves with backdated timestamp.
+    const outagePrev: ServiceStateRow = {
+      slug: gh.slug,
+      shard: gh.shard,
+      status: "major_outage",
+      status_detail: "Direct probe failing",
+      region_summary_json: "{}",
+      etag: null,
+      last_modified: null,
+      content_sha256: null,
+      last_checked_at_ms: NOW_MS - 360_000,
+      last_changed_at_ms: NOW_MS - 720_000,
+      consecutive_failures: 3,
+      backoff_until_ms: 0,
+      last_latency_ms: 100,
+      last_http_status: 503,
+      probe_phase: "outage",
+      first_failure_at_ms: NOW_MS - 720_000,
+    };
+    const okFetch = async () =>
+      new Response('{"keys":[{"kty":"RSA","kid":"1"}]}', {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+
+    const rec1 = await pollPlatformProbe(gh, {
+      prevState: outagePrev,
+      nowMs: NOW_MS,
+      openProbeIncident: {
+        incident_id: "github:probe-1",
+        vendor_incident_id: "probe-1",
+        started_at_ms: NOW_MS - 720_000,
+      },
+      fetchImpl: okFetch,
+    });
+    assert.equal(rec1.status, "operational");
+    assert.equal(rec1.probe_phase, "recovering");
+    assert.equal(rec1.incidents_authoritative, false);
+    assert.equal(rec1.incidents.length, 1);
+    assert.equal(rec1.incidents[0].status, "monitoring");
+    assert.equal(rec1.recovery_started_at_ms, NOW_MS);
+
+    const rec2 = await pollPlatformProbe(gh, {
+      prevState: {
+        ...outagePrev,
+        status: "operational",
+        probe_phase: "recovering",
+        consecutive_failures: 0,
+        consecutive_successes: 1,
+        recovery_started_at_ms: NOW_MS,
+      },
+      nowMs: NOW_MS + 360_000,
+      openProbeIncident: {
+        incident_id: "github:probe-1",
+        vendor_incident_id: "probe-1",
+        started_at_ms: NOW_MS - 720_000,
+      },
+      fetchImpl: okFetch,
+    });
+    assert.equal(rec2.status, "operational");
+    assert.equal(rec2.probe_phase, "ok");
+    assert.equal(rec2.incidents_authoritative, true);
+    assert.equal(rec2.recovery_started_at_ms, NOW_MS);
   });
 });
