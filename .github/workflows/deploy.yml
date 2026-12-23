@@ -1,0 +1,98 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-eyeeh-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    name: Verify and Deploy to Cloudflare
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      deployments: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e289645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dev dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Verify sector editions and repository invariants
+        run: |
+          python3 scripts/build_sector_editions.py --check
+          python3 scripts/verify_repo.py
+          test ! -e site/_worker.js
+          test ! -d site/functions
+
+      - name: Typecheck TypeScript sources and tests
+        run: npm run typecheck
+
+      - name: Run TypeScript and frontend tests
+        run: node --test tests/ts/*.test.ts
+
+      - name: Run unit tests
+        run: |
+          python3 -m unittest discover -s tests -v
+          python3 -O -m unittest discover -s tests
+
+      - name: Check Cloudflare deploy secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: |
+          missing=0
+          for var in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID D1_DATABASE_ID; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required GitHub secret: ${var}"
+              missing=1
+            fi
+          done
+          exit "${missing}"
+
+      - name: Apply pending D1 migrations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: npx cf d1 migrations apply "${D1_DATABASE_ID}" --dir migrations/d1
+
+      - name: Deploy Worker (eyeeh-poller)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: npx cf deploy --no-provision --force
+
+      - name: Deploy Pages (eyeeh)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: >-
+          npx wrangler pages deploy site
+          --project-name=eyeeh
+          --branch=main
+          --commit-hash="${GITHUB_SHA}"
+          --commit-dirty=false
