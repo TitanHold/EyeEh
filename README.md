@@ -8,6 +8,24 @@
 > [!NOTE]
 > **Schema v4 Accuracy Engine, 10 Canadian Sector Editions, Knowledgebase & Breach Intake:** Service catalog (`schema_version: 4`), private D1 schema (`eyeeh-db` migrations `0001`–`0010` with Tier B D1 write compaction, ISP dirty-guard & AI quota guard), private R2 bucket (`eyeeh-snapshots`, `44` allowlisted paths), sharded `eyeeh-poller` Worker (`src/`) with multi-signal confidence scoring, EWMA latency baseline & Vantage Hold (`src/accuracy/*`), Workers AI (`@cf/ibm-granite/granite-4.0-h-micro`, `<= 25 calls/day`), pure-static Zero-XSS dashboard + 10 Canadian sector editions + Regulated-Industry Knowledgebase (`/knowledge/`, 7 playbooks + `/knowledge/registries/` + `/knowledge/funding/`) + Custom BYOS Studio (`site/`), Canadian breaches tracker (`/v1/breaches.json`), and isolated Public Breach Tip Intake (`workers/breach-intake/`, `intake.eyeeh.ca` + `/breaches/report/`).
 
+## Screenshots
+
+![EyeEh Service Status Dashboard](docs/screenshots/eyeeh-status-dashboard.png)
+
+| Direct Service Probe Monitors — Cards (`/`) | Direct Service Probe Monitors — Table (`/`) |
+| :---: | :---: |
+| ![Service Probe Monitor Cards](docs/screenshots/eyeeh-probe-cards.png) | ![Service Probe Monitor Table](docs/screenshots/eyeeh-probe-table.png) |
+
+| Canadian Sector Editions (`/sectors/`) | Canadian Network & BGP Health (`/network/`) |
+| :---: | :---: |
+| ![Canadian Sector Editions](docs/screenshots/eyeeh-sector-editions.png) | ![Canadian Network & BGP Health](docs/screenshots/eyeeh-network-health.png) |
+
+| Canadian ISP & Backbone BGP Probes (`/network/`) | Canadian Breaches & Advisories (`/breaches/`) |
+| :---: | :---: |
+| ![Canadian ISP & Backbone BGP Probes](docs/screenshots/eyeeh-network-probes.png) | ![Canadian Breaches & Advisories](docs/screenshots/eyeeh-breaches-advisories.png) |
+
+See [`docs/screenshots.md`](docs/screenshots.md) for the full 10-view visual gallery, including Sector Edition detail (`/sectors/financial-services/`), Custom Edition Builder (`/builder/`), and the Regulated-Industry IT Knowledgebase (`/knowledge/`).
+
 ## Zero-Worker Hot Read Architecture
 
 - **Frontend (`eyeeh.ca`):** Pure-static Cloudflare Pages (`site/`), zero `_worker.js` or `functions/`, `0` Worker invocations on public traffic:
@@ -37,6 +55,7 @@
 | [`migrations/entities/`](migrations/entities/) | D1 SQLite schema migrations for `eyeeh-entities` (`0001_init.sql`) |
 | [`config/intelligence-sources.json`](config/intelligence-sources.json) | Entity registry discovery endpoints, 16 legal RSS feeds, and optional CanLII API v1 metadata config |
 | [`scripts/`](scripts/) | Sector & knowledgebase generators (`build_sector_editions.py`, `build_knowledgebase.py`), BYOS CLI (`generate_edition.py`), triage CLI (`triage_breach_tips.py`), offline verifier (`verify_repo.py`), and geo-aware live smoke checker (`verify_live.py`) |
+| [`docs/`](docs/screenshots.md) | Platform screenshots gallery ([`docs/screenshots.md`](docs/screenshots.md) and [`docs/screenshots/`](docs/screenshots/)) |
 | [`SECURITY.md`](SECURITY.md) | Coordinated vulnerability disclosure policy |
 
 ## Git Format & Offline Verification
