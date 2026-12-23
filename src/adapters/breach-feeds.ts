@@ -818,11 +818,13 @@ export async function fetchDueCanadianBreachFeeds(
         });
         continue;
       }
-      if (prev?.content_sha256 && res.contentSha256 && prev.content_sha256 === res.contentSha256) {
+      const listUnchanged =
+        Boolean(prev?.content_sha256 && res.contentSha256 && prev.content_sha256 === res.contentSha256);
+      if (listUnchanged && src.key !== "ransomlook_leaks") {
         syncUpdates.push({
           feed_key: src.key,
-          etag: res.etag ?? prev.etag,
-          last_modified: res.lastModified ?? prev.last_modified,
+          etag: res.etag ?? prev?.etag ?? null,
+          last_modified: res.lastModified ?? prev?.last_modified ?? null,
           content_sha256: res.contentSha256,
           last_synced_at_ms: nowMs,
           last_status: res.status,
@@ -874,7 +876,20 @@ export async function fetchDueCanadianBreachFeeds(
                 // Detail enrichment is best-effort; keep base leak record.
               }
             }
-            parsedRows.push(candidate.row);
+            if (!listUnchanged) {
+              parsedRows.push(candidate.row);
+            }
+          }
+          if (listUnchanged && parsedRows.length === 0) {
+            syncUpdates.push({
+              feed_key: src.key,
+              etag: res.etag ?? prev?.etag ?? null,
+              last_modified: res.lastModified ?? prev?.last_modified ?? null,
+              content_sha256: res.contentSha256,
+              last_synced_at_ms: nowMs,
+              last_status: res.status,
+            });
+            continue;
           }
           break;
         }

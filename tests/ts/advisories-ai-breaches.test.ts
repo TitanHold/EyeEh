@@ -25,8 +25,9 @@ import {
 } from "../../src/ai-analyzer.ts";
 import { buildBreachesJson } from "../../src/artifacts/json.ts";
 import { SERVICES_BY_SLUG } from "../../src/catalog.ts";
+import { pickBreachAiCandidate } from "../../src/index.ts";
 import { QuarantineError } from "../../src/quarantine-fetch.ts";
-import { stripHtmlAndControl } from "../../src/sanitize.ts";
+import { sha256Hex, stripHtmlAndControl } from "../../src/sanitize.ts";
 import type {
   FeedHealthEntry,
   FeedSyncStateRow,
@@ -720,5 +721,58 @@ describe("Canadian entity breaches & cyber advisories (Schema v4)", () => {
     assert.match(capturedSystem, /unverified threat-actor claim/i);
     assert.match(capturedSystem, /change all passwords/i);
     assert.match(capturedUser, /Verification: ransomware_claim/);
+  });
+
+  it("backfills unenriched RansomLook details even when global list SHA is unchanged and prioritizes verified breaches for AI", async () => {
+    const listBody = JSON.stringify([
+      { id: 4577, name: "telus.com" },
+      { id: 4273, name: "gestionkronos.ca" },
+      { id: 4233, name: "gianttiger.com" },
+    ]);
+    const listSha = await sha256Hex(listBody);
+    const syncMap = new Map<string, FeedSyncStateRow>([
+      ["cccs_alerts", { feed_key: "cccs_alerts", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: NOW_MS, last_status: 200 }],
+      ["oipc_ab", { feed_key: "oipc_ab", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: NOW_MS, last_status: 200 }],
+      ["hibp_ca", { feed_key: "hibp_ca", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: NOW_MS, last_status: 200 }],
+      ["ransomfeed_ca", { feed_key: "ransomfeed_ca", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: NOW_MS, last_status: 200 }],
+      ["ransomware_live", { feed_key: "ransomware_live", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: NOW_MS, last_status: 200 }],
+      ["xposedornot_ca", { feed_key: "xposedornot_ca", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: NOW_MS, last_status: 200 }],
+      ["databreaches", { feed_key: "databreaches", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: NOW_MS, last_status: 200 }],
+      ["therecord", { feed_key: "therecord", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: NOW_MS, last_status: 200 }],
+      ["cisa_kev", { feed_key: "cisa_kev", etag: null, last_modified: null, content_sha256: null, last_synced_at_ms: NOW_MS, last_status: 200 }],
+      ["ransomlook_leaks", { feed_key: "ransomlook_leaks", etag: null, last_modified: null, content_sha256: listSha, last_synced_at_ms: 0, last_status: 200 }],
+    ]);
+    const detailCalls: string[] = [];
+    const res = await fetchDueCanadianBreachFeeds(
+      syncMap,
+      NOW_MS,
+      async (url) => {
+        const u = String(url);
+        if (u.endsWith("/api/leaks/leaks")) {
+          return new Response(listBody, { status: 200, headers: { "content-type": "application/json" } });
+        }
+        detailCalls.push(u);
+        return new Response(
+          JSON.stringify({ size: "74 M", records: "159,610", columns: ["email_address", "password"], indexed: "2024-06-17" }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      },
+      1,
+      new Set(["rlook:4577"]),
+    );
+    assert.deepEqual(detailCalls, [
+      "https://www.ransomlook.io/api/leaks/leaks/4273",
+      "https://www.ransomlook.io/api/leaks/leaks/4233",
+    ]);
+    assert.equal(res.breaches.length, 2);
+    assert.deepEqual(res.breaches.map((b) => b.breach_id), ["rlook:4273", "rlook:4233"]);
+    assert.equal(res.breaches[0].pwn_count, 159610);
+
+    const claim = parseRansomfeedCanadaJson(
+      JSON.stringify([{ id: 91000, date: "2026-12-22 10:00:00", victim: "Claim Co", gang: "x", country: "Canada" }]),
+      NOW_MS,
+    )[0];
+    const verified = res.breaches[0];
+    assert.equal(pickBreachAiCandidate([claim, verified])?.breach_id, "rlook:4273");
   });
 });

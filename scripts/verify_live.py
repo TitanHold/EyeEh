@@ -241,7 +241,7 @@ def _perform_request(
     req = urllib.request.Request(url, data=body, headers=headers, method=method)
     try:
         with opener.open(req, timeout=timeout) as resp:
-            raw = resp.read(262_144)
+            raw = resp.read(1_048_576)
             hdrs = {k.lower(): v for k, v in resp.headers.items()}
             return int(resp.status), hdrs, raw
     except urllib.error.HTTPError as exc:
