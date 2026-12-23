@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>EyeEh — Federal &amp; Provincial Public Funding Explorer (Canada)</title>
+  <meta name="description" content="Searchable directory of Canadian federal funding programs, 7 regional development agencies, global innovation clusters, 30 provincial/territorial programs across all 13 jurisdictions, and a 14-row R&amp;D tax-credit comparison matrix.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="canonical" href="https://eyeeh.ca/knowledge/funding/">
+  <meta property="og:site_name" content="EyeEh">
+  <meta property="og:title" content="EyeEh — Federal &amp; Provincial Public Funding Explorer (Canada)">
+  <meta property="og:description" content="Searchable directory of Canadian federal funding programs, 7 regional development agencies, global innovation clusters, 30 provincial/territorial programs across all 13 jurisdictions, and a 14-row R&amp;D tax-credit comparison matrix.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://eyeeh.ca/knowledge/funding/">
+  <meta property="og:locale" content="en_CA">
+  <meta property="og:locale:alternate" content="fr_CA">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="EyeEh — Federal &amp; Provincial Public Funding Explorer (Canada)">
+  <meta name="twitter:description" content="Searchable directory of Canadian federal funding programs, 7 regional development agencies, global innovation clusters, 30 provincial/territorial programs across all 13 jurisdictions, and a 14-row R&amp;D tax-credit comparison matrix.">
+  <link rel="alternate" type="application/atom+xml" title="EyeEh Incident Atom Feed" href="https://data.eyeeh.ca/feed.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Service Status RSS 2.0" href="https://data.eyeeh.ca/rss.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Network &amp; BGP Health RSS 2.0" href="https://data.eyeeh.ca/network.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Breaches &amp; Advisories RSS 2.0" href="https://data.eyeeh.ca/breaches.xml">
+  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=13">
+  <link rel="stylesheet" href="/assets/css/editions.css?v=1">
+  <link rel="stylesheet" href="/assets/css/knowledge.css?v=1">
+  <script src="/assets/js/knowledge.js?v=2" defer></script>
+</head>
+<body>
+  <a id="skip-link" href="#main-content" class="skip-link visually-hidden" data-i18n="skip_to_main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <a class="brand-link" href="/">
+          <svg class="brand-mark" width="44" height="28" viewBox="0 0 44 28" aria-hidden="true" focusable="false">
+            <path class="brand-eye-sclera" d="M2 14C8.2 2.6 35.8 2.6 42 14C35.8 25.4 8.2 25.4 2 14Z"/>
+            <circle class="brand-eye-iris" cx="22" cy="14" r="6.9"/>
+            <g transform="translate(22 13.9) scale(0.96)">
+              <path class="brand-eye-leaf" d="M0-5.1L1.1-3.1L2.3-3.6L1.8-1.1L3.4-2.1L3.7-1.1L5.3-0.8L4.7 0.3L5.2 0.9L2.6 2.1L2.9 2.9L0.4 2.5L0.5 5.1H-0.5L-0.4 2.5L-2.9 2.9L-2.6 2.1L-5.2 0.9L-4.7 0.3L-5.3-0.8L-3.7-1.1L-3.4-2.1L-1.8-1.1L-2.3-3.6L-1.1-3.1Z"/>
+            </g>
+            <circle class="brand-eye-glint" cx="25.8" cy="10.2" r="1.05"/>
+          </svg>
+          <span class="brand-wordmark">Eye<span class="brand-wordmark-eh">Eh</span></span>
+        </a>
+        <p id="site-tagline" class="tagline" data-i18n="tagline">Regulated-Industry Knowledgebase</p>
+      </div>
+
+      <nav id="primary-nav" class="site-nav" aria-label="Primary" data-i18n-aria="nav_primary">
+        <button type="button" id="nav-menu-btn" class="nav-menu-btn" popovertarget="nav-menu" aria-controls="nav-menu">
+          <span id="nav-menu-label" data-i18n="nav_menu">Menu</span>
+        </button>
+        <ul id="nav-menu" class="nav-list" popover="auto">
+          <li><a id="nav-status" href="/" class="nav-link" data-i18n="nav_status">Status</a></li>
+          <li><a id="nav-sectors" href="/sectors/" class="nav-link" data-i18n="nav_sectors">Sectors</a></li>
+          <li><a id="nav-network" href="/network/" class="nav-link" data-i18n="nav_network">Network (CA)</a></li>
+          <li><a id="nav-breaches" href="/breaches/" class="nav-link" data-i18n="nav_breaches">Breaches</a></li>
+          <li><a id="nav-knowledge" href="/knowledge/" class="nav-link" data-i18n="nav_knowledge" aria-current="page">Knowledge</a></li>
+          <li><a id="nav-builder" href="/builder/" class="nav-link" data-i18n="nav_builder">Custom Builder</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <div id="lang-switch" class="segmented lang-switch" role="group" aria-label="Language" data-i18n-aria="lang_group">
+          <button type="button" class="lang-btn" data-lang-choice="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang-choice="fr" aria-pressed="false">FR</button>
+        </div>
+        <div id="theme-switch" class="theme-switch segmented" role="group" aria-label="Color theme" data-i18n-aria="theme_group">
+          <button type="button" class="theme-btn" data-theme-choice="system" aria-pressed="true" data-i18n="theme_system">System</button>
+          <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false" data-i18n="theme_light">Light</button>
+          <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false" data-i18n="theme_dark">Dark</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav id="kb-bar" class="edition-bar" aria-label="Regulated-industry knowledgebases">
+    <div class="container edition-bar-inner">
+      <ul class="edition-bar-list" role="list">
+          <li><a class="edition-chip" href="/knowledge/" data-i18n="kb_all_industries">All Industries</a></li>
+          <li><a class="edition-chip" href="/knowledge/registries/"><span class="edition-chip-code" aria-hidden="true">RG</span><span class="edition-chip-name">Business Registries &amp; Approved Operators</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/funding/" aria-current="page"><span class="edition-chip-code" aria-hidden="true">FN</span><span class="edition-chip-name">Federal &amp; Provincial Public Funding Explorer</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/medical-it/"><span class="edition-chip-code" aria-hidden="true">HC</span><span class="edition-chip-name">Medical IT, PHIPA &amp; Clinical AI</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/financial-services/"><span class="edition-chip-code" aria-hidden="true">FS</span><span class="edition-chip-name">Financial Services &amp; Fintech IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/public-sector/"><span class="edition-chip-code" aria-hidden="true">PS</span><span class="edition-chip-name">Public Sector &amp; Municipal IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/legal-accounting/"><span class="edition-chip-code" aria-hidden="true">PR</span><span class="edition-chip-name">Legal, Accounting &amp; Advisory IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/energy-utilities/"><span class="edition-chip-code" aria-hidden="true">EU</span><span class="edition-chip-name">Energy, Utilities &amp; OT Cyber</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/telecom-msp/"><span class="edition-chip-code" aria-hidden="true">TM</span><span class="edition-chip-name">Telecom, MSP &amp; Cloud Providers</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/education-research/"><span class="edition-chip-code" aria-hidden="true">ER</span><span class="edition-chip-name">Education &amp; Research IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main id="main-content" class="container main-content" tabindex="-1" data-kb-mode="funding" data-kb-slug="funding" data-kb-title="Public Funding Explorer" data-kb-data="/assets/data/kb-funding.json">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/" data-i18n="bc_home">EyeEh</a></li>
+        <li><a href="/knowledge/" data-i18n="bc_knowledge">Knowledgebase</a></li>
+        <li><a id="bc-kb-current" href="/knowledge/funding/" aria-current="page">Public Funding Explorer</a></li>
+      </ol>
+    </nav>
+
+    <section class="kb-hero" aria-labelledby="page-title">
+      <div class="kb-hero-top">
+        <div class="sector-hero-title-row">
+          <span class="sector-code" aria-hidden="true">FN</span>
+          <h1 id="page-title" class="page-heading">Federal &amp; Provincial Public Funding Explorer (Canada)</h1>
+        </div>
+        <div class="kb-hero-actions">
+          <a class="btn btn-small btn-secondary" href="/knowledge/registries/">Registries Directory &rarr;</a>
+          <a class="btn btn-small btn-secondary" href="/knowledge/medical-it/#tab=funding">AI Health Awards ($307.9M)</a>
+          <button type="button" id="kb-print-btn" class="btn btn-small btn-primary" data-i18n="btn_print">Print / Save PDF</button>
+        </div>
+      </div>
+      <p class="sector-tagline">Comprehensive reference of Canadian federal grants, repayable contributions, 7 regional development agencies, global innovation clusters, refundable R&amp;D tax credits, and provincial/territorial funding programs across all 13 jurisdictions.</p>
+      <p class="kb-edition-meta">v1 — Federal + All 13 Provinces &amp; Territories Public Funding Explorer &middot; <span data-i18n="kb_meta_local">Browser-local interactive tools (zero uploads)</span></p>
+      <p class="kb-disclaimer-banner" data-i18n="kb_disclaimer">Informational context only — not legal, medical, financial, or regulatory advice. EyeEh does not certify compliance and is not affiliated with any monitored vendor, regulator, or funding agency. Always verify current statutes, proclamations, policies, and program deadlines at official primary sources.</p>
+    </section>
+
+    <div class="kb-tabs-wrap">
+      <div id="kb-tablist" class="kb-tablist" role="tablist" aria-label="Canadian public funding explorer sections">
+        <button type="button" role="tab" id="tab-programs" class="kb-tab" aria-selected="true" aria-controls="panel-programs" data-tab="programs">Programs Explorer (CA + 13)</button>
+        <button type="button" role="tab" id="tab-tax" class="kb-tab" aria-selected="false" aria-controls="panel-tax" data-tab="tax" tabindex="-1">R&amp;D Tax Credits Matrix</button>
+        <button type="button" role="tab" id="tab-readiness" class="kb-tab" aria-selected="false" aria-controls="panel-readiness" data-tab="readiness" tabindex="-1">Stacking &amp; Readiness</button>
+      </div>
+    </div>
+
+    <div id="kb-error" class="banner banner-stale" role="alert" hidden>
+      <p class="banner-title">Unable to load public funding dataset. Refresh the page or read the static summary below.</p>
+    </div>
+
+    <section id="panel-programs" class="kb-panel" role="tabpanel" aria-labelledby="tab-programs" data-panel="programs"></section>
+    <section id="panel-tax" class="kb-panel" role="tabpanel" aria-labelledby="tab-tax" data-panel="tax" hidden></section>
+    <section id="panel-readiness" class="kb-panel" role="tabpanel" aria-labelledby="tab-readiness" data-panel="readiness" hidden></section>
+
+    <section id="kb-attribution" class="kb-attribution" aria-labelledby="kb-attribution-heading">
+      <h2 id="kb-attribution-heading">Sources &amp; Attribution</h2>
+      <ul id="kb-attribution-list">
+        <li>All program descriptions and application links point directly to official federal, provincial, territorial, Crown, or statutory agency portals.</li><li>Program budgets, eligibility criteria, tax-credit rates, and intake windows change frequently. Always confirm active deadlines, stacking limits, and tax rules at the linked official source or with a qualified advisor.</li><li>For recipient-level verified award records in Canadian AI healthcare (139 awards totaling $307,935,281 CAD as of 2026-12-21), see the Medical IT &amp; PHIPA Knowledgebase (/knowledge/medical-it/#tab=funding).</li><li>Informational context only — not financial, tax, or legal advice. EyeEh is not affiliated with any funding agency.</li>
+      </ul>
+    </section>
+
+    <noscript>
+      <div class="card noscript-card">
+        <h2>Federal &amp; Provincial Public Funding Explorer</h2>
+        <p>Canadian businesses, clinicians, and researchers can combine federal non-dilutive programs, regional development agencies, provincial innovation agencies, and refundable R&amp;D tax credits — subject to strict public stacking limits and tax-credit clawback rules.</p>
+        <h3>Programs (Federal + 13 Provinces &amp; Territories)</h3>
+        <ul>
+          <li><strong>[FEDERAL]</strong> <a href="https://www.canada.ca/en/revenue-agency/services/scientific-research-experimental-development-tax-incentive-program.html" rel="noopener noreferrer">SR&amp;ED (Scientific Research &amp; Experimental Development)</a> (Canada Revenue Agency (CRA)) &mdash; 35% refundable (enhanced CCPCs) / 15% non-refundable (general)</li>
+          <li><strong>[FEDERAL]</strong> <a href="https://www.canada.ca/en/services/taxes/income-tax/corporation-income-tax/clean-economy-tax-credits.html" rel="noopener noreferrer">Clean Economy Investment Tax Credits (ITCs)</a> (Department of Finance Canada / CRA) &mdash; 15%–60% refundable depending on technology &amp; labour conditions</li>
+          <li><strong>[FEDERAL]</strong> <a href="https://nrc.canada.ca/en/support-technology-innovation" rel="noopener noreferrer">NRC IRAP (Industrial Research Assistance Program)</a> (National Research Council Canada (NRC)) &mdash; Typically $50K–$1M+ CAD (up to 80% salary / 50% contractor)</li>
+          <li><strong>[FEDERAL]</strong> <a href="https://nrc.canada.ca/en/support-technology-innovation/ai-assist" rel="noopener noreferrer">NRC IRAP — AI Assist</a> (National Research Council Canada (NRC)) &mdash; Advisory &amp; project-scoped SME AI adoption funding</li>
+          <li><strong>[FEDERAL]</strong> <a href="https://ised-isde.canada.ca/site/strategic-innovation-fund/en" rel="noopener noreferrer">Strategic Response Fund / Strategic Innovation Fund (SRF / SIF)</a> (Innovation, Science and Economic Development Canada (ISED)) &mdash; Generally $10M+ CAD minimum contribution (projects &gt;= $20M)</li>
+          <li><strong>[FEDERAL]</strong> <a href="https://ised-isde.canada.ca/site/ai-compute-access-fund/en" rel="noopener noreferrer">AI Compute Access Fund</a> (ISED) &mdash; Covers portion of eligible AI compute / cloud training costs (multi-million envelope)</li>
+          <li><strong>[FEDERAL]</strong> <a href="https://ised-isde.canada.ca/site/innovation-canada/en" rel="noopener noreferrer">Regional Artificial Intelligence Initiative (RAII)</a> (Canada&#x27;s 7 Regional Development Agencies (RDAs)) &mdash; Varies by RDA (typically $100K–$5M CAD)</li>
+          <li><strong>[FEDERAL]</strong> <a href="https://ised-isde.canada.ca/site/innovative-solutions-canada/en" rel="noopener noreferrer">Innovative Solutions Canada (ISC)</a> (ISED / Federal Departments) &mdash; Phase 1 up to $150K; Phase 2 up to $1M; Testing Stream up to $550K–$1.15M</li>
+          <li><strong>[FEDERAL]</strong> <a href="https://www.tradecommissioner.gc.ca/funding-financement/canexport/index.aspx?lang=eng" rel="noopener noreferrer">CanExport SMEs &amp; CanExport Innovation</a> (Global Affairs Canada / Trade Commissioner Service) &mdash; $10K–$50K (SMEs, 50% cost share) / up to $75K (Innovation R&amp;D partners)</li>
+          <li><strong>[FEDERAL]</strong> <a href="https://www.bdc.ca/en/financing" rel="noopener noreferrer">BDC Financing, Advisory &amp; Venture Capital</a> (Business Development Bank of Canada (BDC)) &mdash; Loans from $10K to $50M+; Venture Capital varies by round</li>
+          <li><strong>[FEDERAL]</strong> <a href="https://www.edc.ca/" rel="noopener noreferrer">EDC Export Financing, Insurance &amp; Guarantees</a> (Export Development Canada (EDC)) &mdash; Varies by export volume and contract value</li>
+          <li><strong>[FEDERAL]</strong> <a href="https://feddev-ontario.canada.ca/en" rel="noopener noreferrer">FedDev Ontario (Southern Ontario RDA)</a> (Federal Economic Development Agency for Southern Ontario) &mdash; $125K–$10M CAD (BSP / REGI / RAII streams)</li>
+          <li><strong>[FEDERAL]</strong> <a href="https://fednor.canada.ca/en" rel="noopener noreferrer">FedNor (Northern Ontario RDA)</a> (Federal Economic Development Agency for Northern Ontario) &mdash; Project-dependent (REGI / NODP / RAII)</li>
+          <li><strong>[FEDERAL]</strong> <a href="https://www.canada.ca/en/prairies-economic-development.html" rel="noopener noreferrer">PrairiesCan (AB, SK &amp; MB RDA)</a> (Prairies Economic Development Canada) &mdash; $100K–$5M+ CAD (BSP / REGI / RAII)</li>
+          <li><strong>[FEDERAL]</strong> <a href="https://www.canada.ca/en/pacific-economic-development.html" rel="noopener noreferrer">PacifiCan (British Columbia RDA)</a> (Pacific Economic Development Canada) &mdash; $100K–$5M+ CAD (BSP / REGI / RAII)</li>
+          <li><strong>[FEDERAL]</strong> <a href="https://dec.canada.ca/en/home" rel="noopener noreferrer">CED-Q / DEC (Québec RDA)</a> (Canada Economic Development for Quebec Regions) &mdash; $50K–$5M+ CAD (REGI / RAII streams)</li>
+          <li><strong>[FEDERAL]</strong> <a href="https://www.canada.ca/en/atlantic-canada-opportunities.html" rel="noopener noreferrer">ACOA (Atlantic Canada RDA)</a> (Atlantic Canada Opportunities Agency) &mdash; Up to $500K–$5M+ CAD (REGI / BDP / RAII)</li>
+          <li><strong>[FEDERAL]</strong> <a href="https://www.cannor.gc.ca/" rel="noopener noreferrer">CanNor (Northern Territories RDA)</a> (Canadian Northern Economic Development Agency) &mdash; Varies by program (IDEANorth / Northern Aboriginal Economic Opportunities)</li>
+          <li><strong>[FEDERAL]</strong> <a href="https://ised-isde.canada.ca/site/global-innovation-clusters/en" rel="noopener noreferrer">Global Innovation Clusters (Scale AI, DIGITAL, NGen, PIC, Ocean)</a> (ISED / 5 Industry-Led Clusters) &mdash; Typically 35%–50% of eligible collaborative consortium costs</li>
+          <li><strong>[FEDERAL]</strong> <a href="https://www.nserc-crsng.gc.ca/index_eng.asp" rel="noopener noreferrer">Tri-Agency Research Grants (CIHR, NSERC, SSHRC)</a> (CIHR / NSERC (Natural Sciences and Research Council of Canada) / SSHRC) &mdash; $25K–$5M+ CAD depending on stream (Alliance, Project, Discovery, NFRF)</li>
+          <li><strong>[FEDERAL]</strong> <a href="https://www.innovation.ca/" rel="noopener noreferrer">CFI Innovation Fund &amp; JELF</a> (Canada Foundation for Innovation (CFI)) &mdash; Up to 40% of eligible capital research infrastructure (matched by PTs/institutions)</li>
+          <li><strong>[FEDERAL]</strong> <a href="https://www.mitacs.ca/our-programs/" rel="noopener noreferrer">Mitacs Accelerate &amp; Elevate</a> (Mitacs) &mdash; 50%+ subsidy on $15K+ internship units (students/postdocs)</li>
+          <li><strong>[FEDERAL]</strong> <a href="https://natural-resources.canada.ca/science-and-data/funding-partnerships/funding-opportunities/grants-incentives/energy-innovation-program/18876" rel="noopener noreferrer">NRCan Energy Innovation Program &amp; SREPs</a> (Natural Resources Canada (NRCan)) &mdash; Project-dependent ($100K–$15M+ CAD)</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://www.oc-innovation.ca/" rel="noopener noreferrer">Ontario Centre of Innovation (OCI) Programs</a> (Ontario Centre of Innovation (OCI)) &mdash; $25K–$500K+ CAD (Collaborate 2 Commercialize, Critical Tech, LSIF, OVIN)</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://www.investontario.ca/" rel="noopener noreferrer">Invest Ontario Fund</a> (Invest Ontario) &mdash; Large-scale strategic investments ($2.5M+ capital / job-creation targets)</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://www.ontario.ca/page/ontario-innovation-tax-credit" rel="noopener noreferrer">Ontario Innovation Tax Credit (OITC) &amp; ORDTC</a> (Government of Ontario / CRA) &mdash; 8% refundable OITC (up to $240K/yr) + 3.5% non-refundable ORDTC</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://www.ontario.ca/page/regional-development-program" rel="noopener noreferrer">Ontario Regional Development Program (SWODF / EODF / NOHFC)</a> (Ontario MEDJCT / NOHFC) &mdash; 10%–50% of eligible capital/expansion costs (varies by region)</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://www.ontariomd.ca/" rel="noopener noreferrer">Ontario Health / OntarioMD Digital Health &amp; Innovation</a> (Ontario Health / OntarioMD) &mdash; Program-specific EMR/eReferral/AI scribe onboarding &amp; VOR pricing</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://www.investquebec.com/" rel="noopener noreferrer">Investissement Québec (ESSOR &amp; Impulsion PME)</a> (Investissement Québec) &mdash; Varies by stream ($50K to multi-million)</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://www.quebec.ca/en/businesses-and-self-employed-workers/financial-assistance" rel="noopener noreferrer">MEIE Innovation &amp; Research Programs (Innov-R / PSO)</a> (Ministère de l&#x27;Économie, de l&#x27;Innovation et de l&#x27;Énergie (QC)) &mdash; Project-scoped matching grants</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://www.revenuquebec.ca/en/businesses/income-tax/tax-credits/" rel="noopener noreferrer">Québec Refundable R&amp;D &amp; CDAE / CDAEIA Tax Credits</a> (Revenu Québec) &mdash; 14%–30% R&amp;D salaries (plus CDAE / AI integration credits for eligible IT firms)</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://frq.gouv.qc.ca/en/" rel="noopener noreferrer">Fonds de recherche du Québec (FRQ)</a> (Fonds de recherche du Québec (FRQ)) &mdash; Competition-specific fellowships and team grants</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://www.medteq.ca/en/" rel="noopener noreferrer">MEDTEQ+ &amp; Prompt (Québec Sectoral Consortia)</a> (MEDTEQ+ / Prompt (supported by MEIE)) &mdash; Up to 40%–50% of collaborative SME/academic project costs</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://www.innovatebc.ca/" rel="noopener noreferrer">Innovate BC (Ignite, Integrated Marketplace, ISI)</a> (Innovate BC) &mdash; $10K (ISI talent) up to $300K (Ignite R&amp;D) and pilot testbeds</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://www2.gov.bc.ca/gov/content/taxes/income-taxes/corporate/credits/scientific-research-development" rel="noopener noreferrer">BC Scientific Research &amp; Experimental Development Tax Credit</a> (Government of British Columbia / CRA) &mdash; 10% refundable (CCPCs, capped on enhanced base) / non-refundable otherwise</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://www.inbcinvestment.ca/" rel="noopener noreferrer">InBC Investment Corp.</a> (InBC Investment Corp. (BC Crown)) &mdash; Multi-million Series A–growth equity checks (and VC fund investments)</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://healthresearchbc.ca/" rel="noopener noreferrer">CleanBC Industry Fund &amp; Michael Smith Health Research BC</a> (BC Ministry of Environment / Health Research BC) &mdash; Project-dependent decarbonization and clinical research grants</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://albertainnovates.ca/" rel="noopener noreferrer">Alberta Innovates (Vouchers, AICE, Digital Health &amp; AI)</a> (Alberta Innovates) &mdash; $10K–$100K (Vouchers) / $200K–$300K+ (AICE / Health / AI)</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://www.alberta.ca/innovation-employment-grant" rel="noopener noreferrer">Alberta Innovation Employment Grant (IEG)</a> (Alberta Treasury Board and Finance) &mdash; 8% on base R&amp;D + 12% incremental (up to 20% effective on incremental spend, $4M cap)</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://www.eralberta.ca/" rel="noopener noreferrer">Emissions Reduction Alberta (ERA)</a> (Emissions Reduction Alberta) &mdash; $250K–$15M+ CAD per project</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://innovationsask.ca/" rel="noopener noreferrer">Innovation Saskatchewan (SAIF, MIST &amp; Agtech)</a> (Innovation Saskatchewan) &mdash; Up to $50K–$300K+ depending on stream</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://www.saskatchewan.ca/business/taxes-licensing-and-reporting/provincial-taxes-policies-and-bulletins/tax-incentives" rel="noopener noreferrer">Saskatchewan R&amp;D Tax Credit &amp; STSI (45% Investor Credit)</a> (Government of Saskatchewan) &mdash; 10% R&amp;D credit (refundable for CCPCs up to $1M spend) + 45% STSI investor credit</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://researchmanitoba.ca/" rel="noopener noreferrer">Research Manitoba (Innovation Proof-of-Concept &amp; Health)</a> (Research Manitoba) &mdash; Up to $150K (IPoC) plus health/trainee awards</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://www.gov.mb.ca/finance/business/taxcredits.html" rel="noopener noreferrer">Manitoba R&amp;D Tax Credit &amp; Small Business Venture Capital Credit</a> (Government of Manitoba) &mdash; 15% R&amp;D tax credit (50% refundable for in-house; 100% if eligible institute contract)</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://onbcanada.ca/" rel="noopener noreferrer">Opportunities NB (ONB) Growth &amp; Innovation</a> (Opportunities New Brunswick) &mdash; Tailored per business case (investment, productivity, cyber/AI adoption)</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://nbif.ca/" rel="noopener noreferrer">NBIF Research/Venture Funds &amp; NB 15% R&amp;D Tax Credit</a> (New Brunswick Innovation Foundation (NBIF) / NB Finance) &mdash; 15% fully refundable R&amp;D tax credit; NBIF grants &amp; seed VC</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://investnovascotia.ca/" rel="noopener noreferrer">Invest Nova Scotia (Innovation Rebate, Voucher &amp; Accelerate)</a> (Invest Nova Scotia) &mdash; $15K–$25K (Vouchers) / up to $50K (Accelerate) / capital rebates</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://researchnovascotia.ca/" rel="noopener noreferrer">Nova Scotia R&amp;D Tax Credit &amp; Research Nova Scotia</a> (Government of Nova Scotia / Research Nova Scotia) &mdash; 15% refundable R&amp;D tax credit on qualifying NS SR&amp;ED expenditures</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://www.innovationpei.com/" rel="noopener noreferrer">Innovation PEI (Ignition Startup Fund &amp; Commercialization)</a> (Innovation PEI) &mdash; $25K (Ignition) / up to $250K+ (R&amp;D / Commercialization / Export)</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://www.gov.nl.ca/iet/" rel="noopener noreferrer">NL Innovation, Business Investment &amp; 15% R&amp;D Tax Credit</a> (NL Industry, Energy and Technology (IET)) &mdash; 15% refundable R&amp;D tax credit + IBIC loans/grants</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://yukon.ca/en/doing-business/funding-and-support-business" rel="noopener noreferrer">Yukon Enterprise Trade Fund &amp; 15% R&amp;D Tax Credit</a> (Yukon Economic Development) &mdash; Up to $75K/yr (ETF/RED) + 15% refundable Yukon R&amp;D tax credit (20% with YukonU)</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://www.iti.gov.nt.ca/en/services/support-entrepreneurs-and-economic-development-seed" rel="noopener noreferrer">NWT BDIC Financing &amp; GNWT SEED Program</a> (NWT BDIC / Industry, Tourism and Investment (GNWT)) &mdash; Up to $15K–$50K (SEED grants) / loans up to $2M+ (BDIC)</li>
+          <li><strong>[PROVINCIAL]</strong> <a href="https://www.gov.nu.ca/en/economic-development-and-transportation" rel="noopener noreferrer">Nunavut Small Business Support &amp; NBCC Credit</a> (Nunavut Economic Development &amp; Transportation / NBCC) &mdash; Micro-grants to project-based loans (verify community officer limits)</li>
+        </ul>
+        <h3>R&amp;D Tax Credits Comparison (14 Jurisdictions)</h3>
+        <ul>
+          <li><strong>Federal (Canada):</strong> <a href="https://www.canada.ca/en/revenue-agency/services/scientific-research-experimental-development-tax-incentive-program.html" rel="noopener noreferrer">SR&amp;ED Investment Tax Credit</a> &mdash; 35% (CCPC) / 15% (general) (Yes (CCPCs))</li>
+          <li><strong>British Columbia:</strong> <a href="https://www2.gov.bc.ca/gov/content/taxes/income-taxes/corporate/credits/scientific-research-development" rel="noopener noreferrer">BC SR&amp;ED Tax Credit</a> &mdash; 10% (Yes (CCPCs))</li>
+          <li><strong>Alberta:</strong> <a href="https://www.alberta.ca/innovation-employment-grant" rel="noopener noreferrer">Innovation Employment Grant (IEG)</a> &mdash; 8% base / up to 20% incremental (Yes)</li>
+          <li><strong>Saskatchewan:</strong> <a href="https://www.saskatchewan.ca/business/taxes-licensing-and-reporting/provincial-taxes-policies-and-bulletins/tax-incentives" rel="noopener noreferrer">SK R&amp;D Tax Credit (+45% STSI)</a> &mdash; 10% (Yes (CCPCs up to $1M))</li>
+          <li><strong>Manitoba:</strong> <a href="https://www.gov.mb.ca/finance/business/taxcredits.html" rel="noopener noreferrer">MB R&amp;D Tax Credit</a> &mdash; 15% (Partial (50%–100%))</li>
+          <li><strong>Ontario:</strong> <a href="https://www.ontario.ca/page/ontario-innovation-tax-credit" rel="noopener noreferrer">OITC + ORDTC</a> &mdash; 8% (OITC) + 3.5% (ORDTC) (Yes (OITC))</li>
+          <li><strong>Québec:</strong> <a href="https://www.revenuquebec.ca/en/businesses/income-tax/tax-credits/" rel="noopener noreferrer">R&amp;D Salaries + CDAE / AI Credits</a> &mdash; 14%–30% (Yes)</li>
+          <li><strong>New Brunswick:</strong> <a href="https://nbif.ca/" rel="noopener noreferrer">NB R&amp;D Tax Credit</a> &mdash; 15% (Yes)</li>
+          <li><strong>Nova Scotia:</strong> <a href="https://researchnovascotia.ca/" rel="noopener noreferrer">NS R&amp;D Tax Credit</a> &mdash; 15% (Yes)</li>
+          <li><strong>Prince Edward Island:</strong> <a href="https://www.innovationpei.com/" rel="noopener noreferrer">Innovation PEI R&amp;D Support (no standalone ITC)</a> &mdash; Program grants (N/A (direct grant))</li>
+          <li><strong>Newfoundland and Labrador:</strong> <a href="https://www.gov.nl.ca/iet/" rel="noopener noreferrer">NL R&amp;D Tax Credit</a> &mdash; 15% (Yes)</li>
+          <li><strong>Yukon:</strong> <a href="https://yukon.ca/en/doing-business/funding-and-support-business" rel="noopener noreferrer">YT R&amp;D Tax Credit</a> &mdash; 15% (20% with YukonU) (Yes)</li>
+          <li><strong>Northwest Territories:</strong> <a href="https://www.iti.gov.nt.ca/en/services/support-entrepreneurs-and-economic-development-seed" rel="noopener noreferrer">Federal SR&amp;ED + SEED/BDIC (no standalone ITC)</a> &mdash; Program grants (N/A (direct grant))</li>
+          <li><strong>Nunavut:</strong> <a href="https://www.gov.nu.ca/en/economic-development-and-transportation" rel="noopener noreferrer">Federal SR&amp;ED + EDT/NBCC (no standalone ITC)</a> &mdash; Program grants (N/A (direct grant))</li>
+        </ul>
+      </div>
+    </noscript>
+
+    <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-meta">
+        <p><strong data-i18n="footer_updated">Knowledgebase snapshot:</strong> <time id="kb-updated">2026-12-23</time></p>
+        <p class="footer-note" data-i18n="footer_local_only">Interactive checklists stay strictly inside your browser — zero server uploads or cookies.</p>
+      </div>
+      <div class="footer-disclosures">
+        <p id="footer-non-affiliation">
+          <strong>Non-affiliation:</strong> EyeEh is an independent status aggregator and reference hub operated by TitanHold and is not affiliated with, endorsed by, or sponsored by any monitored vendor, regulator, college, or funding agency.
+        </p>
+        <p id="footer-disclaimer" data-i18n="kb_disclaimer">
+          Informational context only &mdash; not legal, medical, financial, or regulatory advice. Verify statutes, proclamations, policies, and program deadlines at official primary sources.
+        </p>
+        <p id="footer-privacy">
+          <strong>Privacy:</strong> This site uses cookieless Cloudflare Web Analytics. No tracking cookies or personal data are collected.
+        </p>
+        <p class="footer-links">
+          <a href="/" data-i18n="nav_status">Status</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/sectors/" data-i18n="nav_sectors">Sectors</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/network/" data-i18n="nav_network">Network (CA)</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/breaches/" data-i18n="nav_breaches">Breaches</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/knowledge/" data-i18n="nav_knowledge">Knowledge</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/builder/" data-i18n="nav_builder">Custom Builder</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="mailto:security@titanhold.ca">security@titanhold.ca</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>+1 (437) 332-1211 (<a href="https://t.me/TitanHoldCA" rel="noopener noreferrer">Telegram TitanHoldCA</a> / Signal)</span>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh" rel="noopener noreferrer">GitHub Repository</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh/blob/main/SECURITY.md" rel="noopener noreferrer">Security Policy</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>Apache-2.0 License &copy; 2026 Andrew Paolucci</span>
+        </p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

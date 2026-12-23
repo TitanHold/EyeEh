@@ -78,7 +78,7 @@ def _check_https_url(url: str, ctx: str) -> None:
 def _walk_urls(obj: object, ctx: str) -> None:
     if isinstance(obj, dict):
         for k, v in obj.items():
-            if k in ("url", "author_url") and v is not None:
+            if k in ("url", "author_url", "verification_url") and v is not None:
                 if not isinstance(v, str):
                     raise ValueError(f"Non-string URL at {ctx}.{k}")
                 _check_https_url(v, f"{ctx}.{k}")
@@ -87,6 +87,67 @@ def _walk_urls(obj: object, ctx: str) -> None:
     elif isinstance(obj, list):
         for i, item in enumerate(obj):
             _walk_urls(item, f"{ctx}[{i}]")
+
+
+CANONICAL_SECTOR_SLUGS = (
+    "financial-services",
+    "healthcare",
+    "retail-hospitality",
+    "public-sector",
+    "logistics-supply-chain",
+    "professional-services",
+    "telecom-msp",
+    "education-research",
+    "energy-utilities",
+    "saas-digital-commerce",
+)
+
+CANONICAL_PT_CODES = frozenset(
+    {"BC", "AB", "SK", "MB", "ON", "QC", "NB", "NS", "PE", "NL", "YT", "NT", "NU"}
+)
+
+
+def _validate_registries_bundle(bundle: dict) -> None:
+    corp = bundle.get("corporate_registries")
+    if not isinstance(corp, list) or len(corp) < 14:
+        raise ValueError("registries.json must define federal + 13 PT corporate_registries")
+    corp_codes = {c.get("jurisdiction_code") for c in corp if isinstance(c, dict)}
+    missing_corp = (CANONICAL_PT_CODES | {"CA"}) - corp_codes
+    if missing_corp:
+        raise ValueError(f"registries.json corporate_registries missing jurisdictions: {sorted(missing_corp)}")
+    sregs = bundle.get("sector_registers")
+    if not isinstance(sregs, list) or len(sregs) < 10:
+        raise ValueError("registries.json must define sector_registers across all 10 sectors")
+    covered_sectors = {r.get("sector_slug") for r in sregs if isinstance(r, dict)}
+    missing_sectors = set(CANONICAL_SECTOR_SLUGS) - covered_sectors
+    if missing_sectors:
+        raise ValueError(f"registries.json sector_registers missing sectors: {sorted(missing_sectors)}")
+    if not isinstance(bundle.get("approved_operators"), list) or not bundle["approved_operators"]:
+        raise ValueError("registries.json must define non-empty approved_operators")
+    if not isinstance(bundle.get("due_diligence_checklist", {}).get("steps"), list) or len(bundle["due_diligence_checklist"]["steps"]) < 6:
+        raise ValueError("registries.json must define due_diligence_checklist.steps")
+
+
+def _validate_funding_bundle(bundle: dict) -> None:
+    progs = bundle.get("programs")
+    if not isinstance(progs, list) or len(progs) < 20:
+        raise ValueError("funding.json must define comprehensive federal & provincial programs")
+    fed = [p for p in progs if isinstance(p, dict) and p.get("level") == "federal"]
+    prov = [p for p in progs if isinstance(p, dict) and p.get("level") == "provincial"]
+    if not fed or not prov:
+        raise ValueError("funding.json must contain both federal and provincial programs")
+    prov_pts = {j for p in prov for j in (p.get("jurisdictions") or []) if isinstance(j, str)}
+    missing_pts = CANONICAL_PT_CODES - prov_pts
+    if missing_pts:
+        raise ValueError(f"funding.json provincial programs missing jurisdictions: {sorted(missing_pts)}")
+    tax = bundle.get("tax_credits_comparison")
+    if not isinstance(tax, list) or len(tax) != 14:
+        raise ValueError("funding.json tax_credits_comparison must contain 14 rows (CA + 13 PTs)")
+    tax_codes = {t.get("code") for t in tax if isinstance(t, dict)}
+    if tax_codes != (CANONICAL_PT_CODES | {"CA"}):
+        raise ValueError(f"funding.json tax_credits_comparison codes mismatch: {sorted(tax_codes)}")
+    if not isinstance(bundle.get("readiness_checklist", {}).get("items"), list) or len(bundle["readiness_checklist"]["items"]) < 6:
+        raise ValueError("funding.json must define readiness_checklist.items")
 
 
 def validate_configs(kb_cfg: dict, repo_root: Path) -> dict[str, dict]:
@@ -131,6 +192,10 @@ def validate_configs(kb_cfg: dict, repo_root: Path) -> dict[str, dict]:
             if bundle.get("schema_version") != 1 or bundle.get("slug") != slug:
                 raise ValueError(f"Bundle schema/slug mismatch in {bundle_path}")
             _walk_urls(bundle, f"knowledgebase/{slug}.json")
+            if slug == "registries":
+                _validate_registries_bundle(bundle)
+            elif slug == "funding":
+                _validate_funding_bundle(bundle)
             active_bundles[slug] = bundle
 
     cfg_text = json.dumps(kb_cfg, ensure_ascii=False)
@@ -611,6 +676,217 @@ def render_guide_page(kb_cfg: dict, entry: dict, bundle: dict) -> str:
 """
 
 
+def render_registries_page(kb_cfg: dict, bundle: dict) -> str:
+    industries = kb_cfg["industries"]
+    head = render_head(
+        title="EyeEh — Canadian Business Registries & Approved Operators Directory",
+        description=(
+            "Official federal and 13 provincial/territorial corporate registries, 32 sector licensing registers "
+            "across all 10 EyeEh sectors, curated approved-operator snapshots, and vendor due-diligence checklist."
+        ),
+        canonical_url="https://eyeeh.ca/knowledge/registries/",
+    )
+    header = render_header()
+    kb_bar = render_kb_bar(industries, "registries")
+    footer = render_footer(str(bundle.get("updated_at", kb_cfg.get("updated_at", "2026-12-23"))))
+
+    noscript_corp = "\n".join(
+        f'          <li><a href="{esc(r["url"])}" rel="noopener noreferrer">{esc(r["registry_name"])}</a> ({esc(r["jurisdiction_name"])}) &mdash; {esc(r["authority"])}</li>'
+        for r in bundle["corporate_registries"]
+    )
+    noscript_sectors = "\n".join(
+        f'          <li><a href="{esc(r["url"])}" rel="noopener noreferrer">{esc(r["register_name"])}</a> ({esc(r["sector_slug"])}, {esc(r["jurisdiction"])}) &mdash; {esc(r["regulator"])}</li>'
+        for r in bundle["sector_registers"]
+    )
+
+    return f"""{head}
+<body>
+  <a id="skip-link" href="#main-content" class="skip-link visually-hidden" data-i18n="skip_to_main">Skip to main content</a>
+
+{header}
+
+{kb_bar}
+
+  <main id="main-content" class="container main-content" tabindex="-1" data-kb-mode="registries" data-kb-slug="registries" data-kb-title="Business Registries" data-kb-data="/assets/data/kb-registries.json">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/" data-i18n="bc_home">EyeEh</a></li>
+        <li><a href="/knowledge/" data-i18n="bc_knowledge">Knowledgebase</a></li>
+        <li><a id="bc-kb-current" href="/knowledge/registries/" aria-current="page">Registries &amp; Approved Operators</a></li>
+      </ol>
+    </nav>
+
+    <section class="kb-hero" aria-labelledby="page-title">
+      <div class="kb-hero-top">
+        <div class="sector-hero-title-row">
+          <span class="sector-code" aria-hidden="true">RG</span>
+          <h1 id="page-title" class="page-heading">{esc(bundle["title_en"])}</h1>
+        </div>
+        <div class="kb-hero-actions">
+          <a class="btn btn-small btn-secondary" href="/knowledge/funding/">Public Funding Explorer &rarr;</a>
+          <a class="btn btn-small btn-secondary" href="/breaches/report/">Report a Breach</a>
+          <button type="button" id="kb-print-btn" class="btn btn-small btn-primary" data-i18n="btn_print">Print / Save PDF</button>
+        </div>
+      </div>
+      <p class="sector-tagline">{esc(bundle["subtitle_en"])}</p>
+      <p class="kb-edition-meta">{esc(bundle["edition_label"])} &middot; <span data-i18n="kb_meta_local">Browser-local interactive tools (zero uploads)</span></p>
+      <p class="kb-disclaimer-banner" data-i18n="kb_disclaimer">{esc(kb_cfg["disclaimer_en"])}</p>
+    </section>
+
+    <div class="kb-tabs-wrap">
+      <div id="kb-tablist" class="kb-tablist" role="tablist" aria-label="Canadian registries directory sections">
+        <button type="button" role="tab" id="tab-overview" class="kb-tab" aria-selected="true" aria-controls="panel-overview" data-tab="overview">Corporate Registries (CA + 13)</button>
+        <button type="button" role="tab" id="tab-sectors" class="kb-tab" aria-selected="false" aria-controls="panel-sectors" data-tab="sectors" tabindex="-1">Sector Licensing Registers</button>
+        <button type="button" role="tab" id="tab-operators" class="kb-tab" aria-selected="false" aria-controls="panel-operators" data-tab="operators" tabindex="-1">Approved Operators Snapshot</button>
+        <button type="button" role="tab" id="tab-checklist" class="kb-tab" aria-selected="false" aria-controls="panel-checklist" data-tab="checklist" tabindex="-1">Verification Checklist</button>
+      </div>
+    </div>
+
+    <div id="kb-error" class="banner banner-stale" role="alert" hidden>
+      <p class="banner-title">Unable to load registries dataset. Refresh the page or read the static summary below.</p>
+    </div>
+
+    <section id="panel-overview" class="kb-panel" role="tabpanel" aria-labelledby="tab-overview" data-panel="overview"></section>
+    <section id="panel-sectors" class="kb-panel" role="tabpanel" aria-labelledby="tab-sectors" data-panel="sectors" hidden></section>
+    <section id="panel-operators" class="kb-panel" role="tabpanel" aria-labelledby="tab-operators" data-panel="operators" hidden></section>
+    <section id="panel-checklist" class="kb-panel" role="tabpanel" aria-labelledby="tab-checklist" data-panel="checklist" hidden></section>
+
+    <section id="kb-attribution" class="kb-attribution" aria-labelledby="kb-attribution-heading">
+      <h2 id="kb-attribution-heading">Sources &amp; Attribution</h2>
+      <ul id="kb-attribution-list">
+        {"".join(f"<li>{esc(n)}</li>" for n in bundle["attribution_notes"])}
+      </ul>
+    </section>
+
+    <noscript>
+      <div class="card noscript-card">
+        <h2>Canadian Business Registries &amp; Approved Operators</h2>
+        <p>{esc(bundle["executive_brief"]["lead"])}</p>
+        <h3>Federal &amp; Provincial/Territorial Corporate Registries</h3>
+        <ul>
+{noscript_corp}
+        </ul>
+        <h3>Sector Licensing Registers (10 Sectors)</h3>
+        <ul>
+{noscript_sectors}
+        </ul>
+      </div>
+    </noscript>
+
+    <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+  </main>
+
+{footer}
+</body>
+</html>
+"""
+
+
+def render_funding_page(kb_cfg: dict, bundle: dict) -> str:
+    industries = kb_cfg["industries"]
+    head = render_head(
+        title="EyeEh — Federal & Provincial Public Funding Explorer (Canada)",
+        description=(
+            "Searchable directory of Canadian federal funding programs, 7 regional development agencies, "
+            "global innovation clusters, 30 provincial/territorial programs across all 13 jurisdictions, "
+            "and a 14-row R&D tax-credit comparison matrix."
+        ),
+        canonical_url="https://eyeeh.ca/knowledge/funding/",
+    )
+    header = render_header()
+    kb_bar = render_kb_bar(industries, "funding")
+    footer = render_footer(str(bundle.get("updated_at", kb_cfg.get("updated_at", "2026-12-23"))))
+
+    noscript_progs = "\n".join(
+        f'          <li><strong>[{esc(p["level"].upper())}]</strong> <a href="{esc(p["url"])}" rel="noopener noreferrer">{esc(p["name"])}</a> ({esc(p["agency"])}) &mdash; {esc(p["funding_range"])}</li>'
+        for p in bundle["programs"]
+    )
+    noscript_tax = "\n".join(
+        f'          <li><strong>{esc(t["jurisdiction"])}:</strong> <a href="{esc(t["url"])}" rel="noopener noreferrer">{esc(t["program"])}</a> &mdash; {esc(t["rate"])} ({esc(t["refundable"])})</li>'
+        for t in bundle["tax_credits_comparison"]
+    )
+
+    return f"""{head}
+<body>
+  <a id="skip-link" href="#main-content" class="skip-link visually-hidden" data-i18n="skip_to_main">Skip to main content</a>
+
+{header}
+
+{kb_bar}
+
+  <main id="main-content" class="container main-content" tabindex="-1" data-kb-mode="funding" data-kb-slug="funding" data-kb-title="Public Funding Explorer" data-kb-data="/assets/data/kb-funding.json">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/" data-i18n="bc_home">EyeEh</a></li>
+        <li><a href="/knowledge/" data-i18n="bc_knowledge">Knowledgebase</a></li>
+        <li><a id="bc-kb-current" href="/knowledge/funding/" aria-current="page">Public Funding Explorer</a></li>
+      </ol>
+    </nav>
+
+    <section class="kb-hero" aria-labelledby="page-title">
+      <div class="kb-hero-top">
+        <div class="sector-hero-title-row">
+          <span class="sector-code" aria-hidden="true">FN</span>
+          <h1 id="page-title" class="page-heading">{esc(bundle["title_en"])}</h1>
+        </div>
+        <div class="kb-hero-actions">
+          <a class="btn btn-small btn-secondary" href="/knowledge/registries/">Registries Directory &rarr;</a>
+          <a class="btn btn-small btn-secondary" href="/knowledge/medical-it/#tab=funding">AI Health Awards ($307.9M)</a>
+          <button type="button" id="kb-print-btn" class="btn btn-small btn-primary" data-i18n="btn_print">Print / Save PDF</button>
+        </div>
+      </div>
+      <p class="sector-tagline">{esc(bundle["subtitle_en"])}</p>
+      <p class="kb-edition-meta">{esc(bundle["edition_label"])} &middot; <span data-i18n="kb_meta_local">Browser-local interactive tools (zero uploads)</span></p>
+      <p class="kb-disclaimer-banner" data-i18n="kb_disclaimer">{esc(kb_cfg["disclaimer_en"])}</p>
+    </section>
+
+    <div class="kb-tabs-wrap">
+      <div id="kb-tablist" class="kb-tablist" role="tablist" aria-label="Canadian public funding explorer sections">
+        <button type="button" role="tab" id="tab-programs" class="kb-tab" aria-selected="true" aria-controls="panel-programs" data-tab="programs">Programs Explorer (CA + 13)</button>
+        <button type="button" role="tab" id="tab-tax" class="kb-tab" aria-selected="false" aria-controls="panel-tax" data-tab="tax" tabindex="-1">R&amp;D Tax Credits Matrix</button>
+        <button type="button" role="tab" id="tab-readiness" class="kb-tab" aria-selected="false" aria-controls="panel-readiness" data-tab="readiness" tabindex="-1">Stacking &amp; Readiness</button>
+      </div>
+    </div>
+
+    <div id="kb-error" class="banner banner-stale" role="alert" hidden>
+      <p class="banner-title">Unable to load public funding dataset. Refresh the page or read the static summary below.</p>
+    </div>
+
+    <section id="panel-programs" class="kb-panel" role="tabpanel" aria-labelledby="tab-programs" data-panel="programs"></section>
+    <section id="panel-tax" class="kb-panel" role="tabpanel" aria-labelledby="tab-tax" data-panel="tax" hidden></section>
+    <section id="panel-readiness" class="kb-panel" role="tabpanel" aria-labelledby="tab-readiness" data-panel="readiness" hidden></section>
+
+    <section id="kb-attribution" class="kb-attribution" aria-labelledby="kb-attribution-heading">
+      <h2 id="kb-attribution-heading">Sources &amp; Attribution</h2>
+      <ul id="kb-attribution-list">
+        {"".join(f"<li>{esc(n)}</li>" for n in bundle["attribution_notes"])}
+      </ul>
+    </section>
+
+    <noscript>
+      <div class="card noscript-card">
+        <h2>Federal &amp; Provincial Public Funding Explorer</h2>
+        <p>{esc(bundle["executive_brief"]["lead"])}</p>
+        <h3>Programs (Federal + 13 Provinces &amp; Territories)</h3>
+        <ul>
+{noscript_progs}
+        </ul>
+        <h3>R&amp;D Tax Credits Comparison (14 Jurisdictions)</h3>
+        <ul>
+{noscript_tax}
+        </ul>
+      </div>
+    </noscript>
+
+    <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+  </main>
+
+{footer}
+</body>
+</html>
+"""
+
+
 def build_outputs(repo_root: Path) -> dict[Path, bytes]:
     cfg_path = repo_root / "config" / "knowledgebase.json"
     kb_cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
@@ -625,7 +901,12 @@ def build_outputs(repo_root: Path) -> dict[Path, bytes]:
         entry = entries_by_slug[slug]
         src_bundle = repo_root / "config" / "knowledgebase" / f"{slug}.json"
         outputs[repo_root / "site" / "assets" / "data" / entry["data_file"]] = src_bundle.read_bytes().replace(b"\r\n", b"\n")
-        page_html = render_guide_page(kb_cfg, entry, bundle)
+        if slug == "registries":
+            page_html = render_registries_page(kb_cfg, bundle)
+        elif slug == "funding":
+            page_html = render_funding_page(kb_cfg, bundle)
+        else:
+            page_html = render_guide_page(kb_cfg, entry, bundle)
         outputs[repo_root / "site" / "knowledge" / slug / "index.html"] = page_html.encode("utf-8")
 
     return outputs

@@ -441,22 +441,30 @@ def render_hub_page(sectors: list[dict]) -> str:
 def render_kb_cta(sector: dict | None) -> str:
     if not sector:
         return ""
+    slug = esc(sector["slug"])
     kb = sector.get("knowledgebase")
-    if not isinstance(kb, dict):
-        return ""
-    url = kb.get("url")
-    if not isinstance(url, str) or not url.startswith("/knowledge/"):
-        return ""
-    title_en = esc(kb.get("title_en", "Industry Knowledgebase"))
-    summary_en = esc(kb.get("summary_en", ""))
-    cta_en = esc(kb.get("cta_en", "Open Playbook →"))
+    if isinstance(kb, dict) and isinstance(kb.get("url"), str) and kb["url"].startswith("/knowledge/"):
+        title_en = esc(kb.get("title_en", "Industry Knowledgebase"))
+        summary_en = esc(kb.get("summary_en", ""))
+        cta_en = esc(kb.get("cta_en", "Open Playbook →"))
+        primary_btn = f'          <a class="btn btn-small btn-primary" href="{esc(kb["url"])}">{cta_en}</a>\n'
+    else:
+        title_en = esc(f"{sector['name_en']} — Registries & Public Funding")
+        summary_en = esc(
+            "Verify registered Canadian operators and explore federal/provincial funding programs mapped to this sector."
+        )
+        primary_btn = ""
     return (
         '\n      <section class="sector-kb-cta" aria-labelledby="sector-kb-cta-heading">\n'
         '        <div class="sector-kb-cta-copy">\n'
         f'          <h2 id="sector-kb-cta-heading">{title_en}</h2>\n'
         f'          <p>{summary_en}</p>\n'
         '        </div>\n'
-        f'        <a class="btn btn-small btn-primary" href="{esc(url)}">{cta_en}</a>\n'
+        '        <div class="kb-cta-row">\n'
+        f"{primary_btn}"
+        f'          <a class="btn btn-small btn-secondary" href="/knowledge/registries/#sector={slug}">Approved &amp; Registered Operators</a>\n'
+        f'          <a class="btn btn-small btn-secondary" href="/knowledge/funding/#sector={slug}">Federal &amp; Provincial Funding</a>\n'
+        '        </div>\n'
         '      </section>'
     )
 

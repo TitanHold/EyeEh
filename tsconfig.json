@@ -12,6 +12,7 @@
   },
   "include": [
     "src/**/*.ts",
+    "workers/breach-intake/src/**/*.ts",
     "tests/ts/**/*.ts",
     "cloudflare.config.ts"
   ]

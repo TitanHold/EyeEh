@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>EyeEh — Report a Potential Canadian Data Breach</title>
+  <meta name="description" content="Submit a sanitized, PII-free potential breach tip or vulnerability disclosure to EyeEh's private triage queue with proof-of-work anti-spam protection.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="canonical" href="https://eyeeh.ca/breaches/report/">
+  <meta property="og:site_name" content="EyeEh">
+  <meta property="og:title" content="EyeEh — Report a Potential Canadian Data Breach">
+  <meta property="og:description" content="Submit a sanitized, PII-free potential breach tip to EyeEh's private triage queue.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://eyeeh.ca/breaches/report/">
+  <meta property="og:locale" content="en_CA">
+  <meta property="og:locale:alternate" content="fr_CA">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="EyeEh — Report a Potential Canadian Data Breach">
+  <meta name="twitter:description" content="Submit a sanitized, PII-free potential breach tip to EyeEh's private triage queue.">
+  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=13">
+  <link rel="stylesheet" href="/assets/css/knowledge.css?v=1">
+  <script src="/assets/js/breach-report.js?v=1" defer></script>
+</head>
+<body>
+  <a id="skip-link" href="#main-content" class="skip-link visually-hidden" data-i18n="skip_to_main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <a class="brand-link" href="/">
+          <svg class="brand-mark" width="44" height="28" viewBox="0 0 44 28" aria-hidden="true" focusable="false">
+            <path class="brand-eye-sclera" d="M2 14C8.2 2.6 35.8 2.6 42 14C35.8 25.4 8.2 25.4 2 14Z"/>
+            <circle class="brand-eye-iris" cx="22" cy="14" r="6.9"/>
+            <g transform="translate(22 13.9) scale(0.96)">
+              <path class="brand-eye-leaf" d="M0-5.1L1.1-3.1L2.3-3.6L1.8-1.1L3.4-2.1L3.7-1.1L5.3-0.8L4.7 0.3L5.2 0.9L2.6 2.1L2.9 2.9L0.4 2.5L0.5 5.1H-0.5L-0.4 2.5L-2.9 2.9L-2.6 2.1L-5.2 0.9L-4.7 0.3L-5.3-0.8L-3.7-1.1L-3.4-2.1L-1.8-1.1L-2.3-3.6L-1.1-3.1Z"/>
+            </g>
+            <circle class="brand-eye-glint" cx="25.8" cy="10.2" r="1.05"/>
+          </svg>
+          <span class="brand-wordmark">Eye<span class="brand-wordmark-eh">Eh</span></span>
+        </a>
+        <p class="tagline" data-i18n="tagline">Public Breach Tip Intake</p>
+      </div>
+
+      <nav id="primary-nav" class="site-nav" aria-label="Primary" data-i18n-aria="nav_primary">
+        <button type="button" id="nav-menu-btn" class="nav-menu-btn" popovertarget="nav-menu" aria-controls="nav-menu">
+          <span id="nav-menu-label" data-i18n="nav_menu">Menu</span>
+        </button>
+        <ul id="nav-menu" class="nav-list" popover="auto">
+          <li><a id="nav-status" href="/" class="nav-link" data-i18n="nav_status">Status</a></li>
+          <li><a id="nav-sectors" href="/sectors/" class="nav-link" data-i18n="nav_sectors">Sectors</a></li>
+          <li><a id="nav-network" href="/network/" class="nav-link" data-i18n="nav_network">Network (CA)</a></li>
+          <li><a id="nav-breaches" href="/breaches/" class="nav-link" data-i18n="nav_breaches" aria-current="page">Breaches</a></li>
+          <li><a id="nav-knowledge" href="/knowledge/" class="nav-link" data-i18n="nav_knowledge">Knowledge</a></li>
+          <li><a id="nav-builder" href="/builder/" class="nav-link" data-i18n="nav_builder">Custom Builder</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <div class="segmented lang-switch" role="group" aria-label="Language" data-i18n-aria="lang_group">
+          <button type="button" class="lang-btn" data-lang-choice="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang-choice="fr" aria-pressed="false">FR</button>
+        </div>
+        <div class="theme-switch segmented" role="group" aria-label="Color theme" data-i18n-aria="theme_group">
+          <button type="button" class="theme-btn" data-theme-choice="system" aria-pressed="true" data-i18n="theme_system">System</button>
+          <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false" data-i18n="theme_light">Light</button>
+          <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false" data-i18n="theme_dark">Dark</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container main-content" tabindex="-1">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/">EyeEh</a></li>
+        <li><a href="/breaches/" data-i18n="nav_breaches">Breaches</a></li>
+        <li><a href="/breaches/report/" aria-current="page" data-i18n="bc_report">Report a Potential Breach</a></li>
+      </ol>
+    </nav>
+
+    <section class="kb-hero" aria-labelledby="page-title">
+      <div class="kb-hero-top">
+        <h1 id="page-title" class="page-heading" data-i18n="page_heading">Report a Potential Canadian Breach</h1>
+        <div class="kb-hero-actions">
+          <a class="btn btn-small btn-secondary" href="/breaches/" data-i18n="btn_back_breaches">&larr; Back to Breaches Feed</a>
+          <a class="btn btn-small btn-secondary" href="/knowledge/registries/">Verify Entity Registry</a>
+        </div>
+      </div>
+      <p class="sector-tagline" data-i18n="page_tagline">Tips enter EyeEh's private staging queue (intake.eyeeh.ca) for human verification before anything is published. Submitting here does NOT replace mandatory statutory reporting to CCCS, OPC, IPC, OIPC, or CAI.</p>
+    </section>
+
+    <div class="br-safety-banner" role="alert">
+      <strong data-i18n="safety_title">Do NOT submit personal, health, or secret data:</strong>
+      <span data-i18n="safety_body">Never paste SINs, health card numbers (OHIP), patient charts, payment card numbers, passwords, private keys, API tokens, or stolen data dumps. Automated checks in your browser and on the server block sensitive identifiers immediately.</span>
+    </div>
+
+    <section class="br-form-card" aria-labelledby="br-form-heading">
+      <h2 id="br-form-heading" data-i18n="form_heading">Submit a Sanitized Breach Tip</h2>
+      <p class="br-hint" data-i18n="pow_note">To deter automated spam without CAPTCHAs or tracking cookies, your browser solves a brief SHA-256 Proof-of-Work challenge right before sending.</p>
+
+      <form id="breach-report-form" novalidate>
+        <div class="br-form-grid">
+          <div class="br-field">
+            <label for="br-entity" data-i18n="lbl_entity">Entity / Organization Name *</label>
+            <input id="br-entity" name="entity_name" type="text" required minlength="2" maxlength="160" autocomplete="organization">
+          </div>
+          <div class="br-field">
+            <label for="br-domain" data-i18n="lbl_domain">Primary Domain (optional)</label>
+            <input id="br-domain" name="entity_domain" type="text" maxlength="253" placeholder="example.ca" autocomplete="off">
+          </div>
+          <div class="br-field">
+            <label for="br-sector" data-i18n="lbl_sector">Sector *</label>
+            <select id="br-sector" name="sector_slug" required>
+              <option value="financial-services">Financial Services &amp; Banking</option>
+              <option value="healthcare">Healthcare &amp; Life Sciences</option>
+              <option value="retail-hospitality">Retail, Hospitality &amp; POS</option>
+              <option value="public-sector">Public Sector &amp; GovTech</option>
+              <option value="logistics-supply-chain">Logistics, Aviation &amp; Supply Chain</option>
+              <option value="professional-services">Legal, Accounting &amp; Professional Services</option>
+              <option value="telecom-msp">Telecom, MSP &amp; IT Infrastructure</option>
+              <option value="education-research">Education &amp; Research</option>
+              <option value="energy-utilities">Energy, Resources &amp; Utilities</option>
+              <option value="saas-digital-commerce">SaaS, Cloud &amp; Digital Commerce</option>
+              <option value="other">Other / Unknown</option>
+            </select>
+          </div>
+          <div class="br-field">
+            <label for="br-pt" data-i18n="lbl_pt">Primary Jurisdiction *</label>
+            <select id="br-pt" name="jurisdiction" required>
+              <option value="CA">Federal / Pan-Canadian (CA)</option>
+              <option value="BC">British Columbia (BC)</option>
+              <option value="AB">Alberta (AB)</option>
+              <option value="SK">Saskatchewan (SK)</option>
+              <option value="MB">Manitoba (MB)</option>
+              <option value="ON">Ontario (ON)</option>
+              <option value="QC">Qu&eacute;bec (QC)</option>
+              <option value="NB">New Brunswick (NB)</option>
+              <option value="NS">Nova Scotia (NS)</option>
+              <option value="PE">Prince Edward Island (PE)</option>
+              <option value="NL">Newfoundland and Labrador (NL)</option>
+              <option value="YT">Yukon (YT)</option>
+              <option value="NT">Northwest Territories (NT)</option>
+              <option value="NU">Nunavut (NU)</option>
+            </select>
+          </div>
+          <div class="br-field">
+            <label for="br-category" data-i18n="lbl_category">Report Category *</label>
+            <select id="br-category" name="incident_category" required>
+              <option value="suspected_exposure">Suspected Exposure / Unverified</option>
+              <option value="confirmed_breach">Confirmed Breach (Official Notice)</option>
+              <option value="ransomware_claim">Ransomware / Extortion Claim</option>
+              <option value="regulator_notice">Regulator / Privacy Notice</option>
+              <option value="vulnerability_disclosure">Vulnerability Disclosure (Private Sensitive)</option>
+            </select>
+          </div>
+          <div class="br-field">
+            <label for="br-severity" data-i18n="lbl_severity">Estimated Severity *</label>
+            <select id="br-severity" name="severity" required>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+              <option value="high">High</option>
+              <option value="critical">Critical</option>
+            </select>
+          </div>
+          <div class="br-field">
+            <label for="br-date" data-i18n="lbl_date">Incident / Discovery Date (optional)</label>
+            <input id="br-date" name="incident_date" type="date">
+          </div>
+          <div class="br-field">
+            <label for="br-role" data-i18n="lbl_role">Your Role *</label>
+            <select id="br-role" name="reporter_role" required>
+              <option value="public_observer">Public Observer</option>
+              <option value="affected_individual">Affected Individual</option>
+              <option value="security_researcher">Security Researcher</option>
+              <option value="organization_representative">Organization Representative</option>
+              <option value="employee_whistleblower">Employee / Whistleblower (Private Sensitive)</option>
+              <option value="journalist">Journalist</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="br-field">
+          <label for="br-summary" data-i18n="lbl_summary">Sanitized Summary * (20&ndash;2,000 characters)</label>
+          <textarea id="br-summary" name="summary" required minlength="20" maxlength="2000" placeholder="Describe what happened, approximate scope, and how this was observed — without pasting any personal data, passwords, or private keys."></textarea>
+          <p id="br-summary-count" class="br-hint">0 / 2,000 characters</p>
+        </div>
+
+        <fieldset class="br-fieldset">
+          <legend data-i18n="lbl_data_types">Reportedly Affected Data Categories (optional)</legend>
+          <div class="br-data-grid">
+            <label class="kb-check-label"><input type="checkbox" name="data_type" value="names_contacts"> Names / Contacts</label>
+            <label class="kb-check-label"><input type="checkbox" name="data_type" value="email_addresses"> Email Addresses</label>
+            <label class="kb-check-label"><input type="checkbox" name="data_type" value="credentials_hashes"> Credentials / Hashes</label>
+            <label class="kb-check-label"><input type="checkbox" name="data_type" value="financial_payment"> Financial / Payment</label>
+            <label class="kb-check-label"><input type="checkbox" name="data_type" value="government_ids"> Government IDs</label>
+            <label class="kb-check-label"><input type="checkbox" name="data_type" value="health_records"> Health Records (PHI)</label>
+            <label class="kb-check-label"><input type="checkbox" name="data_type" value="employee_hr"> Employee / HR</label>
+            <label class="kb-check-label"><input type="checkbox" name="data_type" value="customer_records"> Customer Records</label>
+            <label class="kb-check-label"><input type="checkbox" name="data_type" value="source_code_internal"> Internal Docs / Code</label>
+            <label class="kb-check-label"><input type="checkbox" name="data_type" value="unknown"> Unknown</label>
+          </div>
+        </fieldset>
+
+        <div class="br-field">
+          <label for="br-urls" data-i18n="lbl_urls">Public Evidence / Official Notice URLs (optional, up to 5 HTTPS links, one per line)</label>
+          <textarea id="br-urls" name="evidence_urls" placeholder="https://example.ca/security-notice"></textarea>
+        </div>
+
+        <div class="br-field">
+          <label for="br-contact" data-i18n="lbl_contact">Optional Private Follow-Up Contact (email, Telegram, or Signal — never shown publicly)</label>
+          <input id="br-contact" name="reporter_contact" type="text" maxlength="160" autocomplete="off">
+        </div>
+
+        <div class="br-form-actions">
+          <button type="submit" id="br-submit-btn" class="btn btn-primary" data-i18n="btn_submit">Screen &amp; Submit Tip</button>
+          <button type="button" id="br-export-btn" class="btn btn-secondary" data-i18n="btn_copy_fallback">Copy Sanitized Summary</button>
+          <button type="reset" id="br-reset-btn" class="btn btn-secondary" data-i18n="btn_reset">Clear Form</button>
+        </div>
+      </form>
+
+      <div id="br-status" class="br-status-box" role="status" aria-live="polite" hidden></div>
+    </section>
+
+    <section class="br-form-card" aria-labelledby="br-lookup-heading">
+      <h2 id="br-lookup-heading" data-i18n="lookup_heading">Check Tip Receipt Status</h2>
+      <p class="br-hint" data-i18n="lookup_note">Enter your receipt ID (e.g. tip_0123456789abcdef) to check review status and corroboration count. No entity or summary text is ever returned publicly.</p>
+      <form id="br-lookup-form" class="br-form-actions" novalidate>
+        <div class="br-field">
+          <label for="br-receipt-id" class="visually-hidden">Tip Receipt ID</label>
+          <input id="br-receipt-id" type="text" placeholder="tip_0123456789abcdef" maxlength="32" autocomplete="off">
+        </div>
+        <button type="submit" id="br-lookup-btn" class="btn btn-secondary" data-i18n="btn_lookup">Check Status</button>
+      </form>
+      <div id="br-lookup-status" class="br-status-box" role="status" aria-live="polite" hidden></div>
+    </section>
+
+    <section class="kb-section-block" aria-labelledby="br-direct-heading">
+      <h2 id="br-direct-heading" data-i18n="direct_heading">Direct &amp; Official Statutory Reporting Channels</h2>
+      <div class="kb-grid">
+        <article class="kb-card">
+          <h3 class="kb-card-title">Direct Encrypted / Private Contact</h3>
+          <p class="kb-card-body">Prefer not to use the web form? Send a sanitized summary directly via <a href="mailto:security@titanhold.ca">security@titanhold.ca</a> or <strong>+1 (437) 332-1211</strong> (<a href="https://t.me/TitanHoldCA" rel="noopener noreferrer">Telegram TitanHoldCA</a> / Signal).</p>
+        </article>
+        <article class="kb-card">
+          <h3 class="kb-card-title">CCCS &amp; Privacy Regulators</h3>
+          <ul class="kb-point-list">
+            <li><a href="https://www.cyber.gc.ca/en/incident-management" rel="noopener noreferrer">Canadian Centre for Cyber Security (CCCS)</a></li>
+            <li><a href="https://www.priv.gc.ca/en/report-a-concern/report-a-privacy-breach-at-your-business/" rel="noopener noreferrer">OPC (Federal PIPEDA)</a></li>
+            <li><a href="https://www.ipc.on.ca/" rel="noopener noreferrer">IPC Ontario (PHIPA / FIPPA)</a></li>
+            <li><a href="https://oipc.ab.ca/" rel="noopener noreferrer">OIPC Alberta</a> &middot; <a href="https://www.oipc.bc.ca/" rel="noopener noreferrer">OIPC BC</a> &middot; <a href="https://www.cai.gouv.qc.ca/" rel="noopener noreferrer">CAI Qu&eacute;bec</a></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <noscript>
+      <div class="card noscript-card">
+        <h2>JavaScript Disabled / <span lang="fr">JavaScript d&eacute;sactiv&eacute;</span></h2>
+        <p>Submit sanitized breach tips directly to <a href="mailto:security@titanhold.ca">security@titanhold.ca</a> or +1 (437) 332-1211 (Telegram TitanHoldCA / Signal). Never send SINs, health cards, passwords, or stolen data dumps.</p>
+      </div>
+    </noscript>
+
+    <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-meta">
+        <p><strong>Privacy guarantee:</strong> No tracking cookies, no raw client IP storage, and private triage quarantine only.</p>
+      </div>
+      <div class="footer-disclosures">
+        <p class="footer-links">
+          <a href="/">Status</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/sectors/">Sectors</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/network/">Network (CA)</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/breaches/">Breaches</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/knowledge/">Knowledge</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/builder/">Custom Builder</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="mailto:security@titanhold.ca">security@titanhold.ca</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>+1 (437) 332-1211 (<a href="https://t.me/TitanHoldCA" rel="noopener noreferrer">Telegram TitanHoldCA</a> / Signal)</span>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh" rel="noopener noreferrer">GitHub Repository</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh/blob/main/SECURITY.md" rel="noopener noreferrer">Security Policy</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>Apache-2.0 License &copy; 2026 Andrew Paolucci</span>
+        </p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

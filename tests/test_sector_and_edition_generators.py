@@ -353,12 +353,15 @@ class TestPrimaryNavShell(unittest.TestCase):
 
         sitemap = (REPO_ROOT / "site" / "sitemap.xml").read_text(encoding="utf-8")
         locs = re.findall(r"<loc>([^<]+)</loc>", sitemap)
-        self.assertEqual(len(locs), 23)
+        self.assertEqual(len(locs), 26)
         self.assertNotIn("https://eyeeh.ca/sectors/custom/", locs)
         self.assertNotIn("https://eyeeh.ca/region-unavailable/", locs)
         self.assertIn("https://eyeeh.ca/sectors/", locs)
+        self.assertIn("https://eyeeh.ca/breaches/report/", locs)
         self.assertIn("https://eyeeh.ca/knowledge/", locs)
         for kb_slug in (
+            "registries",
+            "funding",
             "medical-it",
             "financial-services",
             "public-sector",
@@ -371,14 +374,17 @@ class TestPrimaryNavShell(unittest.TestCase):
         self.assertIn("https://eyeeh.ca/builder/", locs)
 
         headers = (REPO_ROOT / "site" / "_headers").read_text(encoding="utf-8")
-        for path_rule in ("/sectors/", "/sectors/*", "/knowledge/", "/knowledge/*", "/builder/", "/builder/index.html"):
+        for path_rule in ("/breaches/*", "/sectors/", "/sectors/*", "/knowledge/", "/knowledge/*", "/builder/", "/builder/index.html"):
             self.assertIn(path_rule, headers)
         self.assertNotIn("s-maxage", headers.lower())
 
         llms = (REPO_ROOT / "site" / "llms.txt").read_text(encoding="utf-8")
         for url in (
             "https://eyeeh.ca/sectors/",
+            "https://eyeeh.ca/breaches/report/",
             "https://eyeeh.ca/knowledge/",
+            "https://eyeeh.ca/knowledge/registries/",
+            "https://eyeeh.ca/knowledge/funding/",
             "https://eyeeh.ca/knowledge/medical-it/",
             "https://eyeeh.ca/knowledge/financial-services/",
             "https://eyeeh.ca/knowledge/public-sector/",
@@ -387,6 +393,7 @@ class TestPrimaryNavShell(unittest.TestCase):
             "https://eyeeh.ca/knowledge/telecom-msp/",
             "https://eyeeh.ca/knowledge/education-research/",
             "https://eyeeh.ca/builder/",
+            "https://intake.eyeeh.ca/",
             "https://data.eyeeh.ca/v1/status.json",
         ):
             self.assertIn(url, llms)

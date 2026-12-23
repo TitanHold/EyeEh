@@ -31,6 +31,12 @@ def _populate_valid_site(root: Path, config: dict) -> None:
                 '<!DOCTYPE html><html lang="en"><head></head><body><h1>Breaches</h1>'
                 '<script src="/assets/js/breaches.js?v=5" defer></script></body></html>\n',
             )
+        elif rel == "breaches/report/index.html":
+            _write_utf8_lf(
+                target,
+                '<!DOCTYPE html><html lang="en"><head></head><body><h1>Report Breach</h1>'
+                '<script src="/assets/js/breach-report.js?v=1" defer></script></body></html>\n',
+            )
         elif rel == "network/index.html":
             _write_utf8_lf(
                 target,
@@ -62,6 +68,7 @@ def _populate_valid_site(root: Path, config: dict) -> None:
         elif rel in (
             "assets/js/eyeeh.js",
             "assets/js/breaches.js",
+            "assets/js/breach-report.js",
             "assets/js/network.js",
             "assets/js/sector.js",
             "assets/js/builder.js",
@@ -118,6 +125,7 @@ class TestRepoInvariants(unittest.TestCase):
 
     def test_worker_configs_routeless(self) -> None:
         verify_repo.verify_worker_configs(REPO_ROOT)
+        verify_repo.verify_breach_intake_worker_configs(REPO_ROOT)
 
     def test_catalog_adapters_and_shard_budget(self) -> None:
         config, _ = verify_repo.verify_services_config(REPO_ROOT)

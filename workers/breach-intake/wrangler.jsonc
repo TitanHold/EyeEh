@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "eyeeh-breach-intake",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-19",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "intake.eyeeh.ca",
+      "custom_domain": true
+    }
+  ],
+  "vars": {
+    "POW_DIFFICULTY_BITS": "18",
+    "POW_TTL_SECONDS": "600",
+    "MAX_BODY_BYTES": "32768",
+    "ALLOWED_ORIGIN": "https://eyeeh.ca"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "eyeeh-breach-intake",
+      "database_id": "<D1_DATABASE_ID>",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

@@ -13,7 +13,18 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 ACTIVE_SLUGS = [
+    "registries",
+    "funding",
     "medical-it",
+    "financial-services",
+    "public-sector",
+    "legal-accounting",
+    "energy-utilities",
+    "telecom-msp",
+    "education-research",
+]
+
+PLAYBOOK_SLUGS = [
     "financial-services",
     "public-sector",
     "legal-accounting",
@@ -84,9 +95,31 @@ class TestKnowledgebaseGenerator(unittest.TestCase):
         self.assertEqual(len(funding["opportunities"]), 8)
         self.assertEqual(len(funding["provinces"]), 13)
         self.assertEqual(len(funding["programs"]), 18)
+        self.assertEqual(len(funding["provincial_pathways"]), 13)
+        self.assertEqual(len(data["approved_health_vendors"]["ontariomd_emrs"]), 10)
+
+    def test_registries_and_funding_bundles(self) -> None:
+        reg = json.loads(
+            (REPO_ROOT / "config" / "knowledgebase" / "registries.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(len(reg["corporate_registries"]), 15)
+        self.assertEqual(len({r["sector_slug"] for r in reg["sector_registers"]}), 10)
+        self.assertEqual(len(reg["approved_operators"]), 64)
+        self.assertEqual(len(reg["due_diligence_checklist"]["steps"]), 8)
+
+        fund = json.loads(
+            (REPO_ROOT / "config" / "knowledgebase" / "funding.json").read_text(encoding="utf-8")
+        )
+        fed = [p for p in fund["programs"] if p["level"] == "federal"]
+        prov = [p for p in fund["programs"] if p["level"] == "provincial"]
+        self.assertEqual(len(fed), 23)
+        self.assertEqual(len(prov), 30)
+        self.assertEqual(len({j for p in prov for j in p["jurisdictions"]}), 13)
+        self.assertEqual(len(fund["tax_credits_comparison"]), 14)
+        self.assertEqual(len(fund["readiness_checklist"]["items"]), 8)
 
     def test_program_mode_bundles_integrity(self) -> None:
-        for slug in ACTIVE_SLUGS[1:]:
+        for slug in PLAYBOOK_SLUGS:
             with self.subTest(slug=slug):
                 src = REPO_ROOT / "config" / "knowledgebase" / f"{slug}.json"
                 mirror = REPO_ROOT / "site" / "assets" / "data" / f"kb-{slug}.json"
@@ -128,6 +161,8 @@ class TestKnowledgebaseGenerator(unittest.TestCase):
                     encoding="utf-8"
                 )
                 self.assertIn(f'href="{kb_url}"', html)
+                self.assertIn(f'href="/knowledge/registries/#sector={sector_slug}"', html)
+                self.assertIn(f'href="/knowledge/funding/#sector={sector_slug}"', html)
         hc_html = (REPO_ROOT / "site" / "sectors" / "healthcare" / "index.html").read_text(encoding="utf-8")
         self.assertIn("Medical IT, PHIPA", hc_html)
 

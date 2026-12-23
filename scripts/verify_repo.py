@@ -74,6 +74,8 @@ SECTOR_HTML_REL_PATHS = frozenset(
 KNOWLEDGE_HTML_REL_PATHS = frozenset(
     {
         "knowledge/index.html",
+        "knowledge/registries/index.html",
+        "knowledge/funding/index.html",
         "knowledge/medical-it/index.html",
         "knowledge/financial-services/index.html",
         "knowledge/public-sector/index.html",
@@ -87,6 +89,7 @@ KNOWLEDGE_HTML_REL_PATHS = frozenset(
 REQUIRED_SITE_FILES = {
     "index.html",
     "breaches/index.html",
+    "breaches/report/index.html",
     "network/index.html",
     "builder/index.html",
     *SECTOR_HTML_REL_PATHS,
@@ -98,6 +101,7 @@ REQUIRED_SITE_FILES = {
     "assets/css/knowledge.css",
     "assets/js/eyeeh.js",
     "assets/js/breaches.js",
+    "assets/js/breach-report.js",
     "assets/js/network.js",
     "assets/js/sector.js",
     "assets/js/builder.js",
@@ -106,6 +110,8 @@ REQUIRED_SITE_FILES = {
     "assets/data/sectors.json",
     "assets/data/regions-ca.json",
     "assets/data/knowledgebase.json",
+    "assets/data/kb-registries.json",
+    "assets/data/kb-funding.json",
     "assets/data/kb-medical-it.json",
     "assets/data/kb-financial-services.json",
     "assets/data/kb-public-sector.json",
@@ -123,6 +129,7 @@ REQUIRED_SITE_FILES = {
 ALLOWED_INDEX_SCRIPT_TAG = '<script src="/assets/js/eyeeh.js" defer></script>'
 ALLOWED_INDEX_SCRIPT_SRC_RE = re.compile(r"^/assets/js/eyeeh\.js(?:\?v=\d+)?$")
 ALLOWED_BREACHES_SCRIPT_SRC_RE = re.compile(r"^/assets/js/breaches\.js(?:\?v=\d+)?$")
+ALLOWED_BREACH_REPORT_SCRIPT_SRC_RE = re.compile(r"^/assets/js/breach-report\.js(?:\?v=\d+)?$")
 ALLOWED_NETWORK_SCRIPT_SRC_RE = re.compile(r"^/assets/js/network\.js(?:\?v=\d+)?$")
 ALLOWED_SECTOR_SCRIPT_SRC_RE = re.compile(r"^/assets/js/sector\.js(?:\?v=\d+)?$")
 ALLOWED_BUILDER_SCRIPT_SRC_RE = re.compile(r"^/assets/js/builder\.js(?:\?v=\d+)?$")
@@ -718,6 +725,33 @@ def verify_worker_configs(repo_root: Path) -> None:
                 )
 
 
+def verify_breach_intake_worker_configs(repo_root: Path) -> None:
+    worker_dir = repo_root / "workers" / "breach-intake"
+    wrangler_path = worker_dir / "wrangler.jsonc"
+    if not wrangler_path.is_file():
+        raise AssertionError("Missing workers/breach-intake/wrangler.jsonc")
+    wrangler = json.loads(wrangler_path.read_text(encoding="utf-8"))
+    if wrangler.get("workers_dev") is not False:
+        raise AssertionError("breach-intake wrangler.jsonc workers_dev must be false")
+    if wrangler.get("preview_urls") is not False:
+        raise AssertionError("breach-intake wrangler.jsonc preview_urls must be false")
+    crons = wrangler.get("triggers", {}).get("crons", [])
+    if crons:
+        raise AssertionError(
+            f"breach-intake wrangler.jsonc must define 0 cron triggers, got {len(crons)}"
+        )
+    d1_dbs = wrangler.get("d1_databases", [])
+    if not d1_dbs or d1_dbs[0].get("database_id") != "<D1_DATABASE_ID>":
+        raise AssertionError("breach-intake wrangler.jsonc must use <D1_DATABASE_ID> placeholder")
+    mig_path = worker_dir / "migrations" / "0001_init.sql"
+    if not mig_path.is_file():
+        raise AssertionError("Missing workers/breach-intake/migrations/0001_init.sql")
+    mig_sql = mig_path.read_text(encoding="utf-8")
+    for tbl in ("breach_tips", "tip_corroborations", "used_nonces"):
+        if f"CREATE TABLE IF NOT EXISTS {tbl}" not in mig_sql:
+            raise AssertionError(f"Missing table {tbl} in breach-intake 0001_init.sql")
+
+
 def verify_d1_migration(repo_root: Path) -> None:
     sql_path = repo_root / "migrations" / "d1" / "0001_init.sql"
     if not sql_path.is_file():
@@ -1231,6 +1265,11 @@ def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
                 raise AssertionError(
                     f"{path} must contain only external deferred breaches.js (no inline or extra <script>)"
                 )
+        elif rel_posix == "breaches/report/index.html":
+            if not _has_single_allowed_script(text, ALLOWED_BREACH_REPORT_SCRIPT_SRC_RE):
+                raise AssertionError(
+                    f"{path} must contain only external deferred breach-report.js (no inline or extra <script>)"
+                )
         elif rel_posix == "network/index.html":
             if not _has_single_allowed_script(text, ALLOWED_NETWORK_SCRIPT_SRC_RE):
                 raise AssertionError(
@@ -1419,6 +1458,7 @@ def main(argv: list[str] | None = None) -> int:
     networks_config = verify_canadian_networks_config(repo_root)
     verify_sectors_and_regions_config(repo_root, config, networks_config)
     verify_worker_configs(repo_root)
+    verify_breach_intake_worker_configs(repo_root)
     verify_d1_migration(repo_root)
     verify_site(repo_root, services_config=config)
     repo_files = scan_text_hygiene(repo_root, skip_wiki_dir=True)

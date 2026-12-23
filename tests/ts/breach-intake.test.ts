@@ -1,0 +1,399 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { describe, it } from "node:test";
+
+import { createWorkerHandler } from "../../workers/breach-intake/src/index.ts";
+import { countLeadingZeroBits } from "../../workers/breach-intake/src/pow.ts";
+import { passesLuhn } from "../../workers/breach-intake/src/privacy.ts";
+import type { D1Database, D1PreparedStatement, Env } from "../../workers/breach-intake/src/types.ts";
+
+const REPO_ROOT = resolve(import.meta.dirname, "..", "..");
+const MIGRATION_PATH = join(REPO_ROOT, "workers", "breach-intake", "migrations", "0001_init.sql");
+const TEST_POW_SECRET = "test-pow-secret-key-for-unit-tests-only-123456";
+const TEST_ADMIN_TOKEN = "test-admin-token-for-unit-tests-only-1234567890";
+
+function createTestD1(): D1Database {
+  const sqlite = new DatabaseSync(":memory:");
+  sqlite.exec("PRAGMA foreign_keys = ON;");
+  sqlite.exec(readFileSync(MIGRATION_PATH, "utf8"));
+
+  function makeStmt(query: string, values: unknown[] = []): D1PreparedStatement {
+    return {
+      bind(...next: unknown[]) {
+        return makeStmt(query, next);
+      },
+      async first<T = Record<string, unknown>>() {
+        const stmt = sqlite.prepare(query);
+        const row = stmt.get(...(values as Array<string | number | null>));
+        return (row ?? null) as T | null;
+      },
+      async run<T = Record<string, unknown>>() {
+        const stmt = sqlite.prepare(query);
+        const info = stmt.run(...(values as Array<string | number | null>));
+        return {
+          success: true,
+          results: [] as T[],
+          meta: { changes: Number(info.changes ?? 0) },
+        };
+      },
+      async all<T = Record<string, unknown>>() {
+        const stmt = sqlite.prepare(query);
+        const rows = stmt.all(...(values as Array<string | number | null>));
+        return { success: true, results: rows as T[], meta: {} };
+      },
+    };
+  }
+
+  return {
+    prepare(query: string) {
+      return makeStmt(query);
+    },
+    async batch<T = Record<string, unknown>>(statements: D1PreparedStatement[]) {
+      const out = [];
+      for (const s of statements) {
+        out.push(await s.run<T>());
+      }
+      return out;
+    },
+  };
+}
+
+async function solvePow(challengeToken: string, bits: number): Promise<string> {
+  const enc = new TextEncoder();
+  for (let i = 0; i < 500_000; i += 1) {
+    const nonce = String(i);
+    const buf = await crypto.subtle.digest("SHA-256", enc.encode(`${challengeToken}:${nonce}`));
+    if (countLeadingZeroBits(new Uint8Array(buf)) >= bits) return nonce;
+  }
+  throw new Error("Could not solve PoW within test iteration bound");
+}
+
+function makeEnv(): Env {
+  return {
+    DB: createTestD1(),
+    POW_SECRET: TEST_POW_SECRET,
+    ADMIN_TOKEN: TEST_ADMIN_TOKEN,
+    POW_DIFFICULTY_BITS: "8",
+    POW_TTL_SECONDS: "600",
+    MAX_BODY_BYTES: "32768",
+    ALLOWED_ORIGIN: "https://eyeeh.ca",
+  };
+}
+
+function validTipBase(overrides: Record<string, unknown> = {}) {
+  return {
+    entity_name: "Example Health Clinic Inc.",
+    entity_domain: "exampleclinic.ca",
+    sector_slug: "healthcare",
+    jurisdiction: "ON",
+    incident_category: "suspected_exposure",
+    severity: "high",
+    incident_date: "2026-12-20",
+    summary:
+      "Observed public notice stating a vendor portal had unauthorized access impacting appointment scheduling metadata.",
+    affected_data_types: ["names_contacts", "email_addresses"],
+    evidence_urls: ["https://exampleclinic.ca/security-notice"],
+    reporter_role: "public_observer",
+    reporter_contact: "tipster@example.ca",
+    ...overrides,
+  };
+}
+
+describe("EyeEh Public Breach Intake Worker (intake.eyeeh.ca)", () => {
+  it("handles service descriptor, health, schema, submission, replay, dedup, receipt privacy, and admin triage", async () => {
+    let nowMs = Date.parse("2026-12-23T12:00:00Z");
+    const env = makeEnv();
+    const worker = createWorkerHandler({ nowMs: () => nowMs });
+
+    const rootRes = await worker.fetch(new Request("https://intake.eyeeh.ca/"), env);
+    assert.equal(rootRes.status, 200);
+    const rootJson = (await rootRes.json()) as { service: string; status: string };
+    assert.equal(rootJson.status, "private-staging-only");
+
+    const healthRes = await worker.fetch(new Request("https://intake.eyeeh.ca/health"), env);
+    assert.equal(healthRes.status, 200);
+
+    const schemaRes = await worker.fetch(new Request("https://intake.eyeeh.ca/v1/schema"), env);
+    assert.equal(schemaRes.status, 200);
+
+    // Issue PoW challenge #1
+    const ch1Res = await worker.fetch(new Request("https://intake.eyeeh.ca/v1/challenge"), env);
+    assert.equal(ch1Res.status, 200);
+    const ch1 = (await ch1Res.json()) as { challenge_token: string; difficulty_bits: number };
+    const nonce1 = await solvePow(ch1.challenge_token, ch1.difficulty_bits);
+
+    // Submit valid tip
+    const submit1 = await worker.fetch(
+      new Request("https://intake.eyeeh.ca/v1/tips", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "User-Agent": "TestBrowser/1.0" },
+        body: JSON.stringify({
+          ...validTipBase(),
+          pow: { challenge_token: ch1.challenge_token, nonce: nonce1 },
+        }),
+      }),
+      env,
+    );
+    assert.equal(submit1.status, 201);
+    const s1 = (await submit1.json()) as {
+      id: string;
+      status: string;
+      channel: string;
+      deduplicated: boolean;
+      corroborations: number;
+    };
+    assert.match(s1.id, /^tip_[0-9a-f]{16}$/);
+    assert.equal(s1.status, "staged");
+    assert.equal(s1.channel, "private_triage");
+    assert.equal(s1.deduplicated, false);
+    assert.equal(s1.corroborations, 1);
+
+    // Replay same PoW challenge -> 409
+    const replay = await worker.fetch(
+      new Request("https://intake.eyeeh.ca/v1/tips", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...validTipBase({ entity_name: "Another Org Ltd." }),
+          pow: { challenge_token: ch1.challenge_token, nonce: nonce1 },
+        }),
+      }),
+      env,
+    );
+    assert.equal(replay.status, 409);
+
+    // Public receipt leaks zero entity, summary, or contact fields
+    const receiptRes = await worker.fetch(
+      new Request(`https://intake.eyeeh.ca/v1/tips/${s1.id}`),
+      env,
+    );
+    assert.equal(receiptRes.status, 200);
+    const receipt = (await receiptRes.json()) as Record<string, unknown>;
+    assert.deepEqual(Object.keys(receipt).sort(), [
+      "channel",
+      "corroborations",
+      "created_at",
+      "id",
+      "status",
+      "updated_at",
+    ]);
+    assert.equal("entity_name" in receipt, false);
+    assert.equal("summary" in receipt, false);
+    assert.equal("reporter_contact" in receipt, false);
+
+    // Second submission for same entity within 30d corroborates & escalates to private_sensitive
+    nowMs += 3600_000;
+    const ch2 = (await (
+      await worker.fetch(new Request("https://intake.eyeeh.ca/v1/challenge"), env)
+    ).json()) as { challenge_token: string; difficulty_bits: number };
+    const nonce2 = await solvePow(ch2.challenge_token, ch2.difficulty_bits);
+    const submit2 = await worker.fetch(
+      new Request("https://intake.eyeeh.ca/v1/tips", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...validTipBase({
+            reporter_role: "employee_whistleblower",
+            summary:
+              "Internal staff noticed unpatched portal access exposing appointment metadata and notified leadership.",
+          }),
+          pow: { challenge_token: ch2.challenge_token, nonce: nonce2 },
+        }),
+      }),
+      env,
+    );
+    assert.equal(submit2.status, 200);
+    const s2 = (await submit2.json()) as {
+      id: string;
+      channel: string;
+      deduplicated: boolean;
+      corroborations: number;
+    };
+    assert.equal(s2.id, s1.id);
+    assert.equal(s2.deduplicated, true);
+    assert.equal(s2.corroborations, 2);
+    assert.equal(s2.channel, "private_sensitive");
+
+    // Admin auth checks
+    const unauth = await worker.fetch(new Request("https://intake.eyeeh.ca/v1/admin/tips"), env);
+    assert.equal(unauth.status, 401);
+
+    const listRes = await worker.fetch(
+      new Request("https://intake.eyeeh.ca/v1/admin/tips?channel=private_sensitive", {
+        headers: { Authorization: `Bearer ${TEST_ADMIN_TOKEN}` },
+      }),
+      env,
+    );
+    assert.equal(listRes.status, 200);
+    const listed = (await listRes.json()) as { count: number; tips: Array<{ id: string }> };
+    assert.equal(listed.count, 1);
+    assert.equal(listed.tips[0].id, s1.id);
+
+    const patchRes = await worker.fetch(
+      new Request(`https://intake.eyeeh.ca/v1/admin/tips/${s1.id}`, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${TEST_ADMIN_TOKEN}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ status: "reviewing" }),
+      }),
+      env,
+    );
+    assert.equal(patchRes.status, 200);
+
+    const statsRes = await worker.fetch(
+      new Request("https://intake.eyeeh.ca/v1/admin/stats", {
+        headers: { Authorization: `Bearer ${TEST_ADMIN_TOKEN}` },
+      }),
+      env,
+    );
+    assert.equal(statsRes.status, 200);
+    const stats = (await statsRes.json()) as { by_status: Array<{ status: string; count: number }> };
+    assert.equal(stats.by_status[0].status, "reviewing");
+  });
+
+  it("rejects oversized payloads, unsafe URLs, and PII/secret dumps deterministically", async () => {
+    const env = makeEnv();
+    const worker = createWorkerHandler();
+
+    // > 32 KB -> 413
+    const huge = await worker.fetch(
+      new Request("https://intake.eyeeh.ca/v1/tips", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pad: "x".repeat(40_000) }),
+      }),
+      env,
+    );
+    assert.equal(huge.status, 413);
+
+    // Invalid evidence URL -> 400
+    const badUrl = await worker.fetch(
+      new Request("https://intake.eyeeh.ca/v1/tips", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...validTipBase({ evidence_urls: ["https://127.0.0.1/secret"] }),
+          pow: { challenge_token: "v1.dummy.8.9999999999.sig", nonce: "0" },
+        }),
+      }),
+      env,
+    );
+    assert.equal(badUrl.status, 400);
+
+    // Construct Luhn-valid synthetic SIN dynamically (046-454-286 is CRA sample SIN)
+    const sampleSin = "046-454-286";
+    assert.equal(passesLuhn("130692544"), true);
+    const cases: Array<[string, string]> = [
+      ["canadian_sin_pattern", `Found exposed record with SIN 130-692-544 in summary text.`],
+      ["health_card_identifier", `Exposed Ontario OHIP card 1234-567-890-AB in portal log.`],
+      ["pem_private_key", `Leaked key -----BEGIN` + ` RSA PRIVATE KEY----- in repo dump.`],
+      ["secret_or_api_token", `Exposed token ` + `AKIA` + `IOSFODNN7EXAMPLE in public paste.`],
+    ];
+    for (const [expectedReason, text] of cases) {
+      const res = await worker.fetch(
+        new Request("https://intake.eyeeh.ca/v1/tips", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...validTipBase({ summary: text }),
+            pow: { challenge_token: "v1.dummy.8.9999999999.sig", nonce: "0" },
+          }),
+        }),
+        env,
+      );
+      assert.equal(res.status, 422, `Expected 422 for ${expectedReason}`);
+      const json = (await res.json()) as { error: string; reasons: string[] };
+      assert.equal(json.error, "pii_or_secret_detected");
+      assert.ok(json.reasons.includes(expectedReason), `Missing ${expectedReason} in ${json.reasons}`);
+    }
+    assert.ok(sampleSin.length > 0);
+  });
+
+  it("supports stateless Streamable HTTP MCP (POST /mcp) and rejects GET /mcp", async () => {
+    const env = makeEnv();
+    const worker = createWorkerHandler();
+
+    const getMcp = await worker.fetch(new Request("https://intake.eyeeh.ca/mcp"), env);
+    assert.equal(getMcp.status, 405);
+
+    const initRes = await worker.fetch(
+      new Request("https://intake.eyeeh.ca/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }),
+      }),
+      env,
+    );
+    assert.equal(initRes.status, 200);
+    const initJson = (await initRes.json()) as { result: { serverInfo: { name: string } } };
+    assert.equal(initJson.result.serverInfo.name, "eyeeh-breach-intake");
+
+    const toolsRes = await worker.fetch(
+      new Request("https://intake.eyeeh.ca/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }),
+      }),
+      env,
+    );
+    const toolsJson = (await toolsRes.json()) as { result: { tools: Array<{ name: string }> } };
+    assert.deepEqual(
+      toolsJson.result.tools.map((t) => t.name),
+      ["get_intake_schema", "get_pow_challenge", "submit_breach_tip", "get_tip_status"],
+    );
+
+    const chCall = await worker.fetch(
+      new Request("https://intake.eyeeh.ca/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 3,
+          method: "tools/call",
+          params: { name: "get_pow_challenge", arguments: {} },
+        }),
+      }),
+      env,
+    );
+    const chJson = (await chCall.json()) as { result: { content: Array<{ text: string }> } };
+    const ch = JSON.parse(chJson.result.content[0].text) as {
+      challenge_token: string;
+      difficulty_bits: number;
+    };
+    const nonce = await solvePow(ch.challenge_token, ch.difficulty_bits);
+
+    const subCall = await worker.fetch(
+      new Request("https://intake.eyeeh.ca/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 4,
+          method: "tools/call",
+          params: {
+            name: "submit_breach_tip",
+            arguments: {
+              ...validTipBase({
+                entity_name: "MCP Reported Corp",
+                incident_category: "vulnerability_disclosure",
+              }),
+              pow: { challenge_token: ch.challenge_token, nonce },
+            },
+          },
+        }),
+      }),
+      env,
+    );
+    const subJson = (await subCall.json()) as {
+      result: { isError: boolean; content: Array<{ text: string }> };
+    };
+    assert.equal(subJson.result.isError, false);
+    const receipt = JSON.parse(subJson.result.content[0].text) as { id: string; channel: string };
+    assert.equal(receipt.channel, "private_sensitive");
+    assert.match(receipt.id, /^tip_[0-9a-f]{16}$/);
+  });
+});

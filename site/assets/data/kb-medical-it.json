@@ -2,7 +2,7 @@
   "schema_version": 1,
   "slug": "medical-it",
   "sector_slug": "healthcare",
-  "updated_at": "2026-12-22",
+  "updated_at": "2026-12-23",
   "edition_label": "v2 — Audited Edition (SecMed) + Funding Snapshot (2026-12-21)",
   "title_en": "Medical IT, PHIPA & Clinical AI Knowledgebase",
   "title_fr": "Base de connaissances TI médicales, LPRPS (PHIPA) et IA clinique",
@@ -4562,6 +4562,99 @@
           }
         ]
       }
+    ],
+    "provincial_pathways": [
+      {
+        "code": "ON",
+        "province": "Ontario",
+        "agency": "Ontario Centre of Innovation (OCI) / Invest Ontario / OntarioMD",
+        "focus": "Life Sciences Innovation Fund (LSIF), Critical Tech, Digital Health & AI Scribe VOR #20123",
+        "url": "https://www.oc-innovation.ca/"
+      },
+      {
+        "code": "QC",
+        "province": "Québec",
+        "agency": "Investissement Québec / MEIE / MEDTEQ+ / FRQ",
+        "focus": "Collaborative medtech & health-AI R&D, ESSOR, CDAE / R&D refundable tax credits",
+        "url": "https://www.medteq.ca/en/"
+      },
+      {
+        "code": "BC",
+        "province": "British Columbia",
+        "agency": "Innovate BC / InBC / Michael Smith Health Research BC",
+        "focus": "Health-tech pilots, clinical research grants, Ignite R&D & 10% BC SR&ED credit",
+        "url": "https://healthresearchbc.ca/"
+      },
+      {
+        "code": "AB",
+        "province": "Alberta",
+        "agency": "Alberta Innovates / PrairiesCan",
+        "focus": "Digital health & AI vouchers, AICE commercialization, up to 20% IEG refundable R&D grant",
+        "url": "https://albertainnovates.ca/"
+      },
+      {
+        "code": "SK",
+        "province": "Saskatchewan",
+        "agency": "Innovation Saskatchewan / PrairiesCan",
+        "focus": "Health-system tech pilots, SAIF/MIST grants, 10% SK R&D credit & 45% STSI",
+        "url": "https://innovationsask.ca/"
+      },
+      {
+        "code": "MB",
+        "province": "Manitoba",
+        "agency": "Research Manitoba / PrairiesCan",
+        "focus": "Innovation Proof-of-Concept (IPoC), health research awards & 15% MB R&D credit",
+        "url": "https://researchmanitoba.ca/"
+      },
+      {
+        "code": "NB",
+        "province": "New Brunswick",
+        "agency": "Opportunities NB / NBIF / ACOA",
+        "focus": "Digital health adoption, NBIF seed/research grants & 15% refundable R&D credit",
+        "url": "https://nbif.ca/"
+      },
+      {
+        "code": "NS",
+        "province": "Nova Scotia",
+        "agency": "Invest Nova Scotia / Research Nova Scotia / ACOA",
+        "focus": "Innovation vouchers, health research funding & 15% refundable NS R&D credit",
+        "url": "https://researchnovascotia.ca/"
+      },
+      {
+        "code": "PE",
+        "province": "Prince Edward Island",
+        "agency": "Innovation PEI / PEI BioAlliance / ACOA",
+        "focus": "Ignition startup grants, bioscience commercialization & export support",
+        "url": "https://www.innovationpei.com/"
+      },
+      {
+        "code": "NL",
+        "province": "Newfoundland and Labrador",
+        "agency": "NL Industry, Energy & Technology (IET) / ACOA",
+        "focus": "IBIC digital-health & R&D investments plus 15% refundable NL R&D credit",
+        "url": "https://www.gov.nl.ca/iet/"
+      },
+      {
+        "code": "YT",
+        "province": "Yukon",
+        "agency": "Yukon Economic Development / CanNor",
+        "focus": "Enterprise Trade Fund & 15% refundable Yukon R&D credit (20% with YukonU)",
+        "url": "https://yukon.ca/en/doing-business/funding-and-support-business"
+      },
+      {
+        "code": "NT",
+        "province": "Northwest Territories",
+        "agency": "GNWT SEED / NWT BDIC / CanNor",
+        "focus": "Territorial business support grants, lending & northern health-connectivity initiatives",
+        "url": "https://www.iti.gov.nt.ca/en/services/support-entrepreneurs-and-economic-development-seed"
+      },
+      {
+        "code": "NU",
+        "province": "Nunavut",
+        "agency": "Nunavut EDT / NBCC / CanNor",
+        "focus": "Territorial small-business contributions, credit support & northern infrastructure grants",
+        "url": "https://www.gov.nu.ca/en/economic-development-and-transportation"
+      }
     ]
   },
   "legal_matrix": [
@@ -4769,5 +4862,87 @@
       "url": "https://www.cno.org/",
       "note": "Confidentiality, Circle of Care, and nursing/pharmacy retention standards (see also ocpinfo.com)."
     }
-  ]
+  ],
+  "approved_health_vendors": {
+    "as_of": "2026-12-23",
+    "note": "Illustrative snapshots of officially certified or pre-qualified health IT vendors and federal medical-product registers. Always confirm live status and written PHIPA addenda before contracting.",
+    "ontariomd_emrs": [
+      {
+        "product": "Accuro EMR",
+        "vendor": "QHR Technologies Inc.",
+        "url": "https://www.ontariomd.ca/"
+      },
+      {
+        "product": "PS Suite EMR",
+        "vendor": "TELUS Health Solutions",
+        "url": "https://www.ontariomd.ca/"
+      },
+      {
+        "product": "Collaborative Health Record (CHR)",
+        "vendor": "TELUS Health Solutions",
+        "url": "https://www.ontariomd.ca/"
+      },
+      {
+        "product": "Med Access EMR",
+        "vendor": "TELUS Health Solutions",
+        "url": "https://www.ontariomd.ca/"
+      },
+      {
+        "product": "OSCAR Pro",
+        "vendor": "WELLSTAR / WELL Health Technologies",
+        "url": "https://www.ontariomd.ca/"
+      },
+      {
+        "product": "Avaros EMR",
+        "vendor": "Avaros Inc.",
+        "url": "https://www.ontariomd.ca/"
+      },
+      {
+        "product": "Alembico EMR",
+        "vendor": "MED49 Solutions Inc.",
+        "url": "https://www.ontariomd.ca/"
+      },
+      {
+        "product": "EMR Advantage",
+        "vendor": "Canadian Health Systems Inc.",
+        "url": "https://www.ontariomd.ca/"
+      },
+      {
+        "product": "Cerebrum EMR",
+        "vendor": "AwareMD",
+        "url": "https://www.ontariomd.ca/"
+      },
+      {
+        "product": "GlobeMed EMR",
+        "vendor": "Alpha Global IT Inc.",
+        "url": "https://www.ontariomd.ca/"
+      }
+    ],
+    "ai_scribe_programs": [
+      {
+        "program": "Canada Health Infoway — National AI Scribe RFPQ",
+        "vendors": "Scribeberry, Tali AI, Empathia AI (Pippen), Autochart.ai (Aya Health), Mutuo Health Solutions (9 pre-qualified nationally)",
+        "note": "Verify current cohort terms, Canadian data residency, and non-training contractual clauses.",
+        "url": "https://www.infoway-inforoute.ca/"
+      },
+      {
+        "program": "Supply Ontario / OntarioMD — AI Scribe VOR #20123 (Apr 2025–Apr 2028)",
+        "vendors": "20 approved vendors incl. Aya Health Technologies, Solventum (3M Canada), EMERGE Healthcare, SpeechMD, DocSplain AI, Scribeberry",
+        "note": "Group-discounted vetted vendor list for Ontario clinicians; clinic PIA and express patient consent still mandatory.",
+        "url": "https://www.ontariomd.ca/"
+      }
+    ],
+    "health_canada_registries": [
+      {
+        "name": "Medical Devices Active Licence Listing (MDALL)",
+        "scope": "Active Class II–IV medical devices and Software as a Medical Device (SaMD)",
+        "url": "https://health-products.canada.ca/mdall-limh/"
+      },
+      {
+        "name": "Drug Establishment Licensing (DEL) Database",
+        "scope": "GMP-compliant fabricators, distributors, importers, and wholesalers",
+        "url": "https://www.canada.ca/en/health-canada/services/drugs-health-products/compliance-enforcement/establishment-licences.html"
+      }
+    ]
+  }
 }

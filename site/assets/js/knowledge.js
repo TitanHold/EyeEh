@@ -5,10 +5,40 @@
   var LANG_STORAGE_KEY = "eyeeh-lang";
   var ASSESSMENT_STORAGE_KEY = "eyeeh-kb-med-assessment-v1";
   var VENDOR_STORAGE_KEY = "eyeeh-kb-med-vendor-v1";
+  var REG_CHECKLIST_STORAGE_KEY = "eyeeh-kb-reg-checklist-v1";
+  var FUND_CHECKLIST_STORAGE_KEY = "eyeeh-kb-fund-checklist-v1";
   var AWARDS_PAGE_SIZE = 25;
   var COPY_FEEDBACK_MS = 1800;
 
   var VALID_TABS = ["overview", "assessment", "vendor", "breach", "funding", "legal"];
+  var VALID_REG_TABS = ["overview", "sectors", "operators", "checklist"];
+  var VALID_FUND_TABS = ["programs", "tax", "readiness"];
+  var SECTOR_LABELS = {
+    "financial-services": "Financial Services & Banking",
+    "healthcare": "Healthcare & Life Sciences",
+    "retail-hospitality": "Retail, Hospitality & POS",
+    "public-sector": "Public Sector & GovTech",
+    "logistics-supply-chain": "Logistics, Aviation & Supply Chain",
+    "professional-services": "Legal, Accounting & Professional Services",
+    "telecom-msp": "Telecom, MSP & IT Infrastructure",
+    "education-research": "Education & Research",
+    "energy-utilities": "Energy, Resources & Utilities",
+    "saas-digital-commerce": "SaaS, Cloud & Digital Commerce"
+  };
+  var ACCESS_LABELS = {
+    free_online: "Free Online",
+    paid_online: "Paid Online",
+    registry_agent: "Registry Agent",
+    direct_request: "Direct Request"
+  };
+  var INSTRUMENT_LABELS = {
+    grant: "Grant / Contribution",
+    repayable_contribution: "Repayable Contribution",
+    tax_credit: "Tax Credit",
+    co_investment: "Co-Investment / Debt / Equity",
+    voucher_talent: "Voucher / Talent",
+    procurement: "Procurement / VOR"
+  };
   var ALLOWED_TAGS = {
     a: true, article: true, aside: true, button: true, code: true, div: true,
     em: true, h2: true, h3: true, h4: true, input: true, label: true, li: true,
@@ -367,19 +397,122 @@
     });
   }
 
+  function parseContextHash(hashStr, validTabs, defaultTab) {
+    var fallback = defaultTab || (Array.isArray(validTabs) && validTabs[0]) || "overview";
+    var raw = String(hashStr || "").replace(/^#/, "");
+    if (!raw) return { tab: fallback, sector: "all", pt: "all" };
+    if (raw.indexOf("=") === -1) {
+      var direct = raw.toLowerCase();
+      return {
+        tab: Array.isArray(validTabs) && validTabs.indexOf(direct) !== -1 ? direct : fallback,
+        sector: "all",
+        pt: "all"
+      };
+    }
+    var params = new URLSearchParams(raw);
+    var t = (params.get("tab") || "").toLowerCase();
+    var sec = (params.get("sector") || "all").toLowerCase();
+    var pt = (params.get("pt") || "all").toUpperCase();
+    return {
+      tab: Array.isArray(validTabs) && validTabs.indexOf(t) !== -1 ? t : fallback,
+      sector: sec === "all" || Object.prototype.hasOwnProperty.call(SECTOR_LABELS, sec) ? sec : "all",
+      pt: pt === "ALL" ? "all" : (/^(CA|BC|AB|SK|MB|ON|QC|NB|NS|PE|NL|YT|NT|NU)$/.test(pt) ? pt : "all")
+    };
+  }
+
+  function filterCorporateRegistries(list, opts) {
+    var arr = Array.isArray(list) ? list : [];
+    var o = opts && typeof opts === "object" ? opts : {};
+    var pt = String(o.pt || "all");
+    var access = String(o.access || "all");
+    var q = String(o.query || "").trim().toLowerCase();
+    return arr.filter(function (r) {
+      if (pt !== "all" && r.jurisdiction_code !== pt) return false;
+      if (access !== "all" && r.access_model !== access) return false;
+      if (!q) return true;
+      var hay = [r.jurisdiction_code, r.jurisdiction_name, r.registry_name, r.authority, r.verifies, r.notes].join(" ").toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+  }
+
+  function filterSectorRegisters(list, opts) {
+    var arr = Array.isArray(list) ? list : [];
+    var o = opts && typeof opts === "object" ? opts : {};
+    var sector = String(o.sector || "all");
+    var pt = String(o.pt || "all");
+    var q = String(o.query || "").trim().toLowerCase();
+    return arr.filter(function (r) {
+      if (sector !== "all" && r.sector_slug !== sector) return false;
+      if (pt !== "all" && r.jurisdiction !== pt) return false;
+      if (!q) return true;
+      var hay = [r.register_name, r.regulator, r.sector_slug, r.jurisdiction, r.scope, r.verification_tip].join(" ").toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+  }
+
+  function filterApprovedOperators(list, opts) {
+    var arr = Array.isArray(list) ? list : [];
+    var o = opts && typeof opts === "object" ? opts : {};
+    var sector = String(o.sector || "all");
+    var pt = String(o.pt || "all");
+    var q = String(o.query || "").trim().toLowerCase();
+    return arr.filter(function (r) {
+      if (sector !== "all" && r.sector_slug !== sector) return false;
+      if (pt !== "all") {
+        var jList = Array.isArray(r.jurisdictions) ? r.jurisdictions : [];
+        if (jList.indexOf(pt) === -1 && jList.indexOf("CA") === -1) return false;
+      }
+      if (!q) return true;
+      var hay = [r.name, r.parent_or_operator, r.sector_slug, r.approval_program, r.regulator, r.entity_type, r.approval_scope].join(" ").toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+  }
+
+  function filterFundingPrograms(list, opts) {
+    var arr = Array.isArray(list) ? list : [];
+    var o = opts && typeof opts === "object" ? opts : {};
+    var level = String(o.level || "all");
+    var pt = String(o.pt || "all");
+    var sector = String(o.sector || "all");
+    var instrument = String(o.instrument || "all");
+    var q = String(o.query || "").trim().toLowerCase();
+    return arr.filter(function (p) {
+      if (level !== "all" && p.level !== level) return false;
+      if (pt !== "all") {
+        var jList = Array.isArray(p.jurisdictions) ? p.jurisdictions : [];
+        if (jList.indexOf(pt) === -1 && !(pt !== "CA" && jList.indexOf("CA") !== -1 && level === "all")) return false;
+      }
+      if (sector !== "all") {
+        var sList = Array.isArray(p.sectors) ? p.sectors : [];
+        if (sList.indexOf("all") === -1 && sList.indexOf(sector) === -1) return false;
+      }
+      if (instrument !== "all" && p.instrument !== instrument) return false;
+      if (!q) return true;
+      var hay = [p.name, p.agency, p.level, p.instrument_label, p.funding_range, p.eligibility, p.summary, (p.jurisdictions || []).join(" ")].join(" ").toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+  }
+
   /* Export pure functions for deterministic Node testing */
   globalThis.__EYEEH_KB_PURE__ = {
     VALID_TABS: VALID_TABS,
+    VALID_REG_TABS: VALID_REG_TABS,
+    VALID_FUND_TABS: VALID_FUND_TABS,
     safeHttpsUrl: safeHttpsUrl,
     safeHref: safeHref,
     el: el,
     formatCad: formatCad,
     formatCadShort: formatCadShort,
     parseTabHash: parseTabHash,
+    parseContextHash: parseContextHash,
     filterIndustries: filterIndustries,
     computeTriage: computeTriage,
     filterAwards: filterAwards,
     filterPrograms: filterPrograms,
+    filterCorporateRegistries: filterCorporateRegistries,
+    filterSectorRegisters: filterSectorRegisters,
+    filterApprovedOperators: filterApprovedOperators,
+    filterFundingPrograms: filterFundingPrograms,
     resolveLabels: resolveLabels,
     isProgramsMode: isProgramsMode,
     getStorageKeys: getStorageKeys
@@ -863,6 +996,55 @@
       el("div", null, [el("strong", null, labels.signoff_right_label), el("div", { class: "kb-blank-line" }), el("strong", null, "Signature & Date"), el("div", { class: "kb-blank-line" })])
     ]));
     panel.appendChild(secC);
+
+    if (data.approved_health_vendors) {
+      var hv = data.approved_health_vendors;
+      var secD = el("section", { class: "kb-section-block", "aria-labelledby": "kb-vd-h" });
+      secD.appendChild(el("h2", { id: "kb-vd-h" }, "Part D: Snapshot of Certified EMRs, AI Scribe Programs & Health Canada Registers"));
+      secD.appendChild(el("p", { class: "section-note" }, [
+        hv.note + " ",
+        el("a", { href: "/knowledge/registries/#sector=healthcare" }, "Open full Canadian Registries Directory \u2192")
+      ]));
+      var eWrap = el("div", { class: "kb-table-wrap", tabindex: "0", role: "region", "aria-labelledby": "kb-vd-h" });
+      var eTbl = el("table", { class: "kb-table" });
+      eTbl.appendChild(el("thead", null, el("tr", null, [
+        el("th", { scope: "col" }, "OntarioMD Certified EMR"),
+        el("th", { scope: "col" }, "Vendor"),
+        el("th", { scope: "col" }, "Verify")
+      ])));
+      var eTb = el("tbody");
+      (hv.ontariomd_emrs || []).forEach(function (emr) {
+        eTb.appendChild(el("tr", null, [
+          el("td", null, el("strong", null, emr.product)),
+          el("td", null, emr.vendor),
+          el("td", null, safeHttpsUrl(emr.url) ? el("a", { href: emr.url, rel: "noopener noreferrer" }, "OntarioMD \u2197") : "\u2014")
+        ]));
+      });
+      eTbl.appendChild(eTb);
+      eWrap.appendChild(eTbl);
+      secD.appendChild(eWrap);
+
+      var sGrid = el("div", { class: "kb-modules-grid" });
+      (hv.ai_scribe_programs || []).forEach(function (sp) {
+        var kids = [
+          el("h3", { class: "kb-card-title" }, sp.program),
+          el("p", { class: "kb-card-body" }, sp.vendors),
+          el("p", { class: "kb-q-note" }, sp.note)
+        ];
+        if (safeHttpsUrl(sp.url)) kids.push(el("a", { class: "btn btn-small btn-secondary", href: sp.url, rel: "noopener noreferrer" }, "Program Portal \u2197"));
+        sGrid.appendChild(el("article", { class: "kb-card" }, kids));
+      });
+      (hv.health_canada_registries || []).forEach(function (hr) {
+        var kids = [
+          el("h3", { class: "kb-card-title" }, hr.name),
+          el("p", { class: "kb-card-body" }, hr.scope)
+        ];
+        if (safeHttpsUrl(hr.url)) kids.push(el("a", { class: "btn btn-small btn-secondary", href: hr.url, rel: "noopener noreferrer" }, "Search Official Registry \u2197"));
+        sGrid.appendChild(el("article", { class: "kb-card" }, kids));
+      });
+      secD.appendChild(sGrid);
+      panel.appendChild(secD);
+    }
   }
 
   function renderBreachAndTemplates(panel, data, labels) {
@@ -1124,6 +1306,36 @@
     ptSec.appendChild(bList);
     panel.appendChild(ptSec);
 
+    if (Array.isArray(f.provincial_pathways) && f.provincial_pathways.length) {
+      var ppSec = el("section", { class: "kb-section-block", "aria-labelledby": "kb-fpp-h" });
+      ppSec.appendChild(el("h2", { id: "kb-fpp-h" }, "Provincial & Territorial Health / AI Funding Agencies (All 13 Jurisdictions)"));
+      ppSec.appendChild(el("p", { class: "section-note" }, [
+        "Complement federal AI programs with provincial innovation agencies, grants, and refundable R&D tax credits. ",
+        el("a", { href: "/knowledge/funding/#sector=healthcare" }, "Open Full Federal & Provincial Funding Explorer \u2192")
+      ]));
+      var ppWrap = el("div", { class: "kb-table-wrap", tabindex: "0", role: "region", "aria-labelledby": "kb-fpp-h" });
+      var ppTbl = el("table", { class: "kb-table" });
+      ppTbl.appendChild(el("thead", null, el("tr", null, [
+        el("th", { scope: "col" }, "Province / Territory"),
+        el("th", { scope: "col" }, "Lead Agencies"),
+        el("th", { scope: "col" }, "Healthcare / AI Funding Focus"),
+        el("th", { scope: "col" }, "Portal")
+      ])));
+      var ppTb = el("tbody");
+      f.provincial_pathways.forEach(function (pw) {
+        ppTb.appendChild(el("tr", null, [
+          el("td", null, el("strong", null, pw.province + " (" + pw.code + ")")),
+          el("td", null, pw.agency),
+          el("td", null, pw.focus),
+          el("td", null, safeHttpsUrl(pw.url) ? el("a", { href: pw.url, rel: "noopener noreferrer" }, "Agency \u2197") : "\u2014")
+        ]));
+      });
+      ppTbl.appendChild(ppTb);
+      ppWrap.appendChild(ppTbl);
+      ppSec.appendChild(ppWrap);
+      panel.appendChild(ppSec);
+    }
+
     var awSec = el("section", { class: "kb-section-block", "aria-labelledby": "kb-faw-h" });
     awSec.appendChild(el("h2", { id: "kb-faw-h" }, "Search Verified Awards (" + s.verified_awards + " Total)"));
 
@@ -1380,12 +1592,446 @@
     });
   }
 
+  function bindTabBar(validTabs, panels, defaultTab) {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll(".kb-tab"));
+    function activate(slug, updateHash) {
+      var chosen = validTabs.indexOf(slug) !== -1 ? slug : defaultTab;
+      tabs.forEach(function (t) {
+        var isSel = t.getAttribute("data-tab") === chosen;
+        t.setAttribute("aria-selected", isSel ? "true" : "false");
+        t.setAttribute("tabindex", isSel ? "0" : "-1");
+      });
+      validTabs.forEach(function (key) {
+        if (panels[key]) panels[key].hidden = key !== chosen;
+      });
+      if (updateHash) {
+        try { window.history.replaceState(null, "", "#tab=" + chosen); } catch (_e) {}
+      }
+    }
+    tabs.forEach(function (tab, idx) {
+      tab.addEventListener("click", function () { activate(tab.getAttribute("data-tab"), true); });
+      tab.addEventListener("keydown", function (ev) {
+        var targetIdx = -1;
+        if (ev.key === "ArrowRight") targetIdx = (idx + 1) % tabs.length;
+        else if (ev.key === "ArrowLeft") targetIdx = (idx - 1 + tabs.length) % tabs.length;
+        else if (ev.key === "Home") targetIdx = 0;
+        else if (ev.key === "End") targetIdx = tabs.length - 1;
+        if (targetIdx !== -1) {
+          ev.preventDefault();
+          tabs[targetIdx].focus();
+          activate(tabs[targetIdx].getAttribute("data-tab"), true);
+        }
+      });
+    });
+    return activate;
+  }
+
+  function sectorOptions() {
+    return [el("option", { value: "all" }, "All 10 EyeEh sectors")].concat(
+      Object.keys(SECTOR_LABELS).map(function (k) { return el("option", { value: k }, SECTOR_LABELS[k]); })
+    );
+  }
+
+  function ptOptions(includeCa) {
+    var list = includeCa ? [["CA", "Federal / Pan-Canadian (CA)"]] : [];
+    list = list.concat([
+      ["BC", "British Columbia (BC)"], ["AB", "Alberta (AB)"], ["SK", "Saskatchewan (SK)"],
+      ["MB", "Manitoba (MB)"], ["ON", "Ontario (ON)"], ["QC", "Qu\u00e9bec (QC)"],
+      ["NB", "New Brunswick (NB)"], ["NS", "Nova Scotia (NS)"], ["PE", "Prince Edward Island (PE)"],
+      ["NL", "Newfoundland and Labrador (NL)"], ["YT", "Yukon (YT)"],
+      ["NT", "Northwest Territories (NT)"], ["NU", "Nunavut (NU)"]
+    ]);
+    return [el("option", { value: "all" }, "All jurisdictions")].concat(
+      list.map(function (pair) { return el("option", { value: pair[0] }, pair[1]); })
+    );
+  }
+
+  function initRegistries(data) {
+    var updated = document.getElementById("kb-updated");
+    if (updated && data.updated_at) updated.textContent = String(data.updated_at);
+    var ctx = parseContextHash(window.location.hash, VALID_REG_TABS, "overview");
+    var regState = {
+      corpPt: ctx.pt, corpAccess: "all", corpQuery: "",
+      secSector: ctx.sector, secPt: ctx.pt, secQuery: "",
+      opSector: ctx.sector, opPt: ctx.pt, opQuery: "",
+      checks: readStorageJson(REG_CHECKLIST_STORAGE_KEY, {})
+    };
+    if (ctx.sector !== "all" && window.location.hash.indexOf("tab=") === -1) ctx.tab = "sectors";
+
+    var panels = {
+      overview: document.getElementById("panel-overview"),
+      sectors: document.getElementById("panel-sectors"),
+      operators: document.getElementById("panel-operators"),
+      checklist: document.getElementById("panel-checklist")
+    };
+
+    (function drawCorpPanel() {
+      var p = panels.overview;
+      clearNode(p);
+      var eb = data.executive_brief;
+      var execSec = el("section", { class: "kb-section-block", "aria-labelledby": "rg-exec-h" });
+      execSec.appendChild(el("h2", { id: "rg-exec-h" }, "Two-Layer Canadian Entity Verification"));
+      execSec.appendChild(el("div", { class: "kb-lead-box" }, eb.lead));
+      var kpis = el("div", { class: "kb-kpi-grid" });
+      eb.highlights.forEach(function (h) {
+        kpis.appendChild(el("article", { class: "kb-stat-card" }, [
+          el("p", { class: "kb-stat-value" }, h.stat),
+          el("p", { class: "kb-stat-label" }, h.label),
+          el("p", { class: "kb-stat-detail" }, h.detail)
+        ]));
+      });
+      execSec.appendChild(kpis);
+      execSec.appendChild(el("div", { class: "kb-myth-box" }, eb.verification_warning));
+      p.appendChild(execSec);
+
+      var listSec = el("section", { class: "kb-section-block", "aria-labelledby": "rg-corp-h" });
+      listSec.appendChild(el("h2", { id: "rg-corp-h" }, "Federal & Provincial/Territorial Corporate Registries"));
+      var controls = el("div", { class: "kb-inline-controls" });
+      var qInput = el("input", { id: "rg-corp-q", type: "search", placeholder: "Search registry, province, NEQ, OCN...", value: regState.corpQuery });
+      var ptSel = el("select", { id: "rg-corp-pt" }, ptOptions(true));
+      ptSel.value = regState.corpPt;
+      var acSel = el("select", { id: "rg-corp-acc" }, [
+        el("option", { value: "all" }, "All access models"),
+        el("option", { value: "free_online" }, "Free Online"),
+        el("option", { value: "paid_online" }, "Paid Online"),
+        el("option", { value: "registry_agent" }, "Registry Agent"),
+        el("option", { value: "direct_request" }, "Direct Request")
+      ]);
+      controls.appendChild(el("div", { class: "kb-control-field" }, [el("label", { for: "rg-corp-q" }, "Search"), qInput]));
+      controls.appendChild(el("div", { class: "kb-control-field" }, [el("label", { for: "rg-corp-pt" }, "Jurisdiction"), ptSel]));
+      controls.appendChild(el("div", { class: "kb-control-field" }, [el("label", { for: "rg-corp-acc" }, "Access Model"), acSel]));
+      listSec.appendChild(controls);
+
+      var meta = el("p", { class: "results-count", "aria-live": "polite" });
+      var wrap = el("div", { class: "kb-table-wrap", tabindex: "0", role: "region", "aria-labelledby": "rg-corp-h" });
+      listSec.appendChild(meta);
+      listSec.appendChild(wrap);
+      p.appendChild(listSec);
+
+      function renderRows() {
+        var rows = filterCorporateRegistries(data.corporate_registries, { pt: regState.corpPt, access: regState.corpAccess, query: regState.corpQuery });
+        meta.textContent = rows.length + " corporate registry portal(s)";
+        clearNode(wrap);
+        if (!rows.length) { wrap.appendChild(el("p", { class: "section-note" }, "No corporate registries match the active filters.")); return; }
+        var tbl = el("table", { class: "kb-table" });
+        tbl.appendChild(el("thead", null, el("tr", null, [
+          el("th", { scope: "col" }, "Jurisdiction"), el("th", { scope: "col" }, "Official Registry"),
+          el("th", { scope: "col" }, "Access"), el("th", { scope: "col" }, "What It Verifies"), el("th", { scope: "col" }, "Portal")
+        ])));
+        var tb = el("tbody");
+        rows.forEach(function (r) {
+          tb.appendChild(el("tr", null, [
+            el("td", null, el("strong", null, r.jurisdiction_name + " (" + r.jurisdiction_code + ")")),
+            el("td", null, [el("strong", null, r.registry_name), el("div", { class: "kb-q-note" }, r.authority)]),
+            el("td", null, el("span", { class: "kb-badge-level" }, ACCESS_LABELS[r.access_model] || r.access_model)),
+            el("td", null, [r.verifies, r.notes ? el("div", { class: "kb-q-note" }, r.notes) : null]),
+            el("td", null, safeHttpsUrl(r.url) ? el("a", { href: r.url, rel: "noopener noreferrer" }, "Open \u2197") : "\u2014")
+          ]));
+        });
+        tbl.appendChild(tb);
+        wrap.appendChild(tbl);
+      }
+      qInput.addEventListener("input", function () { regState.corpQuery = qInput.value || ""; renderRows(); });
+      ptSel.addEventListener("change", function () { regState.corpPt = ptSel.value; renderRows(); });
+      acSel.addEventListener("change", function () { regState.corpAccess = acSel.value; renderRows(); });
+      renderRows();
+    })();
+
+    (function drawSectorsPanel() {
+      var p = panels.sectors;
+      clearNode(p);
+      var sec = el("section", { class: "kb-section-block", "aria-labelledby": "rg-sec-h" });
+      sec.appendChild(el("h2", { id: "rg-sec-h" }, "Sector-Specific Licensing & Registration Portals (All 10 Sectors)"));
+      var controls = el("div", { class: "kb-inline-controls" });
+      var qInput = el("input", { id: "rg-sec-q", type: "search", placeholder: "Search OSFI, RPAA, MDALL, CRTC, Law...", value: regState.secQuery });
+      var secSel = el("select", { id: "rg-sec-sector" }, sectorOptions());
+      secSel.value = regState.secSector;
+      var ptSel = el("select", { id: "rg-sec-pt" }, ptOptions(true));
+      ptSel.value = regState.secPt;
+      controls.appendChild(el("div", { class: "kb-control-field" }, [el("label", { for: "rg-sec-q" }, "Search"), qInput]));
+      controls.appendChild(el("div", { class: "kb-control-field" }, [el("label", { for: "rg-sec-sector" }, "Sector"), secSel]));
+      controls.appendChild(el("div", { class: "kb-control-field" }, [el("label", { for: "rg-sec-pt" }, "Jurisdiction"), ptSel]));
+      sec.appendChild(controls);
+
+      var meta = el("p", { class: "results-count", "aria-live": "polite" });
+      var grid = el("div", { class: "kb-grid" });
+      sec.appendChild(meta);
+      sec.appendChild(grid);
+      p.appendChild(sec);
+
+      function renderCards() {
+        var rows = filterSectorRegisters(data.sector_registers, { sector: regState.secSector, pt: regState.secPt, query: regState.secQuery });
+        meta.textContent = rows.length + " sector licensing register(s)";
+        clearNode(grid);
+        if (!rows.length) { grid.appendChild(el("p", { class: "section-note" }, "No sector registers match the active filters.")); return; }
+        rows.forEach(function (r) {
+          var kids = [
+            el("div", { class: "kb-module-head" }, [
+              el("span", { class: "kb-tag" }, SECTOR_LABELS[r.sector_slug] || r.sector_slug),
+              el("span", { class: "kb-badge-level" }, r.jurisdiction)
+            ]),
+            el("h3", { class: "kb-card-title" }, r.register_name),
+            el("p", { class: "kb-card-jurisdiction" }, r.regulator),
+            el("p", { class: "kb-card-body" }, r.scope),
+            el("p", { class: "kb-q-note" }, [el("strong", null, "Verification tip: "), r.verification_tip])
+          ];
+          if (safeHttpsUrl(r.url)) {
+            kids.push(el("div", { class: "kb-card-actions" }, [
+              el("a", { class: "btn btn-small btn-primary", href: r.url, rel: "noopener noreferrer" }, "Official Register \u2197"),
+              el("a", { class: "btn btn-small btn-secondary", href: "/sectors/" + r.sector_slug + "/" }, "Sector Status")
+            ]));
+          }
+          grid.appendChild(el("article", { class: "kb-card" }, kids));
+        });
+      }
+      qInput.addEventListener("input", function () { regState.secQuery = qInput.value || ""; renderCards(); });
+      secSel.addEventListener("change", function () { regState.secSector = secSel.value; renderCards(); });
+      ptSel.addEventListener("change", function () { regState.secPt = ptSel.value; renderCards(); });
+      renderCards();
+    })();
+
+    (function drawOperatorsPanel() {
+      var p = panels.operators;
+      clearNode(p);
+      var sec = el("section", { class: "kb-section-block", "aria-labelledby": "rg-op-h" });
+      sec.appendChild(el("h2", { id: "rg-op-h" }, "Curated Snapshot of Regulated & Approved Operators"));
+      sec.appendChild(el("p", { class: "section-note" }, "Snapshot only — verify live standing, licence scope, and RPAA/OSFI/OntarioMD/CRTC status directly at each linked official regulator portal."));
+      var controls = el("div", { class: "kb-inline-controls" });
+      var qInput = el("input", { id: "rg-op-q", type: "search", placeholder: "Search RBC, Accuro, Scribeberry, Bell, CN...", value: regState.opQuery });
+      var secSel = el("select", { id: "rg-op-sector" }, sectorOptions());
+      secSel.value = regState.opSector;
+      var ptSel = el("select", { id: "rg-op-pt" }, ptOptions(true));
+      ptSel.value = regState.opPt;
+      controls.appendChild(el("div", { class: "kb-control-field" }, [el("label", { for: "rg-op-q" }, "Search"), qInput]));
+      controls.appendChild(el("div", { class: "kb-control-field" }, [el("label", { for: "rg-op-sector" }, "Sector"), secSel]));
+      controls.appendChild(el("div", { class: "kb-control-field" }, [el("label", { for: "rg-op-pt" }, "Jurisdiction"), ptSel]));
+      sec.appendChild(controls);
+
+      var meta = el("p", { class: "results-count", "aria-live": "polite" });
+      var wrap = el("div", { class: "kb-table-wrap", tabindex: "0", role: "region", "aria-labelledby": "rg-op-h" });
+      sec.appendChild(meta);
+      sec.appendChild(wrap);
+      p.appendChild(sec);
+
+      function renderOps() {
+        var rows = filterApprovedOperators(data.approved_operators, { sector: regState.opSector, pt: regState.opPt, query: regState.opQuery });
+        meta.textContent = rows.length + " operator snapshot record(s)";
+        clearNode(wrap);
+        if (!rows.length) { wrap.appendChild(el("p", { class: "section-note" }, "No operator snapshots match the active filters.")); return; }
+        var tbl = el("table", { class: "kb-table" });
+        tbl.appendChild(el("thead", null, el("tr", null, [
+          el("th", { scope: "col" }, "Entity / Product"), el("th", { scope: "col" }, "Sector"),
+          el("th", { scope: "col" }, "Program & Regulator"), el("th", { scope: "col" }, "Jurisdictions"), el("th", { scope: "col" }, "Scope & Verify")
+        ])));
+        var tb = el("tbody");
+        rows.forEach(function (op) {
+          tb.appendChild(el("tr", null, [
+            el("td", null, [el("strong", null, op.name), el("div", { class: "kb-q-note" }, op.parent_or_operator)]),
+            el("td", null, SECTOR_LABELS[op.sector_slug] || op.sector_slug),
+            el("td", null, [el("strong", null, op.approval_program), el("div", { class: "kb-q-note" }, op.regulator + " \u00b7 " + op.entity_type)]),
+            el("td", null, (op.jurisdictions || []).join(", ")),
+            el("td", null, [op.approval_scope, safeHttpsUrl(op.verification_url) ? el("div", null, el("a", { href: op.verification_url, rel: "noopener noreferrer" }, "Verify Live \u2197")) : null])
+          ]));
+        });
+        tbl.appendChild(tb);
+        wrap.appendChild(tbl);
+      }
+      qInput.addEventListener("input", function () { regState.opQuery = qInput.value || ""; renderOps(); });
+      secSel.addEventListener("change", function () { regState.opSector = secSel.value; renderOps(); });
+      ptSel.addEventListener("change", function () { regState.opPt = ptSel.value; renderOps(); });
+      renderOps();
+    })();
+
+    (function drawChecklistPanel() {
+      var p = panels.checklist;
+      clearNode(p);
+      var dd = data.due_diligence_checklist;
+      var sec = el("section", { class: "kb-section-block", "aria-labelledby": "rg-chk-h" });
+      sec.appendChild(el("h2", { id: "rg-chk-h" }, "8-Step Vendor & Entity Due-Diligence Checklist"));
+      sec.appendChild(el("p", { class: "section-note" }, dd.intro));
+      var ul = el("div", { class: "kb-q-list" });
+      dd.steps.forEach(function (st) {
+        var chk = el("input", { type: "checkbox", checked: Boolean(regState.checks[st.id]) });
+        chk.addEventListener("change", function () {
+          regState.checks[st.id] = chk.checked;
+          writeStorageJson(REG_CHECKLIST_STORAGE_KEY, regState.checks);
+        });
+        ul.appendChild(el("article", { class: "kb-q-card" }, [
+          el("label", { class: "kb-check-label" }, [chk, "Step " + st.number + ". " + st.title]),
+          el("p", { class: "kb-q-note" }, st.detail)
+        ]));
+      });
+      sec.appendChild(ul);
+      p.appendChild(sec);
+    })();
+
+    var activate = bindTabBar(VALID_REG_TABS, panels, "overview");
+    activate(ctx.tab, false);
+    window.addEventListener("hashchange", function () {
+      activate(parseContextHash(window.location.hash, VALID_REG_TABS, "overview").tab, false);
+    });
+  }
+
+  function initFunding(data) {
+    var updated = document.getElementById("kb-updated");
+    if (updated && data.updated_at) updated.textContent = String(data.updated_at);
+    var ctx = parseContextHash(window.location.hash, VALID_FUND_TABS, "programs");
+    var fState = {
+      level: "all", pt: ctx.pt, sector: ctx.sector, instrument: "all", query: "",
+      checks: readStorageJson(FUND_CHECKLIST_STORAGE_KEY, {})
+    };
+    var panels = {
+      programs: document.getElementById("panel-programs"),
+      tax: document.getElementById("panel-tax"),
+      readiness: document.getElementById("panel-readiness")
+    };
+
+    (function drawProgramsPanel() {
+      var p = panels.programs;
+      clearNode(p);
+      var eb = data.executive_brief;
+      var execSec = el("section", { class: "kb-section-block", "aria-labelledby": "fn-exec-h" });
+      execSec.appendChild(el("h2", { id: "fn-exec-h" }, "Federal & Provincial Funding Landscape"));
+      execSec.appendChild(el("div", { class: "kb-lead-box" }, eb.lead));
+      var kpis = el("div", { class: "kb-kpi-grid" });
+      eb.highlights.forEach(function (h) {
+        kpis.appendChild(el("article", { class: "kb-stat-card" }, [
+          el("p", { class: "kb-stat-value" }, h.stat),
+          el("p", { class: "kb-stat-label" }, h.label),
+          el("p", { class: "kb-stat-detail" }, h.detail)
+        ]));
+      });
+      execSec.appendChild(kpis);
+      execSec.appendChild(el("div", { class: "kb-myth-box" }, eb.stacking_note));
+      p.appendChild(execSec);
+
+      var listSec = el("section", { class: "kb-section-block", "aria-labelledby": "fn-prog-h" });
+      listSec.appendChild(el("h2", { id: "fn-prog-h" }, "Searchable Federal & Provincial Programs Directory"));
+      var controls = el("div", { class: "kb-inline-controls" });
+      var qInput = el("input", { id: "fn-q", type: "search", placeholder: "Search SR&ED, IRAP, OCI, Innovate BC...", value: fState.query });
+      var lvlSel = el("select", { id: "fn-lvl" }, [
+        el("option", { value: "all" }, "Federal & Provincial"),
+        el("option", { value: "federal" }, "Federal only"),
+        el("option", { value: "provincial" }, "Provincial / Territorial only")
+      ]);
+      var ptSel = el("select", { id: "fn-pt" }, ptOptions(true));
+      ptSel.value = fState.pt;
+      var secSel = el("select", { id: "fn-sec" }, sectorOptions());
+      secSel.value = fState.sector;
+      var insSel = el("select", { id: "fn-ins" }, [el("option", { value: "all" }, "All instruments")].concat(
+        Object.keys(INSTRUMENT_LABELS).map(function (k) { return el("option", { value: k }, INSTRUMENT_LABELS[k]); })
+      ));
+      controls.appendChild(el("div", { class: "kb-control-field" }, [el("label", { for: "fn-q" }, "Search"), qInput]));
+      controls.appendChild(el("div", { class: "kb-control-field" }, [el("label", { for: "fn-lvl" }, "Level"), lvlSel]));
+      controls.appendChild(el("div", { class: "kb-control-field" }, [el("label", { for: "fn-pt" }, "Jurisdiction"), ptSel]));
+      controls.appendChild(el("div", { class: "kb-control-field" }, [el("label", { for: "fn-sec" }, "Sector"), secSel]));
+      controls.appendChild(el("div", { class: "kb-control-field" }, [el("label", { for: "fn-ins" }, "Instrument"), insSel]));
+      listSec.appendChild(controls);
+
+      var meta = el("p", { class: "results-count", "aria-live": "polite" });
+      var grid = el("div", { class: "kb-grid" });
+      listSec.appendChild(meta);
+      listSec.appendChild(grid);
+      p.appendChild(listSec);
+
+      function renderCards() {
+        var rows = filterFundingPrograms(data.programs, {
+          level: fState.level, pt: fState.pt, sector: fState.sector, instrument: fState.instrument, query: fState.query
+        });
+        meta.textContent = rows.length + " matching funding program(s)";
+        clearNode(grid);
+        if (!rows.length) { grid.appendChild(el("p", { class: "section-note" }, "No funding programs match the active filters.")); return; }
+        rows.forEach(function (pr) {
+          var badgeCls = pr.level === "federal" ? "kb-badge-level kb-badge-level--federal" : "kb-badge-level kb-badge-level--provincial";
+          var kids = [
+            el("div", { class: "kb-module-head" }, [
+              el("span", { class: badgeCls }, pr.level === "federal" ? "Federal" : "Provincial / Territorial"),
+              el("span", { class: "kb-tag" }, (pr.jurisdictions || []).join(", "))
+            ]),
+            el("h3", { class: "kb-card-title" }, pr.name),
+            el("p", { class: "kb-card-jurisdiction" }, pr.agency + " \u00b7 " + pr.instrument_label),
+            el("p", { class: "kb-card-body" }, pr.summary),
+            el("p", { class: "kb-q-note" }, [el("strong", null, "Range: "), pr.funding_range]),
+            el("p", { class: "kb-q-note" }, [el("strong", null, "Eligibility: "), pr.eligibility]),
+            el("p", { class: "kb-q-note" }, [el("strong", null, "Intake: "), pr.intake_cadence]),
+            el("p", { class: "kb-q-note" }, [el("strong", null, "Stacking / Tax: "), pr.stacking_note])
+          ];
+          if (safeHttpsUrl(pr.url)) {
+            kids.push(el("div", { class: "kb-card-actions" }, el("a", { class: "btn btn-small btn-primary", href: pr.url, rel: "noopener noreferrer" }, "Official Portal \u2197")));
+          }
+          grid.appendChild(el("article", { class: "kb-card" }, kids));
+        });
+      }
+      qInput.addEventListener("input", function () { fState.query = qInput.value || ""; renderCards(); });
+      lvlSel.addEventListener("change", function () { fState.level = lvlSel.value; renderCards(); });
+      ptSel.addEventListener("change", function () { fState.pt = ptSel.value; renderCards(); });
+      secSel.addEventListener("change", function () { fState.sector = secSel.value; renderCards(); });
+      insSel.addEventListener("change", function () { fState.instrument = insSel.value; renderCards(); });
+      renderCards();
+    })();
+
+    (function drawTaxPanel() {
+      var p = panels.tax;
+      clearNode(p);
+      var sec = el("section", { class: "kb-section-block", "aria-labelledby": "fn-tax-h" });
+      sec.appendChild(el("h2", { id: "fn-tax-h" }, "Federal & Provincial R&D Tax Credit Matrix (14 Jurisdictions)"));
+      sec.appendChild(el("p", { class: "section-note" }, "Confirm current rates, threshold rules, and CCPC refundability with your CPA or tax counsel before filing."));
+      var wrap = el("div", { class: "kb-table-wrap", tabindex: "0", role: "region", "aria-labelledby": "fn-tax-h" });
+      var tbl = el("table", { class: "kb-table" });
+      tbl.appendChild(el("thead", null, el("tr", null, [
+        el("th", { scope: "col" }, "Jurisdiction"), el("th", { scope: "col" }, "Program"),
+        el("th", { scope: "col" }, "Headline Rate"), el("th", { scope: "col" }, "Refundability"), el("th", { scope: "col" }, "Official Link")
+      ])));
+      var tb = el("tbody");
+      (data.tax_credits_comparison || []).forEach(function (t) {
+        tb.appendChild(el("tr", null, [
+          el("td", null, el("strong", null, t.jurisdiction + " (" + t.code + ")")),
+          el("td", null, t.program), el("td", null, t.rate), el("td", null, t.refundable),
+          el("td", null, safeHttpsUrl(t.url) ? el("a", { href: t.url, rel: "noopener noreferrer" }, "Guide \u2197") : "\u2014")
+        ]));
+      });
+      tbl.appendChild(tb);
+      wrap.appendChild(tbl);
+      sec.appendChild(wrap);
+      p.appendChild(sec);
+    })();
+
+    (function drawReadinessPanel() {
+      var p = panels.readiness;
+      clearNode(p);
+      var rc = data.readiness_checklist;
+      var sec = el("section", { class: "kb-section-block", "aria-labelledby": "fn-rd-h" });
+      sec.appendChild(el("h2", { id: "fn-rd-h" }, "8-Point Public Funding Readiness Checklist"));
+      sec.appendChild(el("p", { class: "section-note" }, rc.intro));
+      var ul = el("div", { class: "kb-q-list" });
+      rc.items.forEach(function (it) {
+        var chk = el("input", { type: "checkbox", checked: Boolean(fState.checks[it.id]) });
+        chk.addEventListener("change", function () {
+          fState.checks[it.id] = chk.checked;
+          writeStorageJson(FUND_CHECKLIST_STORAGE_KEY, fState.checks);
+        });
+        ul.appendChild(el("article", { class: "kb-q-card" }, [
+          el("label", { class: "kb-check-label" }, [chk, it.number + ". " + it.title]),
+          el("p", { class: "kb-q-note" }, it.detail)
+        ]));
+      });
+      sec.appendChild(ul);
+      p.appendChild(sec);
+    })();
+
+    var activate = bindTabBar(VALID_FUND_TABS, panels, "programs");
+    activate(ctx.tab, false);
+    window.addEventListener("hashchange", function () {
+      activate(parseContextHash(window.location.hash, VALID_FUND_TABS, "programs").tab, false);
+    });
+  }
+
   function boot() {
     initChrome();
     var main = document.getElementById("main-content");
     if (!main) return;
     var mode = main.getAttribute("data-kb-mode");
-    var dataUrl = mode === "guide"
+    var dataUrl = (mode === "guide" || mode === "registries" || mode === "funding")
       ? (main.getAttribute("data-kb-data") || "/assets/data/kb-medical-it.json")
       : "/assets/data/knowledgebase.json";
 
@@ -1401,6 +2047,8 @@
       .then(function (payload) {
         if (mode === "hub") renderHub(payload);
         else if (mode === "guide") initGuide(payload);
+        else if (mode === "registries") initRegistries(payload);
+        else if (mode === "funding") initFunding(payload);
       })
       .catch(function () {
         var errBox = document.getElementById("kb-error");

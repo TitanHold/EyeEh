@@ -26,7 +26,12 @@ type KbPureApi = {
   formatCad: (amount: unknown) => string;
   formatCadShort: (amount: unknown) => string;
   parseTabHash: (hash: string) => string;
+  parseContextHash: (hash: string, validTabs: string[], defaultTab: string) => { tab: string; sector: string; pt: string };
   filterIndustries: (list: Array<Record<string, unknown>>, status: string, q: string) => Array<Record<string, unknown>>;
+  filterCorporateRegistries: (list: Array<Record<string, unknown>>, opts: Record<string, unknown>) => Array<Record<string, unknown>>;
+  filterSectorRegisters: (list: Array<Record<string, unknown>>, opts: Record<string, unknown>) => Array<Record<string, unknown>>;
+  filterApprovedOperators: (list: Array<Record<string, unknown>>, opts: Record<string, unknown>) => Array<Record<string, unknown>>;
+  filterFundingPrograms: (list: Array<Record<string, unknown>>, opts: Record<string, unknown>) => Array<Record<string, unknown>>;
   computeTriage: (
     questions: Array<{ id: string; tier: number }>,
     answers: Record<string, string>,
@@ -143,10 +148,28 @@ describe("EyeEh regulated-industry knowledgebase frontend", () => {
     const registry = JSON.parse(readFileSync(REGISTRY_PATH, "utf8")) as {
       industries: Array<Record<string, unknown>>;
     };
-    assert.equal(api.filterIndustries(registry.industries, "active", "").length, 7);
+    assert.equal(api.filterIndustries(registry.industries, "active", "").length, 9);
     assert.equal(api.filterIndustries(registry.industries, "planned", "OSFI").length, 0);
-    assert.equal(api.filterIndustries(registry.industries, "active", "OSFI")[0]?.slug, "financial-services");
-    assert.equal(api.filterIndustries(registry.industries, "all", "PHIPA")[0]?.slug, "medical-it");
+    assert.equal(api.filterIndustries(registry.industries, "active", "PHIPA")[0]?.slug, "medical-it");
+
+    const ctx = api.parseContextHash("#tab=operators&sector=healthcare&pt=ON", ["overview", "sectors", "operators"], "overview");
+    assert.deepEqual({ ...ctx }, { tab: "operators", sector: "healthcare", pt: "ON" });
+
+    const regData = JSON.parse(readFileSync(join(REPO_ROOT, "site", "assets", "data", "kb-registries.json"), "utf8")) as {
+      corporate_registries: Array<Record<string, unknown>>;
+      sector_registers: Array<Record<string, unknown>>;
+      approved_operators: Array<Record<string, unknown>>;
+    };
+    assert.equal(api.filterCorporateRegistries(regData.corporate_registries, { pt: "ON", access: "all", query: "" }).length, 1);
+    assert.ok(api.filterSectorRegisters(regData.sector_registers, { sector: "financial-services", pt: "CA", query: "RPAA" }).length >= 1);
+    assert.equal(api.filterApprovedOperators(regData.approved_operators, { sector: "healthcare", pt: "ON", query: "Accuro" }).length, 1);
+
+    const fundData = JSON.parse(readFileSync(join(REPO_ROOT, "site", "assets", "data", "kb-funding.json"), "utf8")) as {
+      programs: Array<Record<string, unknown>>;
+    };
+    assert.equal(api.filterFundingPrograms(fundData.programs, { level: "federal", pt: "all", sector: "all", instrument: "all", query: "" }).length, 23);
+    assert.equal(api.filterFundingPrograms(fundData.programs, { level: "provincial", pt: "ON", sector: "all", instrument: "all", query: "" }).length, 5);
+    assert.ok(api.filterFundingPrograms(fundData.programs, { level: "all", pt: "QC", sector: "healthcare", instrument: "all", query: "" }).length >= 3);
 
     const medical = JSON.parse(readFileSync(MEDICAL_IT_PATH, "utf8")) as {
       self_assessment: { questions: Array<{ id: string; tier: number }> };

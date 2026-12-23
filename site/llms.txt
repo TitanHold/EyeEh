@@ -15,6 +15,8 @@
 - Sector Edition — Energy, Resources & Utilities: https://eyeeh.ca/sectors/energy-utilities/
 - Sector Edition — SaaS, Cloud & Digital Commerce: https://eyeeh.ca/sectors/saas-digital-commerce/
 - Regulated-Industry Knowledgebase Hub: https://eyeeh.ca/knowledge/
+- Canadian Business Registries & Approved Operators Directory: https://eyeeh.ca/knowledge/registries/
+- Federal & Provincial Public Funding Explorer (Canada): https://eyeeh.ca/knowledge/funding/
 - Medical IT, PHIPA & Clinical AI Knowledgebase: https://eyeeh.ca/knowledge/medical-it/
 - Financial Services & Fintech IT Knowledgebase: https://eyeeh.ca/knowledge/financial-services/
 - Public Sector & Municipal IT Knowledgebase: https://eyeeh.ca/knowledge/public-sector/
@@ -25,9 +27,13 @@
 - Custom Monitoring Edition Builder (BYOS): https://eyeeh.ca/builder/
 - Canadian Network & BGP Health: https://eyeeh.ca/network/
 - Breaches & Cyber Advisories Page: https://eyeeh.ca/breaches/
+- Report a Potential Breach (Public Intake UI): https://eyeeh.ca/breaches/report/
+- Public Breach Intake API & Stateless MCP: https://intake.eyeeh.ca/
 - Static Sectors Catalog (Pages): https://eyeeh.ca/assets/data/sectors.json
 - Static Canadian Regions Catalog (Pages): https://eyeeh.ca/assets/data/regions-ca.json
 - Static Knowledgebase Registry (Pages): https://eyeeh.ca/assets/data/knowledgebase.json
+- Static Business Registries Dataset (Pages): https://eyeeh.ca/assets/data/kb-registries.json
+- Static Federal & Provincial Funding Dataset (Pages): https://eyeeh.ca/assets/data/kb-funding.json
 - Static Medical IT & PHIPA Dataset (Pages): https://eyeeh.ca/assets/data/kb-medical-it.json
 - Static Financial Services & Fintech IT Dataset (Pages): https://eyeeh.ca/assets/data/kb-financial-services.json
 - Static Public Sector & Municipal IT Dataset (Pages): https://eyeeh.ca/assets/data/kb-public-sector.json

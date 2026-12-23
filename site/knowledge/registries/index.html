@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>EyeEh — Canadian Business Registries &amp; Approved Operators Directory</title>
+  <meta name="description" content="Official federal and 13 provincial/territorial corporate registries, 32 sector licensing registers across all 10 EyeEh sectors, curated approved-operator snapshots, and vendor due-diligence checklist.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="canonical" href="https://eyeeh.ca/knowledge/registries/">
+  <meta property="og:site_name" content="EyeEh">
+  <meta property="og:title" content="EyeEh — Canadian Business Registries &amp; Approved Operators Directory">
+  <meta property="og:description" content="Official federal and 13 provincial/territorial corporate registries, 32 sector licensing registers across all 10 EyeEh sectors, curated approved-operator snapshots, and vendor due-diligence checklist.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://eyeeh.ca/knowledge/registries/">
+  <meta property="og:locale" content="en_CA">
+  <meta property="og:locale:alternate" content="fr_CA">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="EyeEh — Canadian Business Registries &amp; Approved Operators Directory">
+  <meta name="twitter:description" content="Official federal and 13 provincial/territorial corporate registries, 32 sector licensing registers across all 10 EyeEh sectors, curated approved-operator snapshots, and vendor due-diligence checklist.">
+  <link rel="alternate" type="application/atom+xml" title="EyeEh Incident Atom Feed" href="https://data.eyeeh.ca/feed.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Service Status RSS 2.0" href="https://data.eyeeh.ca/rss.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Network &amp; BGP Health RSS 2.0" href="https://data.eyeeh.ca/network.xml">
+  <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Breaches &amp; Advisories RSS 2.0" href="https://data.eyeeh.ca/breaches.xml">
+  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=13">
+  <link rel="stylesheet" href="/assets/css/editions.css?v=1">
+  <link rel="stylesheet" href="/assets/css/knowledge.css?v=1">
+  <script src="/assets/js/knowledge.js?v=2" defer></script>
+</head>
+<body>
+  <a id="skip-link" href="#main-content" class="skip-link visually-hidden" data-i18n="skip_to_main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <a class="brand-link" href="/">
+          <svg class="brand-mark" width="44" height="28" viewBox="0 0 44 28" aria-hidden="true" focusable="false">
+            <path class="brand-eye-sclera" d="M2 14C8.2 2.6 35.8 2.6 42 14C35.8 25.4 8.2 25.4 2 14Z"/>
+            <circle class="brand-eye-iris" cx="22" cy="14" r="6.9"/>
+            <g transform="translate(22 13.9) scale(0.96)">
+              <path class="brand-eye-leaf" d="M0-5.1L1.1-3.1L2.3-3.6L1.8-1.1L3.4-2.1L3.7-1.1L5.3-0.8L4.7 0.3L5.2 0.9L2.6 2.1L2.9 2.9L0.4 2.5L0.5 5.1H-0.5L-0.4 2.5L-2.9 2.9L-2.6 2.1L-5.2 0.9L-4.7 0.3L-5.3-0.8L-3.7-1.1L-3.4-2.1L-1.8-1.1L-2.3-3.6L-1.1-3.1Z"/>
+            </g>
+            <circle class="brand-eye-glint" cx="25.8" cy="10.2" r="1.05"/>
+          </svg>
+          <span class="brand-wordmark">Eye<span class="brand-wordmark-eh">Eh</span></span>
+        </a>
+        <p id="site-tagline" class="tagline" data-i18n="tagline">Regulated-Industry Knowledgebase</p>
+      </div>
+
+      <nav id="primary-nav" class="site-nav" aria-label="Primary" data-i18n-aria="nav_primary">
+        <button type="button" id="nav-menu-btn" class="nav-menu-btn" popovertarget="nav-menu" aria-controls="nav-menu">
+          <span id="nav-menu-label" data-i18n="nav_menu">Menu</span>
+        </button>
+        <ul id="nav-menu" class="nav-list" popover="auto">
+          <li><a id="nav-status" href="/" class="nav-link" data-i18n="nav_status">Status</a></li>
+          <li><a id="nav-sectors" href="/sectors/" class="nav-link" data-i18n="nav_sectors">Sectors</a></li>
+          <li><a id="nav-network" href="/network/" class="nav-link" data-i18n="nav_network">Network (CA)</a></li>
+          <li><a id="nav-breaches" href="/breaches/" class="nav-link" data-i18n="nav_breaches">Breaches</a></li>
+          <li><a id="nav-knowledge" href="/knowledge/" class="nav-link" data-i18n="nav_knowledge" aria-current="page">Knowledge</a></li>
+          <li><a id="nav-builder" href="/builder/" class="nav-link" data-i18n="nav_builder">Custom Builder</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <div id="lang-switch" class="segmented lang-switch" role="group" aria-label="Language" data-i18n-aria="lang_group">
+          <button type="button" class="lang-btn" data-lang-choice="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang-choice="fr" aria-pressed="false">FR</button>
+        </div>
+        <div id="theme-switch" class="theme-switch segmented" role="group" aria-label="Color theme" data-i18n-aria="theme_group">
+          <button type="button" class="theme-btn" data-theme-choice="system" aria-pressed="true" data-i18n="theme_system">System</button>
+          <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false" data-i18n="theme_light">Light</button>
+          <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false" data-i18n="theme_dark">Dark</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav id="kb-bar" class="edition-bar" aria-label="Regulated-industry knowledgebases">
+    <div class="container edition-bar-inner">
+      <ul class="edition-bar-list" role="list">
+          <li><a class="edition-chip" href="/knowledge/" data-i18n="kb_all_industries">All Industries</a></li>
+          <li><a class="edition-chip" href="/knowledge/registries/" aria-current="page"><span class="edition-chip-code" aria-hidden="true">RG</span><span class="edition-chip-name">Business Registries &amp; Approved Operators</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/funding/"><span class="edition-chip-code" aria-hidden="true">FN</span><span class="edition-chip-name">Federal &amp; Provincial Public Funding Explorer</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/medical-it/"><span class="edition-chip-code" aria-hidden="true">HC</span><span class="edition-chip-name">Medical IT, PHIPA &amp; Clinical AI</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/financial-services/"><span class="edition-chip-code" aria-hidden="true">FS</span><span class="edition-chip-name">Financial Services &amp; Fintech IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/public-sector/"><span class="edition-chip-code" aria-hidden="true">PS</span><span class="edition-chip-name">Public Sector &amp; Municipal IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/legal-accounting/"><span class="edition-chip-code" aria-hidden="true">PR</span><span class="edition-chip-name">Legal, Accounting &amp; Advisory IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/energy-utilities/"><span class="edition-chip-code" aria-hidden="true">EU</span><span class="edition-chip-name">Energy, Utilities &amp; OT Cyber</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/telecom-msp/"><span class="edition-chip-code" aria-hidden="true">TM</span><span class="edition-chip-name">Telecom, MSP &amp; Cloud Providers</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+          <li><a class="edition-chip" href="/knowledge/education-research/"><span class="edition-chip-code" aria-hidden="true">ER</span><span class="edition-chip-name">Education &amp; Research IT</span><span class="kb-chip-status kb-chip-status--active">Live</span></a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main id="main-content" class="container main-content" tabindex="-1" data-kb-mode="registries" data-kb-slug="registries" data-kb-title="Business Registries" data-kb-data="/assets/data/kb-registries.json">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/" data-i18n="bc_home">EyeEh</a></li>
+        <li><a href="/knowledge/" data-i18n="bc_knowledge">Knowledgebase</a></li>
+        <li><a id="bc-kb-current" href="/knowledge/registries/" aria-current="page">Registries &amp; Approved Operators</a></li>
+      </ol>
+    </nav>
+
+    <section class="kb-hero" aria-labelledby="page-title">
+      <div class="kb-hero-top">
+        <div class="sector-hero-title-row">
+          <span class="sector-code" aria-hidden="true">RG</span>
+          <h1 id="page-title" class="page-heading">Canadian Business Registries &amp; Approved Operators Directory</h1>
+        </div>
+        <div class="kb-hero-actions">
+          <a class="btn btn-small btn-secondary" href="/knowledge/funding/">Public Funding Explorer &rarr;</a>
+          <a class="btn btn-small btn-secondary" href="/breaches/report/">Report a Breach</a>
+          <button type="button" id="kb-print-btn" class="btn btn-small btn-primary" data-i18n="btn_print">Print / Save PDF</button>
+        </div>
+      </div>
+      <p class="sector-tagline">Authoritative federal and provincial/territorial corporate registries, sector-specific licensing registers across all 10 EyeEh sectors, and curated snapshots of officially regulated or vetted Canadian operators.</p>
+      <p class="kb-edition-meta">v1 — Federal + 13 Provincial/Territorial Registries &amp; Approved Operators Snapshot &middot; <span data-i18n="kb_meta_local">Browser-local interactive tools (zero uploads)</span></p>
+      <p class="kb-disclaimer-banner" data-i18n="kb_disclaimer">Informational context only — not legal, medical, financial, or regulatory advice. EyeEh does not certify compliance and is not affiliated with any monitored vendor, regulator, or funding agency. Always verify current statutes, proclamations, policies, and program deadlines at official primary sources.</p>
+    </section>
+
+    <div class="kb-tabs-wrap">
+      <div id="kb-tablist" class="kb-tablist" role="tablist" aria-label="Canadian registries directory sections">
+        <button type="button" role="tab" id="tab-overview" class="kb-tab" aria-selected="true" aria-controls="panel-overview" data-tab="overview">Corporate Registries (CA + 13)</button>
+        <button type="button" role="tab" id="tab-sectors" class="kb-tab" aria-selected="false" aria-controls="panel-sectors" data-tab="sectors" tabindex="-1">Sector Licensing Registers</button>
+        <button type="button" role="tab" id="tab-operators" class="kb-tab" aria-selected="false" aria-controls="panel-operators" data-tab="operators" tabindex="-1">Approved Operators Snapshot</button>
+        <button type="button" role="tab" id="tab-checklist" class="kb-tab" aria-selected="false" aria-controls="panel-checklist" data-tab="checklist" tabindex="-1">Verification Checklist</button>
+      </div>
+    </div>
+
+    <div id="kb-error" class="banner banner-stale" role="alert" hidden>
+      <p class="banner-title">Unable to load registries dataset. Refresh the page or read the static summary below.</p>
+    </div>
+
+    <section id="panel-overview" class="kb-panel" role="tabpanel" aria-labelledby="tab-overview" data-panel="overview"></section>
+    <section id="panel-sectors" class="kb-panel" role="tabpanel" aria-labelledby="tab-sectors" data-panel="sectors" hidden></section>
+    <section id="panel-operators" class="kb-panel" role="tabpanel" aria-labelledby="tab-operators" data-panel="operators" hidden></section>
+    <section id="panel-checklist" class="kb-panel" role="tabpanel" aria-labelledby="tab-checklist" data-panel="checklist" hidden></section>
+
+    <section id="kb-attribution" class="kb-attribution" aria-labelledby="kb-attribution-heading">
+      <h2 id="kb-attribution-heading">Sources &amp; Attribution</h2>
+      <ul id="kb-attribution-list">
+        <li>All corporate registry links, sectoral licensing portals, and approved-operator verification links point directly to official Government of Canada, provincial/territorial, Crown, or statutory regulator websites.</li><li>Curated operator snapshots reflect widely recognized regulated or publicly pre-qualified entities as of 2026-12-23. Always confirm live standing, licence scope, and registration status directly at the linked primary register before contracting.</li><li>Informational context only — not legal, financial, procurement, or compliance advice. EyeEh is not affiliated with, endorsed by, or sponsored by any listed regulator, registry, or corporation.</li>
+      </ul>
+    </section>
+
+    <noscript>
+      <div class="card noscript-card">
+        <h2>Canadian Business Registries &amp; Approved Operators</h2>
+        <p>Verifying a Canadian supplier or regulated service provider requires two distinct checks: (1) legal existence and good standing in the federal or provincial/territorial corporate registry, and (2) active authorization in the relevant sector licensing or pre-qualification register.</p>
+        <h3>Federal &amp; Provincial/Territorial Corporate Registries</h3>
+        <ul>
+          <li><a href="https://beta.canadasbusinessregistries.ca/search" rel="noopener noreferrer">Canada&#x27;s Business Registries</a> (Multi-Jurisdiction (Federal + AB, BC, MB, NS, ON, QC, SK)) &mdash; ISED / Participating Provincial Registrars</li>
+          <li><a href="https://ised-isde.canada.ca/site/corporations-canada/en" rel="noopener noreferrer">Corporations Canada</a> (Federal (Canada)) &mdash; Innovation, Science and Economic Development Canada (ISED)</li>
+          <li><a href="https://www.ontario.ca/page/ontario-business-registry" rel="noopener noreferrer">Ontario Business Registry (OBR)</a> (Ontario) &mdash; Ministry of Public and Business Service Delivery and Procurement</li>
+          <li><a href="https://www.bcregistry.gov.bc.ca/" rel="noopener noreferrer">BC Registries and Online Services</a> (British Columbia) &mdash; BC Ministry of Citizens&#x27; Services</li>
+          <li><a href="https://www.alberta.ca/find-registry-agent" rel="noopener noreferrer">Alberta Corporate Registry (via Registry Agents)</a> (Alberta) &mdash; Service Alberta and Red Tape Reduction</li>
+          <li><a href="https://www.registreentreprises.gouv.qc.ca/" rel="noopener noreferrer">Registraire des entreprises (REQ)</a> (Québec) &mdash; Gouvernement du Québec</li>
+          <li><a href="https://www.isc.ca/CorporateRegistry/Pages/default.aspx" rel="noopener noreferrer">Saskatchewan Corporate Registry (ISC)</a> (Saskatchewan) &mdash; Information Services Corporation (ISC)</li>
+          <li><a href="https://companiesoffice.gov.mb.ca/" rel="noopener noreferrer">Manitoba Companies Office</a> (Manitoba) &mdash; Government of Manitoba</li>
+          <li><a href="https://www.snb.ca/" rel="noopener noreferrer">Service New Brunswick Corporate Registry</a> (New Brunswick) &mdash; Service New Brunswick (SNB)</li>
+          <li><a href="https://rjsc.novascotia.ca/" rel="noopener noreferrer">Registry of Joint Stock Companies (RJSC)</a> (Nova Scotia) &mdash; Service Nova Scotia</li>
+          <li><a href="https://www.princeedwardisland.ca/en/topic/corporate-and-business-names-registry" rel="noopener noreferrer">Corporate and Business Names Registry</a> (Prince Edward Island) &mdash; Government of Prince Edward Island</li>
+          <li><a href="https://www.gov.nl.ca/dgsnl/registries/" rel="noopener noreferrer">Registry of Companies</a> (Newfoundland and Labrador) &mdash; Digital Government and Service NL</li>
+          <li><a href="https://yukon.ca/en/doing-business/corporate-affairs" rel="noopener noreferrer">Yukon Corporate Affairs</a> (Yukon) &mdash; Government of Yukon</li>
+          <li><a href="https://www.justice.gov.nt.ca/en/divisions/legal-registries/corporate-registries/" rel="noopener noreferrer">GNWT Corporate Registries</a> (Northwest Territories) &mdash; Department of Justice, Government of the Northwest Territories</li>
+          <li><a href="https://www.gov.nu.ca/en/justice-and-law/legal-registries" rel="noopener noreferrer">Nunavut Legal Registries</a> (Nunavut) &mdash; Department of Justice, Government of Nunavut</li>
+        </ul>
+        <h3>Sector Licensing Registers (10 Sectors)</h3>
+        <ul>
+          <li><a href="https://www.osfi-bsif.gc.ca/en/supervision/who-we-regulate" rel="noopener noreferrer">Who We Regulate — Financial Institutions &amp; Pension Plans</a> (financial-services, CA) &mdash; Office of the Superintendent of Financial Institutions (OSFI)</li>
+          <li><a href="https://www.bankofcanada.ca/core-functions/payments/retail-payments/registry/" rel="noopener noreferrer">RPAA Registry of Payment Service Providers (PSPs)</a> (financial-services, CA) &mdash; Bank of Canada</li>
+          <li><a href="https://fintrac-canafe.canada.ca/msb-esm/reg-eng" rel="noopener noreferrer">Money Services Business (MSB) Registry</a> (financial-services, CA) &mdash; FINTRAC / CANAFE</li>
+          <li><a href="https://www.aretheyregistered.ca/" rel="noopener noreferrer">National Registration Search (AreTheyRegistered.ca)</a> (financial-services, CA) &mdash; Canadian Securities Administrators (CSA)</li>
+          <li><a href="https://www.ciro.ca/" rel="noopener noreferrer">CIRO Dealer &amp; AdvisorReport</a> (financial-services, CA) &mdash; Canadian Investment Regulatory Organization (CIRO)</li>
+          <li><a href="https://www.payments.ca/" rel="noopener noreferrer">Payments Canada Member Directory</a> (financial-services, CA) &mdash; Payments Canada</li>
+          <li><a href="https://health-products.canada.ca/mdall-limh/" rel="noopener noreferrer">Medical Devices Active Licence Listing (MDALL)</a> (healthcare, CA) &mdash; Health Canada</li>
+          <li><a href="https://www.canada.ca/en/health-canada/services/drugs-health-products/compliance-enforcement/establishment-licences.html" rel="noopener noreferrer">Drug Establishment Licensing (DEL) &amp; Inspection Database</a> (healthcare, CA) &mdash; Health Canada</li>
+          <li><a href="https://www.ontariomd.ca/" rel="noopener noreferrer">OntarioMD Certified EMR Offerings</a> (healthcare, ON) &mdash; OntarioMD (Ontario Health subsidiary)</li>
+          <li><a href="https://www.infoway-inforoute.ca/" rel="noopener noreferrer">Canada Health Infoway AI Scribe Program</a> (healthcare, CA) &mdash; Canada Health Infoway</li>
+          <li><a href="https://doctors.cpso.on.ca/" rel="noopener noreferrer">CPSO Public Doctor &amp; Practice Register</a> (healthcare, ON) &mdash; College of Physicians and Surgeons of Ontario (CPSO)</li>
+          <li><a href="https://applications.crtc.gc.ca/OpenData/CASP/Telecomlist/" rel="noopener noreferrer">CRTC Telecommunications Service Provider Registration Lists</a> (telecom-msp, CA) &mdash; Canadian Radio-television and Telecommunications Commission (CRTC)</li>
+          <li><a href="https://sms-sgs.ic.gc.ca/" rel="noopener noreferrer">Spectrum Management System (SMS) Licence Search</a> (telecom-msp, CA) &mdash; ISED Spectrum Management and Telecommunications</li>
+          <li><a href="https://www.cira.ca/" rel="noopener noreferrer">CIRA Certified .ca Domain Registrars</a> (saas-digital-commerce, CA) &mdash; Canadian Internet Registration Authority (CIRA)</li>
+          <li><a href="https://www.priv.gc.ca/" rel="noopener noreferrer">Privacy Commissioner Guidance &amp; Breach Decisions</a> (saas-digital-commerce, CA) &mdash; Office of the Privacy Commissioner of Canada (OPC)</li>
+          <li><a href="https://www.cer-rec.gc.ca/" rel="noopener noreferrer">Canada Energy Regulator (CER) Regulated Companies</a> (energy-utilities, CA) &mdash; Canada Energy Regulator</li>
+          <li><a href="https://www.oeb.ca/" rel="noopener noreferrer">OEB Licensed Electricity &amp; Gas Utilities</a> (energy-utilities, ON) &mdash; Ontario Energy Board (OEB)</li>
+          <li><a href="https://www.auc.ab.ca/" rel="noopener noreferrer">AUC Regulated Utilities &amp; Market Participants</a> (energy-utilities, AB) &mdash; Alberta Utilities Commission (AUC)</li>
+          <li><a href="https://www.bcuc.com/" rel="noopener noreferrer">BCUC Regulated Public Utilities</a> (energy-utilities, BC) &mdash; British Columbia Utilities Commission (BCUC)</li>
+          <li><a href="https://www.regie-energie.qc.ca/" rel="noopener noreferrer">Régie de l&#x27;énergie — Regulated Carriers &amp; Distributors</a> (energy-utilities, QC) &mdash; Régie de l&#x27;énergie du Québec</li>
+          <li><a href="https://otc-cta.gc.ca/" rel="noopener noreferrer">CTA Licensed Air Carriers &amp; Railway Certificates</a> (logistics-supply-chain, CA) &mdash; Canadian Transportation Agency (CTA)</li>
+          <li><a href="https://wwwapps.tc.gc.ca/saf-sec-sur/2/ccarcs-riacc/" rel="noopener noreferrer">Canadian Civil Aircraft Register</a> (logistics-supply-chain, CA) &mdash; Transport Canada</li>
+          <li><a href="https://www.cbsa-asfc.gc.ca/" rel="noopener noreferrer">CBSA Licensed Customs Brokers</a> (logistics-supply-chain, CA) &mdash; Canada Border Services Agency (CBSA)</li>
+          <li><a href="https://flsc.ca/" rel="noopener noreferrer">Federation of Law Societies — Provincial Lawyer Directories</a> (professional-services, CA) &mdash; Federation of Law Societies of Canada (14 member law societies)</li>
+          <li><a href="https://www.cpacanada.ca/" rel="noopener noreferrer">CPA Provincial &amp; Territorial Member Directories</a> (professional-services, CA) &mdash; Chartered Professional Accountants of Canada (CPA Canada)</li>
+          <li><a href="https://college-ic.ca/" rel="noopener noreferrer">CICC Public Register of Licensed Immigration Consultants</a> (professional-services, CA) &mdash; College of Immigration and Citizenship Consultants (CICC)</li>
+          <li><a href="https://canadabuys.canada.ca/" rel="noopener noreferrer">CanadaBuys Federal Procurement &amp; Contract History</a> (public-sector, CA) &mdash; Public Services and Procurement Canada (PSPC)</li>
+          <li><a href="https://apps.cra-arc.gc.ca/ebci/hacc/srch/pub/dsplyBscSrch" rel="noopener noreferrer">CRA List of Charities &amp; Qualified Donees</a> (public-sector, CA) &mdash; Canada Revenue Agency (CRA)</li>
+          <li><a href="https://inspection.canada.ca/" rel="noopener noreferrer">Safe Food for Canadians (SFC) Licence Registry</a> (retail-hospitality, CA) &mdash; Canadian Food Inspection Agency (CFIA)</li>
+          <li><a href="https://www.agco.ca/" rel="noopener noreferrer">AGCO Alcohol, Gaming &amp; Cannabis Public Search</a> (retail-hospitality, ON) &mdash; Alcohol and Gaming Commission of Ontario (AGCO)</li>
+          <li><a href="https://www.cicic.ca/" rel="noopener noreferrer">Directory of Recognized Educational Institutions</a> (education-research, CA) &mdash; Canadian Information Centre for International Credentials (CICIC)</li>
+          <li><a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/study-permit/prepare/designated-learning-institutions-list.html" rel="noopener noreferrer">Designated Learning Institutions (DLI) List</a> (education-research, CA) &mdash; Immigration, Refugees and Citizenship Canada (IRCC)</li>
+        </ul>
+      </div>
+    </noscript>
+
+    <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-meta">
+        <p><strong data-i18n="footer_updated">Knowledgebase snapshot:</strong> <time id="kb-updated">2026-12-23</time></p>
+        <p class="footer-note" data-i18n="footer_local_only">Interactive checklists stay strictly inside your browser — zero server uploads or cookies.</p>
+      </div>
+      <div class="footer-disclosures">
+        <p id="footer-non-affiliation">
+          <strong>Non-affiliation:</strong> EyeEh is an independent status aggregator and reference hub operated by TitanHold and is not affiliated with, endorsed by, or sponsored by any monitored vendor, regulator, college, or funding agency.
+        </p>
+        <p id="footer-disclaimer" data-i18n="kb_disclaimer">
+          Informational context only &mdash; not legal, medical, financial, or regulatory advice. Verify statutes, proclamations, policies, and program deadlines at official primary sources.
+        </p>
+        <p id="footer-privacy">
+          <strong>Privacy:</strong> This site uses cookieless Cloudflare Web Analytics. No tracking cookies or personal data are collected.
+        </p>
+        <p class="footer-links">
+          <a href="/" data-i18n="nav_status">Status</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/sectors/" data-i18n="nav_sectors">Sectors</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/network/" data-i18n="nav_network">Network (CA)</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/breaches/" data-i18n="nav_breaches">Breaches</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/knowledge/" data-i18n="nav_knowledge">Knowledge</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/builder/" data-i18n="nav_builder">Custom Builder</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="mailto:security@titanhold.ca">security@titanhold.ca</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>+1 (437) 332-1211 (<a href="https://t.me/TitanHoldCA" rel="noopener noreferrer">Telegram TitanHoldCA</a> / Signal)</span>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh" rel="noopener noreferrer">GitHub Repository</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/TitanHold/EyeEh/blob/main/SECURITY.md" rel="noopener noreferrer">Security Policy</a>
+          <span aria-hidden="true">&middot;</span>
+          <span>Apache-2.0 License &copy; 2026 Andrew Paolucci</span>
+        </p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

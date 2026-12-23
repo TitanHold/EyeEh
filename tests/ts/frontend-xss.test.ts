@@ -275,6 +275,9 @@ describe("EyeEh pure-static frontend security & invariants", () => {
       assertSingleDeferredScript(html, "knowledge.js", filePath);
     }
 
+    const reportHtml = readFileSync(join(SITE_DIR, "breaches", "report", "index.html"), "utf8");
+    assertSingleDeferredScript(reportHtml, "breach-report.js", "breaches/report/index.html");
+
     const notFoundHtml = readFileSync(NOT_FOUND_PATH, "utf8");
     assert.equal(/<script\b/i.test(notFoundHtml), false, "404.html must contain zero script tags");
     const regionUnavailableHtml = readFileSync(join(SITE_DIR, "region-unavailable", "index.html"), "utf8");
@@ -297,7 +300,10 @@ describe("EyeEh pure-static frontend security & invariants", () => {
       "https://eyeeh.ca/sectors/saas-digital-commerce/",
       "https://eyeeh.ca/network/",
       "https://eyeeh.ca/breaches/",
+      "https://eyeeh.ca/breaches/report/",
       "https://eyeeh.ca/knowledge/",
+      "https://eyeeh.ca/knowledge/registries/",
+      "https://eyeeh.ca/knowledge/funding/",
       "https://eyeeh.ca/knowledge/medical-it/",
       "https://eyeeh.ca/knowledge/financial-services/",
       "https://eyeeh.ca/knowledge/public-sector/",
@@ -353,7 +359,7 @@ describe("EyeEh pure-static frontend security & invariants", () => {
       "script-src-attr 'none'",
       "style-src 'self'",
       "img-src 'self' https://data.eyeeh.ca",
-      "connect-src 'self' https://data.eyeeh.ca https://cloudflareinsights.com",
+      "connect-src 'self' https://data.eyeeh.ca https://intake.eyeeh.ca https://cloudflareinsights.com",
       "object-src 'none'",
       "frame-ancestors 'none'",
       "base-uri 'none'",
@@ -361,7 +367,7 @@ describe("EyeEh pure-static frontend security & invariants", () => {
     ]) {
       assert.ok(headers.includes(directive), `Missing CSP directive: ${directive}`);
     }
-    for (const routeRule of ["/sectors/", "/sectors/*", "/knowledge/", "/knowledge/*", "/builder/", "/builder/index.html"]) {
+    for (const routeRule of ["/breaches/*", "/sectors/", "/sectors/*", "/knowledge/", "/knowledge/*", "/builder/", "/builder/index.html"]) {
       assert.ok(headers.includes(routeRule), `Missing _headers route rule: ${routeRule}`);
     }
     assert.equal(headers.includes("'unsafe-inline'"), false, "CSP must not allow 'unsafe-inline'");
