@@ -37,25 +37,40 @@ def _populate_valid_site(root: Path, config: dict) -> None:
                 '<!DOCTYPE html><html lang="en"><head></head><body><h1>Network</h1>'
                 '<script src="/assets/js/network.js?v=1" defer></script></body></html>\n',
             )
-        elif rel == "404.html":
+        elif rel in verify_repo.SECTOR_HTML_REL_PATHS:
             _write_utf8_lf(
-                target, "<!DOCTYPE html><html><body>Not Found</body></html>\n"
+                target,
+                '<!DOCTYPE html><html lang="en"><head></head><body><h1>Sector</h1>'
+                '<script src="/assets/js/sector.js?v=1" defer></script></body></html>\n',
+            )
+        elif rel == "builder/index.html":
+            _write_utf8_lf(
+                target,
+                '<!DOCTYPE html><html lang="en"><head></head><body><h1>Builder</h1>'
+                '<script src="/assets/js/builder.js?v=1" defer></script></body></html>\n',
+            )
+        elif rel in ("404.html", "region-unavailable/index.html"):
+            _write_utf8_lf(
+                target, "<!DOCTYPE html><html><body>Static Notice</body></html>\n"
             )
         elif rel in (
             "assets/js/eyeeh.js",
             "assets/js/breaches.js",
             "assets/js/network.js",
+            "assets/js/sector.js",
+            "assets/js/builder.js",
         ):
             _write_utf8_lf(target, '"use strict";\n')
         elif rel == "assets/data/catalog-fallback.json":
-            public_services = [
-                {
+            public_services = []
+            for svc in config["services"]:
+                pub = {
                     k: v
                     for k, v in svc.items()
                     if k not in verify_repo.CATALOG_INTERNAL_FIELDS
                 }
-                for svc in config["services"]
-            ]
+                pub["has_vendor_advisory_feed"] = svc.get("advisory_config") is not None
+                public_services.append(pub)
             _write_utf8_lf(
                 target,
                 json.dumps({"schema_version": 4, "services": public_services}, indent=2)
@@ -551,19 +566,73 @@ class TestRepoInvariants(unittest.TestCase):
         notice_html = (
             REPO_ROOT / "site" / "region-unavailable" / "index.html"
         ).read_bytes()
-        home_spec = verify_live.ProbeSpec(
-            "site_home", "GET", "https://eyeeh.ca/", "ua", "home"
+        for page_name, script_name in (
+            ("site_home", b"eyeeh.js"),
+            ("sectors_hub_page", b"sector.js"),
+            ("sector_financial_page", b"sector.js"),
+            ("builder_page", b"builder.js"),
+        ):
+            spec = verify_live.ProbeSpec(
+                page_name, "GET", "https://eyeeh.ca/", "ua", page_name
+            )
+            self.assertEqual(
+                verify_live._evaluate_probe(
+                    spec, 200, sec_headers, notice_html, "https://eyeeh.ca", "non-ca"
+                ),
+                [],
+            )
+            bad_page = verify_live._evaluate_probe(
+                spec,
+                200,
+                sec_headers,
+                b'<html><script src="/assets/js/' + script_name + b'"></script></html>',
+                "https://eyeeh.ca",
+                "non-ca",
+            )
+            self.assertTrue(bad_page)
+
+        ca_html_headers = {
+            "x-content-type-options": "nosniff",
+            "x-frame-options": "DENY",
+            "referrer-policy": "no-referrer",
+            "content-security-policy": "default-src 'self'; frame-ancestors 'none'",
+        }
+        sector_spec = verify_live.ProbeSpec(
+            "sector_financial_page",
+            "GET",
+            "https://eyeeh.ca/sectors/financial-services/",
+            "ua",
+            "sector",
         )
         self.assertEqual(
             verify_live._evaluate_probe(
-                home_spec, 200, sec_headers, notice_html, "https://eyeeh.ca", "non-ca"
+                sector_spec,
+                200,
+                ca_html_headers,
+                b'<html><script src="/assets/js/sector.js?v=1" defer></script></html>',
+                "https://eyeeh.ca",
+                "ca",
             ),
             [],
         )
-        bad_home = verify_live._evaluate_probe(
-            home_spec, 200, sec_headers, b"<html><script src=\"/assets/js/eyeeh.js\"></script></html>", "https://eyeeh.ca", "non-ca"
+        builder_spec = verify_live.ProbeSpec(
+            "builder_page",
+            "GET",
+            "https://eyeeh.ca/builder/",
+            "ua",
+            "builder",
         )
-        self.assertTrue(bad_home)
+        self.assertEqual(
+            verify_live._evaluate_probe(
+                builder_spec,
+                200,
+                ca_html_headers,
+                b'<html><script src="/assets/js/builder.js?v=1" defer></script></html>',
+                "https://eyeeh.ca",
+                "ca",
+            ),
+            [],
+        )
 
         data_spec = verify_live.ProbeSpec(
             "status_json_get_1", "GET", "https://data.eyeeh.ca/v1/status.json", "ua", "json"
@@ -591,6 +660,9 @@ class TestRepoInvariants(unittest.TestCase):
         self.assertTrue(ok)
         names = {r["name"] for r in results}
         self.assertIn("site_home", names)
+        self.assertIn("sectors_hub_page", names)
+        self.assertIn("sector_financial_page", names)
+        self.assertIn("builder_page", names)
         self.assertIn("pages_dev_redirect", names)
         self.assertIn("status_json_get_2_hit", names)
         self.assertIn("status_json_bust_collapse", names)
@@ -600,6 +672,123 @@ class TestRepoInvariants(unittest.TestCase):
         self.assertIn("feed_xml_python_requests_ua", names)
         self.assertIn("www_redirect", names)
         self.assertEqual(verify_live.main(["--dry-run"]), 0)
+
+    def test_sectors_regions_and_networks_configs(self) -> None:
+        services_cfg, _ = verify_repo.verify_services_config(REPO_ROOT)
+        networks_cfg = verify_repo.verify_canadian_networks_config(REPO_ROOT)
+        self.assertEqual(len(networks_cfg["networks"]), 40)
+        self.assertEqual(len(networks_cfg["dns_resolvers"]), 4)
+        verify_repo.verify_sectors_and_regions_config(
+            REPO_ROOT, services_cfg, networks_cfg
+        )
+
+        # Mirror drift, orphan service, and E9 <60s wallboard refresh must fail cleanly
+        sectors_raw = json.loads(
+            (REPO_ROOT / "config" / "sectors.json").read_text(encoding="utf-8")
+        )
+        regions_raw = (REPO_ROOT / "config" / "regions-ca.json").read_text(
+            encoding="utf-8"
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_utf8_lf(
+                root / "config" / "sectors.json",
+                json.dumps(sectors_raw, indent=2) + "\n",
+            )
+            _write_utf8_lf(root / "config" / "regions-ca.json", regions_raw)
+            _write_utf8_lf(
+                root / "site" / "assets" / "data" / "sectors.json", '{"drift":true}\n'
+            )
+            _write_utf8_lf(
+                root / "site" / "assets" / "data" / "regions-ca.json", regions_raw
+            )
+            with self.assertRaises(AssertionError) as ctx:
+                verify_repo.verify_sectors_and_regions_config(
+                    root, services_cfg, networks_cfg
+                )
+            self.assertIn("drifted", str(ctx.exception))
+
+        bad_wb = json.loads(json.dumps(sectors_raw))
+        bad_wb["sectors"][0]["wallboard_preset"]["refreshSec"] = 15
+        bad_wb_text = json.dumps(bad_wb) + "\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_utf8_lf(root / "config" / "sectors.json", bad_wb_text)
+            _write_utf8_lf(root / "config" / "regions-ca.json", regions_raw)
+            _write_utf8_lf(
+                root / "site" / "assets" / "data" / "sectors.json", bad_wb_text
+            )
+            _write_utf8_lf(
+                root / "site" / "assets" / "data" / "regions-ca.json", regions_raw
+            )
+            with self.assertRaises(AssertionError) as ctx2:
+                verify_repo.verify_sectors_and_regions_config(
+                    root, services_cfg, networks_cfg
+                )
+            self.assertIn("refreshSec", str(ctx2.exception))
+
+    def test_d1_migration_0009_rejects_non_additive_ddl(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for sql_file in (REPO_ROOT / "migrations" / "d1").glob("*.sql"):
+                _write_utf8_lf(
+                    root / "migrations" / "d1" / sql_file.name,
+                    sql_file.read_text(encoding="utf-8"),
+                )
+            verify_repo.verify_d1_migration(root)
+            mig9 = root / "migrations" / "d1" / "0009_accuracy_engine.sql"
+            _write_utf8_lf(
+                mig9,
+                mig9.read_text(encoding="utf-8")
+                + "\nCREATE INDEX idx_forbidden ON service_state (probe_phase);\n",
+            )
+            with self.assertRaises(AssertionError) as ctx:
+                verify_repo.verify_d1_migration(root)
+            self.assertIn("ALTER TABLE ADD COLUMN only", str(ctx.exception))
+
+    def test_sector_builder_script_rules_and_french_e12(self) -> None:
+        config, _ = verify_repo.verify_services_config(REPO_ROOT)
+        bad_page_cases = [
+            (
+                "sectors/financial-services/index.html",
+                '<html><body><script src="/assets/js/eyeeh.js" defer></script></body></html>\n',
+                "sector.js",
+            ),
+            (
+                "builder/index.html",
+                '<html><body><script src="/assets/js/sector.js" defer></script></body></html>\n',
+                "builder.js",
+            ),
+            (
+                "region-unavailable/index.html",
+                '<html><body><script src="/assets/js/sector.js" defer></script></body></html>\n',
+                "not allowed",
+            ),
+            (
+                "assets/js/sector.js",
+                "const fn = new " + "Function('return 1');\n",
+                "new Function",
+            ),
+        ]
+        for rel, content, expected_msg in bad_page_cases:
+            with self.subTest(rel=rel):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    _populate_valid_site(root, config)
+                    _write_utf8_lf(root / "site" / rel, content)
+                    with self.assertRaises(AssertionError) as ctx:
+                        verify_repo.verify_site(root, services_config=config)
+                    self.assertIn(expected_msg, str(ctx.exception))
+
+        for fr_title in ("ing" + "enieur", "ing\u00e9" + "nieure", "ing\u00e9" + "nierie"):
+            with self.subTest(fr_title=fr_title):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    _write_utf8_lf(root / "copy.txt", f"Cabinet {fr_title} Canada\n")
+                    with self.assertRaises(AssertionError) as ctx:
+                        verify_repo.scan_text_hygiene(root, skip_wiki_dir=False)
+                    self.assertIn("Forbidden title", str(ctx.exception))
 
 
 if __name__ == "__main__":

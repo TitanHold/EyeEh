@@ -33,17 +33,61 @@ REQUIRED_D1_TABLES = {
     "quota_ledger",
 }
 
+CANONICAL_SECTOR_SLUGS = (
+    "financial-services",
+    "healthcare",
+    "retail-hospitality",
+    "public-sector",
+    "logistics-supply-chain",
+    "professional-services",
+    "telecom-msp",
+    "education-research",
+    "energy-utilities",
+    "saas-digital-commerce",
+)
+
+CANONICAL_PROVINCE_CODES = (
+    "BC",
+    "AB",
+    "SK",
+    "MB",
+    "ON",
+    "QC",
+    "NB",
+    "NS",
+    "PE",
+    "NL",
+    "YT",
+    "NT",
+    "NU",
+)
+
+SECTOR_HTML_REL_PATHS = frozenset(
+    {
+        "sectors/index.html",
+        "sectors/custom/index.html",
+        *(f"sectors/{slug}/index.html" for slug in CANONICAL_SECTOR_SLUGS),
+    }
+)
+
 REQUIRED_SITE_FILES = {
     "index.html",
     "breaches/index.html",
     "network/index.html",
+    "builder/index.html",
+    *SECTOR_HTML_REL_PATHS,
     "region-unavailable/index.html",
     "404.html",
     "assets/css/eyeeh.css",
+    "assets/css/editions.css",
     "assets/js/eyeeh.js",
     "assets/js/breaches.js",
     "assets/js/network.js",
+    "assets/js/sector.js",
+    "assets/js/builder.js",
     "assets/data/catalog-fallback.json",
+    "assets/data/sectors.json",
+    "assets/data/regions-ca.json",
     "sitemap.xml",
     "_headers",
     "robots.txt",
@@ -61,8 +105,32 @@ ALLOWED_BREACHES_SCRIPT_TAG_RE = re.compile(
 ALLOWED_NETWORK_SCRIPT_TAG_RE = re.compile(
     r'^<script src="/assets/js/network\.js(?:\?v=\d+)?" defer></script>$'
 )
+ALLOWED_SECTOR_SCRIPT_TAG_RE = re.compile(
+    r'^<script src="/assets/js/sector\.js(?:\?v=\d+)?" defer></script>$'
+)
+ALLOWED_BUILDER_SCRIPT_TAG_RE = re.compile(
+    r'^<script src="/assets/js/builder\.js(?:\?v=\d+)?" defer></script>$'
+)
 CATALOG_INTERNAL_FIELDS = frozenset(
     {"shard", "allowed_hosts", "probe_config", "advisory_config", "notes"}
+)
+CATALOG_PUBLIC_FIELDS = frozenset(
+    {
+        "adapter",
+        "ca_cloud_regions",
+        "canadian_focus",
+        "category",
+        "display_name",
+        "has_vendor_advisory_feed",
+        "network",
+        "official_status_url",
+        "probe_docs_url",
+        "probe_endpoint",
+        "probe_type",
+        "region_filters",
+        "sector_tags",
+        "slug",
+    }
 )
 SCRIPT_TAG_BLOCK_RE = re.compile(
     r"<script\b[^>]*>.*?</script\s*>", re.IGNORECASE | re.DOTALL
@@ -71,6 +139,7 @@ INLINE_STYLE_ATTR_RE = re.compile(r"<[a-zA-Z][^>]*\s+style\s*=", re.IGNORECASE)
 INLINE_EVENT_ATTR_RE = re.compile(r"<[a-zA-Z][^>]*\s+on[a-zA-Z]+\s*=", re.IGNORECASE)
 UNSAFE_SINKS = ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write")
 EVAL_CALL_RE = re.compile(r"\beval\s*\(")
+NEW_FUNCTION_RE = re.compile(r"\bnew\s+Function\b")
 
 REQUIRED_WIKI_FILES = (
     "Home.md",
@@ -144,7 +213,14 @@ SKIP_ROOT_FILES = {"wrangler.deploy.jsonc"}
 
 FORBIDDEN_PHONE_1 = "416" + "-" + "276" + "-" + "2021"
 FORBIDDEN_PHONE_2 = "416" + "276" + "2021"
-FORBIDDEN_TITLE_RE = re.compile(r"\b" + "eng" + "ineer" + r"\w*", re.IGNORECASE)
+FORBIDDEN_TITLE_RE = re.compile(
+    r"\b(?:"
+    + "eng"
+    + r"ineer\w*|ing"
+    + r"[e\u00e9]nieur\w*|ing"
+    + r"[e\u00e9]nierie\w*)",
+    re.IGNORECASE,
+)
 STALE_TERM_1 = "official_link_and_" + "reachability"
 STALE_TERM_2 = "azurecomcdn." + "azureedge.net"
 STALE_TERMS = (STALE_TERM_1, STALE_TERM_2)
@@ -625,9 +701,33 @@ def verify_d1_migration(repo_root: Path) -> None:
     ):
         if token not in mig8:
             raise AssertionError(f"Missing token {token!r} in 0008_audit_indexes.sql")
+    mig9_path = repo_root / "migrations" / "d1" / "0009_accuracy_engine.sql"
+    if not mig9_path.is_file():
+        raise AssertionError("Missing migrations/d1/0009_accuracy_engine.sql")
+    mig9 = mig9_path.read_text(encoding="utf-8")
+    for token in (
+        "lat_ewma_mu",
+        "probe_phase",
+        "hr_bucket_ms",
+        "checks_flap",
+        "confidence_level",
+        "confidence_score",
+    ):
+        if token not in mig9:
+            raise AssertionError(f"Missing token {token!r} in 0009_accuracy_engine.sql")
+    mig9_sql_lines = [
+        line.strip().upper()
+        for line in mig9.splitlines()
+        if line.strip() and not line.strip().startswith("--")
+    ]
+    for stmt_line in mig9_sql_lines:
+        if "CREATE TABLE" in stmt_line or "CREATE INDEX" in stmt_line:
+            raise AssertionError(
+                "0009_accuracy_engine.sql must be additive ALTER TABLE ADD COLUMN only"
+            )
 
 
-def verify_canadian_networks_config(repo_root: Path) -> None:
+def verify_canadian_networks_config(repo_root: Path) -> dict:
     cfg_path = repo_root / "config" / "canadian-networks.json"
     if not cfg_path.is_file():
         raise AssertionError("Missing config/canadian-networks.json")
@@ -637,11 +737,14 @@ def verify_canadian_networks_config(repo_root: Path) -> None:
             "canadian-networks.json must have schema_version=1 and country=CA"
         )
     networks = cfg.get("networks")
-    if not isinstance(networks, list) or len(networks) < 15:
-        raise AssertionError("canadian-networks.json must define >= 15 networks")
+    if not isinstance(networks, list) or len(networks) < 15 or len(networks) > 40:
+        raise AssertionError(
+            f"canadian-networks.json must define 15..40 networks, got {len(networks) if isinstance(networks, list) else 'non-list'}"
+        )
     seen_asns: set[int] = set()
     seen_slugs: set[str] = set()
     allowed_tiers = {"national", "regional", "independent", "satellite_infra"}
+    allowed_provinces = set(CANONICAL_PROVINCE_CODES)
     for entry in networks:
         asn = entry.get("asn")
         if (
@@ -660,15 +763,331 @@ def verify_canadian_networks_config(repo_root: Path) -> None:
         seen_slugs.add(slug)
         if entry.get("tier") not in allowed_tiers:
             raise AssertionError(f"Invalid tier for AS{asn}: {entry.get('tier')!r}")
+        provs = entry.get("provinces")
+        if (
+            not isinstance(provs, list)
+            or not provs
+            or len(set(provs)) != len(provs)
+            or not all(isinstance(p, str) and p in allowed_provinces for p in provs)
+        ):
+            raise AssertionError(
+                f"Invalid or missing provinces list for AS{asn}: {provs!r}"
+            )
     resolvers = cfg.get("dns_resolvers")
-    if not isinstance(resolvers, list) or not resolvers:
-        raise AssertionError("canadian-networks.json must define dns_resolvers")
+    if not isinstance(resolvers, list) or not resolvers or len(resolvers) > 4:
+        raise AssertionError(
+            f"canadian-networks.json must define 1..4 dns_resolvers, got {len(resolvers) if isinstance(resolvers, list) else 'non-list'}"
+        )
+    seen_res_keys: set[str] = set()
     for r in resolvers:
+        rkey = r.get("key")
+        if not isinstance(rkey, str) or not rkey or rkey in seen_res_keys:
+            raise AssertionError(f"Invalid or duplicate DoH resolver key {rkey!r}")
+        seen_res_keys.add(rkey)
         _validate_https_url(
-            r["endpoint_url"], r["allowed_hosts"], f"dns_resolvers.{r['key']}"
+            r["endpoint_url"], r["allowed_hosts"], f"dns_resolvers.{rkey}"
         )
         if r.get("protocol") not in {"doh_json", "doh_wire"}:
-            raise AssertionError(f"Invalid DoH protocol for {r.get('key')!r}")
+            raise AssertionError(f"Invalid DoH protocol for {rkey!r}")
+    return cfg
+
+
+def verify_sectors_and_regions_config(
+    repo_root: Path, services_config: dict, networks_config: dict
+) -> None:
+    sectors_path = repo_root / "config" / "sectors.json"
+    regions_path = repo_root / "config" / "regions-ca.json"
+    if not sectors_path.is_file():
+        raise AssertionError("Missing config/sectors.json")
+    if not regions_path.is_file():
+        raise AssertionError("Missing config/regions-ca.json")
+
+    sectors_cfg = json.loads(sectors_path.read_text(encoding="utf-8"))
+    regions_cfg = json.loads(regions_path.read_text(encoding="utf-8"))
+    if sectors_cfg.get("schema_version") != 1:
+        raise AssertionError("config/sectors.json must have schema_version == 1")
+    if regions_cfg.get("schema_version") != 1 or regions_cfg.get("country") != "CA":
+        raise AssertionError(
+            "config/regions-ca.json must have schema_version == 1 and country == 'CA'"
+        )
+
+    service_slugs = {svc["slug"] for svc in services_config.get("services", [])}
+    network_asns = {n["asn"] for n in networks_config.get("networks", [])}
+    resolver_keys = {r["key"] for r in networks_config.get("dns_resolvers", [])}
+    allowed_sectors = set(CANONICAL_SECTOR_SLUGS)
+    allowed_provinces = set(CANONICAL_PROVINCE_CODES)
+
+    for svc in services_config.get("services", []):
+        stags = svc.get("sector_tags")
+        if (
+            not isinstance(stags, list)
+            or not stags
+            or not all(isinstance(t, str) and t in allowed_sectors for t in stags)
+        ):
+            raise AssertionError(
+                f"{svc['slug']}.sector_tags must be a non-empty list of canonical sector slugs"
+            )
+        cregs = svc.get("ca_cloud_regions")
+        if not isinstance(cregs, list) or not all(
+            isinstance(r, str) and r for r in cregs
+        ):
+            raise AssertionError(
+                f"{svc['slug']}.ca_cloud_regions must be a list of strings"
+            )
+
+    sectors = sectors_cfg.get("sectors")
+    if not isinstance(sectors, list) or len(sectors) != len(CANONICAL_SECTOR_SLUGS):
+        raise AssertionError(
+            f"Expected {len(CANONICAL_SECTOR_SLUGS)} canonical sectors in config/sectors.json"
+        )
+
+    seen_sector_slugs: set[str] = set()
+    seen_codes: set[str] = set()
+    covered_services: set[str] = set()
+    total_byos_presets = 0
+
+    for sec in sectors:
+        slug = sec.get("slug")
+        if slug not in allowed_sectors or slug in seen_sector_slugs:
+            raise AssertionError(f"Invalid or duplicate sector slug: {slug!r}")
+        seen_sector_slugs.add(slug)
+        code = sec.get("code")
+        if (
+            not isinstance(code, str)
+            or not re.match(r"^[A-Z]{2}$", code)
+            or code in seen_codes
+        ):
+            raise AssertionError(f"Invalid or duplicate 2-letter sector code for {slug}: {code!r}")
+        seen_codes.add(code)
+
+        for text_key in (
+            "name_en",
+            "name_fr",
+            "tagline_en",
+            "tagline_fr",
+            "description_en",
+            "description_fr",
+        ):
+            val = sec.get(text_key)
+            if not isinstance(val, str) or not val.strip():
+                raise AssertionError(f"Sector {slug} missing bilingual field {text_key}")
+
+        reg = sec.get("regulatory")
+        if not isinstance(reg, dict):
+            raise AssertionError(f"Sector {slug} missing regulatory object")
+        for rkey in ("summary_en", "summary_fr"):
+            if not isinstance(reg.get(rkey), str) or not reg[rkey].strip():
+                raise AssertionError(f"Sector {slug}.regulatory missing {rkey}")
+        sla = reg.get("sla_target_pct")
+        lat_budget = reg.get("latency_budget_ms")
+        if not isinstance(sla, (int, float)) or isinstance(sla, bool) or not (0 < sla <= 100):
+            raise AssertionError(f"Sector {slug} invalid sla_target_pct {sla!r}")
+        if not isinstance(lat_budget, int) or isinstance(lat_budget, bool) or lat_budget <= 0:
+            raise AssertionError(f"Sector {slug} invalid latency_budget_ms {lat_budget!r}")
+        frameworks = reg.get("frameworks")
+        if not isinstance(frameworks, list) or not frameworks:
+            raise AssertionError(f"Sector {slug}.regulatory.frameworks must be non-empty")
+        for fw in frameworks:
+            if not isinstance(fw, dict):
+                raise AssertionError(f"Sector {slug} framework must be object")
+            for fkey in ("code", "name_en", "name_fr", "url"):
+                if not isinstance(fw.get(fkey), str) or not fw[fkey].strip():
+                    raise AssertionError(f"Sector {slug} framework missing {fkey}")
+            fw_hosts = fw.get("allowed_hosts")
+            if not isinstance(fw_hosts, list) or not fw_hosts:
+                raise AssertionError(f"Sector {slug} framework missing allowed_hosts")
+            _validate_https_url(fw["url"], fw_hosts, f"sectors.{slug}.framework")
+
+        tiers = sec.get("service_tiers")
+        if not isinstance(tiers, dict):
+            raise AssertionError(f"Sector {slug} missing service_tiers")
+        sector_svcs: list[str] = []
+        for tier_key in ("critical", "high", "supporting"):
+            tlist = tiers.get(tier_key)
+            if not isinstance(tlist, list):
+                raise AssertionError(f"Sector {slug}.service_tiers.{tier_key} must be list")
+            for s_slug in tlist:
+                if s_slug not in service_slugs:
+                    raise AssertionError(
+                        f"Sector {slug} references unknown service slug {s_slug!r}"
+                    )
+                sector_svcs.append(s_slug)
+        if not tiers.get("critical"):
+            raise AssertionError(f"Sector {slug} must have >= 1 critical service")
+        if len(sector_svcs) != len(set(sector_svcs)):
+            raise AssertionError(f"Sector {slug} has duplicate service across service_tiers")
+        covered_services.update(sector_svcs)
+
+        provs = sec.get("provinces")
+        if (
+            not isinstance(provs, list)
+            or not provs
+            or not all(isinstance(p, str) and p in allowed_provinces for p in provs)
+        ):
+            raise AssertionError(f"Sector {slug} invalid provinces {provs!r}")
+
+        p_asns = sec.get("priority_asns")
+        if (
+            not isinstance(p_asns, list)
+            or not p_asns
+            or not all(isinstance(a, int) and a in network_asns for a in p_asns)
+        ):
+            raise AssertionError(
+                f"Sector {slug}.priority_asns must reference canadian-networks.json ASNs"
+            )
+
+        wb = sec.get("wallboard_preset")
+        if (
+            not isinstance(wb, dict)
+            or not isinstance(wb.get("refreshSec"), int)
+            or wb["refreshSec"] < 60
+        ):
+            raise AssertionError(f"Sector {slug}.wallboard_preset.refreshSec must be >= 60 (E9)")
+
+        presets = sec.get("byos_presets", [])
+        if not isinstance(presets, list):
+            raise AssertionError(f"Sector {slug}.byos_presets must be list")
+        for preset in presets:
+            total_byos_presets += 1
+            pslug = preset.get("slug")
+            if not isinstance(pslug, str) or not pslug:
+                raise AssertionError(f"Sector {slug} BYOS preset missing slug")
+            padapter = preset.get("adapter")
+            if padapter not in ALLOWED_ADAPTERS:
+                raise AssertionError(f"BYOS preset {pslug} invalid adapter {padapter!r}")
+            phosts = preset.get("allowed_hosts")
+            if not isinstance(phosts, list) or not phosts:
+                raise AssertionError(f"BYOS preset {pslug} missing allowed_hosts")
+            pofficial = preset.get("official_status_url")
+            if not isinstance(pofficial, str):
+                raise AssertionError(f"BYOS preset {pslug} missing official_status_url")
+            _validate_https_url(pofficial, phosts, f"byos.{pslug}.official_status_url")
+            pconfig = preset.get("probe_config")
+            if padapter == "official_link_only":
+                if (
+                    pconfig is not None
+                    or preset.get("probe_endpoint") is not None
+                    or preset.get("probe_type") is not None
+                ):
+                    raise AssertionError(
+                        f"BYOS preset {pslug} is official_link_only and must have null probe fields"
+                    )
+            else:
+                if preset.get("probe_type") not in ALLOWED_PROBE_TYPES:
+                    raise AssertionError(
+                        f"BYOS preset {pslug} invalid probe_type {preset.get('probe_type')!r}"
+                    )
+                if not isinstance(pconfig, dict):
+                    raise AssertionError(f"BYOS preset {pslug} missing probe_config")
+                purl = pconfig.get("url")
+                if not isinstance(purl, str) or preset.get("probe_endpoint") != purl:
+                    raise AssertionError(
+                        f"BYOS preset {pslug}.probe_endpoint must match probe_config.url"
+                    )
+                _validate_probe_url(purl, pofficial, phosts, f"byos.{pslug}.probe_config.url")
+                pmethod = pconfig.get("method")
+                if pmethod not in ALLOWED_PROBE_METHODS:
+                    raise AssertionError(
+                        f"BYOS preset {pslug} invalid method {pmethod!r}"
+                    )
+                if pmethod == "HEAD" and any(
+                    pconfig.get(k) is not None
+                    for k in (
+                        "expect_body_contains",
+                        "expect_json_keys",
+                        "expect_json_nonempty",
+                        "expect_json_equals",
+                    )
+                ):
+                    raise AssertionError(
+                        f"BYOS preset {pslug} HEAD probe must not define body/JSON assertions"
+                    )
+                pstatus = pconfig.get("expect_status")
+                if not isinstance(pstatus, list) or not pstatus:
+                    raise AssertionError(
+                        f"BYOS preset {pslug} expect_status must be non-empty"
+                    )
+                if any(st in (401, 403) for st in pstatus):
+                    if (
+                        not pconfig.get("expect_content_type")
+                        and not pconfig.get("expect_body_contains")
+                        and not pconfig.get("expect_headers")
+                    ):
+                        raise AssertionError(
+                            f"BYOS preset {pslug} accepting 401/403 must set structured content/body/header expectation"
+                        )
+
+    if covered_services != service_slugs:
+        raise AssertionError(
+            f"Orphan services omitted from config/sectors.json tiers: {sorted(service_slugs - covered_services)}"
+        )
+    if total_byos_presets < 21:
+        raise AssertionError(
+            f"Expected >= 21 BYOS presets across config/sectors.json, got {total_byos_presets}"
+        )
+
+    regions = regions_cfg.get("regions")
+    if not isinstance(regions, list) or len(regions) != 13:
+        raise AssertionError("config/regions-ca.json must define all 13 provinces and territories")
+    seen_region_codes: set[str] = set()
+    territories = {"YT", "NT", "NU"}
+    for reg_entry in regions:
+        rcode = reg_entry.get("code")
+        if rcode not in allowed_provinces or rcode in seen_region_codes:
+            raise AssertionError(f"Invalid or duplicate region code in regions-ca.json: {rcode!r}")
+        seen_region_codes.add(rcode)
+        expected_kind = "territory" if rcode in territories else "province"
+        if reg_entry.get("kind") != expected_kind:
+            raise AssertionError(
+                f"Region {rcode} expected kind={expected_kind!r}, got {reg_entry.get('kind')!r}"
+            )
+        for rname in ("name_en", "name_fr"):
+            if not isinstance(reg_entry.get(rname), str) or not reg_entry[rname].strip():
+                raise AssertionError(f"Region {rcode} missing {rname}")
+        p_asns = reg_entry.get("primary_asns")
+        ren_asns = reg_entry.get("ren_asns")
+        if not isinstance(p_asns, list) or not p_asns or not (set(p_asns) <= network_asns):
+            raise AssertionError(f"Region {rcode}.primary_asns invalid or unknown ASN")
+        if not isinstance(ren_asns, list) or not (set(ren_asns) <= network_asns):
+            raise AssertionError(f"Region {rcode}.ren_asns contains unknown ASN")
+        d_res = reg_entry.get("dns_resolvers")
+        if not isinstance(d_res, list) or not d_res or not (set(d_res) <= resolver_keys):
+            raise AssertionError(f"Region {rcode}.dns_resolvers invalid")
+        r_svcs = reg_entry.get("service_slugs")
+        if not isinstance(r_svcs, list) or not r_svcs or not (set(r_svcs) <= service_slugs):
+            raise AssertionError(f"Region {rcode}.service_slugs contains unknown service slug")
+        for st_key in ("statutes_en", "statutes_fr"):
+            st_list = reg_entry.get(st_key)
+            if not isinstance(st_list, list) or not st_list:
+                raise AssertionError(f"Region {rcode}.{st_key} must be non-empty list")
+
+    for mirror_name in ("sectors.json", "regions-ca.json"):
+        src_file = repo_root / "config" / mirror_name
+        dst_file = repo_root / "site" / "assets" / "data" / mirror_name
+        if not dst_file.is_file():
+            raise AssertionError(f"Missing static data mirror site/assets/data/{mirror_name}")
+        if src_file.read_bytes() != dst_file.read_bytes():
+            raise AssertionError(
+                f"Static data mirror site/assets/data/{mirror_name} drifted from config/{mirror_name}"
+            )
+
+    builder_script = repo_root / "scripts" / "build_sector_editions.py"
+    if builder_script.is_file():
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(builder_script),
+                "--check",
+                "--repo-root",
+                str(repo_root),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode != 0:
+            detail = (proc.stderr or proc.stdout).strip()
+            raise AssertionError(f"build_sector_editions.py --check failed: {detail}")
 
 
 def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
@@ -686,9 +1105,10 @@ def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
         suffix = path.suffix.lower()
         if suffix not in {".html", ".js"}:
             continue
+        rel_posix = path.relative_to(site_dir).as_posix()
         text = path.read_text(encoding="utf-8")
         lower = text.lower()
-        if path == site_dir / "index.html":
+        if rel_posix == "index.html":
             blocks = SCRIPT_TAG_BLOCK_RE.findall(text)
             if (
                 len(blocks) != 1
@@ -699,7 +1119,7 @@ def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
                 raise AssertionError(
                     f"{path} must contain only {ALLOWED_INDEX_SCRIPT_TAG} (or ?v=<n>, no inline or extra <script>)"
                 )
-        elif path == site_dir / "breaches" / "index.html":
+        elif rel_posix == "breaches/index.html":
             blocks = SCRIPT_TAG_BLOCK_RE.findall(text)
             if (
                 len(blocks) != 1
@@ -710,7 +1130,7 @@ def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
                 raise AssertionError(
                     f"{path} must contain only external deferred breaches.js (no inline or extra <script>)"
                 )
-        elif path == site_dir / "network" / "index.html":
+        elif rel_posix == "network/index.html":
             blocks = SCRIPT_TAG_BLOCK_RE.findall(text)
             if (
                 len(blocks) != 1
@@ -720,6 +1140,28 @@ def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
             ):
                 raise AssertionError(
                     f"{path} must contain only external deferred network.js (no inline or extra <script>)"
+                )
+        elif rel_posix in SECTOR_HTML_REL_PATHS:
+            blocks = SCRIPT_TAG_BLOCK_RE.findall(text)
+            if (
+                len(blocks) != 1
+                or not ALLOWED_SECTOR_SCRIPT_TAG_RE.match(blocks[0])
+                or lower.count("<script") != 1
+                or lower.count("</script") != 1
+            ):
+                raise AssertionError(
+                    f"{path} must contain only external deferred sector.js (no inline or extra <script>)"
+                )
+        elif rel_posix == "builder/index.html":
+            blocks = SCRIPT_TAG_BLOCK_RE.findall(text)
+            if (
+                len(blocks) != 1
+                or not ALLOWED_BUILDER_SCRIPT_TAG_RE.match(blocks[0])
+                or lower.count("<script") != 1
+                or lower.count("</script") != 1
+            ):
+                raise AssertionError(
+                    f"{path} must contain only external deferred builder.js (no inline or extra <script>)"
                 )
         elif "<script" in lower:
             raise AssertionError(f"Inline/external <script> not allowed in {path}")
@@ -735,6 +1177,8 @@ def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
                 raise AssertionError(f"Unsafe DOM sink {sink!r} found in {path}")
         if EVAL_CALL_RE.search(text):
             raise AssertionError(f"Unsafe eval() call found in {path}")
+        if NEW_FUNCTION_RE.search(text):
+            raise AssertionError(f"Unsafe new Function call found in {path}")
 
     if services_config is None:
         services_config = json.loads(
@@ -749,7 +1193,8 @@ def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
     fallback_services = fallback.get("services")
     if not isinstance(fallback_services, list) or len(fallback_services) != 33:
         raise AssertionError("catalog-fallback.json must contain 33 services")
-    expected_slugs = [svc["slug"] for svc in services_config.get("services", [])]
+    expected_services = services_config.get("services", [])
+    expected_slugs = [svc["slug"] for svc in expected_services]
     actual_slugs = [
         svc.get("slug") for svc in fallback_services if isinstance(svc, dict)
     ]
@@ -757,12 +1202,27 @@ def verify_site(repo_root: Path, services_config: dict | None = None) -> None:
         raise AssertionError(
             "catalog-fallback.json slugs do not match config/services.json (exact order)"
         )
-    for svc in fallback_services:
+    for idx, svc in enumerate(fallback_services):
         leaked = sorted(CATALOG_INTERNAL_FIELDS & set(svc.keys()))
         if leaked:
             raise AssertionError(
                 f"catalog-fallback.json leaks internal field(s) {leaked} for {svc.get('slug')!r}"
             )
+        if set(svc.keys()) != CATALOG_PUBLIC_FIELDS:
+            raise AssertionError(
+                f"catalog-fallback.json key mismatch for {svc.get('slug')!r}: {sorted(svc.keys())}"
+            )
+        expected_svc = expected_services[idx]
+        for pub_key in CATALOG_PUBLIC_FIELDS:
+            expected_val = (
+                expected_svc.get("advisory_config") is not None
+                if pub_key == "has_vendor_advisory_feed"
+                else expected_svc.get(pub_key)
+            )
+            if svc.get(pub_key) != expected_val:
+                raise AssertionError(
+                    f"catalog-fallback.json value mismatch on {svc.get('slug')!r}.{pub_key}"
+                )
         _validate_network_metadata(svc.get("network"), str(svc.get("slug")))
 
 
@@ -868,8 +1328,8 @@ def main(argv: list[str] | None = None) -> int:
 
     repo_root = args.repo_root.resolve()
     config, expr = verify_services_config(repo_root)
-    if (repo_root / "config" / "canadian-networks.json").is_file():
-        verify_canadian_networks_config(repo_root)
+    networks_config = verify_canadian_networks_config(repo_root)
+    verify_sectors_and_regions_config(repo_root, config, networks_config)
     verify_worker_configs(repo_root)
     verify_d1_migration(repo_root)
     verify_site(repo_root, services_config=config)
@@ -884,7 +1344,8 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     print(
-        f"verify_repo OK: 33 services (11/11/11 shards), ceh_waf_1={len(expr)} chars, "
+        f"verify_repo OK: 33 services (11/11/11 shards), 10 sectors, 13 regions, "
+        f"{len(networks_config['networks'])} CA ASNs, ceh_waf_1={len(expr)} chars, "
         f"{repo_files} repo files, {wiki_files} wiki files checked."
     )
     return 0

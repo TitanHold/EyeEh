@@ -1,10 +1,24 @@
 # EyeEh
 
-> Zero-cost public status dashboard monitoring 33 essential web services, 26 Canadian ISP & infrastructure ASNs, .ca DNS/DNSSEC health, and Canadian breach advisories.
+> Zero-cost public status dashboard monitoring 33 essential web services, 10 Canadian industry sector editions, all 13 Canadian provinces and territories, 40 Canadian ISP & infrastructure ASNs, .ca DNS/DNSSEC health, and Canadian breach advisories.
 
 - Site: https://eyeeh.ca/
+- Sector Editions Hub: https://eyeeh.ca/sectors/
+- Sector Edition — Financial Services & Banking: https://eyeeh.ca/sectors/financial-services/
+- Sector Edition — Healthcare & Life Sciences: https://eyeeh.ca/sectors/healthcare/
+- Sector Edition — Retail, Hospitality & POS: https://eyeeh.ca/sectors/retail-hospitality/
+- Sector Edition — Public Sector & GovTech: https://eyeeh.ca/sectors/public-sector/
+- Sector Edition — Logistics, Aviation & Supply Chain: https://eyeeh.ca/sectors/logistics-supply-chain/
+- Sector Edition — Legal, Accounting & Professional Services: https://eyeeh.ca/sectors/professional-services/
+- Sector Edition — Telecom, MSP & IT Infrastructure: https://eyeeh.ca/sectors/telecom-msp/
+- Sector Edition — Education & Research: https://eyeeh.ca/sectors/education-research/
+- Sector Edition — Energy, Resources & Utilities: https://eyeeh.ca/sectors/energy-utilities/
+- Sector Edition — SaaS, Cloud & Digital Commerce: https://eyeeh.ca/sectors/saas-digital-commerce/
+- Custom Monitoring Edition Builder (BYOS): https://eyeeh.ca/builder/
 - Canadian Network & BGP Health: https://eyeeh.ca/network/
 - Breaches & Cyber Advisories Page: https://eyeeh.ca/breaches/
+- Static Sectors Catalog (Pages): https://eyeeh.ca/assets/data/sectors.json
+- Static Canadian Regions Catalog (Pages): https://eyeeh.ca/assets/data/regions-ca.json
 - Data Plane (R2 Custom Domain): https://data.eyeeh.ca/
 - Status JSON: https://data.eyeeh.ca/v1/status.json
 - 24h History JSON: https://data.eyeeh.ca/v1/history-24h.json
@@ -25,5 +39,6 @@
 ## Notes
 
 - Service status comes from direct, unauthenticated probes of publicly documented platform/API/OIDC endpoints (not externally hosted status pages or marketing homepages), paired with ASN, BGP prefix, and authoritative DNS metadata. Official vendor status links are retained for visitors.
-- Canadian Network Health aggregates open, keyless telemetry from RIPE NCC RIPEstat (`sourceapp=eyeeh-titanhold`), RIPE Atlas, Georgia Tech IODA (Copyright (c) 2021-2026 Georgia Tech Research Corporation), PeeringDB Canadian IXPs, and DoH DNS/DNSSEC checks against Cloudflare 1.1.1.1, Google 8.8.8.8, and CIRA Canadian Shield, plus optional Cloudflare Radar API reports (CC BY-NC 4.0) when enabled. External Hurricane Electric BGP Toolkit (`bgp.he.net`) and `bgp.tools` links are link-only and never scraped.
+- Canadian Network Health aggregates open, keyless telemetry from RIPE NCC RIPEstat (`sourceapp=eyeeh-titanhold`), RIPE Atlas, Georgia Tech IODA (Copyright (c) 2021-2026 Georgia Tech Research Corporation), PeeringDB Canadian IXPs, and DoH DNS/DNSSEC checks against Cloudflare 1.1.1.1, Google 8.8.8.8, CIRA Canadian Shield, and Quad9, plus optional Cloudflare Radar API reports (CC BY-NC 4.0) when enabled. External Hurricane Electric BGP Toolkit (`bgp.he.net`) and `bgp.tools` links are link-only and never scraped.
+- Sector Editions and the Custom Builder operate purely statically on Cloudflare Pages (`eyeeh.ca`) with zero Worker invocations and zero extra R2 paths. Custom endpoint bundles export validated configs for self-hosted Cloudflare Free-tier forks (`scripts/generate_edition.py`).
 - EyeEh is an independent status aggregator operated by TitanHold and is not affiliated with any monitored vendor or ISP.

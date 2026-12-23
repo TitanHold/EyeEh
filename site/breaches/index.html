@@ -22,8 +22,8 @@
   <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Network &amp; BGP Health RSS 2.0" href="https://data.eyeeh.ca/network.xml">
   <link rel="alternate" type="application/rss+xml" title="EyeEh Service Status RSS 2.0" href="https://data.eyeeh.ca/rss.xml">
   <link rel="alternate" type="application/atom+xml" title="EyeEh Incident Atom Feed" href="https://data.eyeeh.ca/feed.xml">
-  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=12">
-  <script src="/assets/js/breaches.js?v=12" defer></script>
+  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=13">
+  <script src="/assets/js/breaches.js?v=13" defer></script>
 </head>
 <body>
   <a href="#main-content" class="skip-link visually-hidden" data-i18n="skip_to_main">Skip to main content</a>
@@ -45,10 +45,17 @@
         <p class="tagline" data-i18n="tagline">Canadian Breaches &amp; Advisories</p>
       </div>
 
-      <nav class="site-nav" aria-label="Primary" data-i18n-aria="nav_primary">
-        <a href="/" class="nav-link" data-i18n="nav_status">Service Status</a>
-        <a href="/network/" class="nav-link" data-i18n="nav_network">Network Health</a>
-        <a href="/breaches/" class="nav-link" aria-current="page" data-i18n="nav_breaches">Breaches &amp; Advisories</a>
+      <nav id="primary-nav" class="site-nav" aria-label="Primary" data-i18n-aria="nav_primary">
+        <button type="button" id="nav-menu-btn" class="nav-menu-btn" popovertarget="nav-menu" aria-controls="nav-menu">
+          <span id="nav-menu-label" data-i18n="nav_menu">Menu</span>
+        </button>
+        <ul id="nav-menu" class="nav-list" popover="auto">
+          <li><a id="nav-status" href="/" class="nav-link" data-i18n="nav_status">Status</a></li>
+          <li><a id="nav-sectors" href="/sectors/" class="nav-link" data-i18n="nav_sectors">Sectors</a></li>
+          <li><a id="nav-network" href="/network/" class="nav-link" data-i18n="nav_network">Network (CA)</a></li>
+          <li><a id="nav-breaches" href="/breaches/" class="nav-link" data-i18n="nav_breaches" aria-current="page">Breaches</a></li>
+          <li><a id="nav-builder" href="/builder/" class="nav-link" data-i18n="nav_builder">Custom Builder</a></li>
+        </ul>
       </nav>
 
       <div class="header-actions">
@@ -285,7 +292,11 @@
         <p class="footer-links">
           <a href="/" data-i18n="footer_status_link">Service Status Dashboard</a>
           <span aria-hidden="true">&middot;</span>
-          <a href="/network/" data-i18n="nav_network">Network Health</a>
+          <a href="/sectors/" data-i18n="nav_sectors">Sectors</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/network/" data-i18n="nav_network">Network (CA)</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/builder/" data-i18n="nav_builder">Custom Builder</a>
           <span aria-hidden="true">&middot;</span>
           <a href="mailto:security@titanhold.ca">security@titanhold.ca</a>
           <span aria-hidden="true">&middot;</span>

@@ -71,6 +71,8 @@ export interface PersistShardResult extends D1UsageTotals {
   statusChanged: boolean;
   incidentsMutated: boolean;
   persistedCount: number;
+  flushedHourlyRows: HourlyRollupRow[];
+  updatedStates: Map<string, ServiceStateRow>;
 }
 
 export interface SeedServicesResult extends D1UsageTotals {
@@ -139,6 +141,59 @@ async function runChunkedBatch(
   return allResults;
 }
 
+/**
+ * Runs grouped statement units in <= 50-statement D1 batches without ever
+ * splitting a multi-statement unit (e.g. Tier B hourly flush + accumulator reset)
+ * across chunk boundaries.
+ */
+async function runAtomicChunkedBatch(
+  db: D1LikeDatabase,
+  units: readonly (readonly D1LikePreparedStatement[])[],
+): Promise<D1Result<Record<string, unknown>>[]> {
+  const allResults: D1Result<Record<string, unknown>>[] = [];
+  let chunk: D1LikePreparedStatement[] = [];
+  const flushChunk = async () => {
+    if (chunk.length === 0) return;
+    const batchRes = await db.batch(chunk);
+    for (const item of batchRes) {
+      allResults.push(item);
+    }
+    chunk = [];
+  };
+  for (const unit of units) {
+    if (unit.length === 0) continue;
+    if (unit.length > D1_BATCH_MAX_STATEMENTS) {
+      await flushChunk();
+      const splitRes = await runChunkedBatch(db, unit);
+      for (const item of splitRes) allResults.push(item);
+      continue;
+    }
+    if (chunk.length + unit.length > D1_BATCH_MAX_STATEMENTS) {
+      await flushChunk();
+    }
+    for (const stmt of unit) {
+      chunk.push(stmt);
+    }
+  }
+  await flushChunk();
+  return allResults;
+}
+
+const WORST_STATUS_RANK: Readonly<Record<CanonicalStatus, number>> = {
+  link_only: 0,
+  operational: 1,
+  unknown: 2,
+  maintenance: 3,
+  degraded: 4,
+  partial_outage: 5,
+  major_outage: 6,
+};
+
+function worseStatus(a: CanonicalStatus | undefined, b: CanonicalStatus): CanonicalStatus {
+  if (!a) return b;
+  return WORST_STATUS_RANK[b] > WORST_STATUS_RANK[a] ? b : a;
+}
+
 function hourlyCounterIncrements(status: CanonicalStatus): {
   op: number;
   deg: number;
@@ -160,6 +215,256 @@ function hourlyCounterIncrements(status: CanonicalStatus): {
     case "link_only":
       return { op: 0, deg: 0, out: 0, maint: 0, unk: 1 };
   }
+}
+
+/**
+ * Purely computes the next coalesced service_state row (including 0009 latency/probe
+ * fields and Tier B current-hour rollup accumulators) and, when the hour bucket rolls
+ * over, emits the completed previous-hour row to flush into hourly_rollups.
+ */
+export function computeNextServiceStateRow(
+  prev: ServiceStateRow | undefined,
+  result: PollResult,
+  nowMs: number,
+): { row: ServiceStateRow; flushedHourlyRow: HourlyRollupRow | null } {
+  const isLinkOnly = result.status === "link_only";
+  const lastCheckedAtMs = isLinkOnly ? 0 : Math.trunc(result.checked_at_ms || nowMs);
+  const lastChangedAtMs = isLinkOnly
+    ? 0
+    : prev && prev.status === result.status
+      ? Math.trunc(prev.last_changed_at_ms)
+      : lastCheckedAtMs;
+  const lastLatencyMs =
+    isLinkOnly || result.latency_ms === null || !Number.isFinite(result.latency_ms)
+      ? null
+      : Math.max(0, Math.trunc(result.latency_ms));
+  const lastHttpStatus =
+    isLinkOnly || result.http_status === null || !Number.isFinite(result.http_status)
+      ? null
+      : Math.trunc(result.http_status);
+
+  let flushedHourlyRow: HourlyRollupRow | null = null;
+  let hrBucketMs = 0;
+  let hrTotal = 0;
+  let hrOp = 0;
+  let hrDeg = 0;
+  let hrOut = 0;
+  let hrMaint = 0;
+  let hrUnk = 0;
+  let hrWorst: CanonicalStatus = "unknown";
+  let hrLatSum = 0;
+  let hrLatCnt = 0;
+  let hrLatMax: number | null = null;
+  let hrFlaps = 0;
+
+  if (!isLinkOnly) {
+    const bucketMs = toHourBucketMs(lastCheckedAtMs);
+    const inc = hourlyCounterIncrements(result.status);
+    const flapInc = result.flap ? 1 : 0;
+    const prevBucketMs = Math.max(0, Math.trunc(prev?.hr_bucket_ms ?? 0));
+    const prevTotal = Math.max(0, Math.trunc(prev?.hr_total ?? 0));
+
+    if (prevBucketMs > 0 && prevBucketMs === bucketMs) {
+      hrBucketMs = bucketMs;
+      hrTotal = prevTotal + 1;
+      hrOp = Math.max(0, Math.trunc(prev?.hr_op ?? 0)) + inc.op;
+      hrDeg = Math.max(0, Math.trunc(prev?.hr_deg ?? 0)) + inc.deg;
+      hrOut = Math.max(0, Math.trunc(prev?.hr_out ?? 0)) + inc.out;
+      hrMaint = Math.max(0, Math.trunc(prev?.hr_maint ?? 0)) + inc.maint;
+      hrUnk = Math.max(0, Math.trunc(prev?.hr_unk ?? 0)) + inc.unk;
+      hrWorst = worseStatus(prev?.hr_worst, result.status);
+      hrLatSum =
+        Math.max(0, Math.trunc(prev?.hr_lat_sum ?? 0)) + (lastLatencyMs !== null ? lastLatencyMs : 0);
+      hrLatCnt =
+        Math.max(0, Math.trunc(prev?.hr_lat_cnt ?? 0)) + (lastLatencyMs !== null ? 1 : 0);
+      const prevMax = typeof prev?.hr_lat_max === "number" ? prev.hr_lat_max : null;
+      hrLatMax =
+        lastLatencyMs === null
+          ? prevMax
+          : prevMax === null
+            ? lastLatencyMs
+            : Math.max(prevMax, lastLatencyMs);
+      hrFlaps = Math.max(0, Math.trunc(prev?.hr_flaps ?? 0)) + flapInc;
+    } else {
+      if (prevBucketMs > 0 && prevTotal > 0) {
+        const prevLatSum = Math.max(0, Math.trunc(prev?.hr_lat_sum ?? 0));
+        const prevLatCnt = Math.max(0, Math.trunc(prev?.hr_lat_cnt ?? 0));
+        const prevLatMax = typeof prev?.hr_lat_max === "number" ? Math.trunc(prev.hr_lat_max) : null;
+        flushedHourlyRow = {
+          slug: result.slug,
+          hour_bucket_ms: prevBucketMs,
+          checks_total: prevTotal,
+          checks_operational: Math.max(0, Math.trunc(prev?.hr_op ?? 0)),
+          checks_degraded: Math.max(0, Math.trunc(prev?.hr_deg ?? 0)),
+          checks_outage: Math.max(0, Math.trunc(prev?.hr_out ?? 0)),
+          checks_maintenance: Math.max(0, Math.trunc(prev?.hr_maint ?? 0)),
+          checks_unknown: Math.max(0, Math.trunc(prev?.hr_unk ?? 0)),
+          worst_status: prev?.hr_worst ?? "unknown",
+          avg_latency_ms: prevLatCnt > 0 ? Math.round(prevLatSum / prevLatCnt) : null,
+          max_latency_ms: prevLatMax,
+          checks_flap: Math.max(0, Math.trunc(prev?.hr_flaps ?? 0)),
+          latency_sum_ms: prevLatSum,
+          latency_count: prevLatCnt,
+        };
+      }
+      hrBucketMs = bucketMs;
+      hrTotal = 1;
+      hrOp = inc.op;
+      hrDeg = inc.deg;
+      hrOut = inc.out;
+      hrMaint = inc.maint;
+      hrUnk = inc.unk;
+      hrWorst = result.status;
+      hrLatSum = lastLatencyMs !== null ? lastLatencyMs : 0;
+      hrLatCnt = lastLatencyMs !== null ? 1 : 0;
+      hrLatMax = lastLatencyMs;
+      hrFlaps = flapInc;
+    }
+  }
+
+  const latModel = result.latency_model;
+  const latMu = latModel ? latModel.ewma_ln : (prev?.lat_ewma_mu ?? null);
+  const latVar = latModel ? latModel.ewmv_ln : (prev?.lat_ewma_var ?? null);
+  const latFast = latModel ? latModel.fast_ln : (prev?.lat_ewma_fast ?? null);
+  const latSamples = latModel ? latModel.samples : Math.max(0, Math.trunc(prev?.lat_samples ?? 0));
+  const latAnomalyStreak = latModel
+    ? latModel.anomaly_streak
+    : Math.max(0, Math.trunc(prev?.lat_anomaly_streak ?? 0));
+  const latRelearnStreak = result.relearned_latency
+    ? 0
+    : latAnomalyStreak;
+  const latLastColo = result.colo ?? prev?.lat_last_colo ?? null;
+
+  const probePhase =
+    result.probe_phase ??
+    (result.status === "major_outage" || result.status === "partial_outage"
+      ? "outage"
+      : result.status === "degraded"
+        ? "suspect"
+        : "ok");
+  const failureClass = result.failure_class ?? "none";
+  const consecutiveSuccesses =
+    result.consecutive_successes !== undefined
+      ? Math.max(0, Math.trunc(result.consecutive_successes))
+      : result.status === "operational"
+        ? Math.max(0, Math.trunc(prev?.consecutive_successes ?? 0)) + 1
+        : 0;
+  const firstFailureAtMs =
+    result.first_failure_at_ms !== undefined
+      ? result.first_failure_at_ms
+      : result.status === "operational"
+        ? null
+        : (prev?.first_failure_at_ms ?? null);
+  const recoveryStartedAtMs =
+    result.recovery_started_at_ms !== undefined
+      ? result.recovery_started_at_ms
+      : probePhase === "recovering"
+        ? (prev?.recovery_started_at_ms ?? lastCheckedAtMs)
+        : null;
+  const probeAttempts =
+    result.probe_attempts !== undefined
+      ? Math.max(0, Math.trunc(result.probe_attempts))
+      : 1;
+  const checksJson =
+    result.checks !== undefined
+      ? JSON.stringify(result.checks.slice(0, 3))
+      : (prev?.checks_json ?? "[]");
+  const dnsCheckJson =
+    result.dns_check !== undefined
+      ? result.dns_check === null
+        ? (prev?.dns_check_json ?? null)
+        : JSON.stringify(result.dns_check)
+      : (prev?.dns_check_json ?? null);
+  const heldTicks =
+    result.held_ticks !== undefined
+      ? Math.max(0, Math.trunc(result.held_ticks))
+      : result.status === "operational"
+        ? 0
+        : Math.max(0, Math.trunc(prev?.held_ticks ?? 0));
+
+  const row: ServiceStateRow = {
+    slug: result.slug,
+    shard: result.shard,
+    status: result.status,
+    status_detail: result.status_detail,
+    region_summary_json: JSON.stringify(result.region_summary),
+    etag: result.etag,
+    last_modified: result.last_modified,
+    content_sha256: result.content_sha256,
+    last_checked_at_ms: lastCheckedAtMs,
+    last_changed_at_ms: lastChangedAtMs,
+    consecutive_failures: Math.max(0, Math.trunc(result.consecutive_failures)),
+    backoff_until_ms: Math.max(0, Math.trunc(result.backoff_until_ms)),
+    last_latency_ms: lastLatencyMs,
+    last_http_status: lastHttpStatus,
+    lat_ewma_mu: latMu,
+    lat_ewma_var: latVar,
+    lat_ewma_fast: latFast,
+    lat_samples: latSamples,
+    lat_anomaly_streak: latAnomalyStreak,
+    lat_relearn_streak: latRelearnStreak,
+    lat_last_colo: latLastColo,
+    probe_phase: probePhase,
+    failure_class: failureClass,
+    consecutive_successes: consecutiveSuccesses,
+    first_failure_at_ms: firstFailureAtMs,
+    recovery_started_at_ms: recoveryStartedAtMs,
+    probe_attempts: probeAttempts,
+    checks_json: checksJson,
+    dns_check_json: dnsCheckJson,
+    held_ticks: heldTicks,
+    hr_bucket_ms: hrBucketMs,
+    hr_total: hrTotal,
+    hr_op: hrOp,
+    hr_deg: hrDeg,
+    hr_out: hrOut,
+    hr_maint: hrMaint,
+    hr_unk: hrUnk,
+    hr_worst: hrWorst,
+    hr_lat_sum: hrLatSum,
+    hr_lat_cnt: hrLatCnt,
+    hr_lat_max: hrLatMax,
+    hr_flaps: hrFlaps,
+  };
+
+  return { row, flushedHourlyRow };
+}
+
+/**
+ * Extracts live buffered current-hour rollup rows directly from service_state
+ * rows (Tier B compaction) with zero D1 hourly_rollups read queries.
+ */
+export function extractBufferedHourlyRows(
+  states: Iterable<ServiceStateRow>,
+  minBucketMs = 1,
+): HourlyRollupRow[] {
+  const out: HourlyRollupRow[] = [];
+  for (const s of states) {
+    const bucket = Math.trunc(s.hr_bucket_ms ?? 0);
+    const total = Math.trunc(s.hr_total ?? 0);
+    if (bucket < minBucketMs || total <= 0) {
+      continue;
+    }
+    const latSum = Math.max(0, Math.trunc(s.hr_lat_sum ?? 0));
+    const latCnt = Math.max(0, Math.trunc(s.hr_lat_cnt ?? 0));
+    out.push({
+      slug: s.slug,
+      hour_bucket_ms: bucket,
+      checks_total: total,
+      checks_operational: Math.max(0, Math.trunc(s.hr_op ?? 0)),
+      checks_degraded: Math.max(0, Math.trunc(s.hr_deg ?? 0)),
+      checks_outage: Math.max(0, Math.trunc(s.hr_out ?? 0)),
+      checks_maintenance: Math.max(0, Math.trunc(s.hr_maint ?? 0)),
+      checks_unknown: Math.max(0, Math.trunc(s.hr_unk ?? 0)),
+      worst_status: s.hr_worst ?? s.status,
+      avg_latency_ms: latCnt > 0 ? Math.round(latSum / latCnt) : null,
+      max_latency_ms: typeof s.hr_lat_max === "number" ? Math.trunc(s.hr_lat_max) : null,
+      checks_flap: Math.max(0, Math.trunc(s.hr_flaps ?? 0)),
+      latency_sum_ms: latSum,
+      latency_count: latCnt,
+    });
+  }
+  return out;
 }
 
 /**
@@ -319,10 +624,11 @@ export async function seedMissingServices(
 
 /**
  * Persists coalesced shard poll results in <= 50-statement D1 batches:
- * - updates service_state (preserving last_changed_at_ms when unchanged; 0 sentinel for link_only)
+ * - updates service_state (preserving last_changed_at_ms when unchanged; 0 sentinel for link_only;
+ *   updating 0009 latency EWMA, probe phase, and Tier B current-hour rollup accumulators)
+ * - flushes completed prior hour into hourly_rollups ONCE per service-hour atomically with reset
  * - inserts state_transitions ONLY on status change
- * - upserts incidents (preserving earliest started_at_ms)
- * - upserts hourly_rollups counters and worst_status
+ * - upserts incidents (preserving earliest started_at_ms) and backdates recovery resolution
  */
 export async function persistShardResults(
   db: D1LikeDatabase,
@@ -331,180 +637,40 @@ export async function persistShardResults(
   nowMs: number,
   openProbeSlugs?: ReadonlySet<string>,
 ): Promise<PersistShardResult> {
-  const statements: D1LikePreparedStatement[] = [];
+  const units: D1LikePreparedStatement[][] = [];
   let statusChanged = false;
   let incidentsMutated = false;
+  const flushedHourlyRows: HourlyRollupRow[] = [];
+  const updatedStates = new Map<string, ServiceStateRow>();
 
   for (const result of results) {
     const prev = prevStates.get(result.slug);
     const isLinkOnly = result.status === "link_only";
-    const lastCheckedAtMs = isLinkOnly ? 0 : Math.trunc(result.checked_at_ms || nowMs);
-    const lastChangedAtMs = isLinkOnly
-      ? 0
-      : prev && prev.status === result.status
-        ? Math.trunc(prev.last_changed_at_ms)
-        : lastCheckedAtMs;
-    const regionSummaryJson = JSON.stringify(result.region_summary);
+    const { row, flushedHourlyRow } = computeNextServiceStateRow(prev, result, nowMs);
+    updatedStates.set(result.slug, row);
 
-    const lastLatencyMs = isLinkOnly || result.latency_ms === null || !Number.isFinite(result.latency_ms)
-      ? null
-      : Math.max(0, Math.trunc(result.latency_ms));
-    const lastHttpStatus = isLinkOnly || result.http_status === null || !Number.isFinite(result.http_status)
-      ? null
-      : Math.trunc(result.http_status);
+    const stateAndFlushUnit: D1LikePreparedStatement[] = [];
 
-    statements.push(
-      db
-        .prepare(
-          `INSERT INTO service_state (
-             slug, shard, status, status_detail, region_summary_json,
-             etag, last_modified, content_sha256,
-             last_checked_at_ms, last_changed_at_ms, consecutive_failures, backoff_until_ms,
-             last_latency_ms, last_http_status
-           ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
-           ON CONFLICT(slug) DO UPDATE SET
-             shard = excluded.shard,
-             status = excluded.status,
-             status_detail = excluded.status_detail,
-             region_summary_json = excluded.region_summary_json,
-             etag = excluded.etag,
-             last_modified = excluded.last_modified,
-             content_sha256 = excluded.content_sha256,
-             last_checked_at_ms = excluded.last_checked_at_ms,
-             last_changed_at_ms = excluded.last_changed_at_ms,
-             consecutive_failures = excluded.consecutive_failures,
-             backoff_until_ms = excluded.backoff_until_ms,
-             last_latency_ms = excluded.last_latency_ms,
-             last_http_status = excluded.last_http_status`,
-        )
-        .bind(
-          result.slug,
-          result.shard,
-          result.status,
-          result.status_detail,
-          regionSummaryJson,
-          result.etag,
-          result.last_modified,
-          result.content_sha256,
-          lastCheckedAtMs,
-          lastChangedAtMs,
-          Math.max(0, Math.trunc(result.consecutive_failures)),
-          Math.max(0, Math.trunc(result.backoff_until_ms)),
-          lastLatencyMs,
-          lastHttpStatus,
-        ),
-    );
+    if (flushedHourlyRow) {
+      flushedHourlyRows.push(flushedHourlyRow);
+      const latSum = flushedHourlyRow.latency_sum_ms ?? 0;
+      const latCnt = flushedHourlyRow.latency_count ?? 0;
+      const latMax = flushedHourlyRow.max_latency_ms ?? null;
+      const avgLat = latCnt > 0 ? Math.round(latSum / latCnt) : null;
+      const flaps = flushedHourlyRow.checks_flap ?? 0;
 
-    if (!isLinkOnly) {
-      if (prev === undefined) {
-        statusChanged = true;
-      } else if (prev.status !== result.status) {
-        statusChanged = true;
-        const activeIncident =
-          result.incidents.find((inc) => inc.resolved_at_ms === null) ?? result.incidents[0] ?? null;
-        statements.push(
-          db
-            .prepare(
-              `INSERT INTO state_transitions (slug, from_status, to_status, observed_at_ms, incident_id)
-               VALUES (?1, ?2, ?3, ?4, ?5)`,
-            )
-            .bind(
-              result.slug,
-              prev.status,
-              result.status,
-              lastCheckedAtMs,
-              activeIncident ? activeIncident.incident_id : null,
-            ),
-        );
-      }
-
-      for (const inc of result.incidents) {
-        incidentsMutated = true;
-        statements.push(
-          db
-            .prepare(
-              `INSERT INTO incidents (
-                 incident_id, slug, vendor_incident_id, title, summary,
-                 impact, status, vendor_url, regions_json,
-                 started_at_ms, updated_at_ms, resolved_at_ms, source
-               ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
-               ON CONFLICT(incident_id) DO UPDATE SET
-                 title = excluded.title,
-                 summary = excluded.summary,
-                 impact = excluded.impact,
-                 status = excluded.status,
-                 vendor_url = excluded.vendor_url,
-                 regions_json = excluded.regions_json,
-                 started_at_ms = MIN(incidents.started_at_ms, excluded.started_at_ms),
-                 updated_at_ms = MAX(incidents.updated_at_ms, excluded.updated_at_ms),
-                 resolved_at_ms = excluded.resolved_at_ms,
-                 source = excluded.source`,
-            )
-            .bind(
-              inc.incident_id,
-              inc.slug,
-              inc.vendor_incident_id,
-              inc.title,
-              inc.summary,
-              inc.impact,
-              inc.status,
-              inc.vendor_url,
-              JSON.stringify(inc.regions),
-              Math.trunc(inc.started_at_ms),
-              Math.trunc(inc.updated_at_ms),
-              inc.resolved_at_ms === null ? null : Math.trunc(inc.resolved_at_ms),
-              inc.source ?? "platform_probe",
-            ),
-        );
-      }
-
-      const openProbeIds = result.incidents
-        .filter((inc) => (inc.source ?? "platform_probe") === "platform_probe" && inc.resolved_at_ms === null)
-        .map((inc) => inc.incident_id);
-      const runAuthoritativeSweep =
-        !result.not_modified &&
-        !result.failed &&
-        result.incidents_authoritative !== false &&
-        result.incidents.length <= MAX_NOT_IN_PARAMS &&
-        (openProbeSlugs === undefined || openProbeSlugs.has(result.slug));
-      // Also prevent duplicate open platform_probe incidents when a service bounces through unknown/degraded.
-      if (
-        !runAuthoritativeSweep &&
-        !result.not_modified &&
-        openProbeIds.length > 0 &&
-        openProbeIds.length <= MAX_NOT_IN_PARAMS &&
-        (openProbeSlugs === undefined || openProbeSlugs.has(result.slug))
-      ) {
-        const placeholders = openProbeIds.map((_, idx) => `?${3 + idx}`).join(", ");
-        incidentsMutated = true;
-        statements.push(
-          db
-            .prepare(
-              `UPDATE incidents
-               SET resolved_at_ms = ?1,
-                   updated_at_ms = MAX(updated_at_ms, ?1),
-                   status = 'resolved'
-               WHERE resolved_at_ms IS NULL
-                 AND slug = ?2
-                 AND source = 'platform_probe'
-                 AND incident_id NOT IN (${placeholders})`,
-            )
-            .bind(lastCheckedAtMs, result.slug, ...openProbeIds),
-        );
-      }
-
-      const hourBucketMs = toHourBucketMs(lastCheckedAtMs);
-      const counts = hourlyCounterIncrements(result.status);
-      statements.push(
+      stateAndFlushUnit.push(
         db
           .prepare(
             `INSERT INTO hourly_rollups (
                slug, hour_bucket_ms, checks_total,
                checks_operational, checks_degraded, checks_outage,
-               checks_maintenance, checks_unknown, worst_status
-             ) VALUES (?1, ?2, 1, ?3, ?4, ?5, ?6, ?7, ?8)
+               checks_maintenance, checks_unknown, worst_status,
+               avg_latency_ms, max_latency_ms, checks_flap,
+               latency_sum_ms, latency_count
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
              ON CONFLICT(slug, hour_bucket_ms) DO UPDATE SET
-               checks_total = hourly_rollups.checks_total + 1,
+               checks_total = hourly_rollups.checks_total + excluded.checks_total,
                checks_operational = hourly_rollups.checks_operational + excluded.checks_operational,
                checks_degraded = hourly_rollups.checks_degraded + excluded.checks_degraded,
                checks_outage = hourly_rollups.checks_outage + excluded.checks_outage,
@@ -534,34 +700,282 @@ export async function persistShardResults(
                  )
                  THEN excluded.worst_status
                  ELSE hourly_rollups.worst_status
-               END`,
+               END,
+               latency_sum_ms = hourly_rollups.latency_sum_ms + excluded.latency_sum_ms,
+               latency_count = hourly_rollups.latency_count + excluded.latency_count,
+               avg_latency_ms = CASE
+                 WHEN (hourly_rollups.latency_count + excluded.latency_count) > 0
+                 THEN CAST(ROUND(CAST(hourly_rollups.latency_sum_ms + excluded.latency_sum_ms AS REAL) / (hourly_rollups.latency_count + excluded.latency_count)) AS INTEGER)
+                 ELSE COALESCE(excluded.avg_latency_ms, hourly_rollups.avg_latency_ms)
+               END,
+               max_latency_ms = CASE
+                 WHEN hourly_rollups.max_latency_ms IS NULL THEN excluded.max_latency_ms
+                 WHEN excluded.max_latency_ms IS NULL THEN hourly_rollups.max_latency_ms
+                 ELSE MAX(hourly_rollups.max_latency_ms, excluded.max_latency_ms)
+               END,
+               checks_flap = hourly_rollups.checks_flap + excluded.checks_flap`,
           )
           .bind(
-            result.slug,
-            hourBucketMs,
-            counts.op,
-            counts.deg,
-            counts.out,
-            counts.maint,
-            counts.unk,
-            result.status,
+            flushedHourlyRow.slug,
+            flushedHourlyRow.hour_bucket_ms,
+            flushedHourlyRow.checks_total,
+            flushedHourlyRow.checks_operational,
+            flushedHourlyRow.checks_degraded,
+            flushedHourlyRow.checks_outage,
+            flushedHourlyRow.checks_maintenance,
+            flushedHourlyRow.checks_unknown,
+            flushedHourlyRow.worst_status,
+            avgLat,
+            latMax,
+            flaps,
+            latSum,
+            latCnt,
           ),
       );
+    }
 
-      if (
+    stateAndFlushUnit.push(
+      db
+        .prepare(
+          `INSERT INTO service_state (
+             slug, shard, status, status_detail, region_summary_json,
+             etag, last_modified, content_sha256,
+             last_checked_at_ms, last_changed_at_ms, consecutive_failures, backoff_until_ms,
+             last_latency_ms, last_http_status,
+             lat_ewma_mu, lat_ewma_var, lat_ewma_fast, lat_samples, lat_anomaly_streak, lat_relearn_streak, lat_last_colo,
+             probe_phase, failure_class, consecutive_successes, first_failure_at_ms, recovery_started_at_ms, probe_attempts,
+             checks_json, dns_check_json, held_ticks,
+             hr_bucket_ms, hr_total, hr_op, hr_deg, hr_out, hr_maint, hr_unk, hr_worst,
+             hr_lat_sum, hr_lat_cnt, hr_lat_max, hr_flaps
+           ) VALUES (
+             ?1, ?2, ?3, ?4, ?5,
+             ?6, ?7, ?8,
+             ?9, ?10, ?11, ?12,
+             ?13, ?14,
+             ?15, ?16, ?17, ?18, ?19, ?20, ?21,
+             ?22, ?23, ?24, ?25, ?26, ?27,
+             ?28, ?29, ?30,
+             ?31, ?32, ?33, ?34, ?35, ?36, ?37, ?38,
+             ?39, ?40, ?41, ?42
+           )
+           ON CONFLICT(slug) DO UPDATE SET
+             shard = excluded.shard,
+             status = excluded.status,
+             status_detail = excluded.status_detail,
+             region_summary_json = excluded.region_summary_json,
+             etag = excluded.etag,
+             last_modified = excluded.last_modified,
+             content_sha256 = excluded.content_sha256,
+             last_checked_at_ms = excluded.last_checked_at_ms,
+             last_changed_at_ms = excluded.last_changed_at_ms,
+             consecutive_failures = excluded.consecutive_failures,
+             backoff_until_ms = excluded.backoff_until_ms,
+             last_latency_ms = excluded.last_latency_ms,
+             last_http_status = excluded.last_http_status,
+             lat_ewma_mu = excluded.lat_ewma_mu,
+             lat_ewma_var = excluded.lat_ewma_var,
+             lat_ewma_fast = excluded.lat_ewma_fast,
+             lat_samples = excluded.lat_samples,
+             lat_anomaly_streak = excluded.lat_anomaly_streak,
+             lat_relearn_streak = excluded.lat_relearn_streak,
+             lat_last_colo = excluded.lat_last_colo,
+             probe_phase = excluded.probe_phase,
+             failure_class = excluded.failure_class,
+             consecutive_successes = excluded.consecutive_successes,
+             first_failure_at_ms = excluded.first_failure_at_ms,
+             recovery_started_at_ms = excluded.recovery_started_at_ms,
+             probe_attempts = excluded.probe_attempts,
+             checks_json = excluded.checks_json,
+             dns_check_json = excluded.dns_check_json,
+             held_ticks = excluded.held_ticks,
+             hr_bucket_ms = excluded.hr_bucket_ms,
+             hr_total = excluded.hr_total,
+             hr_op = excluded.hr_op,
+             hr_deg = excluded.hr_deg,
+             hr_out = excluded.hr_out,
+             hr_maint = excluded.hr_maint,
+             hr_unk = excluded.hr_unk,
+             hr_worst = excluded.hr_worst,
+             hr_lat_sum = excluded.hr_lat_sum,
+             hr_lat_cnt = excluded.hr_lat_cnt,
+             hr_lat_max = excluded.hr_lat_max,
+             hr_flaps = excluded.hr_flaps`,
+        )
+        .bind(
+          row.slug,
+          row.shard,
+          row.status,
+          row.status_detail,
+          row.region_summary_json,
+          row.etag,
+          row.last_modified,
+          row.content_sha256,
+          row.last_checked_at_ms,
+          row.last_changed_at_ms,
+          row.consecutive_failures,
+          row.backoff_until_ms,
+          row.last_latency_ms,
+          row.last_http_status,
+          row.lat_ewma_mu ?? null,
+          row.lat_ewma_var ?? null,
+          row.lat_ewma_fast ?? null,
+          row.lat_samples ?? 0,
+          row.lat_anomaly_streak ?? 0,
+          row.lat_relearn_streak ?? 0,
+          row.lat_last_colo ?? null,
+          row.probe_phase ?? "ok",
+          row.failure_class ?? "none",
+          row.consecutive_successes ?? 0,
+          row.first_failure_at_ms ?? null,
+          row.recovery_started_at_ms ?? null,
+          row.probe_attempts ?? 1,
+          row.checks_json ?? "[]",
+          row.dns_check_json ?? null,
+          row.held_ticks ?? 0,
+          row.hr_bucket_ms ?? 0,
+          row.hr_total ?? 0,
+          row.hr_op ?? 0,
+          row.hr_deg ?? 0,
+          row.hr_out ?? 0,
+          row.hr_maint ?? 0,
+          row.hr_unk ?? 0,
+          row.hr_worst ?? "unknown",
+          row.hr_lat_sum ?? 0,
+          row.hr_lat_cnt ?? 0,
+          row.hr_lat_max ?? null,
+          row.hr_flaps ?? 0,
+        ),
+    );
+
+    units.push(stateAndFlushUnit);
+
+    if (!isLinkOnly) {
+      const lastCheckedAtMs = row.last_checked_at_ms;
+      if (prev === undefined) {
+        statusChanged = true;
+      } else if (prev.status !== result.status) {
+        statusChanged = true;
+        const activeIncident =
+          result.incidents.find((inc) => inc.resolved_at_ms === null) ?? result.incidents[0] ?? null;
+        units.push([
+          db
+            .prepare(
+              `INSERT INTO state_transitions (
+                 slug, from_status, to_status, observed_at_ms, incident_id,
+                 failure_class, probe_phase, colo, confidence_score
+               ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`,
+            )
+            .bind(
+              result.slug,
+              prev.status,
+              result.status,
+              lastCheckedAtMs,
+              activeIncident ? activeIncident.incident_id : null,
+              row.failure_class ?? "none",
+              row.probe_phase ?? "ok",
+              row.lat_last_colo ?? null,
+              null,
+            ),
+        ]);
+      }
+
+      for (const inc of result.incidents) {
+        incidentsMutated = true;
+        units.push([
+          db
+            .prepare(
+              `INSERT INTO incidents (
+                 incident_id, slug, vendor_incident_id, title, summary,
+                 impact, status, vendor_url, regions_json,
+                 started_at_ms, updated_at_ms, resolved_at_ms, source,
+                 confidence_level, suspected_cause, corroboration_json
+               ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
+               ON CONFLICT(incident_id) DO UPDATE SET
+                 title = excluded.title,
+                 summary = excluded.summary,
+                 impact = excluded.impact,
+                 status = excluded.status,
+                 vendor_url = excluded.vendor_url,
+                 regions_json = excluded.regions_json,
+                 started_at_ms = MIN(incidents.started_at_ms, excluded.started_at_ms),
+                 updated_at_ms = MAX(incidents.updated_at_ms, excluded.updated_at_ms),
+                 resolved_at_ms = excluded.resolved_at_ms,
+                 source = excluded.source,
+                 confidence_level = COALESCE(excluded.confidence_level, incidents.confidence_level),
+                 suspected_cause = COALESCE(excluded.suspected_cause, incidents.suspected_cause),
+                 corroboration_json = COALESCE(excluded.corroboration_json, incidents.corroboration_json)`,
+            )
+            .bind(
+              inc.incident_id,
+              inc.slug,
+              inc.vendor_incident_id,
+              inc.title,
+              inc.summary,
+              inc.impact,
+              inc.status,
+              inc.vendor_url,
+              JSON.stringify(inc.regions),
+              Math.trunc(inc.started_at_ms),
+              Math.trunc(inc.updated_at_ms),
+              inc.resolved_at_ms === null ? null : Math.trunc(inc.resolved_at_ms),
+              inc.source ?? "platform_probe",
+              inc.confidence_level ?? null,
+              inc.suspected_cause ?? null,
+              inc.corroboration_json ?? null,
+            ),
+        ]);
+      }
+
+      const openProbeIds = result.incidents
+        .filter((inc) => (inc.source ?? "platform_probe") === "platform_probe" && inc.resolved_at_ms === null)
+        .map((inc) => inc.incident_id);
+      const runAuthoritativeSweep =
         !result.not_modified &&
         !result.failed &&
         result.incidents_authoritative !== false &&
         result.incidents.length <= MAX_NOT_IN_PARAMS &&
+        (openProbeSlugs === undefined || openProbeSlugs.has(result.slug));
+
+      // Prevent duplicate open platform_probe incidents when a service bounces through unknown/degraded.
+      if (
+        !runAuthoritativeSweep &&
+        !result.not_modified &&
+        openProbeIds.length > 0 &&
+        openProbeIds.length <= MAX_NOT_IN_PARAMS &&
         (openProbeSlugs === undefined || openProbeSlugs.has(result.slug))
       ) {
+        const placeholders = openProbeIds.map((_, idx) => `?${3 + idx}`).join(", ");
+        incidentsMutated = true;
+        units.push([
+          db
+            .prepare(
+              `UPDATE incidents
+               SET resolved_at_ms = ?1,
+                   updated_at_ms = MAX(updated_at_ms, ?1),
+                   status = 'resolved'
+               WHERE resolved_at_ms IS NULL
+                 AND slug = ?2
+                 AND source = 'platform_probe'
+                 AND incident_id NOT IN (${placeholders})`,
+            )
+            .bind(lastCheckedAtMs, result.slug, ...openProbeIds),
+        ]);
+      }
+
+      if (runAuthoritativeSweep) {
+        const resolvedTs =
+          typeof result.recovery_started_at_ms === "number" &&
+          Number.isFinite(result.recovery_started_at_ms) &&
+          result.recovery_started_at_ms > 0
+            ? Math.trunc(result.recovery_started_at_ms)
+            : lastCheckedAtMs;
         const presentIds = result.incidents.map((inc) => inc.incident_id);
         const conditions: string[] = [
           "resolved_at_ms IS NULL",
           "slug = ?2",
           "source = 'platform_probe'",
         ];
-        const params: unknown[] = [lastCheckedAtMs, result.slug];
+        const params: unknown[] = [resolvedTs, result.slug];
         let nextParam = 3;
 
         if (presentIds.length > 0) {
@@ -573,7 +987,7 @@ export async function persistShardResults(
         }
 
         incidentsMutated = true;
-        statements.push(
+        units.push([
           db
             .prepare(
               `UPDATE incidents
@@ -583,19 +997,27 @@ export async function persistShardResults(
                WHERE ${conditions.join(" AND ")}`,
             )
             .bind(...params),
-        );
+        ]);
       }
     }
   }
 
-  const batchResults = await runChunkedBatch(db, statements);
+  const batchResults = await runAtomicChunkedBatch(db, units);
   const usage = sumD1Meta(batchResults);
-  return { statusChanged, incidentsMutated, persistedCount: results.length, ...usage };
+  return {
+    statusChanged,
+    incidentsMutated,
+    persistedCount: results.length,
+    flushedHourlyRows,
+    updatedStates,
+    ...usage,
+  };
 }
 
 /**
  * Idempotently recomputes daily_rollups for utcDay by full-day SUM + MAX overwrite
- * across hourly_rollups (zero double-counting on retries).
+ * across completed hourly_rollups UNION ALL live Tier B service_state accumulators
+ * (zero double-counting on retries or hour rollovers).
  */
 export async function refreshDailyRollups(
   db: D1LikeDatabase,
@@ -610,7 +1032,8 @@ export async function refreshDailyRollups(
       `INSERT INTO daily_rollups (
          slug, utc_day, checks_total,
          checks_operational, checks_degraded, checks_outage,
-         checks_maintenance, checks_unknown, worst_status
+         checks_maintenance, checks_unknown, worst_status,
+         avg_latency_ms, max_latency_ms, checks_flap
        )
        SELECT
          slug,
@@ -639,9 +1062,38 @@ export async function refreshDailyRollups(
            WHEN 2 THEN 'unknown'
            WHEN 1 THEN 'operational'
            ELSE 'unknown'
-         END
-       FROM hourly_rollups
-       WHERE hour_bucket_ms >= ?2 AND hour_bucket_ms < ?3
+         END,
+         CASE WHEN SUM(lat_cnt) > 0
+           THEN CAST(ROUND(CAST(SUM(lat_sum) AS REAL) / SUM(lat_cnt)) AS INTEGER)
+           ELSE NULL
+         END,
+         MAX(max_lat),
+         SUM(checks_flap)
+       FROM (
+         SELECT
+           slug, checks_total, checks_operational, checks_degraded, checks_outage,
+           checks_maintenance, checks_unknown, worst_status,
+           CASE WHEN latency_count > 0 THEN latency_sum_ms
+                WHEN avg_latency_ms IS NOT NULL THEN avg_latency_ms * checks_total
+                ELSE 0 END AS lat_sum,
+           CASE WHEN latency_count > 0 THEN latency_count
+                WHEN avg_latency_ms IS NOT NULL THEN checks_total
+                ELSE 0 END AS lat_cnt,
+           max_latency_ms AS max_lat,
+           checks_flap
+         FROM hourly_rollups
+         WHERE hour_bucket_ms >= ?2 AND hour_bucket_ms < ?3
+         UNION ALL
+         SELECT
+           slug, hr_total, hr_op, hr_deg, hr_out,
+           hr_maint, hr_unk, hr_worst,
+           hr_lat_sum AS lat_sum,
+           hr_lat_cnt AS lat_cnt,
+           hr_lat_max AS max_lat,
+           hr_flaps AS checks_flap
+         FROM service_state
+         WHERE hr_bucket_ms >= ?2 AND hr_bucket_ms < ?3 AND hr_total > 0
+       )
        GROUP BY slug
        ON CONFLICT(slug, utc_day) DO UPDATE SET
          checks_total = excluded.checks_total,
@@ -650,14 +1102,20 @@ export async function refreshDailyRollups(
          checks_outage = excluded.checks_outage,
          checks_maintenance = excluded.checks_maintenance,
          checks_unknown = excluded.checks_unknown,
-         worst_status = excluded.worst_status
+         worst_status = excluded.worst_status,
+         avg_latency_ms = excluded.avg_latency_ms,
+         max_latency_ms = excluded.max_latency_ms,
+         checks_flap = excluded.checks_flap
        WHERE daily_rollups.checks_total IS NOT excluded.checks_total
           OR daily_rollups.checks_operational IS NOT excluded.checks_operational
           OR daily_rollups.checks_degraded IS NOT excluded.checks_degraded
           OR daily_rollups.checks_outage IS NOT excluded.checks_outage
           OR daily_rollups.checks_maintenance IS NOT excluded.checks_maintenance
           OR daily_rollups.checks_unknown IS NOT excluded.checks_unknown
-          OR daily_rollups.worst_status IS NOT excluded.worst_status`,
+          OR daily_rollups.worst_status IS NOT excluded.worst_status
+          OR daily_rollups.avg_latency_ms IS NOT excluded.avg_latency_ms
+          OR daily_rollups.max_latency_ms IS NOT excluded.max_latency_ms
+          OR daily_rollups.checks_flap IS NOT excluded.checks_flap`,
     )
     .bind(utcDay, dayStartMs, dayEndMs)
     .run();
@@ -798,7 +1256,12 @@ export async function loadAllServiceStates(
       `SELECT slug, shard, status, status_detail, region_summary_json,
               etag, last_modified, content_sha256,
               last_checked_at_ms, last_changed_at_ms, consecutive_failures, backoff_until_ms,
-              last_latency_ms, last_http_status
+              last_latency_ms, last_http_status,
+              lat_ewma_mu, lat_ewma_var, lat_ewma_fast, lat_samples, lat_anomaly_streak, lat_relearn_streak, lat_last_colo,
+              probe_phase, failure_class, consecutive_successes, first_failure_at_ms, recovery_started_at_ms, probe_attempts,
+              checks_json, dns_check_json, held_ticks,
+              hr_bucket_ms, hr_total, hr_op, hr_deg, hr_out, hr_maint, hr_unk, hr_worst,
+              hr_lat_sum, hr_lat_cnt, hr_lat_max, hr_flaps
        FROM service_state
        ORDER BY slug ASC`,
     )
@@ -822,7 +1285,8 @@ export async function loadRecentIncidents(
         `SELECT incident_id, slug, vendor_incident_id, title, summary,
                 impact, status, vendor_url, regions_json,
                 started_at_ms, updated_at_ms, resolved_at_ms,
-                source, ai_analysis_json, ai_analyzed_at_ms
+                source, ai_analysis_json, ai_analyzed_at_ms,
+                confidence_level, suspected_cause, corroboration_json
          FROM incidents
          WHERE resolved_at_ms IS NULL
          ORDER BY updated_at_ms DESC
@@ -834,7 +1298,8 @@ export async function loadRecentIncidents(
         `SELECT incident_id, slug, vendor_incident_id, title, summary,
                 impact, status, vendor_url, regions_json,
                 started_at_ms, updated_at_ms, resolved_at_ms,
-                source, ai_analysis_json, ai_analyzed_at_ms
+                source, ai_analysis_json, ai_analyzed_at_ms,
+                confidence_level, suspected_cause, corroboration_json
          FROM incidents
          WHERE updated_at_ms >= ?1
          ORDER BY updated_at_ms DESC
@@ -868,7 +1333,9 @@ export async function loadHourlyRollups24h(
     .prepare(
       `SELECT slug, hour_bucket_ms, checks_total,
               checks_operational, checks_degraded, checks_outage,
-              checks_maintenance, checks_unknown, worst_status
+              checks_maintenance, checks_unknown, worst_status,
+              avg_latency_ms, max_latency_ms, checks_flap,
+              latency_sum_ms, latency_count
        FROM hourly_rollups
        WHERE hour_bucket_ms >= ?1
        ORDER BY hour_bucket_ms ASC`,
@@ -890,7 +1357,9 @@ export async function loadHourlyRollupsForBucket(
     .prepare(
       `SELECT slug, hour_bucket_ms, checks_total,
               checks_operational, checks_degraded, checks_outage,
-              checks_maintenance, checks_unknown, worst_status
+              checks_maintenance, checks_unknown, worst_status,
+              avg_latency_ms, max_latency_ms, checks_flap,
+              latency_sum_ms, latency_count
        FROM hourly_rollups
        WHERE hour_bucket_ms = ?1`,
     )
@@ -962,7 +1431,8 @@ export async function loadDailyRollups90d(
     .prepare(
       `SELECT slug, utc_day, checks_total,
               checks_operational, checks_degraded, checks_outage,
-              checks_maintenance, checks_unknown, worst_status
+              checks_maintenance, checks_unknown, worst_status,
+              avg_latency_ms, max_latency_ms, checks_flap
        FROM daily_rollups
        WHERE utc_day >= ?1
        ORDER BY utc_day ASC`,
@@ -1161,7 +1631,14 @@ export async function persistVendorAdvisories(
   const actuallyMutated =
     incidentsMutated &&
     batchResults.some((r) => (r.meta?.changes ?? 0) > 0 || (r.meta?.rows_written ?? 0) > 0);
-  return { statusChanged, incidentsMutated: actuallyMutated, persistedCount: results.length, ...usage };
+  return {
+    statusChanged,
+    incidentsMutated: actuallyMutated,
+    persistedCount: results.length,
+    flushedHourlyRows: [],
+    updatedStates: new Map(),
+    ...usage,
+  };
 }
 
 export async function updateIncidentAiAnalysis(
@@ -1472,7 +1949,31 @@ export async function upsertNetworkIspStates(
            last_atlas_at_ms = excluded.last_atlas_at_ms,
            status = excluded.status,
            status_detail = excluded.status_detail,
-           updated_at_ms = excluded.updated_at_ms`,
+           updated_at_ms = excluded.updated_at_ms
+         WHERE network_isp_state.slug IS NOT excluded.slug
+            OR network_isp_state.name IS NOT excluded.name
+            OR network_isp_state.tier IS NOT excluded.tier
+            OR network_isp_state.region IS NOT excluded.region
+            OR network_isp_state.announced IS NOT excluded.announced
+            OR network_isp_state.holder IS NOT excluded.holder
+            OR network_isp_state.v4_prefixes_ris IS NOT excluded.v4_prefixes_ris
+            OR network_isp_state.v6_prefixes_ris IS NOT excluded.v6_prefixes_ris
+            OR network_isp_state.v4_ips IS NOT excluded.v4_ips
+            OR network_isp_state.v6_48s IS NOT excluded.v6_48s
+            OR network_isp_state.ris_peers_v4_seeing IS NOT excluded.ris_peers_v4_seeing
+            OR network_isp_state.ris_peers_v4_total IS NOT excluded.ris_peers_v4_total
+            OR network_isp_state.ris_peers_v6_seeing IS NOT excluded.ris_peers_v6_seeing
+            OR network_isp_state.ris_peers_v6_total IS NOT excluded.ris_peers_v6_total
+            OR network_isp_state.observed_neighbours IS NOT excluded.observed_neighbours
+            OR ABS(COALESCE(network_isp_state.ioda_bgp_latest, -1) - COALESCE(excluded.ioda_bgp_latest, -1)) >= 1
+            OR ABS(COALESCE(network_isp_state.ioda_bgp_baseline, -1) - COALESCE(excluded.ioda_bgp_baseline, -1)) >= 1
+            OR ABS(COALESCE(network_isp_state.ioda_ping_latest, -1) - COALESCE(excluded.ioda_ping_latest, -1)) >= 1
+            OR network_isp_state.atlas_probes_connected IS NOT excluded.atlas_probes_connected
+            OR network_isp_state.atlas_probes_disconnected IS NOT excluded.atlas_probes_disconnected
+            OR network_isp_state.atlas_anchors IS NOT excluded.atlas_anchors
+            OR network_isp_state.last_ripestat_at_ms IS NOT excluded.last_ripestat_at_ms
+            OR network_isp_state.status IS NOT excluded.status
+            OR network_isp_state.status_detail IS NOT excluded.status_detail`,
       )
       .bind(
         r.asn,
@@ -1661,6 +2162,25 @@ export async function loadNetworkMeta(
     .all<NetworkMetaRow>();
   return {
     rows: res.results,
+    rowsRead: res.meta?.rows_read ?? 0,
+    rowsWritten: res.meta?.rows_written ?? 0,
+  };
+}
+
+export async function loadNetworkMetaByKey(
+  db: D1LikeDatabase,
+  metaKey: string,
+): Promise<{ row: NetworkMetaRow | null; rowsRead: number; rowsWritten: number }> {
+  const res = await db
+    .prepare(
+      `SELECT meta_key, payload_json, updated_at_ms
+       FROM network_meta
+       WHERE meta_key = ?1`,
+    )
+    .bind(metaKey)
+    .all<NetworkMetaRow>();
+  return {
+    row: res.results[0] ?? null,
     rowsRead: res.meta?.rows_read ?? 0,
     rowsWritten: res.meta?.rows_written ?? 0,
   };
