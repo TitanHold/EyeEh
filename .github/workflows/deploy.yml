@@ -16,6 +16,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     name: Verify and Deploy to Cloudflare
+    environment: production
     timeout-minutes: 15
     permissions:
       contents: read
