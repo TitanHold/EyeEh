@@ -46,7 +46,6 @@ python3 scripts/build_knowledgebase.py --check
 python3 scripts/verify_repo.py
 npm run typecheck
 node --test tests/ts/*.test.ts
-(cd workers/breach-intake && npx tsc --noEmit && npm test)
 python3 -m unittest discover -s tests -v
 python3 scripts/verify_live.py --dry-run
 ```

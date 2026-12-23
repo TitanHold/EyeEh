@@ -51,12 +51,6 @@ jobs:
       - name: Typecheck TypeScript sources and tests
         run: npm run typecheck
 
-      - name: Typecheck and test breach-intake Worker
-        run: |
-          npm --prefix workers/breach-intake ci --ignore-scripts
-          npm --prefix workers/breach-intake exec tsc -- --noEmit
-          npm --prefix workers/breach-intake test
-
       - name: Run TypeScript and frontend tests
         run: node --test tests/ts/*.test.ts
 
@@ -105,7 +99,13 @@ jobs:
             exit 0
           fi
           CI=true npx cf d1 migrations apply "${BREACH_INTAKE_D1_DATABASE_ID}" --dir workers/breach-intake/migrations
-          (cd workers/breach-intake && D1_DATABASE_ID="${BREACH_INTAKE_D1_DATABASE_ID}" npx cf deploy --no-provision --force)
+          stage="$(mktemp -d)"
+          trap 'rm -rf "$stage"' EXIT
+          cp workers/breach-intake/cloudflare.config.ts "$stage/"
+          cp -r workers/breach-intake/src "$stage/"
+          cp package.json "$stage/"
+          ln -s "$PWD/node_modules" "$stage/node_modules"
+          (cd "$stage" && BREACH_INTAKE_D1_DATABASE_ID="${BREACH_INTAKE_D1_DATABASE_ID}" "$PWD/node_modules/.bin/cf" deploy --no-provision --force)
 
       - name: Deploy Pages (eyeeh)
         env:

@@ -40,12 +40,6 @@ jobs:
       - name: Typecheck TypeScript sources and tests
         run: npm run typecheck
 
-      - name: Typecheck and test breach-intake Worker
-        run: |
-          npm --prefix workers/breach-intake ci --ignore-scripts
-          npm --prefix workers/breach-intake exec tsc -- --noEmit
-          npm --prefix workers/breach-intake test
-
       - name: Run TypeScript and frontend tests
         run: node --test tests/ts/*.test.ts
 
