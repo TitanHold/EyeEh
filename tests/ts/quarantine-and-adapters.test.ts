@@ -398,7 +398,7 @@ describe("platform-probe adapter (direct API/OIDC/gateway probing)", () => {
     const fallbackOk = await pollPlatformProbe(rogers, {
       nowMs: NOW_MS,
       fetchImpl: async (url) => {
-        if (String(url).includes("api.ioda.inetintel.cc.gatech.edu")) {
+        if (new URL(String(url)).hostname === "api.ioda.inetintel.cc.gatech.edu") {
           return new Response(healthyIodaBody, {
             status: 200,
             headers: { "Content-Type": "application/json" },
@@ -430,8 +430,7 @@ describe("platform-probe adapter (direct API/OIDC/gateway probing)", () => {
         last_http_status: 200,
       },
       fetchImpl: async (url) => {
-        const u = String(url);
-        if (u.includes("api.ioda.inetintel.cc.gatech.edu")) {
+        if (new URL(String(url)).hostname === "api.ioda.inetintel.cc.gatech.edu") {
           return new Response(healthyIodaBody, {
             status: 200,
             headers: { "Content-Type": "application/json" },

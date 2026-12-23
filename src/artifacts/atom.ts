@@ -33,6 +33,14 @@ function buildTagUri(slug: string, vendorIncidentId: string, status: string): st
   return `tag:eyeeh.ca,2026:incident:${safeSlug}:${safeId}:${safeStatus}`;
 }
 
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) {
+    end -= 1;
+  }
+  return end === value.length ? value : value.slice(0, end);
+}
+
 /**
  * Generates an RFC 4287 Atom 1.0 XML feed containing up to 50 recent incidents.
  * Uses deterministic max(updated_at_ms) when generatedAtMs is omitted so unchanged
@@ -40,8 +48,8 @@ function buildTagUri(slug: string, vendorIncidentId: string, status: string): st
  */
 export function buildAtomFeedXml(input: AtomFeedInput): string {
   const { catalog, incidents, generatedAtMs } = input;
-  const dataOrigin = (input.dataOrigin ?? DEFAULT_DATA_ORIGIN).replace(/\/+$/, "");
-  const siteOrigin = (input.siteOrigin ?? DEFAULT_SITE_ORIGIN).replace(/\/+$/, "");
+  const dataOrigin = trimTrailingSlashes(input.dataOrigin ?? DEFAULT_DATA_ORIGIN);
+  const siteOrigin = trimTrailingSlashes(input.siteOrigin ?? DEFAULT_SITE_ORIGIN);
   const serviceMap = new Map<string, ServiceConfig>(
     catalog.services.map((svc) => [svc.slug, svc]),
   );

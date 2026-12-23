@@ -324,6 +324,7 @@ describe("Vendor DoH DNS/DNSSEC batch collector & Cloudflare Radar CA adapter", 
     const requestedUrls: string[] = [];
     const mockFetch: FetchLike = async (url) => {
       const u = String(url);
+      const parsed = new URL(u);
       requestedUrls.push(u);
       if (u.includes("error")) {
         throw new Error("simulated doh error");
@@ -331,7 +332,7 @@ describe("Vendor DoH DNS/DNSSEC batch collector & Cloudflare Radar CA adapter", 
       return new Response(
         JSON.stringify({
           Status: 0,
-          AD: u.includes("cloudflare-dns.com"),
+          AD: parsed.hostname === "cloudflare-dns.com",
           Answer: [{ type: 1, TTL: 180, data: "198.51.100.10" }],
         }),
         { status: 200, headers: { "content-type": "application/dns-json" } },

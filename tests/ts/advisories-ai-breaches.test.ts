@@ -246,7 +246,8 @@ describe("Canadian entity breaches & cyber advisories (Schema v4)", () => {
     assert.equal(hibp[0].source, "hibp");
     assert.equal(hibp[0].severity, "critical");
     assert.equal(hibp[0].summary.includes("<script>"), false);
-    assert.ok(hibp[0].attribution.includes("haveibeenpwned.com"));
+    assert.equal(hibp[0].attribution, "Have I Been Pwned (CC BY 4.0 — https://haveibeenpwned.com)");
+    assert.equal(new URL(hibp[0].reference_url).hostname, "haveibeenpwned.com");
 
     const doc = buildBreachesJson({ breaches: [...cccs, ...oipc, ...hibp], generatedAtMs: NOW_MS }) as {
       schema_version: number;
@@ -263,7 +264,11 @@ describe("Canadian entity breaches & cyber advisories (Schema v4)", () => {
       };
     };
     assert.equal(doc.schema_version, 4);
-    assert.ok(doc.attribution_notice.includes("haveibeenpwned.com"));
+    const noticeHosts = new Set(
+      (doc.attribution_notice.match(/https:\/\/[^\s),]+/g) ?? []).map((raw) => new URL(raw).hostname),
+    );
+    assert.equal(noticeHosts.has("haveibeenpwned.com"), true);
+    assert.ok(doc.attribution_notice.includes("Have I Been Pwned"));
     assert.deepEqual(doc.counts, {
       total: 3,
       canadian_total: 3,

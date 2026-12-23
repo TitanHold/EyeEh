@@ -15,6 +15,58 @@ const SECTORS_PATH = join(REPO_ROOT, "config", "sectors.json");
 const REGIONS_PATH = join(REPO_ROOT, "config", "regions-ca.json");
 const NETWORKS_PATH = join(REPO_ROOT, "config", "canadian-networks.json");
 
+function extractScriptBlocks(html: string): string[] {
+  const lower = html.toLowerCase();
+  const blocks: string[] = [];
+  let pos = 0;
+  while (pos < lower.length) {
+    const start = lower.indexOf("<script", pos);
+    if (start === -1) break;
+    const afterName = lower[start + 7];
+    if (afterName !== undefined && !/[\s/>]/.test(afterName)) {
+      pos = start + 7;
+      continue;
+    }
+    const openEnd = lower.indexOf(">", start + 7);
+    if (openEnd === -1) {
+      blocks.push(html.slice(start));
+      break;
+    }
+    const closeStart = lower.indexOf("</script", openEnd + 1);
+    if (closeStart === -1) {
+      blocks.push(html.slice(start));
+      break;
+    }
+    const closeEnd = lower.indexOf(">", closeStart + 8);
+    if (closeEnd === -1) {
+      blocks.push(html.slice(start));
+      break;
+    }
+    blocks.push(html.slice(start, closeEnd + 1));
+    pos = closeEnd + 1;
+  }
+  return blocks;
+}
+
+function assertSingleDeferredScript(html: string, scriptFile: string, label: string): void {
+  const lower = html.toLowerCase();
+  assert.equal(lower.split("<script").length - 1, 1, `${label} must include exactly one <script open tag`);
+  assert.equal(lower.split("</script").length - 1, 1, `${label} must include exactly one </script close tag`);
+  const blocks = extractScriptBlocks(html);
+  assert.equal(blocks.length, 1, `${label} must include exactly one script tag`);
+  const block = blocks[0];
+  const prefix = `<script src="/assets/js/${scriptFile}`;
+  const suffix = '" defer></script>';
+  assert.equal(block.startsWith(prefix), true, `${label} script tag must load ${scriptFile}`);
+  assert.equal(block.endsWith(suffix), true, `${label} script tag must be external deferred`);
+  const query = block.slice(prefix.length, block.length - suffix.length);
+  assert.equal(
+    query === "" || /^\?v=\d+$/.test(query),
+    true,
+    `${label} script tag query must be empty or ?v=<digits>`,
+  );
+}
+
 function createStubDocument() {
   return {
     readyState: "loading",
@@ -179,9 +231,7 @@ describe("Custom Builder Pure Engine & Studio Contracts (builder.js)", () => {
     assert.equal(/\son[a-z]+\s*=/i.test(html), false);
     assert.equal(/\.style\./.test(js), false);
 
-    const scriptBlocks = html.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) ?? [];
-    assert.equal(scriptBlocks.length, 1);
-    assert.match(scriptBlocks[0], /^<script src="\/assets\/js\/builder\.js(?:\?v=\d+)?" defer><\/script>$/);
+    assertSingleDeferredScript(html, "builder.js", "builder/index.html");
 
     // Verify EN and FR dictionaries cover every static data-i18n / data-i18n-aria key in builder HTML
     const i18nMatch = js.match(/var I18N = (\{[\s\S]*?\n  \});/);
@@ -582,9 +632,7 @@ describe("Sector Editions & EYEEH-SHELL-CORE Parity (sector.js)", () => {
     // Generated custom edition carries noindex & strictly 1 script tag
     const customHtml = readFileSync(join(SITE_DIR, "sectors", "custom", "index.html"), "utf8");
     assert.equal(customHtml.includes('<meta name="robots" content="noindex">'), true);
-    const scripts = customHtml.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) ?? [];
-    assert.equal(scripts.length, 1);
-    assert.match(scripts[0], /^<script src="\/assets\/js\/sector\.js(?:\?v=\d+)?" defer><\/script>$/);
+    assertSingleDeferredScript(customHtml, "sector.js", "sectors/custom/index.html");
   });
 });
 

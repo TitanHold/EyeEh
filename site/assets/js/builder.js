@@ -2722,7 +2722,7 @@
         svc.official_status_url,
         svc.shard
       ].map(csvCell).join(","));
-      var safeMdName = String(svc.display_name || svc.slug).replace(/\|/g, "\\|");
+      var safeMdName = String(svc.display_name || svc.slug).replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
       mdRows.push("| " + safeMdName + " | " + tier + " | `" + (svc.probe_type || "link_only") + "` | [![" + safeMdName + "](" + badgeUrl + ")](" + siteOrigin + "/#service=" + svc.slug + ") |");
       var escHtml = String(svc.display_name || svc.slug).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
       htmlRows.push('    <tr><td>' + escHtml + "</td><td>" + tier + '</td><td><a href="' + siteOrigin + "/#service=" + svc.slug + '"><img src="' + badgeUrl + '" alt="' + escHtml + '"></a></td></tr>');

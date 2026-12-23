@@ -163,6 +163,58 @@ function walkFiles(dir: string): string[] {
   return out;
 }
 
+function extractScriptBlocks(html: string): string[] {
+  const lower = html.toLowerCase();
+  const blocks: string[] = [];
+  let pos = 0;
+  while (pos < lower.length) {
+    const start = lower.indexOf("<script", pos);
+    if (start === -1) break;
+    const afterName = lower[start + 7];
+    if (afterName !== undefined && !/[\s/>]/.test(afterName)) {
+      pos = start + 7;
+      continue;
+    }
+    const openEnd = lower.indexOf(">", start + 7);
+    if (openEnd === -1) {
+      blocks.push(html.slice(start));
+      break;
+    }
+    const closeStart = lower.indexOf("</script", openEnd + 1);
+    if (closeStart === -1) {
+      blocks.push(html.slice(start));
+      break;
+    }
+    const closeEnd = lower.indexOf(">", closeStart + 8);
+    if (closeEnd === -1) {
+      blocks.push(html.slice(start));
+      break;
+    }
+    blocks.push(html.slice(start, closeEnd + 1));
+    pos = closeEnd + 1;
+  }
+  return blocks;
+}
+
+function assertSingleDeferredScript(html: string, scriptFile: string, label: string): void {
+  const lower = html.toLowerCase();
+  assert.equal(lower.split("<script").length - 1, 1, `${label} must include exactly one <script open tag`);
+  assert.equal(lower.split("</script").length - 1, 1, `${label} must include exactly one </script close tag`);
+  const blocks = extractScriptBlocks(html);
+  assert.equal(blocks.length, 1, `${label} must include exactly one script tag`);
+  const block = blocks[0];
+  const prefix = `<script src="/assets/js/${scriptFile}`;
+  const suffix = '" defer></script>';
+  assert.equal(block.startsWith(prefix), true, `${label} script tag must be exact external deferred ${scriptFile}`);
+  assert.equal(block.endsWith(suffix), true, `${label} script tag must be exact external deferred ${scriptFile}`);
+  const query = block.slice(prefix.length, block.length - suffix.length);
+  assert.equal(
+    query === "" || /^\?v=\d+$/.test(query),
+    true,
+    `${label} script tag query must be empty or ?v=<digits>`,
+  );
+}
+
 describe("EyeEh pure-static frontend security & invariants", () => {
   it("contains zero Worker shims, zero BOM/CRLF, zero forbidden sinks, and exact script tags", () => {
     assert.equal(existsSync(join(SITE_DIR, "_worker.js")), false);
@@ -206,42 +258,21 @@ describe("EyeEh pure-static frontend security & invariants", () => {
     }
 
     const indexHtml = readFileSync(INDEX_PATH, "utf8");
-    const indexScripts = [...indexHtml.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi)];
-    assert.equal(indexScripts.length, 1, "index.html must include exactly one script tag");
-    assert.match(
-      indexScripts[0][0],
-      /^<script src="\/assets\/js\/eyeeh\.js(?:\?v=\d+)?" defer><\/script>$/,
-      "index.html script tag must be exact external deferred eyeeh.js",
-    );
+    assertSingleDeferredScript(indexHtml, "eyeeh.js", "index.html");
 
     const builderHtml = readFileSync(join(SITE_DIR, "builder", "index.html"), "utf8");
-    const builderScripts = [...builderHtml.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi)];
-    assert.equal(builderScripts.length, 1, "builder/index.html must include exactly one script tag");
-    assert.match(
-      builderScripts[0][0],
-      /^<script src="\/assets\/js\/builder\.js(?:\?v=\d+)?" defer><\/script>$/,
-    );
+    assertSingleDeferredScript(builderHtml, "builder.js", "builder/index.html");
 
     for (const filePath of walkFiles(join(SITE_DIR, "sectors"))) {
       if (!filePath.endsWith(".html")) continue;
       const html = readFileSync(filePath, "utf8");
-      const scripts = [...html.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi)];
-      assert.equal(scripts.length, 1, `${filePath} must include exactly one script tag`);
-      assert.match(
-        scripts[0][0],
-        /^<script src="\/assets\/js\/sector\.js(?:\?v=\d+)?" defer><\/script>$/,
-      );
+      assertSingleDeferredScript(html, "sector.js", filePath);
     }
 
     for (const filePath of walkFiles(join(SITE_DIR, "knowledge"))) {
       if (!filePath.endsWith(".html")) continue;
       const html = readFileSync(filePath, "utf8");
-      const scripts = [...html.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi)];
-      assert.equal(scripts.length, 1, `${filePath} must include exactly one script tag`);
-      assert.match(
-        scripts[0][0],
-        /^<script src="\/assets\/js\/knowledge\.js(?:\?v=\d+)?" defer><\/script>$/,
-      );
+      assertSingleDeferredScript(html, "knowledge.js", filePath);
     }
 
     const notFoundHtml = readFileSync(NOT_FOUND_PATH, "utf8");
@@ -276,8 +307,15 @@ describe("EyeEh pure-static frontend security & invariants", () => {
       "https://eyeeh.ca/knowledge/education-research/",
       "https://eyeeh.ca/builder/",
     ]);
-    assert.equal(locMatches.includes("https://eyeeh.ca/sectors/custom/"), false);
-    assert.equal(locMatches.includes("https://eyeeh.ca/region-unavailable/"), false);
+    const locPaths = new Set(
+      locMatches.map((loc) => {
+        const parsed = new URL(loc);
+        assert.equal(parsed.origin, "https://eyeeh.ca");
+        return parsed.pathname;
+      }),
+    );
+    assert.equal(locPaths.has("/sectors/custom/"), false);
+    assert.equal(locPaths.has("/region-unavailable/"), false);
   });
 
   it("enforces Modern Web Guidance native dialog, dark mode, and strict CSP headers", () => {
