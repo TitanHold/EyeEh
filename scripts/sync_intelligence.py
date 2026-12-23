@@ -30,6 +30,7 @@ import ipaddress
 import json
 import os
 import re
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -53,7 +54,9 @@ USER_AGENT = "EyeEh-Intelligence/1.0 (+https://eyeeh.ca; security@titanhold.ca)"
 HTTP_TIMEOUT = 12
 MAX_FEED_BYTES = 1_572_864
 MAX_CSV_BYTES = 4_194_304
+MAX_CBCA_BYTES = 134_217_728
 MAX_EDGAR_BYTES = 2_097_152
+MAX_HTTP_REDIRECTS = 3
 MAX_CANLII_RESULTS = 25
 MAX_STATIC_ENTITIES = 600
 MAX_STATIC_IMPACTS_PER_ENTITY = 12
@@ -243,29 +246,41 @@ def clean_text(raw: Any, max_len: int = 320) -> str:
     return s
 
 
+SHORT_OR_OCTAL_IPV4_RE = re.compile(
+    r"^(?:0x[0-9a-f]+|\d+)(?:\.(?:0x[0-9a-f]+|\d+)){0,3}$",
+    re.IGNORECASE,
+)
+DISALLOWED_HOST_SUFFIXES = (".localhost", ".local", ".internal", ".home.arpa")
+
+
 def validate_https_url(raw: Any) -> str | None:
     if not isinstance(raw, str):
         return None
     u = raw.strip()
-    if not u or len(u) > 512 or "\\" in u or any(ord(c) < 32 for c in u):
+    if not u or len(u) > 512 or "\\" in u or any(ord(c) < 32 or ord(c) == 127 for c in u):
         return None
     try:
         parsed = urllib.parse.urlparse(u)
+        port = parsed.port
     except ValueError:
         return None
     if parsed.scheme != "https" or parsed.username or parsed.password:
         return None
-    if parsed.port not in (None, 443):
+    if port not in (None, 443):
         return None
-    host = (parsed.hostname or "").lower().rstrip(".")
-    if not host or host == "localhost" or host.endswith(".local") or "." not in host:
+    raw_host = (parsed.hostname or "").lower()
+    if not raw_host or raw_host.endswith(".") or "%" in raw_host or "." not in raw_host:
+        return None
+    if raw_host == "localhost" or any(raw_host.endswith(sfx) for sfx in DISALLOWED_HOST_SUFFIXES):
+        return None
+    if SHORT_OR_OCTAL_IPV4_RE.fullmatch(raw_host):
         return None
     try:
-        ipaddress.ip_address(host)
+        ipaddress.ip_address(raw_host)
         return None
     except ValueError:
         pass
-    return urllib.parse.urlunparse(("https", host, parsed.path, parsed.params, parsed.query, parsed.fragment))
+    return urllib.parse.urlunparse(("https", raw_host, parsed.path, parsed.params, parsed.query, parsed.fragment))
 
 
 def normalize_name(name: str) -> str:
@@ -315,13 +330,51 @@ def parse_date_iso(raw: Any, fallback: str) -> str:
         return fallback
 
 
-def http_get_bytes(url: str, max_bytes: int = MAX_FEED_BYTES, timeout: int = HTTP_TIMEOUT) -> tuple[int, bytes]:
+class _SafeHttpsRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Enforces HTTPS port-443 validation and bounded hops on every HTTP redirect."""
+
+    def __init__(self, max_redirects: int = MAX_HTTP_REDIRECTS) -> None:
+        super().__init__()
+        self.max_redirects = max(0, int(max_redirects))
+
+    def redirect_request(self, req: urllib.request.Request, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> urllib.request.Request:
+        hops = int(getattr(req, "_eyeeh_redirect_hops", 0)) + 1
+        if hops > self.max_redirects:
+            raise ValueError(f"Exceeded max redirects ({self.max_redirects}) for {req.full_url!r}")
+        resolved = urllib.parse.urljoin(req.full_url, newurl)
+        safe_target = validate_https_url(resolved)
+        if not safe_target:
+            raise ValueError(f"Rejected unsafe redirect target: {resolved!r}")
+        next_req = super().redirect_request(req, fp, code, msg, headers, safe_target)
+        if next_req is None:
+            raise ValueError(f"Unable to construct redirect request for {safe_target!r}")
+        setattr(next_req, "_eyeeh_redirect_hops", hops)
+        return next_req
+
+
+def _build_safe_https_opener(max_redirects: int = MAX_HTTP_REDIRECTS) -> urllib.request.OpenerDirector:
+    """Builds an HTTPS-only opener (no HTTP, file://, or FTP handlers) with safe redirects."""
+    opener = urllib.request.OpenerDirector()
+    opener.add_handler(urllib.request.HTTPSHandler())
+    opener.add_handler(_SafeHttpsRedirectHandler(max_redirects=max_redirects))
+    opener.add_handler(urllib.request.HTTPDefaultErrorHandler())
+    opener.add_handler(urllib.request.HTTPErrorProcessor())
+    return opener
+
+
+def http_get_bytes(
+    url: str,
+    max_bytes: int = MAX_FEED_BYTES,
+    timeout: int = HTTP_TIMEOUT,
+    max_redirects: int = MAX_HTTP_REDIRECTS,
+) -> tuple[int, bytes]:
     safe_url = validate_https_url(url)
     if not safe_url:
         raise ValueError(f"Rejected unsafe URL: {url!r}")
     req = urllib.request.Request(safe_url, headers={"User-Agent": USER_AGENT, "Accept": "*/*"})
+    opener = _build_safe_https_opener(max_redirects=max_redirects)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with opener.open(req, timeout=timeout) as resp:
             data = resp.read(max_bytes + 1)
             if len(data) > max_bytes:
                 raise ValueError(f"Response exceeded {max_bytes} bytes from {safe_url}")
@@ -1326,9 +1379,20 @@ def enrich_from_cbca(idx: EntityIndex, search_url: str, resource_match: str) -> 
         return 0
     matched = 0
     req = urllib.request.Request(csv_url, headers={"User-Agent": USER_AGENT})
+    opener = _build_safe_https_opener()
     try:
-        with urllib.request.urlopen(req, timeout=25) as resp:
-            stream = io.TextIOWrapper(resp, encoding="utf-8-sig", errors="replace")
+        with opener.open(req, timeout=25) as resp:
+            bytes_read = 0
+            chunks: list[bytes] = []
+            while True:
+                chunk = resp.read(65_536)
+                if not chunk:
+                    break
+                bytes_read += len(chunk)
+                if bytes_read > MAX_CBCA_BYTES:
+                    break
+                chunks.append(chunk)
+            stream = io.StringIO(b"".join(chunks).decode("utf-8-sig", errors="replace"))
             reader = csv.DictReader(stream)
             for row in reader:
                 cname = clean_text(row.get("CorporationName") or row.get("corporation_name") or "", 160)
@@ -1353,16 +1417,36 @@ def write_sqlite(db_path: Path, idx: EntityIndex, cases: list[dict[str, Any]], s
         db_path.unlink()
     conn = sqlite3.connect(str(db_path))
     try:
+        conn.execute("PRAGMA foreign_keys = ON;")
         conn.executescript(MIGRATION_PATH.read_text(encoding="utf-8"))
         for rec in sorted(idx.by_id.values(), key=lambda r: r["entity_id"]):
             conn.execute(
-                """INSERT OR REPLACE INTO entities (
+                """INSERT INTO entities (
                     entity_id, canonical_name, legal_name, aliases_json, entity_type,
                     sector_slug, jurisdiction, jurisdictions_json, primary_domain, asns_json,
                     registry_source, registry_id, standing, verification_url,
                     impact_score, breach_count, advisory_count, litigation_count,
                     first_seen_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(entity_id) DO UPDATE SET
+                    canonical_name = excluded.canonical_name,
+                    legal_name = excluded.legal_name,
+                    aliases_json = excluded.aliases_json,
+                    entity_type = excluded.entity_type,
+                    sector_slug = excluded.sector_slug,
+                    jurisdiction = excluded.jurisdiction,
+                    jurisdictions_json = excluded.jurisdictions_json,
+                    primary_domain = excluded.primary_domain,
+                    asns_json = excluded.asns_json,
+                    registry_source = excluded.registry_source,
+                    registry_id = excluded.registry_id,
+                    standing = excluded.standing,
+                    verification_url = excluded.verification_url,
+                    impact_score = excluded.impact_score,
+                    breach_count = excluded.breach_count,
+                    advisory_count = excluded.advisory_count,
+                    litigation_count = excluded.litigation_count,
+                    updated_at = excluded.updated_at""",
                 (
                     rec["entity_id"],
                     rec["canonical_name"],
@@ -1488,27 +1572,34 @@ def _sql_lit(val: Any) -> str:
         return "1" if val else "0"
     if isinstance(val, (int, float)):
         return str(int(val))
-    s = str(val).replace("'", "''")
+    s = str(val).replace("\x00", "").replace("'", "''")
     return f"'{s}'"
 
 
-def sync_to_cloudflare_d1(idx: EntityIndex, cases: list[dict[str, Any]], source_states: list[dict[str, Any]]) -> None:
-    db_id = os.environ.get("ENTITIES_D1_DATABASE_ID", "").strip()
-    if not db_id:
-        out = subprocess.check_output(["cf", "d1", "list", "-q"], text=True)
-        parsed = json.loads(out[out.find("[") if "[" in out else out.find("{") :])
-        items = parsed if isinstance(parsed, list) else parsed.get("result", [])
-        match = next((d for d in items if isinstance(d, dict) and d.get("name") == "eyeeh-entities"), None)
-        if not match or not match.get("uuid"):
-            raise RuntimeError("Cloudflare D1 database 'eyeeh-entities' not found.")
-        db_id = str(match["uuid"])
+def _resolve_cf_bin() -> str:
+    """Resolves Cloudflare CLI binary from local node_modules/.bin first, then PATH."""
+    local_cf = REPO_ROOT / "node_modules" / ".bin" / "cf"
+    if local_cf.is_file():
+        return str(local_cf)
+    found = shutil.which("cf")
+    if found:
+        return found
+    raise RuntimeError("Cloudflare CLI 'cf' not found in node_modules/.bin or PATH.")
 
+
+def _build_d1_sync_statements(
+    idx: EntityIndex,
+    cases: list[dict[str, Any]],
+    source_states: list[dict[str, Any]],
+    max_entities: int = MAX_STATIC_ENTITIES,
+) -> list[str]:
     stmts: list[str] = []
     # Prioritize impacted + core catalog entities in D1 sync to stay conservative on D1 Free write limits.
     sorted_entities = sorted(
         idx.by_id.values(),
         key=lambda r: (-r["impact_score"], -ENTITY_TYPE_RANK.get(r["entity_type"], 0), r["canonical_name"].lower()),
-    )[:MAX_STATIC_ENTITIES]
+    )[:max_entities]
+    synced_entity_ids = {rec["entity_id"] for rec in sorted_entities}
     for rec in sorted_entities:
         vals = ", ".join(
             _sql_lit(v)
@@ -1535,10 +1626,22 @@ def sync_to_cloudflare_d1(idx: EntityIndex, cases: list[dict[str, Any]], source_
                 rec["updated_at"],
             )
         )
+        # Use ON CONFLICT DO UPDATE (never INSERT OR REPLACE) so PRAGMA foreign_keys=ON in D1
+        # never triggers ON DELETE CASCADE on entity_impacts / entity_identifiers or clobbers first_seen_at.
         stmts.append(
-            f"INSERT OR REPLACE INTO entities (entity_id,canonical_name,legal_name,aliases_json,entity_type,sector_slug,jurisdiction,jurisdictions_json,primary_domain,asns_json,registry_source,registry_id,standing,verification_url,impact_score,breach_count,advisory_count,litigation_count,first_seen_at,updated_at) VALUES ({vals});"
+            "INSERT INTO entities (entity_id,canonical_name,legal_name,aliases_json,entity_type,sector_slug,jurisdiction,jurisdictions_json,primary_domain,asns_json,registry_source,registry_id,standing,verification_url,impact_score,breach_count,advisory_count,litigation_count,first_seen_at,updated_at) "
+            f"VALUES ({vals}) "
+            "ON CONFLICT(entity_id) DO UPDATE SET "
+            "canonical_name=excluded.canonical_name,legal_name=excluded.legal_name,aliases_json=excluded.aliases_json,"
+            "entity_type=excluded.entity_type,sector_slug=excluded.sector_slug,jurisdiction=excluded.jurisdiction,"
+            "jurisdictions_json=excluded.jurisdictions_json,primary_domain=excluded.primary_domain,asns_json=excluded.asns_json,"
+            "registry_source=excluded.registry_source,registry_id=excluded.registry_id,standing=excluded.standing,"
+            "verification_url=excluded.verification_url,impact_score=excluded.impact_score,breach_count=excluded.breach_count,"
+            "advisory_count=excluded.advisory_count,litigation_count=excluded.litigation_count,updated_at=excluded.updated_at;"
         )
     for imp in sorted(idx.impacts.values(), key=lambda r: r["impact_id"]):
+        if imp["entity_id"] not in synced_entity_ids:
+            continue
         vals = ", ".join(
             _sql_lit(v)
             for v in (
@@ -1600,12 +1703,27 @@ def sync_to_cloudflare_d1(idx: EntityIndex, cases: list[dict[str, Any]], source_
         stmts.append(
             f"INSERT OR REPLACE INTO legal_sources_state (source_key,name,kind,last_synced_at,last_status,item_count,matched_count,attribution) VALUES ({vals});"
         )
+    return stmts
 
+
+def sync_to_cloudflare_d1(idx: EntityIndex, cases: list[dict[str, Any]], source_states: list[dict[str, Any]]) -> None:
+    cf_bin = _resolve_cf_bin()
+    db_id = os.environ.get("ENTITIES_D1_DATABASE_ID", "").strip()
+    if not db_id:
+        out = subprocess.check_output([cf_bin, "d1", "list", "-q"], text=True)
+        parsed = json.loads(out[out.find("[") if "[" in out else out.find("{") :])
+        items = parsed if isinstance(parsed, list) else parsed.get("result", [])
+        match = next((d for d in items if isinstance(d, dict) and d.get("name") == "eyeeh-entities"), None)
+        if not match or not match.get("uuid"):
+            raise RuntimeError("Cloudflare D1 database 'eyeeh-entities' not found.")
+        db_id = str(match["uuid"])
+
+    stmts = _build_d1_sync_statements(idx, cases, source_states)
     chunk_size = 150
     for i in range(0, len(stmts), chunk_size):
         batch_sql = "\n".join(stmts[i : i + chunk_size])
         proc = subprocess.run(
-            ["cf", "d1", "query", db_id, "-q", "--sql", batch_sql],
+            [cf_bin, "d1", "query", db_id, "-q", "--sql", batch_sql],
             capture_output=True,
             text=True,
             check=False,

@@ -288,6 +288,165 @@ class TestIntelligencePipeline(unittest.TestCase):
         self.assertEqual([x["cve"] for x in epss], ["CVE-2024-3400", "CVE-2026-0001"])
         self.assertEqual(epss[0]["nvd_url"], "https://nvd.nist.gov/vuln/detail/CVE-2024-3400")
 
+    def test_url_redirect_hardening_and_d1_sync_fk_preservation(self) -> None:
+        import urllib.request
+
+        # Reject octal/shorthand IPv4, IPv6, internal suffixes, trailing dot, and non-443 ports
+        for bad_url in (
+            "https://0177.0.0.1/secret",
+            "https://127.1/secret",
+            "https://0x7f.0.0.1/secret",
+            "https://[::1]/secret",
+            "https://metadata.internal/latest",
+            "https://app.localhost/test",
+            "https://router.home.arpa/",
+            "https://example.ca./path",
+            "https://example.ca:8443/path",
+            "file:///etc/passwd",
+        ):
+            self.assertIsNone(si.validate_https_url(bad_url), f"Expected rejection for {bad_url}")
+
+        # Safe redirect handler enforces HTTPS validation and hop cap
+        handler = si._SafeHttpsRedirectHandler(max_redirects=2)
+        base_req = urllib.request.Request("https://example.ca/feed.xml")
+        for unsafe_target in (
+            "http://example.ca/downgrade",
+            "https://169.254.169.254/latest/meta-data/",
+            "https://0177.0.0.1/admin",
+            "file:///etc/passwd",
+        ):
+            with self.assertRaises(ValueError):
+                handler.redirect_request(base_req, None, 302, "Found", {}, unsafe_target)
+
+        hop1 = handler.redirect_request(base_req, None, 302, "Found", {}, "https://www.example.ca/v2/feed.xml")
+        self.assertEqual(hop1.full_url, "https://www.example.ca/v2/feed.xml")
+        hop2 = handler.redirect_request(hop1, None, 302, "Found", {}, "/v3/feed.xml")
+        self.assertEqual(hop2.full_url, "https://www.example.ca/v3/feed.xml")
+        with self.assertRaises(ValueError):
+            handler.redirect_request(hop2, None, 302, "Found", {}, "/v4/feed.xml")
+
+        # OpenerDirector exposes HTTPS only (no HTTP or file:// handlers)
+        opener = si._build_safe_https_opener()
+        self.assertNotIn("http", opener.handle_open)
+        self.assertNotIn("file", opener.handle_open)
+        self.assertIn("https", opener.handle_open)
+
+        # D1 sync SQL preserves historical impacts, identifiers, and first_seen_at under PRAGMA foreign_keys=ON
+        idx = si.EntityIndex()
+        e1 = idx.upsert(
+            {
+                "entity_id": "ent_alpha_111111111111",
+                "canonical_name": "Alpha Bank Canada",
+                "legal_name": "Alpha Bank Canada",
+                "aliases": [],
+                "entity_type": "regulated_fi",
+                "sector_slug": "financial-services",
+                "jurisdiction": "CA",
+                "jurisdictions": ["CA"],
+                "primary_domain": "alphabank.ca",
+                "asns": [],
+                "registry_source": "osfi_frfi",
+                "registry_id": "Banks",
+                "standing": "active",
+                "verification_url": "https://www.osfi-bsif.gc.ca/",
+                "first_seen_at": "2026-01-01T00:00:00Z",
+                "updated_at": "2026-01-01T00:00:00Z",
+            }
+        )
+        e2 = idx.upsert(
+            {
+                "entity_id": "ent_beta_222222222222",
+                "canonical_name": "Beta Charity",
+                "legal_name": "Beta Charity",
+                "aliases": [],
+                "entity_type": "cra_charity",
+                "sector_slug": "healthcare",
+                "jurisdiction": "ON",
+                "jurisdictions": ["ON"],
+                "primary_domain": None,
+                "asns": [],
+                "registry_source": "cra_charities",
+                "registry_id": None,
+                "standing": "registered",
+                "verification_url": "https://apps.cra-arc.gc.ca/",
+                "first_seen_at": "2026-01-01T00:00:00Z",
+                "updated_at": "2026-01-01T00:00:00Z",
+            }
+        )
+        idx.add_impact(
+            {
+                "impact_id": "imp_hist_111111111111",
+                "entity_id": e1,
+                "impact_type": "breach",
+                "external_ref_id": "hibp:alpha",
+                "source": "hibp",
+                "title": "Historical Alpha Incident",
+                "severity": "high",
+                "verification": "confirmed",
+                "occurred_at": "2026-01-01",
+                "reference_url": "https://haveibeenpwned.com/",
+                "updated_at": "2026-01-01T00:00:00Z",
+            }
+        )
+        idx.recompute_scores()
+
+        conn = sqlite3.connect(":memory:")
+        try:
+            conn.execute("PRAGMA foreign_keys = ON;")
+            conn.executescript(si.MIGRATION_PATH.read_text(encoding="utf-8"))
+            for stmt in si._build_d1_sync_statements(idx, [], []):
+                conn.execute(stmt)
+            conn.execute(
+                "INSERT INTO entity_identifiers (entity_id, id_type, id_value) VALUES (?, 'domain', 'alphabank.ca')",
+                (e1,),
+            )
+
+            # Second sync: historical impact rolled off live feed, e2 also has impact but max_entities=1 slices e2 out
+            idx2 = si.EntityIndex()
+            idx2.upsert({**idx.by_id[e1], "first_seen_at": "2026-12-23T12:00:00Z", "updated_at": "2026-12-23T12:00:00Z"})
+            idx2.upsert({**idx.by_id[e2], "first_seen_at": "2026-12-23T12:00:00Z", "updated_at": "2026-12-23T12:00:00Z"})
+            idx2.add_impact(
+                {
+                    "impact_id": "imp_e2_orphan",
+                    "entity_id": e2,
+                    "impact_type": "service_advisory",
+                    "external_ref_id": "adv:beta",
+                    "source": "service_monitor",
+                    "title": "Beta Advisory",
+                    "severity": "low",
+                    "verification": "resolved",
+                    "occurred_at": "2026-12-23",
+                    "reference_url": "https://eyeeh.ca/",
+                    "updated_at": "2026-12-23T12:00:00Z",
+                }
+            )
+            idx2.recompute_scores()
+            # Keep e1 above e2 so max_entities=1 selects only e1
+            idx2.by_id[e1]["impact_score"] = 50
+            for stmt in si._build_d1_sync_statements(idx2, [], [], max_entities=1):
+                conn.execute(stmt)
+
+            # Historical impact, identifier, and original first_seen_at MUST survive re-sync
+            hist_imp_cnt = conn.execute(
+                "SELECT COUNT(*) FROM entity_impacts WHERE impact_id = 'imp_hist_111111111111'"
+            ).fetchone()[0]
+            self.assertEqual(hist_imp_cnt, 1)
+            ident_cnt = conn.execute(
+                "SELECT COUNT(*) FROM entity_identifiers WHERE entity_id = ?", (e1,)
+            ).fetchone()[0]
+            self.assertEqual(ident_cnt, 1)
+            first_seen, updated = conn.execute(
+                "SELECT first_seen_at, updated_at FROM entities WHERE entity_id = ?", (e1,)
+            ).fetchone()
+            self.assertEqual(first_seen, "2026-01-01T00:00:00Z")
+            self.assertEqual(updated, "2026-12-23T12:00:00Z")
+        finally:
+            conn.close()
+
+        # _resolve_cf_bin prefers local node_modules/.bin/cf when installed
+        cf_bin = si._resolve_cf_bin()
+        self.assertTrue(Path(cf_bin).name == "cf")
+
     def test_build_intelligence_check(self) -> None:
         proc = subprocess.run(
             [sys.executable, str(REPO_ROOT / "scripts" / "build_intelligence.py"), "--check"],
