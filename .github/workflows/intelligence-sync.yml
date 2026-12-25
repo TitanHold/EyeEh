@@ -50,14 +50,25 @@ jobs:
           python3 scripts/build_intelligence.py
           python3 scripts/verify_repo.py
 
-      - name: Commit updated intelligence snapshots
+      - name: Push updated intelligence snapshots to staging branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git diff --quiet -- site/assets/data/entities-index.json site/assets/data/litigation-feed.json site/intelligence/index.html; then
-            echo "No intelligence changes to commit."
+            echo "No intelligence changes relative to main."
             exit 0
           fi
+          git checkout -B chore/intelligence-sync
           git add site/assets/data/entities-index.json site/assets/data/litigation-feed.json site/intelligence/index.html
           git commit -m "chore(intelligence): refresh entity impact index and legal feed"
-          git push origin HEAD:main
+          if git fetch origin chore/intelligence-sync 2>/dev/null && git diff --quiet FETCH_HEAD HEAD -- site/assets/data/entities-index.json site/assets/data/litigation-feed.json site/intelligence/index.html; then
+            echo "Staging branch chore/intelligence-sync already up to date."
+            exit 0
+          fi
+          git push --force origin HEAD:chore/intelligence-sync
+          {
+            echo "### Intelligence Snapshots Updated"
+            echo "Pushed refreshed snapshots to \`chore/intelligence-sync\` (protected \`main\` requires PR review)."
+            echo ""
+            echo "[Open Pull Request](https://github.com/${GITHUB_REPOSITORY}/compare/main...chore/intelligence-sync?expand=1)"
+          } >> "${GITHUB_STEP_SUMMARY}"

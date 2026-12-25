@@ -447,6 +447,50 @@ class TestIntelligencePipeline(unittest.TestCase):
         cf_bin = si._resolve_cf_bin()
         self.assertTrue(Path(cf_bin).name == "cf")
 
+    def test_canlii_url_strict_hostname_validation(self) -> None:
+        synced = "2026-12-23T12:00:00Z"
+        source = {
+            "key": "canlii_test",
+            "court_code": "onca",
+            "jurisdiction": "ON",
+            "name": "ONCA",
+            "url": "https://www.ontariocourts.ca/rss.xml",
+            "require_topic_match": False,
+            "attribution": "ONCA",
+        }
+        rss_xml = b"""<?xml version="1.0" encoding="utf-8"?>
+        <rss version="2.0"><channel>
+          <item>
+            <title>Spoof Query Case, 2026 ONCA 1</title>
+            <link>https://evil.example/?ref=canlii.org</link>
+            <description>Data breach litigation.</description>
+            <pubDate>Tue, 22 Dec 2026 10:00:00 GMT</pubDate>
+          </item>
+          <item>
+            <title>Spoof Subdomain Case, 2026 ONCA 2</title>
+            <link>https://canlii.org.evil.example/en/</link>
+            <description>Data breach litigation.</description>
+            <pubDate>Tue, 22 Dec 2026 10:00:00 GMT</pubDate>
+          </item>
+          <item>
+            <title>Legit CanLII Case, 2026 ONCA 3</title>
+            <link>https://www.canlii.org/en/on/onca/doc/2026/2026onca3/2026onca3.html</link>
+            <description>Data breach litigation.</description>
+            <pubDate>Tue, 22 Dec 2026 10:00:00 GMT</pubDate>
+          </item>
+        </channel></rss>"""
+        cases, _ = si.parse_rss_or_atom_xml(rss_xml, source, synced)
+        self.assertEqual(len(cases), 3)
+        by_cit = {c["citation"]: c for c in cases}
+        self.assertNotIn("evil.example", by_cit["2026 ONCA 1"]["canlii_url"])
+        self.assertTrue(by_cit["2026 ONCA 1"]["canlii_url"].startswith("https://www.canlii.org/"))
+        self.assertNotIn("evil.example", by_cit["2026 ONCA 2"]["canlii_url"])
+        self.assertTrue(by_cit["2026 ONCA 2"]["canlii_url"].startswith("https://www.canlii.org/"))
+        self.assertEqual(
+            by_cit["2026 ONCA 3"]["canlii_url"],
+            "https://www.canlii.org/en/on/onca/doc/2026/2026onca3/2026onca3.html",
+        )
+
     def test_build_intelligence_check(self) -> None:
         proc = subprocess.run(
             [sys.executable, str(REPO_ROOT / "scripts" / "build_intelligence.py"), "--check"],
