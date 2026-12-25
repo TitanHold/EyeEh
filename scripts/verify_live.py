@@ -819,7 +819,7 @@ def run_probes(
             ProbeSpec(
                 "region_notice_css",
                 "GET",
-                f"{site}/assets/css/eyeeh.css?v=13",
+                f"{site}/assets/css/eyeeh.css?v=14",
                 ua,
                 "HTTP 200 text/css stylesheet for dashboard and regional notice",
             ),

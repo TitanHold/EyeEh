@@ -188,6 +188,7 @@
       label_search: "Search",
       search_placeholder: "Filter by entity, domain, CVE, or data class",
       btn_refresh: "Refresh",
+      btn_check_updates: "Check for updates",
       btn_report_breach: "Report a Breach",
       smb_tip_link: "Submit a Sanitized Breach Tip to EyeEh \u2192",
       btn_filters: "Filters",
@@ -332,6 +333,7 @@
       label_search: "Recherche",
       search_placeholder: "Filtrer par entité, domaine, CVE ou type de données",
       btn_refresh: "Actualiser",
+      btn_check_updates: "V\u00e9rifier les mises \u00e0 jour",
       btn_report_breach: "Signaler une fuite",
       smb_tip_link: "Soumettre un signalement épuré à EyeEh \u2192",
       btn_filters: "Filtres",
@@ -1676,6 +1678,13 @@
     refs.refreshBtn.addEventListener("click", function () {
       loadData(true);
     });
+
+    var staleRefreshBtn = document.getElementById("breach-stale-refresh-btn");
+    if (staleRefreshBtn) {
+      staleRefreshBtn.addEventListener("click", function () {
+        loadData(true);
+      });
+    }
 
     window.addEventListener("hashchange", function () {
       state.filters = parseHash();

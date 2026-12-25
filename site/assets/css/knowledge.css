@@ -83,7 +83,7 @@
 }
 
 .kb-search-wrap input,
-.kb-inline-controls input,
+.kb-inline-controls input:not([type="checkbox"]),
 .kb-inline-controls select,
 .kb-date-input {
   inline-size: 100%;
@@ -217,7 +217,11 @@
   border-bottom: 2px solid var(--border);
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+}
+
+.kb-tabs-wrap::-webkit-scrollbar {
+  display: none;
 }
 
 .kb-tablist {
@@ -309,6 +313,8 @@
 }
 
 .kb-stat-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 1.5rem;
   font-weight: 800;
   color: var(--text);
@@ -319,8 +325,17 @@
 .kb-stat-label {
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--fg-secondary);
   margin: 0.25rem 0 0.35rem;
+}
+
+.kb-stat-card--alert {
+  border-color: var(--banner-maj-border);
+}
+
+.kb-stat-card--alert .kb-stat-value,
+.kb-stat-card--alert .kb-stat-label {
+  color: var(--accent);
 }
 
 .kb-stat-detail {
@@ -635,7 +650,31 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
+  min-block-size: 38px;
+  padding: 0.32rem 0.85rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface-subtle);
+  color: var(--fg);
+  font-size: 0.84rem;
   font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out;
+}
+
+.kb-check-label:has(input:checked) {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.kb-check-label input[type="checkbox"] {
+  inline-size: 16px;
+  block-size: 16px;
+  min-block-size: 0;
+  padding: 0;
+  margin: 0;
+  flex: 0 0 auto;
   cursor: pointer;
 }
 

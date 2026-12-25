@@ -686,9 +686,10 @@
         : "\u2014";
       var links = n.links || {};
       var toolLinks = [];
+      var moreLinks = [];
       var linkDefs = [
-        ["bgp_he", "bgp.he.net"],
         ["radar", "Radar"],
+        ["bgp_he", "bgp.he.net"],
         ["ripestat", "RIPEstat"],
         ["ioda", "IODA"],
         ["peeringdb", "PeeringDB"],
@@ -697,7 +698,7 @@
       for (var k = 0; k < linkDefs.length; k += 1) {
         var safeUrl = safeHttpsUrl(links[linkDefs[k][0]]);
         if (safeUrl) {
-          toolLinks.push(el("a", {
+          var aNode = el("a", {
             href: safeUrl,
             target: "_blank",
             rel: "noopener noreferrer",
@@ -706,8 +707,21 @@
             linkDefs[k][1],
             el("span", { class: "visually-hidden" }, " AS" + n.asn),
             extHintNode()
-          ]));
+          ]);
+          if (k < 2) {
+            toolLinks.push(aNode);
+          } else {
+            moreLinks.push(aNode);
+          }
         }
+      }
+      if (moreLinks.length > 0) {
+        toolLinks.push(
+          el("details", { class: "net-more-details" }, [
+            el("summary", { class: "net-chip asn-link" }, t("More \u25BE", "Plus \u25BE")),
+            el("div", { class: "net-more-menu" }, moreLinks)
+          ])
+        );
       }
 
       var thAttrs = { scope: "row" };

@@ -18,9 +18,9 @@ ENTITIES_PATH = REPO_ROOT / "site" / "assets" / "data" / "entities-index.json"
 LITIGATION_PATH = REPO_ROOT / "site" / "assets" / "data" / "litigation-feed.json"
 OUT_HTML = REPO_ROOT / "site" / "intelligence" / "index.html"
 
-EYEEH_CSS_HREF = "/assets/css/eyeeh.css?v=13"
-EDITIONS_CSS_HREF = "/assets/css/editions.css?v=2"
-KNOWLEDGE_CSS_HREF = "/assets/css/knowledge.css?v=2"
+EYEEH_CSS_HREF = "/assets/css/eyeeh.css?v=14"
+EDITIONS_CSS_HREF = "/assets/css/editions.css?v=3"
+KNOWLEDGE_CSS_HREF = "/assets/css/knowledge.css?v=3"
 INTELLIGENCE_JS_SRC = "/assets/js/intelligence.js?v=2"
 
 BRAND_SVG = """          <svg class="brand-mark" width="44" height="28" viewBox="0 0 44 28" aria-hidden="true" focusable="false">
@@ -142,7 +142,7 @@ def render_page() -> str:
         <p class="kb-stat-label" data-i18n="kpi_entities">Tracked Entities</p>
         <p class="kb-stat-detail" data-i18n="kpi_entities_note">OSFI FRFIs, BoC RPAA, SEC EDGAR CA, CRA charities, Québec RENA, ISPs &amp; impacted entities</p>
       </article>
-      <article class="kb-stat-card">
+      <article class="kb-stat-card kb-stat-card--alert">
         <p id="intel-kpi-impacted" class="kb-stat-value">{int(ent_summary.get("impacted_entities", 0)):,}</p>
         <p class="kb-stat-label" data-i18n="kpi_impacted">Impacted Entities</p>
         <p class="kb-stat-detail" data-i18n="kpi_impacted_note">Linked to breaches, advisories, regulator notices, or litigation</p>
@@ -248,7 +248,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     OUT_HTML.parent.mkdir(parents=True, exist_ok=True)
-    OUT_HTML.write_text(rendered, encoding="utf-8")
+    OUT_HTML.write_text(rendered, encoding="utf-8", newline="\n")
     print(f"Generated {OUT_HTML.relative_to(REPO_ROOT)}")
     return 0
 

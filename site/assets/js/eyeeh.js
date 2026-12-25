@@ -2558,8 +2558,8 @@
     var barNodes = [];
     var selectedBtn = null;
     var defaultReadout = isDaily
-      ? (state.history90dLoading ? t("Loading 90d history\u2026", "Chargement de l'historique 90 j\u2026") : t("Tap, click, or hover a bar for daily UTC stats", "Touchez, cliquez ou survolez une barre pour le détail UTC"))
-      : t("Tap, click, or hover a bar for hourly UTC stats", "Touchez, cliquez ou survolez une barre pour le détail horaire UTC");
+      ? (state.history90dLoading ? t("Loading 90d history\u2026", "Chargement de l'historique 90 j\u2026") : "")
+      : "";
     var readoutNode = el("p", { class: "spark-readout" }, defaultReadout);
 
     for (var i = 0; i < total; i += 1) {
@@ -3373,11 +3373,34 @@
       toggleWallboardMode(false);
     });
 
+    var opCount = 0;
+    var impCount = 0;
+    var advCount = 0;
+    for (var sIdx = 0; sIdx < state.services.length; sIdx += 1) {
+      var stKey = deriveStatusMeta(state.services[sIdx].status).key;
+      if (stKey === "operational") {
+        opCount += 1;
+      } else if (stKey === "degraded" || stKey === "partial_outage" || stKey === "major_outage") {
+        impCount += 1;
+      }
+      if (getServiceAdvisoryCount(state.services[sIdx]) > 0) {
+        advCount += 1;
+      }
+    }
+    var hudPills = [
+      el("span", { class: "status-pill status-pill--operational" }, opCount + t(" OK", " OK"))
+    ];
+    if (impCount > 0) {
+      hudPills.push(el("span", { class: "status-pill status-pill--major_outage" }, impCount + t(" Impacted", " Affectés")));
+    }
+    if (advCount > 0) {
+      hudPills.push(el("span", { class: "badge-advisory" }, advCount + t(" Adv", " Avis")));
+    }
     refs.wallboardHud.appendChild(
       el("div", { class: "wallboard-hud-title" }, [
         el("h2", { id: "wallboard-hud-name" }, cfg.name),
         el("div", { class: "wallboard-hud-meta" }, [
-          el("span", { class: "net-chip" }, wbInfo.total + t(" services", " services")),
+          el("span", { class: "wb-hud-pills" }, hudPills),
           el("span", { id: "wallboard-hud-clock" }, getWallboardClockText())
         ])
       ])
@@ -4860,6 +4883,31 @@
     refs.openEmbedBtn.addEventListener("click", function () {
       openEmbedDialog(state.selectedBadgeSlug);
     });
+
+    var embedTabBtns = document.querySelectorAll("#embed-tablist .modal-tab[data-embed-tab]");
+    var embedPanels = {
+      feeds: getEl("embed-panel-feeds"),
+      json: getEl("embed-panel-json"),
+      badges: getEl("embed-panel-badges")
+    };
+    var activateEmbedTab = function (key) {
+      for (var et = 0; et < embedTabBtns.length; et += 1) {
+        var btn = embedTabBtns[et];
+        var selected = btn.getAttribute("data-embed-tab") === key;
+        btn.setAttribute("aria-selected", selected ? "true" : "false");
+        btn.setAttribute("tabindex", selected ? "0" : "-1");
+      }
+      var panelKeys = ["feeds", "json", "badges"];
+      for (var pk = 0; pk < panelKeys.length; pk += 1) {
+        var pnl = embedPanels[panelKeys[pk]];
+        if (pnl) pnl.hidden = panelKeys[pk] !== key;
+      }
+    };
+    for (var eti = 0; eti < embedTabBtns.length; eti += 1) {
+      embedTabBtns[eti].addEventListener("click", function (event) {
+        activateEmbedTab(event.currentTarget.getAttribute("data-embed-tab") || "feeds");
+      });
+    }
 
     if (refs.pinnedList) {
       refs.pinnedList.addEventListener("click", function (event) {

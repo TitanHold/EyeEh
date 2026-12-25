@@ -3930,7 +3930,12 @@
       banner.setAttribute("data-tone", ok ? "operational" : "degraded");
       bannerTxt.textContent = ok
         ? t("Free-tier ready: " + bundle.serviceCount + " services, max " + maxFetches + "/30 fetches/shard", "Pr\u00eat Free-tier : " + bundle.serviceCount + " services, max " + maxFetches + "/30 requ\u00eates/shard")
-        : t("Select at least 1 service (max 45 total, WAF < 4096 chars)", "Choisissez au moins 1 service (max 45, WAF < 4096 car.)");
+        : t("Select at least 1 service (max 45 total, within share link length limit)", "Choisissez au moins 1 service (max 45, dans la limite de longueur du lien)");
+    }
+    var summaryJumpBtn = getEl("summary-jump-launch-btn");
+    if (summaryJumpBtn) {
+      summaryJumpBtn.disabled = !ok;
+      summaryJumpBtn.setAttribute("aria-disabled", ok ? "false" : "true");
     }
   }
 

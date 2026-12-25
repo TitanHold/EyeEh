@@ -22,8 +22,8 @@
   <link rel="alternate" type="application/rss+xml" title="EyeEh Service Status RSS 2.0" href="https://data.eyeeh.ca/rss.xml">
   <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Network &amp; BGP Health RSS 2.0" href="https://data.eyeeh.ca/network.xml">
   <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Breaches &amp; Advisories RSS 2.0" href="https://data.eyeeh.ca/breaches.xml">
-  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=13">
-  <script src="/assets/js/eyeeh.js?v=15" defer></script>
+  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=14">
+  <script src="/assets/js/eyeeh.js?v=16" defer></script>
 </head>
 <body>
   <a id="skip-link" href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
@@ -235,7 +235,7 @@
     <section class="services-section" aria-labelledby="services-heading">
       <div class="section-heading-row">
         <h2 id="services-heading">Monitored Services</h2>
-        <p id="services-note" class="section-note">Direct platform/API/OIDC probes (never marketing homepages or externally hosted status pages) plus RIPEstat BGP route telemetry for Rogers AS812. Ticks run oldest to newest (UTC).</p>
+        <p id="services-note" class="section-note">Direct platform/API/OIDC probes (never marketing homepages or externally hosted status pages) plus RIPEstat BGP route telemetry for Rogers AS812. Hover or tap any bar for hourly UTC stats.</p>
       </div>
       <div id="spark-legend" class="spark-legend" role="list" aria-label="Status bar legend">
         <span class="legend-item" role="listitem"><span class="legend-swatch legend-swatch--operational" aria-hidden="true"></span><span id="legend-operational">Operational</span></span>
@@ -314,8 +314,14 @@
         </form>
       </div>
       <div class="dialog-body">
-        <section class="dialog-section" aria-labelledby="feeds-subheading">
-          <h3 id="feeds-subheading">RSS 2.0, Atom &amp; Public JSON Endpoints</h3>
+        <div id="embed-tablist" class="modal-tabs" role="tablist" aria-label="Feeds and badges sections">
+          <button type="button" id="embed-tab-feeds" class="modal-tab" role="tab" aria-selected="true" aria-controls="embed-panel-feeds" data-embed-tab="feeds">RSS / Atom</button>
+          <button type="button" id="embed-tab-json" class="modal-tab" role="tab" aria-selected="false" aria-controls="embed-panel-json" data-embed-tab="json" tabindex="-1">JSON API</button>
+          <button type="button" id="embed-tab-badges" class="modal-tab" role="tab" aria-selected="false" aria-controls="embed-panel-badges" data-embed-tab="badges" tabindex="-1">Status Badges</button>
+        </div>
+
+        <section id="embed-panel-feeds" class="dialog-section modal-panel" role="tabpanel" aria-labelledby="embed-tab-feeds">
+          <h3 id="feeds-subheading">RSS 2.0 &amp; Atom Feeds</h3>
           <p id="feeds-note" class="dialog-note">Served directly from R2 custom domain <code>data.eyeeh.ca</code> with zero Worker invocations.</p>
           <ul class="endpoint-list" role="list">
             <li class="endpoint-item">
@@ -346,6 +352,13 @@
               </div>
               <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://data.eyeeh.ca/breaches.xml" data-copy-label="Breaches RSS feed URL">Copy URL</button>
             </li>
+          </ul>
+        </section>
+
+        <section id="embed-panel-json" class="dialog-section modal-panel" role="tabpanel" aria-labelledby="embed-tab-json" hidden>
+          <h3 id="json-subheading">Public JSON Endpoints</h3>
+          <p class="dialog-note">CDN-cached read-only JSON snapshots from <code>data.eyeeh.ca</code>.</p>
+          <ul class="endpoint-list" role="list">
             <li class="endpoint-item">
               <div class="endpoint-info">
                 <a href="https://data.eyeeh.ca/v1/status.json" rel="noopener noreferrer">Status JSON (/v1/status.json)</a>
@@ -391,56 +404,58 @@
             <li class="endpoint-item">
               <div class="endpoint-info">
                 <a href="https://data.eyeeh.ca/v1/network-ca.json" rel="noopener noreferrer">Canadian Network Health JSON (/v1/network-ca.json)</a>
-                <span class="endpoint-hint">26 Canadian ASNs (RIPEstat, IODA, RIPE Atlas), IXPs &amp; .ca DNSSEC</span>
+                <span class="endpoint-hint">40 Canadian ASNs (RIPEstat, IODA, RIPE Atlas), IXPs &amp; .ca DNSSEC</span>
               </div>
               <button type="button" class="btn btn-small btn-secondary copy-btn" data-copy-value="https://data.eyeeh.ca/v1/network-ca.json" data-copy-label="Network JSON URL">Copy URL</button>
             </li>
           </ul>
         </section>
 
-        <section class="dialog-section" aria-labelledby="badges-subheading">
-          <h3 id="badges-subheading">SVG Status Badge Snippet</h3>
-          <div class="field">
-            <label id="badge-service-label" for="badge-service-select">Service</label>
-            <select id="badge-service-select"></select>
-          </div>
-          <div class="badge-preview-box">
-            <img id="badge-preview-img" src="https://data.eyeeh.ca/badges/cloudflare.svg" alt="Status badge preview" loading="lazy">
-          </div>
-          <div class="snippet-block">
-            <div class="snippet-header">
-              <span class="snippet-label">Markdown</span>
-              <button type="button" id="copy-md-btn" class="btn btn-small btn-secondary">Copy Markdown</button>
+        <div id="embed-panel-badges" class="modal-panel" role="tabpanel" aria-labelledby="embed-tab-badges" hidden>
+          <section class="dialog-section" aria-labelledby="badges-subheading">
+            <h3 id="badges-subheading">SVG Status Badge Snippet</h3>
+            <div class="field">
+              <label id="badge-service-label" for="badge-service-select">Service</label>
+              <select id="badge-service-select"></select>
             </div>
-            <pre class="snippet-code"><code id="badge-markdown-code"></code></pre>
-          </div>
-          <div class="snippet-block">
-            <div class="snippet-header">
-              <span class="snippet-label">HTML</span>
-              <button type="button" id="copy-html-btn" class="btn btn-small btn-secondary">Copy HTML</button>
+            <div class="badge-preview-box">
+              <img id="badge-preview-img" src="https://data.eyeeh.ca/badges/cloudflare.svg" alt="Status badge preview" loading="lazy">
             </div>
-            <pre class="snippet-code"><code id="badge-html-code"></code></pre>
-          </div>
-        </section>
+            <div class="snippet-block">
+              <div class="snippet-header">
+                <span class="snippet-label">Markdown</span>
+                <button type="button" id="copy-md-btn" class="btn btn-small btn-secondary">Copy Markdown</button>
+              </div>
+              <pre class="snippet-code"><code id="badge-markdown-code"></code></pre>
+            </div>
+            <div class="snippet-block">
+              <div class="snippet-header">
+                <span class="snippet-label">HTML</span>
+                <button type="button" id="copy-html-btn" class="btn btn-small btn-secondary">Copy HTML</button>
+              </div>
+              <pre class="snippet-code"><code id="badge-html-code"></code></pre>
+            </div>
+          </section>
 
-        <section class="dialog-section" aria-labelledby="table-snippet-subheading">
-          <h3 id="table-snippet-subheading">Multi-Service Status Table Snippet</h3>
-          <p id="table-snippet-note" class="dialog-note">Embeds your pinned watchlist services (or key Canadian business services when none are pinned).</p>
-          <div class="snippet-block">
-            <div class="snippet-header">
-              <span class="snippet-label">Markdown</span>
-              <button type="button" id="copy-table-md-btn" class="btn btn-small btn-secondary">Copy Markdown</button>
+          <section class="dialog-section" aria-labelledby="table-snippet-subheading">
+            <h3 id="table-snippet-subheading">Multi-Service Status Table Snippet</h3>
+            <p id="table-snippet-note" class="dialog-note">Embeds your pinned watchlist services (or key Canadian business services when none are pinned).</p>
+            <div class="snippet-block">
+              <div class="snippet-header">
+                <span class="snippet-label">Markdown</span>
+                <button type="button" id="copy-table-md-btn" class="btn btn-small btn-secondary">Copy Markdown</button>
+              </div>
+              <pre class="snippet-code"><code id="table-markdown-code"></code></pre>
             </div>
-            <pre class="snippet-code"><code id="table-markdown-code"></code></pre>
-          </div>
-          <div class="snippet-block">
-            <div class="snippet-header">
-              <span class="snippet-label">HTML</span>
-              <button type="button" id="copy-table-html-btn" class="btn btn-small btn-secondary">Copy HTML</button>
+            <div class="snippet-block">
+              <div class="snippet-header">
+                <span class="snippet-label">HTML</span>
+                <button type="button" id="copy-table-html-btn" class="btn btn-small btn-secondary">Copy HTML</button>
+              </div>
+              <pre class="snippet-code"><code id="table-html-code"></code></pre>
             </div>
-            <pre class="snippet-code"><code id="table-html-code"></code></pre>
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
     </dialog>
   </main>

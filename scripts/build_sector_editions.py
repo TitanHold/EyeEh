@@ -63,8 +63,8 @@ UUID_RE = re.compile(
 )
 HEX32_RE = re.compile(r"\b[0-9a-f]{32}\b", re.IGNORECASE)
 
-EYEEH_CSS_HREF = "/assets/css/eyeeh.css?v=13"
-EDITIONS_CSS_HREF = "/assets/css/editions.css?v=2"
+EYEEH_CSS_HREF = "/assets/css/eyeeh.css?v=14"
+EDITIONS_CSS_HREF = "/assets/css/editions.css?v=3"
 SECTOR_JS_SRC = "/assets/js/sector.js?v=2"
 
 BRAND_SVG = """          <svg class="brand-mark" width="44" height="28" viewBox="0 0 44 28" aria-hidden="true" focusable="false">

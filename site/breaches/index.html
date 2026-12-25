@@ -22,8 +22,8 @@
   <link rel="alternate" type="application/rss+xml" title="EyeEh Canadian Network &amp; BGP Health RSS 2.0" href="https://data.eyeeh.ca/network.xml">
   <link rel="alternate" type="application/rss+xml" title="EyeEh Service Status RSS 2.0" href="https://data.eyeeh.ca/rss.xml">
   <link rel="alternate" type="application/atom+xml" title="EyeEh Incident Atom Feed" href="https://data.eyeeh.ca/feed.xml">
-  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=13">
-  <script src="/assets/js/breaches.js?v=15" defer></script>
+  <link rel="stylesheet" href="/assets/css/eyeeh.css?v=14">
+  <script src="/assets/js/breaches.js?v=16" defer></script>
 </head>
 <body>
   <a href="#main-content" class="skip-link visually-hidden" data-i18n="skip_to_main">Skip to main content</a>
@@ -89,7 +89,10 @@
     </section>
 
     <div id="breach-stale-banner" class="banner banner-stale" role="status" hidden>
-      <p id="breach-stale-banner-text" class="banner-title" data-i18n="stale_default">Breach &amp; advisory snapshot is unavailable or older than 6 hours.</p>
+      <div class="banner-stale-row">
+        <p id="breach-stale-banner-text" class="banner-title" data-i18n="stale_default">Breach &amp; advisory snapshot is unavailable or older than 6 hours.</p>
+        <button type="button" id="breach-stale-refresh-btn" class="btn btn-small btn-secondary" data-i18n="btn_check_updates">Check for updates</button>
+      </div>
     </div>
 
     <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
