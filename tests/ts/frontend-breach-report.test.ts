@@ -118,7 +118,9 @@ describe("EyeEh public breach report frontend (site/breaches/report/)", () => {
 
     const fallback = api.buildFallbackReportText(cleanDraft);
     assert.ok(fallback.includes("Sample Co."));
-    assert.ok(fallback.includes("https://sample.ca/security-notice"));
+    assert.ok(
+      fallback.split("\n").includes("Evidence URLs: https://sample.ca/security-notice"),
+    );
 
     // CRA Business Number must not trigger false-positive SIN warning
     assert.equal(

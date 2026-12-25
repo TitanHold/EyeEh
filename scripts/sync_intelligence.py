@@ -453,7 +453,9 @@ def parse_rss_or_atom_xml(xml_bytes: bytes, source: dict[str, Any], synced_at: s
         if not safe_link:
             continue
         citation = extract_citation(title, summary)
-        canlii_url = safe_link if "canlii.org" in safe_link else make_canlii_search_url(title, citation)
+        parsed_host = (urllib.parse.urlparse(safe_link).hostname or "").lower()
+        is_canlii_host = parsed_host == "canlii.org" or parsed_host.endswith(".canlii.org")
+        canlii_url = safe_link if is_canlii_host else make_canlii_search_url(title, citation)
         pub_date = parse_date_iso(pub_raw, today)
         case_key = f"{source['key']}|{guid or safe_link or title}"
         entries.append(
