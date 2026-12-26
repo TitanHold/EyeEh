@@ -297,8 +297,10 @@ export function parseFeedXml(xmlText: string, maxEntries = MAX_FEED_ENTRIES): Pa
   const entries: ParsedFeedEntry[] = [];
   let current: EntryDraft | null = null;
   let activeField: FieldName | null = null;
+  let activeFieldTagName: string | null = null;
   let activeFieldDepth = 0;
   let skipDepth = 0;
+  let skipTagName: string | null = null;
 
   let pos = 0;
   const len = xmlText.length;
@@ -372,18 +374,42 @@ export function parseFeedXml(xmlText: string, maxEntries = MAX_FEED_ENTRIES): Pa
         }
         current = emptyDraft();
         activeField = null;
+        activeFieldTagName = null;
         activeFieldDepth = 0;
         skipDepth = 0;
+        skipTagName = null;
+      }
+      continue;
+    }
+
+    // Always allow </item> or </entry> to close the current record even if an
+    // embedded HTML void tag (e.g. <br>, <hr>, <img>) left a nested field open.
+    if (tag.isEnd && (tag.name === "item" || tag.name === "entry")) {
+      activeField = null;
+      activeFieldTagName = null;
+      activeFieldDepth = 0;
+      skipDepth = 0;
+      skipTagName = null;
+      entries.push(finalizeDraft(current));
+      current = null;
+      if (entries.length >= effectiveMax) {
+        break;
       }
       continue;
     }
 
     // Inside an <item> or <entry>.
     if (skipDepth > 0) {
-      if (tag.isEnd) {
-        skipDepth -= 1;
-      } else if (!tag.selfClosing) {
-        skipDepth += 1;
+      if (tag.name === skipTagName) {
+        if (tag.isEnd) {
+          skipDepth -= 1;
+          if (skipDepth <= 0) {
+            skipDepth = 0;
+            skipTagName = null;
+          }
+        } else if (!tag.selfClosing) {
+          skipDepth += 1;
+        }
       }
       continue;
     }
@@ -391,28 +417,23 @@ export function parseFeedXml(xmlText: string, maxEntries = MAX_FEED_ENTRIES): Pa
     if (!tag.isEnd && activeField === null && (tag.name === "author" || tag.name === "source")) {
       if (!tag.selfClosing) {
         skipDepth = 1;
+        skipTagName = tag.name;
       }
       continue;
     }
 
     if (activeField !== null) {
-      if (tag.isEnd) {
-        activeFieldDepth -= 1;
-        if (activeFieldDepth <= 0) {
-          activeField = null;
-          activeFieldDepth = 0;
+      if (tag.name === activeFieldTagName) {
+        if (tag.isEnd) {
+          activeFieldDepth -= 1;
+          if (activeFieldDepth <= 0) {
+            activeField = null;
+            activeFieldTagName = null;
+            activeFieldDepth = 0;
+          }
+        } else if (!tag.selfClosing) {
+          activeFieldDepth += 1;
         }
-      } else if (!tag.selfClosing) {
-        activeFieldDepth += 1;
-      }
-      continue;
-    }
-
-    if (tag.isEnd && (tag.name === "item" || tag.name === "entry")) {
-      entries.push(finalizeDraft(current));
-      current = null;
-      if (entries.length >= effectiveMax) {
-        break;
       }
       continue;
     }
@@ -425,16 +446,13 @@ export function parseFeedXml(xmlText: string, maxEntries = MAX_FEED_ENTRIES): Pa
       const priority = atomLinkPriority(tag.attrs);
       if (priority > current.linkPriority) {
         current.link = tag.attrs.href;
-        current.linkPriority = priority;
-      }
-      if (!tag.selfClosing) {
-        activeField = "link";
-        activeFieldDepth = 1;
+        current.linkPriority = Math.max(priority, 1);
       }
       continue;
     }
     if (!tag.isEnd && !tag.selfClosing) {
       activeField = field;
+      activeFieldTagName = tag.name;
       activeFieldDepth = 1;
     }
   }

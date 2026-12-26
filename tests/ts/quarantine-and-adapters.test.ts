@@ -18,6 +18,7 @@ import {
   USER_AGENT,
   computeBackoffMs,
   fetchQuarantined,
+  fetchQuarantinedBytes,
   mapWithConcurrency,
 } from "../../src/quarantine-fetch.ts";
 import {
@@ -604,5 +605,28 @@ describe("platform-probe adapter (direct API/OIDC/gateway probing)", () => {
     assert.equal(rl.http_status, 429);
     assert.equal(rl.backoff_until_ms, NOW_MS + 360_000 + 600_000);
     assert.equal(rl.incidents.length, 0);
+  });
+
+  it("wraps fetchQuarantinedBytes runtime and timeout errors into QuarantineError", async () => {
+    await assert.rejects(
+      () =>
+        fetchQuarantinedBytes("https://dns.google/dns-query", ["dns.google"], {
+          fetchImpl: async () => {
+            throw new TypeError("connection reset");
+          },
+        }),
+      (err: unknown) => err instanceof QuarantineError && err.code === "NETWORK_ERROR" && typeof err.latencyMs === "number",
+    );
+    await assert.rejects(
+      () =>
+        fetchQuarantinedBytes("https://dns.google/dns-query", ["dns.google"], {
+          fetchImpl: async () => {
+            const e = new Error("The operation was aborted");
+            e.name = "TimeoutError";
+            throw e;
+          },
+        }),
+      (err: unknown) => err instanceof QuarantineError && err.code === "TIMEOUT",
+    );
   });
 });

@@ -5,8 +5,9 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, it } from "node:test";
 
 import { createWorkerHandler } from "../../workers/breach-intake/src/index.ts";
-import { countLeadingZeroBits } from "../../workers/breach-intake/src/pow.ts";
+import { countLeadingZeroBits, issueChallenge, verifyChallengeSolution } from "../../workers/breach-intake/src/pow.ts";
 import { passesLuhn } from "../../workers/breach-intake/src/privacy.ts";
+import { consumeNonce } from "../../workers/breach-intake/src/storage.ts";
 import type { D1Database, D1PreparedStatement, Env } from "../../workers/breach-intake/src/types.ts";
 
 const REPO_ROOT = resolve(import.meta.dirname, "..", "..");
@@ -59,11 +60,18 @@ function createTestD1(): D1Database {
       return makeStmt(query);
     },
     async batch<T = Record<string, unknown>>(statements: D1PreparedStatement[]) {
-      const out = [];
-      for (const s of statements) {
-        out.push(await s.run<T>());
+      sqlite.exec("BEGIN");
+      try {
+        const out = [];
+        for (const s of statements) {
+          out.push(await s.run<T>());
+        }
+        sqlite.exec("COMMIT");
+        return out;
+      } catch (err) {
+        sqlite.exec("ROLLBACK");
+        throw err;
       }
-      return out;
     },
   };
 }
@@ -587,5 +595,76 @@ describe("EyeEh Public Breach Intake Worker (intake.eyeeh.ca)", () => {
     const receipt = JSON.parse(subJson.result.content[0].text) as { id: string; channel: string };
     assert.equal(receipt.channel, "private_sensitive");
     assert.match(receipt.id, /^tip_[0-9a-f]{16}$/);
+  });
+
+  it("consumes PoW nonce before reserving quota, rejects malformed tokens, and propagates D1 errors", async () => {
+    const env = makeEnv();
+    const worker = createWorkerHandler();
+    const ch = await issueChallenge(TEST_POW_SECRET, 8, 600);
+    const nonce = await solvePow(ch.challenge_token, ch.difficulty_bits);
+
+    // Non-canonical token (leading zero in difficulty bits) rejected even with valid HMAC payload
+    const parts = ch.challenge_token.split(".");
+    const nonCanonical = `${parts[0]}.${parts[1]}.0${parts[2]}.${parts[3]}.${parts[4]}`;
+    const ncCheck = await verifyChallengeSolution(TEST_POW_SECRET, nonCanonical, nonce);
+    assert.equal(ncCheck.ok, false);
+    assert.equal(ncCheck.errorCode, "invalid_challenge_token");
+
+    // Trailing junk in expStr rejected
+    const junkExp = `${parts[0]}.${parts[1]}.${parts[2]}.${parts[3]}_junk.${parts[4]}`;
+    const junkCheck = await verifyChallengeSolution(TEST_POW_SECRET, junkExp, nonce);
+    assert.equal(junkCheck.ok, false);
+    assert.equal(junkCheck.errorCode, "invalid_challenge_token");
+
+    // Concurrent replay of one solved PoW challenge reserves only 1 quota slot
+    const makeReq = () =>
+      new Request("https://intake.eyeeh.ca/v1/tips", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          validTipBase({
+            entity_name: "Race Quota Corp",
+            pow: { challenge_token: ch.challenge_token, nonce },
+          }),
+        ),
+      });
+    const [r1, r2, r3] = await Promise.all([
+      worker.fetch(makeReq(), env),
+      worker.fetch(makeReq(), env),
+      worker.fetch(makeReq(), env),
+    ]);
+    assert.deepEqual([r1.status, r2.status, r3.status].sort(), [201, 409, 409]);
+
+    const utcDay = new Date().toISOString().slice(0, 10);
+    const ledger = await env.DB.prepare(
+      "SELECT submissions FROM intake_quota_ledger WHERE utc_day = ?",
+    )
+      .bind(utcDay)
+      .first<{ submissions: number }>();
+    assert.equal(ledger?.submissions, 1);
+
+    // consumeNonce propagates D1 errors instead of returning false (409)
+    const brokenDb: D1Database = {
+      prepare() {
+        return {
+          bind() {
+            return this;
+          },
+          async first() {
+            throw new Error("D1 outage");
+          },
+          async run() {
+            throw new Error("D1 outage");
+          },
+          async all() {
+            throw new Error("D1 outage");
+          },
+        };
+      },
+      async batch() {
+        throw new Error("D1 outage");
+      },
+    };
+    await assert.rejects(() => consumeNonce(brokenDb, "cid12345", 2_000_000_000, 1_900_000_000), /D1 outage/);
   });
 });

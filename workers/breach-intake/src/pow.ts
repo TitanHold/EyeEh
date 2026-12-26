@@ -156,6 +156,21 @@ export async function verifyChallengeSolution(
     };
   }
 
+  if (!/^[1-9]\d{0,1}$/.test(bitsStr)) {
+    return {
+      ok: false,
+      errorCode: "invalid_challenge_token",
+      errorMessage: "Challenge difficulty is invalid.",
+    };
+  }
+  if (!/^[1-9]\d{8,11}$/.test(expStr)) {
+    return {
+      ok: false,
+      errorCode: "invalid_challenge_token",
+      errorMessage: "Challenge expiration is invalid.",
+    };
+  }
+
   const difficultyBits = Number.parseInt(bitsStr, 10);
   const expiresAt = Number.parseInt(expStr, 10);
   if (!Number.isInteger(difficultyBits) || difficultyBits < 8 || difficultyBits > 28) {
@@ -183,6 +198,13 @@ export async function verifyChallengeSolution(
   }
 
   const payload = `v1.${challengeId}.${difficultyBits}.${expiresAt}`;
+  if (challengeToken !== `${payload}.${sigB64}`) {
+    return {
+      ok: false,
+      errorCode: "invalid_challenge_token",
+      errorMessage: "Challenge token format is non-canonical.",
+    };
+  }
   const expectedSig = await hmacSha256(secret, payload);
   if (!constantTimeEqual(providedSig, expectedSig)) {
     return {

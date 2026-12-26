@@ -1713,7 +1713,12 @@ def sync_to_cloudflare_d1(idx: EntityIndex, cases: list[dict[str, Any]], source_
     db_id = os.environ.get("ENTITIES_D1_DATABASE_ID", "").strip()
     if not db_id:
         out = subprocess.check_output([cf_bin, "d1", "list", "-q"], text=True)
-        parsed = json.loads(out[out.find("[") if "[" in out else out.find("{") :])
+        arr_idx = out.find("[")
+        obj_idx = out.find("{")
+        start_idx = arr_idx if arr_idx >= 0 else obj_idx
+        if start_idx < 0:
+            raise RuntimeError(f"Unexpected output from cf d1 list (no JSON found): {out[:200]}")
+        parsed = json.loads(out[start_idx:])
         items = parsed if isinstance(parsed, list) else parsed.get("result", [])
         match = next((d for d in items if isinstance(d, dict) and d.get("name") == "eyeeh-entities"), None)
         if not match or not match.get("uuid"):
@@ -1721,9 +1726,24 @@ def sync_to_cloudflare_d1(idx: EntityIndex, cases: list[dict[str, Any]], source_
         db_id = str(match["uuid"])
 
     stmts = _build_d1_sync_statements(idx, cases, source_states)
-    chunk_size = 150
-    for i in range(0, len(stmts), chunk_size):
-        batch_sql = "\n".join(stmts[i : i + chunk_size])
+    max_chunk_stmts = 150
+    max_chunk_chars = 24_000  # Stay safely under Windows 32 KiB CreateProcess argv limit.
+    batches: list[list[str]] = []
+    current: list[str] = []
+    current_chars = 0
+    for stmt in stmts:
+        stmt_len = len(stmt) + 1
+        if current and (len(current) >= max_chunk_stmts or current_chars + stmt_len > max_chunk_chars):
+            batches.append(current)
+            current = []
+            current_chars = 0
+        current.append(stmt)
+        current_chars += stmt_len
+    if current:
+        batches.append(current)
+
+    for idx_batch, batch_stmts in enumerate(batches, start=1):
+        batch_sql = "\n".join(batch_stmts)
         proc = subprocess.run(
             [cf_bin, "d1", "query", db_id, "-q", "--sql", batch_sql],
             capture_output=True,
@@ -1732,7 +1752,7 @@ def sync_to_cloudflare_d1(idx: EntityIndex, cases: list[dict[str, Any]], source_
         )
         if proc.returncode != 0:
             err = proc.stderr.replace(db_id, "<D1_DATABASE_ID>")
-            raise RuntimeError(f"D1 batch {i // chunk_size + 1} failed: {err[:400]}")
+            raise RuntimeError(f"D1 batch {idx_batch} failed: {err[:400]}")
 
 
 def build_static_payloads(
