@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "snapshot_date": "2026-12-25",
+  "snapshot_date": "2026-12-26",
   "summary": {
     "total_entities": 3280,
     "published_entities": 600,
@@ -255,7 +255,7 @@
         "QC",
         "SK"
       ],
-      "domain": "auth.bell.ca",
+      "domain": "id.bell.ca",
       "asns": [
         577,
         855
