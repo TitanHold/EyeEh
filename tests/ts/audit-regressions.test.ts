@@ -1352,7 +1352,8 @@ describe("remediation regression coverage (H1, M1-M3, L2, L3, 0008)", () => {
     // 1) jwks_keys primary (github) + HEAD confirm (api.github.com/zen) -> 3-step suppression without JWKS error.
     const gh = SERVICES_BY_SLUG.get("github")!;
     const ghPrimary503ConfirmOk = async (url: string): Promise<Response> => {
-      if (url.includes("api.github.com/zen")) {
+      const parsed = new URL(url);
+      if (parsed.hostname === "api.github.com" && parsed.pathname === "/zen") {
         return new Response(null, {
           status: 200,
           headers: {
@@ -1456,7 +1457,7 @@ describe("remediation regression coverage (H1, M1-M3, L2, L3, 0008)", () => {
       budget: createSubrequestBudget(34),
       retryDelayMs: 0,
       fetchImpl: async (url) => {
-        if (url.includes("stat.ripe.net")) {
+        if (new URL(url).hostname === "stat.ripe.net") {
           return new Response('{"data":{"announced": true}}', {
             status: 200,
             headers: { "content-type": "application/json" },
@@ -1477,7 +1478,7 @@ describe("remediation regression coverage (H1, M1-M3, L2, L3, 0008)", () => {
       budget: createSubrequestBudget(34),
       retryDelayMs: 0,
       fetchImpl: async (url) =>
-        url.includes("stat.ripe.net")
+        new URL(url).hostname === "stat.ripe.net"
           ? new Response("down", { status: 503 })
           : new Response("not found", { status: 404 }),
     });
@@ -1518,7 +1519,7 @@ describe("remediation regression coverage (H1, M1-M3, L2, L3, 0008)", () => {
       budget: createSubrequestBudget(34),
       retryDelayMs: 0,
       fetchImpl: async (url) =>
-        url.includes("stat.ripe.net")
+        new URL(url).hostname === "stat.ripe.net"
           ? new Response('{"data":{"announced": true}}', {
               status: 200,
               headers: { "content-type": "application/json" },
@@ -1576,7 +1577,7 @@ describe("remediation regression coverage (H1, M1-M3, L2, L3, 0008)", () => {
       budget: createSubrequestBudget(34),
       retryDelayMs: 0,
       fetchImpl: async (url) => {
-        if (url.includes("ciam.rogers.com")) {
+        if (new URL(url).hostname === "ciam.rogers.com") {
           return new Response(null, {
             status: 302,
             headers: {
