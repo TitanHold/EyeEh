@@ -1,26 +1,26 @@
 {
   "schema_version": 1,
-  "snapshot_date": "2026-12-23",
+  "snapshot_date": "2026-12-25",
   "canlii_api_enabled": false,
   "compliance_note": "Metadata and official source/CanLII links only. EyeEh never scrapes or mirrors full-text court or tribunal judgments.",
   "summary": {
-    "total_cases": 215,
+    "total_cases": 216,
     "matched_cases": 1,
-    "sources_active": 29,
+    "sources_active": 26,
     "sources_total": 30,
     "by_topic": {
       "ai_automated_decision": 9,
-      "class_action": 1,
       "data_breach": 12,
       "financial_payments": 1,
       "legislation": 4,
       "privacy_statute": 205,
       "ransomware_extortion": 1,
-      "telecom_network_casl": 1
+      "telecom_network_casl": 2
     },
     "by_court": {
       "abipc": 10,
       "bcipc": 40,
+      "onca": 1,
       "onipc-orders": 1,
       "onipc-phipa": 40,
       "onipc-privacy": 40,
@@ -35,7 +35,7 @@
       "source_key": "arin_rdap",
       "name": "ARIN RDAP ASN Ownership Enrichment",
       "kind": "entity_enrichment",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 12,
       "matched_count": 12,
@@ -45,7 +45,7 @@
       "source_key": "bc_orgbook",
       "name": "BC OrgBook Verified Organization Enrichment",
       "kind": "entity_enrichment",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 15,
       "matched_count": 3,
@@ -55,7 +55,7 @@
       "source_key": "boc_rpaa",
       "name": "Bank of Canada RPAA Payment Service Providers Registry",
       "kind": "entity_registry",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 2464,
       "matched_count": 2464,
@@ -65,7 +65,7 @@
       "source_key": "canlii_abca",
       "name": "Alberta Court of Appeal (CanLII)",
       "kind": "legal_rss",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 20,
       "matched_count": 0,
@@ -75,7 +75,7 @@
       "source_key": "canlii_api_v1",
       "name": "CanLII REST API v1 (metadata-only, optional)",
       "kind": "legal_api",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 0,
       "item_count": 0,
       "matched_count": 0,
@@ -85,7 +85,7 @@
       "source_key": "canlii_bcca",
       "name": "BC Court of Appeal (CanLII)",
       "kind": "legal_rss",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 20,
       "matched_count": 0,
@@ -95,7 +95,7 @@
       "source_key": "canlii_fca",
       "name": "Federal Court of Appeal (CanLII)",
       "kind": "legal_rss",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 20,
       "matched_count": 0,
@@ -105,17 +105,17 @@
       "source_key": "canlii_onca",
       "name": "Ontario Court of Appeal (CanLII)",
       "kind": "legal_rss",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 20,
-      "matched_count": 0,
+      "matched_count": 1,
       "attribution": "CanLII metadata & link — Court of Appeal for Ontario (canlii.org)"
     },
     {
       "source_key": "canlii_onsc",
       "name": "Ontario Superior Court (CanLII)",
       "kind": "legal_rss",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 20,
       "matched_count": 0,
@@ -125,7 +125,7 @@
       "source_key": "canlii_pcc",
       "name": "OPC Canada Findings (via CanLII)",
       "kind": "legal_rss",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 20,
       "matched_count": 20,
@@ -135,7 +135,7 @@
       "source_key": "canlii_qcca",
       "name": "Quebec Court of Appeal (CanLII)",
       "kind": "legal_rss",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 20,
       "matched_count": 0,
@@ -145,7 +145,7 @@
       "source_key": "canlii_qccai",
       "name": "CAI Québec (via CanLII)",
       "kind": "legal_rss",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 20,
       "matched_count": 20,
@@ -155,17 +155,17 @@
       "source_key": "cira_rdap",
       "name": "CIRA .CA RDAP Domain & DNSSEC Enrichment",
       "kind": "entity_enrichment",
-      "last_synced_at": "2026-12-23",
-      "last_status": 200,
-      "item_count": 15,
-      "matched_count": 9,
+      "last_synced_at": "2026-12-25",
+      "last_status": 0,
+      "item_count": 6,
+      "matched_count": 0,
       "attribution": "CIRA .CA RDAP Public Directory"
     },
     {
       "source_key": "cra_charities",
       "name": "CRA Registered Charities (Hospitals & Universities)",
       "kind": "entity_registry",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 160,
       "matched_count": 160,
@@ -175,7 +175,7 @@
       "source_key": "donnees_qc_rena",
       "name": "Données Québec — AMP RENA (Ineligible Public Contractors)",
       "kind": "entity_registry",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 250,
       "matched_count": 250,
@@ -185,17 +185,17 @@
       "source_key": "eyeeh_breaches",
       "name": "EyeEh Live Breaches & Cyber Advisories",
       "kind": "impact_feed",
-      "last_synced_at": "2026-12-23",
-      "last_status": 200,
-      "item_count": 165,
-      "matched_count": 165,
+      "last_synced_at": "2026-12-25",
+      "last_status": 0,
+      "item_count": 0,
+      "matched_count": 0,
       "attribution": "EyeEh aggregated public sources (see individual attributions)"
     },
     {
       "source_key": "fct_decisions",
       "name": "Federal Court of Canada",
       "kind": "legal_rss",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 100,
       "matched_count": 0,
@@ -205,17 +205,17 @@
       "source_key": "first_epss",
       "name": "FIRST EPSS Vulnerability Exploitation Probability",
       "kind": "threat_enrichment",
-      "last_synced_at": "2026-12-23",
-      "last_status": 200,
-      "item_count": 22,
-      "matched_count": 22,
+      "last_synced_at": "2026-12-25",
+      "last_status": 0,
+      "item_count": 0,
+      "matched_count": 0,
       "attribution": "FIRST EPSS Public API"
     },
     {
       "source_key": "gleif_lei",
       "name": "GLEIF Legal Entity Identifier (LEI) Enrichment",
       "kind": "entity_enrichment",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 25,
       "matched_count": 2,
@@ -225,7 +225,7 @@
       "source_key": "ipc_on_orders",
       "name": "IPC Ontario (Orders)",
       "kind": "legal_rss",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 100,
       "matched_count": 1,
@@ -235,7 +235,7 @@
       "source_key": "ipc_on_phipa",
       "name": "IPC Ontario (PHIPA Decisions)",
       "kind": "legal_rss",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 100,
       "matched_count": 40,
@@ -245,7 +245,7 @@
       "source_key": "ipc_on_privacy",
       "name": "IPC Ontario (Privacy Decisions)",
       "kind": "legal_rss",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 100,
       "matched_count": 40,
@@ -255,7 +255,7 @@
       "source_key": "oipc_ab",
       "name": "OIPC Alberta",
       "kind": "legal_rss",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 10,
       "matched_count": 10,
@@ -265,7 +265,7 @@
       "source_key": "oipc_bc",
       "name": "OIPC British Columbia",
       "kind": "legal_rss",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 50,
       "matched_count": 40,
@@ -275,7 +275,7 @@
       "source_key": "opc_news",
       "name": "OPC Canada (Newsroom & Findings)",
       "kind": "legal_rss",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 681,
       "matched_count": 40,
@@ -285,7 +285,7 @@
       "source_key": "open_canada_contracts",
       "name": "Open Canada Proactive Disclosure — Contracts",
       "kind": "entity_enrichment",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 100,
       "matched_count": 1,
@@ -295,7 +295,7 @@
       "source_key": "osfi_frfi",
       "name": "OSFI Federally Regulated Financial Institutions",
       "kind": "entity_registry",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 345,
       "matched_count": 345,
@@ -305,7 +305,7 @@
       "source_key": "parl_legisinfo",
       "name": "Parliament of Canada (LEGISinfo Bills)",
       "kind": "legislation_api",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 211,
       "matched_count": 4,
@@ -315,7 +315,7 @@
       "source_key": "scc_decisions",
       "name": "Supreme Court of Canada",
       "kind": "legal_rss",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 100,
       "matched_count": 0,
@@ -325,169 +325,14 @@
       "source_key": "sec_edgar_ca",
       "name": "U.S. SEC EDGAR (Dual-Listed Canadian Issuers)",
       "kind": "entity_registry",
-      "last_synced_at": "2026-12-23",
+      "last_synced_at": "2026-12-25",
       "last_status": 200,
       "item_count": 14,
       "matched_count": 0,
       "attribution": "U.S. SEC EDGAR Public Filings (Dual-Listed Canadian Issuers)"
     }
   ],
-  "cve_epss": [
-    {
-      "cve": "CVE-2017-10271",
-      "epss": 0.99994,
-      "percentile": 0.9999,
-      "date": "2026-12-23",
-      "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2017-10271"
-    },
-    {
-      "cve": "CVE-2026-146888",
-      "epss": 0.03843,
-      "percentile": 0.9072,
-      "date": "2026-12-23",
-      "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-146888"
-    },
-    {
-      "cve": "CVE-2026-152079",
-      "epss": 0.03462,
-      "percentile": 0.8971,
-      "date": "2026-12-23",
-      "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-152079"
-    },
-    {
-      "cve": "CVE-2026-146859",
-      "epss": 0.03163,
-      "percentile": 0.8873,
-      "date": "2026-12-23",
-      "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-146859"
-    },
-    {
-      "cve": "CVE-2026-155112",
-      "epss": 0.03128,
-      "percentile": 0.8861,
-      "date": "2026-12-23",
-      "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-155112"
-    },
-    {
-      "cve": "CVE-2026-133146",
-      "epss": 0.02874,
-      "percentile": 0.8762,
-      "date": "2026-12-23",
-      "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-133146"
-    },
-    {
-      "cve": "CVE-2026-138442",
-      "epss": 0.02836,
-      "percentile": 0.8744,
-      "date": "2026-12-23",
-      "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-138442"
-    },
-    {
-      "cve": "CVE-2022-26771",
-      "epss": 0.028,
-      "percentile": 0.8728,
-      "date": "2026-12-23",
-      "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2022-26771"
-    },
-    {
-      "cve": "CVE-2026-151754",
-      "epss": 0.02784,
-      "percentile": 0.8721,
-      "date": "2026-12-23",
-      "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-151754"
-    },
-    {
-      "cve": "CVE-2026-146868",
-      "epss": 0.02451,
-      "percentile": 0.8532,
-      "date": "2026-12-23",
-      "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-146868"
-    },
-    {
-      "cve": "CVE-2022-32793",
-      "epss": 0.02247,
-      "percentile": 0.8391,
-      "date": "2026-12-23",
-      "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2022-32793"
-    },
-    {
-      "cve": "CVE-2026-155111",
-      "epss": 0.01739,
-      "percentile": 0.7905,
-      "date": "2026-12-23",
-      "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-155111"
-    },
-    {
-      "cve": "CVE-2026-154269",
-      "epss": 0.01687,
-      "percentile": 0.7839,
-      "date": "2026-12-23",
-      "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-154269"
-    },
-    {
-      "cve": "CVE-2026-58073",
-      "epss": 0.0163,
-      "percentile": 0.7765,
-      "date": "2026-12-23",
-      "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-58073"
-    },
-    {
-      "cve": "CVE-2026-146857",
-      "epss": 0.01488,
-      "percentile": 0.7557,
-      "date": "2026-12-23",
-      "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-146857"
-    },
-    {
-      "cve": "CVE-2026-58072",
-      "epss": 0.01444,
-      "percentile": 0.7481,
-      "date": "2026-12-23",
-      "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-58072"
-    },
-    {
-      "cve": "CVE-2026-146879",
-      "epss": 0.01376,
-      "percentile": 0.7366,
-      "date": "2026-12-23",
-      "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-146879"
-    },
-    {
-      "cve": "CVE-2025-33021",
-      "epss": 0.01012,
-      "percentile": 0.6508,
-      "date": "2026-12-23",
-      "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2025-33021"
-    },
-    {
-      "cve": "CVE-2026-152070",
-      "epss": 0.01,
-      "percentile": 0.6471,
-      "date": "2026-12-23",
-      "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-152070"
-    },
-    {
-      "cve": "CVE-2026-125632",
-      "epss": 0.00633,
-      "percentile": 0.5205,
-      "date": "2026-12-23",
-      "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-125632"
-    },
-    {
-      "cve": "CVE-2026-145459",
-      "epss": 0.00574,
-      "percentile": 0.4899,
-      "date": "2026-12-23",
-      "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-145459"
-    },
-    {
-      "cve": "CVE-2026-155117",
-      "epss": 0.0057,
-      "percentile": 0.4873,
-      "date": "2026-12-23",
-      "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-155117"
-    }
-  ],
+  "cve_epss": [],
   "cases": [
     {
       "id": "case_legisinfo-45-1-s-5_78142d9e2b62",
@@ -499,7 +344,7 @@
       "title": "S-5: Connected Care for Canadians Act",
       "summary": "An Act respecting the interoperability of health information technology and to prohibit data blocking by health information technology vendors — Status: At consideration in committee in the House of Commons",
       "decision_date": null,
-      "published_at": "2026-12-23",
+      "published_at": "2026-12-25",
       "topic_tags": [
         "legislation"
       ],
@@ -518,7 +363,7 @@
       "title": "C-8: An Act respecting cyber security, amending the Telecommunications Act and making consequential amendments to other Acts",
       "summary": "An Act respecting cyber security, amending the Telecommunications Act and making consequential amendments to other Acts — Status: Royal assent received",
       "decision_date": null,
-      "published_at": "2026-12-23",
+      "published_at": "2026-12-25",
       "topic_tags": [
         "legislation",
         "telecom_network_casl"
@@ -538,7 +383,7 @@
       "title": "C-41: Medical Assistance in Dying Safeguards Act",
       "summary": "An Act to amend the Criminal Code and An Act to amend the Criminal Code (medical assistance in dying) and to make related amendments to other Acts — Status: At consideration in committee in the House of Commons",
       "decision_date": null,
-      "published_at": "2026-12-23",
+      "published_at": "2026-12-25",
       "topic_tags": [
         "legislation",
         "privacy_statute"
@@ -558,7 +403,7 @@
       "title": "C-36: An Act to enact the Protecting Privacy and Consumer Data Act, to amend the Personal Information Protection and Electronic Documents Act and to make amendments to other Acts",
       "summary": "An Act to enact the Protecting Privacy and Consumer Data Act, to amend the Personal Information Protection and Electronic Documents Act and to make amendments to other Acts — Status: At second reading in the House of Commons",
       "decision_date": null,
-      "published_at": "2026-12-23",
+      "published_at": "2026-12-25",
       "topic_tags": [
         "legislation"
       ],
@@ -568,22 +413,41 @@
       "attribution": "Parliament of Canada — LEGISinfo (parl.ca)"
     },
     {
-      "id": "case_oipc-bc-https-www-oipc-bc-ca_a9c5f2bea4ab",
+      "id": "case_canlii-onca-https-www-canlii_bed53329b2c0",
+      "source_key": "canlii_onca",
+      "court_code": "onca",
+      "court_name": "Ontario Court of Appeal (CanLII)",
+      "jurisdiction": "ON",
+      "citation": "2026 ONCA 973",
+      "title": "Quadrangle Group LLC v. Canada (Attorney General), 2026 ONCA 973 (CanLII)",
+      "summary": "Civil liability — Negligent misrepresentation — Duty of care, pure economic loss — Whether Industry Canada owed a duty of care to pre-auction investors — Specific interactions, “specifically courted” investors, undertaking to provide reliable information — Regulatory and statutory context considered (Radiocommunication Act, Telecommunications Act) — Duty…",
+      "decision_date": "2026-12-24",
+      "published_at": "2026-12-24",
+      "topic_tags": [
+        "telecom_network_casl"
+      ],
+      "matched_entities": [],
+      "source_url": "https://www.canlii.org/en/on/onca/doc/2026/2026onca973/2026onca973.html",
+      "canlii_url": "https://www.canlii.org/en/on/onca/doc/2026/2026onca973/2026onca973.html",
+      "attribution": "CanLII metadata & link — Court of Appeal for Ontario (canlii.org)"
+    },
+    {
+      "id": "case_oipc-bc-https-www-oipc-bc-ca_d65f938d4424",
       "source_key": "oipc_bc",
       "court_code": "bcipc",
       "court_name": "OIPC British Columbia",
       "jurisdiction": "BC",
       "citation": null,
-      "title": "Board of Education of School District No. 39",
-      "summary": "The Board of Education of School District No. 39 (School Board) applied under ss. 43(a), 43(a.1), and 43(d)(i) of the Freedom of Information and Protection of Privacy Act for authorization to disregard outstanding and future access requests made by the respondent. The adjudicator found that all of the respondent’s outstanding requests were an abuse of the…",
+      "title": "City of Langford",
+      "summary": "Under the Freedom of Information and Protection of Privacy Act (FIPPA), an applicant asked the City of Langford (City), for access to records from two specific City council meetings. In this inquiry, the adjudicator considered the City’s decision to withhold some information in the responsive records under ss. 12(3)(b) (local public body confidences) and…",
       "decision_date": null,
-      "published_at": "2026-12-18",
+      "published_at": "2026-12-22",
       "topic_tags": [
         "privacy_statute"
       ],
       "matched_entities": [],
-      "source_url": "https://www.oipc.bc.ca/documents/orders/3309",
-      "canlii_url": "https://www.canlii.org/en/#search/text=Board%20of%20Education%20of%20School%20District%20No.%2039",
+      "source_url": "https://www.oipc.bc.ca/documents/orders/3311",
+      "canlii_url": "https://www.canlii.org/en/#search/text=City%20of%20Langford",
       "attribution": "OIPC British Columbia (oipc.bc.ca)"
     },
     {
@@ -642,25 +506,6 @@
       "matched_entities": [],
       "source_url": "https://www.oipc.bc.ca/documents/orders/3308",
       "canlii_url": "https://www.canlii.org/en/#search/text=British%20Columbia%20Teachers%E2%80%99%20Federation",
-      "attribution": "OIPC British Columbia (oipc.bc.ca)"
-    },
-    {
-      "id": "case_oipc-bc-https-www-oipc-bc-ca_81904b6963d4",
-      "source_key": "oipc_bc",
-      "court_code": "bcipc",
-      "court_name": "OIPC British Columbia",
-      "jurisdiction": "BC",
-      "citation": null,
-      "title": "Ministry of Public Safety and Solicitor General",
-      "summary": "An applicant asked the Ministry of Public Safety and Solicitor General for access to records under the Freedom of Information and Protection of Privacy Act (FIPPA) relating to an inmate’s escape from a correctional facility. The Ministry refused to confirm or deny the existence of responsive records pursuant to ss. 8(2)(a) and (b) of FIPPA. The adjudicator…",
-      "decision_date": null,
-      "published_at": "2026-12-17",
-      "topic_tags": [
-        "privacy_statute"
-      ],
-      "matched_entities": [],
-      "source_url": "https://www.oipc.bc.ca/documents/orders/3307",
-      "canlii_url": "https://www.canlii.org/en/#search/text=Ministry%20of%20Public%20Safety%20and%20Solicitor%20General",
       "attribution": "OIPC British Columbia (oipc.bc.ca)"
     },
     {
@@ -760,44 +605,6 @@
       "attribution": "OIPC British Columbia (oipc.bc.ca)"
     },
     {
-      "id": "case_oipc-bc-https-www-oipc-bc-ca_39be404a8054",
-      "source_key": "oipc_bc",
-      "court_code": "bcipc",
-      "court_name": "OIPC British Columbia",
-      "jurisdiction": "BC",
-      "citation": null,
-      "title": "Vancouver Island Health Authority",
-      "summary": "An applicant made a request under the Freedom of Information and Protection of Privacy (FIPPA) to the Vancouver Island Health Authority (VIHA) for his deceased partner’s medical records. VIHA refused to disclose the requested records on the basis that the applicant was not authorized to make an access request on behalf of the deceased under s. 5(1)(b) of…",
-      "decision_date": null,
-      "published_at": "2026-12-16",
-      "topic_tags": [
-        "privacy_statute"
-      ],
-      "matched_entities": [],
-      "source_url": "https://www.oipc.bc.ca/documents/orders/3305",
-      "canlii_url": "https://www.canlii.org/en/#search/text=Vancouver%20Island%20Health%20Authority",
-      "attribution": "OIPC British Columbia (oipc.bc.ca)"
-    },
-    {
-      "id": "case_oipc-bc-https-www-oipc-bc-ca_2e5f1c322068",
-      "source_key": "oipc_bc",
-      "court_code": "bcipc",
-      "court_name": "OIPC British Columbia",
-      "jurisdiction": "BC",
-      "citation": null,
-      "title": "Workers' Compensation Board",
-      "summary": "An applicant requested information about her workers’ compensation claim from the Workers’ Compensation Board (WorkSafe). WorkSafe provided responsive records but withheld information in them under ss. 13(1) (advice or recommendations) and 22(1) (unreasonable invasion of third-party privacy) of the Freedom of Information and Protection of Privacy Act. The…",
-      "decision_date": null,
-      "published_at": "2026-12-16",
-      "topic_tags": [
-        "privacy_statute"
-      ],
-      "matched_entities": [],
-      "source_url": "https://www.oipc.bc.ca/documents/orders/3306",
-      "canlii_url": "https://www.canlii.org/en/#search/text=Workers%27%20Compensation%20Board",
-      "attribution": "OIPC British Columbia (oipc.bc.ca)"
-    },
-    {
       "id": "case_oipc-bc-https-www-oipc-bc-ca_24ab9c0d95df",
       "source_key": "oipc_bc",
       "court_code": "bcipc",
@@ -814,64 +621,6 @@
       "matched_entities": [],
       "source_url": "https://www.oipc.bc.ca/documents/guidance-documents/3300",
       "canlii_url": "https://www.canlii.org/en/#search/text=How%20to%20exercise%20discretion",
-      "attribution": "OIPC British Columbia (oipc.bc.ca)"
-    },
-    {
-      "id": "case_oipc-bc-https-www-oipc-bc-ca_690f4e68159b",
-      "source_key": "oipc_bc",
-      "court_code": "bcipc",
-      "court_name": "OIPC British Columbia",
-      "jurisdiction": "BC",
-      "citation": null,
-      "title": "District of Squamish",
-      "summary": "Under the Freedom of Information and Protection of Privacy Act (FIPPA), an applicant asked the District of Squamish (District) for access to information related to an environmental class action lawsuit. The District withheld information under various exceptions to disclosure in FIPPA. The applicant argued the District was not authorized to withhold one…",
-      "decision_date": null,
-      "published_at": "2026-12-15",
-      "topic_tags": [
-        "privacy_statute",
-        "class_action"
-      ],
-      "matched_entities": [],
-      "source_url": "https://www.oipc.bc.ca/documents/orders/3304",
-      "canlii_url": "https://www.canlii.org/en/#search/text=District%20of%20Squamish",
-      "attribution": "OIPC British Columbia (oipc.bc.ca)"
-    },
-    {
-      "id": "case_oipc-bc-https-www-oipc-bc-ca_bd9e99f0b842",
-      "source_key": "oipc_bc",
-      "court_code": "bcipc",
-      "court_name": "OIPC British Columbia",
-      "jurisdiction": "BC",
-      "citation": null,
-      "title": "Board of Education of School District 73",
-      "summary": "The Board of Education of School District 73 (the District) applied for permission under s. 43 of the Freedom of Information and Protection of Privacy Act to disregard two access requests made by an individual (the respondent). The adjudicator found that the requests were not frivolous or vexatious under s. 43(a), but that the respondent’s behaviour was…",
-      "decision_date": null,
-      "published_at": "2026-12-14",
-      "topic_tags": [
-        "privacy_statute"
-      ],
-      "matched_entities": [],
-      "source_url": "https://www.oipc.bc.ca/documents/orders/3302",
-      "canlii_url": "https://www.canlii.org/en/#search/text=Board%20of%20Education%20of%20School%20District%2073",
-      "attribution": "OIPC British Columbia (oipc.bc.ca)"
-    },
-    {
-      "id": "case_oipc-bc-https-www-oipc-bc-ca_18ea3f9bf2ce",
-      "source_key": "oipc_bc",
-      "court_code": "bcipc",
-      "court_name": "OIPC British Columbia",
-      "jurisdiction": "BC",
-      "citation": null,
-      "title": "West Vancouver Police Department",
-      "summary": "An applicant requested access, under the Freedom of Information and Protection of Privacy Act, to records held by the West Vancouver Police Department (WVPD). The only record at issue in this inquiry was an expert report about a fatal motor vehicle collision. WVPD withheld the report in its entirety under s. 22(1) (unreasonable invasion of a third party’s…",
-      "decision_date": null,
-      "published_at": "2026-12-14",
-      "topic_tags": [
-        "privacy_statute"
-      ],
-      "matched_entities": [],
-      "source_url": "https://www.oipc.bc.ca/documents/orders/3303",
-      "canlii_url": "https://www.canlii.org/en/#search/text=West%20Vancouver%20Police%20Department",
       "attribution": "OIPC British Columbia (oipc.bc.ca)"
     },
     {
@@ -893,25 +642,6 @@
       "source_url": "https://www.priv.gc.ca/en/rss/news/",
       "canlii_url": "https://www.canlii.org/en/#search/text=News%20release%3A%20Privacy%20Commissioner%20of%20Canada%20satisfied%20with%20PowerSchool%E2%80%99s%20enhanc",
       "attribution": "Office of the Privacy Commissioner of Canada (priv.gc.ca)"
-    },
-    {
-      "id": "case_oipc-bc-https-www-oipc-bc-ca_ecdac96c5a1c",
-      "source_key": "oipc_bc",
-      "court_code": "bcipc",
-      "court_name": "OIPC British Columbia",
-      "jurisdiction": "BC",
-      "citation": null,
-      "title": "Corporation of the Village of Cumberland",
-      "summary": "Under the Freedom of Information and Protection of Privacy Act (FIPPA), an individual (Applicant) requested the Corporation of the Village of Cumberland (the Village) provide access to waste collection contracts between the Village and Emterra Environmental (Emterra). Emterra requested the Office of the Information and Privacy Commissioner review the…",
-      "decision_date": null,
-      "published_at": "2026-12-10",
-      "topic_tags": [
-        "privacy_statute"
-      ],
-      "matched_entities": [],
-      "source_url": "https://www.oipc.bc.ca/documents/orders/3298",
-      "canlii_url": "https://www.canlii.org/en/#search/text=Corporation%20of%20the%20Village%20of%20Cumberland",
-      "attribution": "OIPC British Columbia (oipc.bc.ca)"
     },
     {
       "id": "case_oipc-bc-https-www-oipc-bc-ca_8cb99b790bd9",
@@ -2234,6 +1964,25 @@
       "attribution": "Office of the Privacy Commissioner of Canada (priv.gc.ca)"
     },
     {
+      "id": "case_oipc-bc-https-www-oipc-bc-ca_fa8cc457ff0d",
+      "source_key": "oipc_bc",
+      "court_code": "bcipc",
+      "court_name": "OIPC British Columbia",
+      "jurisdiction": "BC",
+      "citation": null,
+      "title": "Speech to the 3rd Annual Vancouver International Security Summit",
+      "summary": "The themes of this year’s summit are urgent given where we find ourselves at this moment – as a province, as a country, and as individuals trying to find our footing during a time of both massive upheaval in the international order, and generation-defining technological change.",
+      "decision_date": null,
+      "published_at": "2026-10-29",
+      "topic_tags": [
+        "privacy_statute"
+      ],
+      "matched_entities": [],
+      "source_url": "https://www.oipc.bc.ca/documents/speeches/3266",
+      "canlii_url": "https://www.canlii.org/en/#search/text=Speech%20to%20the%203rd%20Annual%20Vancouver%20International%20Security%20Summit",
+      "attribution": "OIPC British Columbia (oipc.bc.ca)"
+    },
+    {
       "id": "case_oipc-bc-https-www-oipc-bc-ca_44d944fefc81",
       "source_key": "oipc_bc",
       "court_code": "bcipc",
@@ -2348,6 +2097,44 @@
       "attribution": "CanLII metadata & link — Commission d'accès à l'information du Québec (canlii.org)"
     },
     {
+      "id": "case_oipc-bc-https-www-oipc-bc-ca_569b2479e46b",
+      "source_key": "oipc_bc",
+      "court_code": "bcipc",
+      "court_name": "OIPC British Columbia",
+      "jurisdiction": "BC",
+      "citation": null,
+      "title": "Islands Trust",
+      "summary": "The Islands Trust (Trust) requested authorization to disregard a portion of an access request under ss. 43(c)(i) (responding to the request would unreasonably interfere with its operations) and 43(d)(ii) (excessively broad) of the Freedom of Information and Protection of Privacy Act. The adjudicator found that the Trust did not meet its burden of proving…",
+      "decision_date": null,
+      "published_at": "2026-10-28",
+      "topic_tags": [
+        "privacy_statute"
+      ],
+      "matched_entities": [],
+      "source_url": "https://www.oipc.bc.ca/documents/orders/3271",
+      "canlii_url": "https://www.canlii.org/en/#search/text=Islands%20Trust",
+      "attribution": "OIPC British Columbia (oipc.bc.ca)"
+    },
+    {
+      "id": "case_oipc-bc-https-www-oipc-bc-ca_031a478ebba9",
+      "source_key": "oipc_bc",
+      "court_code": "bcipc",
+      "court_name": "OIPC British Columbia",
+      "jurisdiction": "BC",
+      "citation": null,
+      "title": "Editorial: To build trust in the Information Age, we need a new social contract",
+      "summary": "We are in a trust crisis . Across Canada and around the world, people’s trust in the governments and organizations that are part of their everyday lives is under mounting pressure amid the spread of disruptive technology, political polarization, and economic anxiety. This trust crisis threatens our social fabric and our future as a country.",
+      "decision_date": null,
+      "published_at": "2026-10-28",
+      "topic_tags": [
+        "privacy_statute"
+      ],
+      "matched_entities": [],
+      "source_url": "https://www.oipc.bc.ca/documents/public-comments/3261",
+      "canlii_url": "https://www.canlii.org/en/#search/text=Editorial%3A%20To%20build%20trust%20in%20the%20Information%20Age%2C%20we%20need%20a%20new%20social%20contract",
+      "attribution": "OIPC British Columbia (oipc.bc.ca)"
+    },
+    {
       "id": "case_canlii-qccai-https-www-canli_d3991b13ed99",
       "source_key": "canlii_qccai",
       "court_code": "qccai",
@@ -2404,6 +2191,25 @@
       "source_url": "https://www.priv.gc.ca/en/rss/news/",
       "canlii_url": "https://www.canlii.org/en/#search/text=News%20release%3A%20Privacy%20Commissioner%20of%20Canada%20to%20investigate%20data%20breach%20involvin",
       "attribution": "Office of the Privacy Commissioner of Canada (priv.gc.ca)"
+    },
+    {
+      "id": "case_oipc-bc-https-www-oipc-bc-ca_afceb8583f4e",
+      "source_key": "oipc_bc",
+      "court_code": "bcipc",
+      "court_name": "OIPC British Columbia",
+      "jurisdiction": "BC",
+      "citation": null,
+      "title": "OpenAI challenges OIPC production order related to requested documents as part of investigation into the Tumbler Ridge shooting",
+      "summary": "Yesterday, OpenAI challenged a production order issued by the Office of the Information and Privacy Commissioner for British Columbia (OIPC) for documents requested as part of an OIPC active investigation related the use of personal information by OpenAI in context of the Tumber Ridge shooting. Due to the sensitive nature of the subject matter of this…",
+      "decision_date": null,
+      "published_at": "2026-10-27",
+      "topic_tags": [
+        "privacy_statute"
+      ],
+      "matched_entities": [],
+      "source_url": "https://www.oipc.bc.ca/documents/news-releases/3260",
+      "canlii_url": "https://www.canlii.org/en/#search/text=OpenAI%20challenges%20OIPC%20production%20order%20related%20to%20requested%20documents%20as%20part%20o",
+      "attribution": "OIPC British Columbia (oipc.bc.ca)"
     },
     {
       "id": "case_ipc-on-phipa-https-norma-lex_4f79cb32a28f",
@@ -2482,6 +2288,25 @@
       "attribution": "Office of the Privacy Commissioner of Canada (priv.gc.ca)"
     },
     {
+      "id": "case_oipc-bc-https-www-oipc-bc-ca_f0badd5284ab",
+      "source_key": "oipc_bc",
+      "court_code": "bcipc",
+      "court_name": "OIPC British Columbia",
+      "jurisdiction": "BC",
+      "citation": null,
+      "title": "City of Coquitlam",
+      "summary": "A third party requested a review of the City of Coquitlam’s decision to disclose some information in dispute in records relating to a request for proposal. The adjudicator found that neither s. 21(1)(harm to the business interests of a third party) nor s. 22(1) (unreasonable invasion of a third party’s personal privacy) of the Freedom of Information and…",
+      "decision_date": null,
+      "published_at": "2026-10-26",
+      "topic_tags": [
+        "privacy_statute"
+      ],
+      "matched_entities": [],
+      "source_url": "https://www.oipc.bc.ca/documents/orders/3267",
+      "canlii_url": "https://www.canlii.org/en/#search/text=City%20of%20Coquitlam",
+      "attribution": "OIPC British Columbia (oipc.bc.ca)"
+    },
+    {
       "id": "case_opc-news-en-opc-news-news-an_096e340a076b",
       "source_key": "opc_news",
       "court_code": "opc",
@@ -2501,6 +2326,25 @@
       "attribution": "Office of the Privacy Commissioner of Canada (priv.gc.ca)"
     },
     {
+      "id": "case_oipc-bc-https-www-oipc-bc-ca_4a6b1e6b2818",
+      "source_key": "oipc_bc",
+      "court_code": "bcipc",
+      "court_name": "OIPC British Columbia",
+      "jurisdiction": "BC",
+      "citation": null,
+      "title": "Sunshine Coast Regional District",
+      "summary": "The Sunshine Coast Regional District (the District) applied for permission under s. 43 of the Freedom of Information and Protection of Privacy Act (FIPPA), to disregard twelve access requests made by an individual. The adjudicator found that two of the requests were vexatious and allowed the District to disregard them under s. 43(a). The adjudicator also…",
+      "decision_date": null,
+      "published_at": "2026-10-23",
+      "topic_tags": [
+        "privacy_statute"
+      ],
+      "matched_entities": [],
+      "source_url": "https://www.oipc.bc.ca/documents/orders/3263",
+      "canlii_url": "https://www.canlii.org/en/#search/text=Sunshine%20Coast%20Regional%20District",
+      "attribution": "OIPC British Columbia (oipc.bc.ca)"
+    },
+    {
       "id": "case_ipc-on-phipa-https-norma-lex_7ccbdbbb0f82",
       "source_key": "ipc_on_phipa",
       "court_code": "onipc-phipa",
@@ -2518,6 +2362,25 @@
       "source_url": "https://norma.lexum.com/ipc-cipvp/phipa/en/item/522551/index.do",
       "canlii_url": "https://www.canlii.org/en/#search/text=PHIPA%20DECISION%20349",
       "attribution": "Information and Privacy Commissioner of Ontario (decisions.ipc.on.ca)"
+    },
+    {
+      "id": "case_oipc-bc-https-www-oipc-bc-ca_e8c99cdf84fe",
+      "source_key": "oipc_bc",
+      "court_code": "bcipc",
+      "court_name": "OIPC British Columbia",
+      "jurisdiction": "BC",
+      "citation": null,
+      "title": "Township of Langley",
+      "summary": "An applicant requested access under the Freedom of Information and Protection of Privacy Act (FIPPA) to records about their lease agreement with the Township of Langley (Township). The Township provided responsive records but withheld information in them under various sections of FIPPA. The adjudicator found the Township was authorized to withhold some of…",
+      "decision_date": null,
+      "published_at": "2026-10-22",
+      "topic_tags": [
+        "privacy_statute"
+      ],
+      "matched_entities": [],
+      "source_url": "https://www.oipc.bc.ca/documents/orders/3258",
+      "canlii_url": "https://www.canlii.org/en/#search/text=Township%20of%20Langley",
+      "attribution": "OIPC British Columbia (oipc.bc.ca)"
     },
     {
       "id": "case_opc-news-en-opc-news-news-an_1cb7ccb35eed",
