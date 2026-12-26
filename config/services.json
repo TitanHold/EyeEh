@@ -359,6 +359,7 @@
         "health.aws.amazon.com",
         "dynamodb.ca-central-1.amazonaws.com",
         "dynamodb.ca-west-1.amazonaws.com",
+        "sts.ca-central-1.amazonaws.com",
         "status.aws.amazon.com"
       ],
       "adapter": "platform_probe",
@@ -370,6 +371,15 @@
         "primary_label": "ca-central-1",
         "secondary_url": "https://dynamodb.ca-west-1.amazonaws.com/",
         "secondary_label": "ca-west-1",
+        "confirm": {
+          "url": "https://sts.ca-central-1.amazonaws.com/",
+          "label": "sts.ca-central-1",
+          "method": "HEAD",
+          "expect_status": [
+            302
+          ],
+          "expect_location_contains": "aws.amazon.com/iam"
+        },
         "method": "GET",
         "expect_status": [
           200
@@ -538,6 +548,18 @@
       "probe_docs_url": "https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/about-security-hardening-with-openid-connect",
       "probe_config": {
         "url": "https://token.actions.githubusercontent.com/.well-known/jwks",
+        "confirm": {
+          "url": "https://api.github.com/zen",
+          "label": "api.github.com",
+          "method": "HEAD",
+          "expect_status": [
+            200
+          ],
+          "expect_content_type": "text/plain",
+          "expect_headers": {
+            "strict-transport-security": "max-age="
+          }
+        },
         "method": "GET",
         "expect_status": [
           200
@@ -840,6 +862,18 @@
       "probe_docs_url": "https://support.1password.com/regions/",
       "probe_config": {
         "url": "https://my.1password.ca/api/v1/account",
+        "confirm": {
+          "url": "https://my.1password.ca/signin",
+          "label": "my.1password.ca/signin",
+          "method": "HEAD",
+          "expect_status": [
+            200
+          ],
+          "expect_headers": {
+            "strict-transport-security": "max-age=",
+            "x-content-type-options": "nosniff"
+          }
+        },
         "method": "OPTIONS",
         "expect_status": [
           204
@@ -1003,6 +1037,19 @@
       "probe_docs_url": "https://duo.com/docs/authapi#ping",
       "probe_config": {
         "url": "https://api.duosecurity.com/auth/v2/ping",
+        "confirm": {
+          "url": "https://api.duosecurity.com/auth/v2/check",
+          "label": "auth/v2/check",
+          "method": "GET",
+          "expect_status": [
+            401
+          ],
+          "expect_content_type": "json",
+          "expect_json_equals": {
+            "stat": "FAIL",
+            "code": 40101
+          }
+        },
         "method": "GET",
         "expect_status": [
           200
@@ -1081,6 +1128,19 @@
       "probe_docs_url": "https://developer.ui.com/site-manager/v1.0.0/gettingstarted",
       "probe_config": {
         "url": "https://api.ui.com/v1/hosts",
+        "confirm": {
+          "url": "https://api.ui.com/v1/sites",
+          "label": "api.ui.com/v1/sites",
+          "method": "GET",
+          "expect_status": [
+            401
+          ],
+          "expect_content_type": "json",
+          "expect_json_equals": {
+            "code": "unauthorized",
+            "httpStatusCode": 401
+          }
+        },
         "method": "GET",
         "expect_status": [
           401
@@ -1654,7 +1714,8 @@
       "official_status_url": "https://status.moneris.com/",
       "allowed_hosts": [
         "status.moneris.com",
-        "gateway.moneris.com"
+        "gateway.moneris.com",
+        "www3.moneris.com"
       ],
       "adapter": "platform_probe",
       "probe_endpoint": "https://gateway.moneris.com/chkt/request/request.php",
@@ -1662,6 +1723,15 @@
       "probe_docs_url": "https://developer.moneris.com/Documentation/NA/E-Commerce%20Solutions/API/Purchase",
       "probe_config": {
         "url": "https://gateway.moneris.com/chkt/request/request.php",
+        "confirm": {
+          "url": "https://www3.moneris.com/gateway2/servlet/MpgRequest",
+          "label": "www3.moneris.com",
+          "method": "GET",
+          "expect_status": [
+            200
+          ],
+          "expect_body_contains": "<receipt>"
+        },
         "method": "GET",
         "expect_status": [
           200
@@ -1730,7 +1800,8 @@
       "official_status_url": "https://www.interac.ca/en/",
       "allowed_hosts": [
         "www.interac.ca",
-        "gateway.hub-verify.interac-id.ca"
+        "gateway.hub-verify.interac-id.ca",
+        "etransfer.interac.ca"
       ],
       "adapter": "platform_probe",
       "probe_endpoint": "https://gateway.hub-verify.interac-id.ca/.well-known/openid-configuration",
@@ -1738,6 +1809,17 @@
       "probe_docs_url": "https://developer.interac.ca/",
       "probe_config": {
         "url": "https://gateway.hub-verify.interac-id.ca/.well-known/openid-configuration",
+        "confirm": {
+          "url": "https://etransfer.interac.ca/",
+          "label": "etransfer.interac.ca",
+          "method": "HEAD",
+          "expect_status": [
+            200
+          ],
+          "expect_headers": {
+            "strict-transport-security": "max-age="
+          }
+        },
         "method": "GET",
         "expect_status": [
           200
@@ -2096,7 +2178,8 @@
       "allowed_hosts": [
         "www.rogers.com",
         "stat.ripe.net",
-        "api.ioda.inetintel.cc.gatech.edu"
+        "api.ioda.inetintel.cc.gatech.edu",
+        "ciam.rogers.com"
       ],
       "adapter": "platform_probe",
       "probe_endpoint": "https://stat.ripe.net/data/as-overview/data.json?resource=AS812&sourceapp=eyeeh-titanhold",
@@ -2105,6 +2188,18 @@
       "probe_config": {
         "url": "https://stat.ripe.net/data/as-overview/data.json?resource=AS812&sourceapp=eyeeh-titanhold",
         "primary_label": "BGP AS812 (Rogers Core)",
+        "confirm": {
+          "url": "https://ciam.rogers.com/",
+          "label": "ciam.rogers.com",
+          "method": "HEAD",
+          "expect_status": [
+            302
+          ],
+          "expect_location_contains": "ciam.rogers.com",
+          "expect_headers": {
+            "strict-transport-security": "max-age="
+          }
+        },
         "method": "GET",
         "expect_status": [
           200
@@ -2188,14 +2283,27 @@
       "official_status_url": "https://support.bell.ca/outage-check",
       "allowed_hosts": [
         "support.bell.ca",
-        "auth.bell.ca"
+        "id.bell.ca",
+        "stat.ripe.net"
       ],
       "adapter": "platform_probe",
-      "probe_endpoint": "https://auth.bell.ca/.well-known/openid-configuration",
+      "probe_endpoint": "https://id.bell.ca/.well-known/openid-configuration",
       "probe_type": "oidc_discovery",
       "probe_docs_url": "https://www.peeringdb.com/asn/577",
       "probe_config": {
-        "url": "https://auth.bell.ca/.well-known/openid-configuration",
+        "url": "https://id.bell.ca/.well-known/openid-configuration",
+        "confirm": {
+          "url": "https://stat.ripe.net/data/as-overview/data.json?resource=AS577&sourceapp=eyeeh-titanhold",
+          "label": "BGP AS577 (RIPEstat)",
+          "method": "GET",
+          "expect_status": [
+            200
+          ],
+          "expect_content_type": "json",
+          "expect_json_equals": {
+            "data.announced": true
+          }
+        },
         "method": "GET",
         "expect_status": [
           200
@@ -2212,7 +2320,7 @@
       },
       "network": {
         "service_hosts": [
-          "auth.bell.ca"
+          "id.bell.ca"
         ],
         "asns": [
           {
@@ -2240,12 +2348,12 @@
           "tor63vnszp08.srvr.bell.ca"
         ],
         "dns_cert_targets": [
-          "auth.bell.ca"
+          "id.bell.ca"
         ],
         "bgp_monitor_ready": true
       },
       "region_filters": [],
-      "notes": "Direct Bell Canada OIDC discovery endpoint (Dorval QC cluster on AS577); official outage-check portal linked.",
+      "notes": "Direct Bell Canada OIDC discovery endpoint (id.bell.ca; replaced retired auth.bell.ca) with RIPEstat AS577 BGP confirm; official outage-check portal linked.",
       "advisory_config": null,
       "sector_tags": [
         "financial-services",
@@ -2270,7 +2378,8 @@
       "official_status_url": "https://www.telus.com/en/support/article/telus-service-status",
       "allowed_hosts": [
         "www.telus.com",
-        "auth.telus.com"
+        "auth.telus.com",
+        "stat.ripe.net"
       ],
       "adapter": "platform_probe",
       "probe_endpoint": "https://auth.telus.com/am/oauth2/connect/jwk_uri",
@@ -2278,6 +2387,18 @@
       "probe_docs_url": "https://www.peeringdb.com/asn/852",
       "probe_config": {
         "url": "https://auth.telus.com/am/oauth2/connect/jwk_uri",
+        "confirm": {
+          "url": "https://stat.ripe.net/data/as-overview/data.json?resource=AS852&sourceapp=eyeeh-titanhold",
+          "label": "BGP AS852 (RIPEstat)",
+          "method": "GET",
+          "expect_status": [
+            200
+          ],
+          "expect_content_type": "json",
+          "expect_json_equals": {
+            "data.announced": true
+          }
+        },
         "method": "GET",
         "expect_status": [
           200
@@ -2486,7 +2607,8 @@
       "official_status_url": "https://www.canada.ca/en/revenue-agency/services/e-services/cra-login-services.html",
       "allowed_hosts": [
         "www.canada.ca",
-        "ams-sga.cra-arc.gc.ca"
+        "ams-sga.cra-arc.gc.ca",
+        "cms-sgj.cra-arc.gc.ca"
       ],
       "adapter": "platform_probe",
       "probe_endpoint": "https://ams-sga.cra-arc.gc.ca/",
@@ -2494,13 +2616,26 @@
       "probe_docs_url": "https://www.canada.ca/en/revenue-agency/services/e-services/cra-login-services.html",
       "probe_config": {
         "url": "https://ams-sga.cra-arc.gc.ca/",
+        "confirm": {
+          "url": "https://cms-sgj.cra-arc.gc.ca/",
+          "label": "cms-sgj.cra-arc.gc.ca",
+          "method": "GET",
+          "expect_status": [
+            200
+          ],
+          "expect_content_type": "text/html",
+          "expect_body_contains": "cra-arc.gc.ca",
+          "expect_headers": {
+            "strict-transport-security": "max-age="
+          }
+        },
         "method": "GET",
         "expect_status": [
           200
         ],
         "expect_content_type": "text/html",
         "expect_body_contains": "cra-arc.gc.ca",
-        "degraded_latency_ms": 2500,
+        "degraded_latency_ms": 3500,
         "expect_headers": {
           "strict-transport-security": "max-age="
         }

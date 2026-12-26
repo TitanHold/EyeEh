@@ -1326,4 +1326,272 @@ describe("remediation regression coverage (H1, M1-M3, L2, L3, 0008)", () => {
     assert.equal(rec2.incidents_authoritative, true);
     assert.equal(rec2.recovery_started_at_ms, NOW_MS);
   });
+
+  it("redundant confirm probes: 3-step suppression, 4xx hold, jwks confirm isolation, suspect retry, and bgp fallback", async () => {
+    const validated = validateCatalog(CATALOG);
+    const expectedConfirmSlugs = [
+      "bell",
+      "cra",
+      "rogers",
+      "telus",
+      "moneris",
+      "1password",
+      "interac",
+      "aws",
+      "github",
+      "cisco-duo",
+      "ubiquiti",
+    ];
+    for (const slug of expectedConfirmSlugs) {
+      const svc = validated.services.find((s) => s.slug === slug);
+      assert.ok(svc?.probe_config?.confirm, `Missing confirm probe for ${slug}`);
+    }
+    const bell = SERVICES_BY_SLUG.get("bell")!;
+    assert.equal(bell.probe_endpoint, "https://id.bell.ca/.well-known/openid-configuration");
+
+    // 1) jwks_keys primary (github) + HEAD confirm (api.github.com/zen) -> 3-step suppression without JWKS error.
+    const gh = SERVICES_BY_SLUG.get("github")!;
+    const ghPrimary503ConfirmOk = async (url: string): Promise<Response> => {
+      const parsed = new URL(url);
+      if (parsed.hostname === "api.github.com" && parsed.pathname === "/zen") {
+        return new Response(null, {
+          status: 200,
+          headers: {
+            "content-type": "text/plain;charset=utf-8",
+            "strict-transport-security": "max-age=31536000",
+          },
+        });
+      }
+      return new Response("down", { status: 503 });
+    };
+    const t1 = await pollPlatformProbe(gh, {
+      nowMs: NOW_MS,
+      budget: createSubrequestBudget(34),
+      retryDelayMs: 0,
+      fetchImpl: ghPrimary503ConfirmOk,
+    });
+    assert.equal(t1.status, "operational");
+    assert.equal(t1.probe_phase, "suspect");
+    assert.equal(t1.flap, true);
+    assert.equal(t1.consecutive_failures, 1);
+    assert.equal(t1.incidents.length, 0);
+    assert.match(t1.status_detail, /redundant confirm api\.github\.com OK/);
+
+    const t2 = await pollPlatformProbe(gh, {
+      prevState: {
+        slug: gh.slug,
+        shard: gh.shard,
+        status: t1.status,
+        status_detail: t1.status_detail,
+        region_summary_json: "{}",
+        etag: null,
+        last_modified: null,
+        content_sha256: null,
+        last_checked_at_ms: NOW_MS,
+        last_changed_at_ms: NOW_MS,
+        consecutive_failures: 1,
+        backoff_until_ms: 0,
+        last_latency_ms: 100,
+        last_http_status: 503,
+        probe_phase: "suspect",
+        first_failure_at_ms: NOW_MS,
+      },
+      nowMs: NOW_MS + 360_000,
+      budget: createSubrequestBudget(34),
+      retryDelayMs: 0,
+      fetchImpl: ghPrimary503ConfirmOk,
+    });
+    assert.equal(t2.status, "degraded");
+    assert.equal(t2.probe_phase, "suspect");
+    assert.equal(t2.consecutive_failures, 2);
+    assert.equal(t2.incidents.length, 0);
+
+    const t3 = await pollPlatformProbe(gh, {
+      prevState: {
+        slug: gh.slug,
+        shard: gh.shard,
+        status: "degraded",
+        status_detail: t2.status_detail,
+        region_summary_json: "{}",
+        etag: null,
+        last_modified: null,
+        content_sha256: null,
+        last_checked_at_ms: NOW_MS + 360_000,
+        last_changed_at_ms: NOW_MS + 360_000,
+        consecutive_failures: 2,
+        backoff_until_ms: 0,
+        last_latency_ms: 100,
+        last_http_status: 503,
+        probe_phase: "suspect",
+        first_failure_at_ms: NOW_MS,
+      },
+      nowMs: NOW_MS + 720_000,
+      budget: createSubrequestBudget(34),
+      retryDelayMs: 0,
+      fetchImpl: ghPrimary503ConfirmOk,
+    });
+    assert.equal(t3.status, "partial_outage");
+    assert.equal(t3.incidents.length, 1);
+
+    // 2) Tick 3+ http_4xx (possible endpoint change) with confirm OK holds degraded (no major_outage).
+    const t3_404 = await pollPlatformProbe(bell, {
+      prevState: {
+        slug: bell.slug,
+        shard: bell.shard,
+        status: "degraded",
+        status_detail: "failing",
+        region_summary_json: "{}",
+        etag: null,
+        last_modified: null,
+        content_sha256: null,
+        last_checked_at_ms: NOW_MS + 360_000,
+        last_changed_at_ms: NOW_MS + 360_000,
+        consecutive_failures: 2,
+        backoff_until_ms: 0,
+        last_latency_ms: 100,
+        last_http_status: 404,
+        probe_phase: "suspect",
+        first_failure_at_ms: NOW_MS,
+      },
+      nowMs: NOW_MS + 720_000,
+      budget: createSubrequestBudget(34),
+      retryDelayMs: 0,
+      fetchImpl: async (url) => {
+        if (new URL(url).hostname === "stat.ripe.net") {
+          return new Response('{"data":{"announced": true}}', {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        return new Response("not found", { status: 404, headers: { "content-type": "text/plain" } });
+      },
+    });
+    assert.equal(t3_404.status, "degraded");
+    assert.equal(t3_404.probe_phase, "suspect");
+    assert.equal(t3_404.incidents.length, 0);
+    assert.match(t3_404.status_detail, /possible endpoint change/);
+
+    // 3) Both primary and confirm failing -> tick 1 degraded, tick 2 major_outage.
+    const bothFail = async () => new Response("down", { status: 503 });
+    const bf1 = await pollPlatformProbe(bell, {
+      nowMs: NOW_MS,
+      budget: createSubrequestBudget(34),
+      retryDelayMs: 0,
+      fetchImpl: async (url) =>
+        new URL(url).hostname === "stat.ripe.net"
+          ? new Response("down", { status: 503 })
+          : new Response("not found", { status: 404 }),
+    });
+    assert.equal(bf1.status, "degraded");
+    assert.equal(bf1.incidents.length, 0);
+
+    const bf2 = await pollPlatformProbe(bell, {
+      prevState: {
+        slug: bell.slug,
+        shard: bell.shard,
+        status: "degraded",
+        status_detail: "fail",
+        region_summary_json: "{}",
+        etag: null,
+        last_modified: null,
+        content_sha256: null,
+        last_checked_at_ms: NOW_MS,
+        last_changed_at_ms: NOW_MS,
+        consecutive_failures: 1,
+        backoff_until_ms: 0,
+        last_latency_ms: 100,
+        last_http_status: 503,
+        probe_phase: "suspect",
+        first_failure_at_ms: NOW_MS,
+      },
+      nowMs: NOW_MS + 360_000,
+      budget: createSubrequestBudget(34),
+      retryDelayMs: 0,
+      fetchImpl: bothFail,
+    });
+    assert.equal(bf2.status, "major_outage");
+    assert.equal(bf2.incidents.length, 1);
+
+    // 4) jwks_keys (telus) with RIPEstat JSON confirm works cleanly.
+    const telus = SERVICES_BY_SLUG.get("telus")!;
+    const telusConfirm = await pollPlatformProbe(telus, {
+      nowMs: NOW_MS,
+      budget: createSubrequestBudget(34),
+      retryDelayMs: 0,
+      fetchImpl: async (url) =>
+        new URL(url).hostname === "stat.ripe.net"
+          ? new Response('{"data":{"announced": true}}', {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            })
+          : new Response("down", { status: 503 }),
+    });
+    assert.equal(telusConfirm.status, "operational");
+    assert.equal(telusConfirm.probe_phase, "suspect");
+    assert.match(telusConfirm.status_detail, /BGP AS852/);
+
+    // 5) prevPhase === "suspect" triggers in-tick retry and recovers cleanly.
+    let suspectAttempts = 0;
+    const suspectRetry = await pollPlatformProbe(gh, {
+      prevState: {
+        slug: gh.slug,
+        shard: gh.shard,
+        status: "degraded",
+        status_detail: "transient",
+        region_summary_json: "{}",
+        etag: null,
+        last_modified: null,
+        content_sha256: null,
+        last_checked_at_ms: NOW_MS - 360_000,
+        last_changed_at_ms: NOW_MS - 360_000,
+        consecutive_failures: 1,
+        backoff_until_ms: 0,
+        last_latency_ms: 100,
+        last_http_status: 503,
+        probe_phase: "suspect",
+        first_failure_at_ms: NOW_MS - 360_000,
+      },
+      nowMs: NOW_MS,
+      budget: createSubrequestBudget(34),
+      retryDelayMs: 0,
+      fetchImpl: async () => {
+        suspectAttempts += 1;
+        if (suspectAttempts === 1) {
+          return new Response("transient", { status: 503 });
+        }
+        return new Response('{"keys":[{"kty":"RSA","kid":"k1"}]}', {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      },
+    });
+    assert.equal(suspectAttempts, 2);
+    assert.equal(suspectRetry.status, "operational");
+    assert.equal(suspectRetry.flap, true);
+    assert.equal(suspectRetry.probe_attempts, 2);
+
+    // 6) bgp_as_overview (rogers) falls back to ciam.rogers.com confirm when RIPEstat + IODA both fail.
+    const rogers = SERVICES_BY_SLUG.get("rogers")!;
+    const rogersFallback = await pollPlatformProbe(rogers, {
+      nowMs: NOW_MS,
+      budget: createSubrequestBudget(34),
+      retryDelayMs: 0,
+      fetchImpl: async (url) => {
+        if (new URL(url).hostname === "ciam.rogers.com") {
+          return new Response(null, {
+            status: 302,
+            headers: {
+              location: "https://ciam.rogers.com/ciam/",
+              "strict-transport-security": "max-age=31536000; includeSubDomains",
+            },
+          });
+        }
+        return new Response("error", { status: 503 });
+      },
+    });
+    assert.equal(rogersFallback.status, "operational");
+    assert.equal(rogersFallback.probe_phase, "ok");
+    assert.equal(rogersFallback.flap, true);
+    assert.match(rogersFallback.status_detail, /direct confirm OK \(ciam\.rogers\.com/);
+  });
 });

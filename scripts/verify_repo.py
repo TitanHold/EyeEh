@@ -639,6 +639,56 @@ def verify_services_config(repo_root: Path) -> tuple[dict, str]:
                     raise AssertionError(
                         f"{slug}.probe_config accepting 401/403 must set expect_content_type, expect_body_contains, or expect_headers"
                     )
+            confirm = probe_config.get("confirm")
+            if confirm is not None:
+                if not isinstance(confirm, dict):
+                    raise AssertionError(f"{slug}.probe_config.confirm must be an object")
+                confirm_url = confirm.get("url")
+                if not isinstance(confirm_url, str) or not confirm_url:
+                    raise AssertionError(f"{slug}.probe_config.confirm.url must be a non-empty string")
+                _validate_probe_url(
+                    confirm_url,
+                    official_url,
+                    allowed_hosts,
+                    f"{slug}.probe_config.confirm.url",
+                )
+                confirm_method = confirm.get("method")
+                if confirm_method not in ALLOWED_PROBE_METHODS:
+                    raise AssertionError(
+                        f"{slug}.probe_config.confirm.method must be one of {sorted(ALLOWED_PROBE_METHODS)}, got {confirm_method!r}"
+                    )
+                if confirm_method == "HEAD" and any(
+                    confirm.get(k) is not None
+                    for k in (
+                        "expect_body_contains",
+                        "expect_json_keys",
+                        "expect_json_nonempty",
+                        "expect_json_equals",
+                    )
+                ):
+                    raise AssertionError(
+                        f"{slug}.probe_config.confirm HEAD method must not define body or JSON assertions"
+                    )
+                confirm_status = confirm.get("expect_status")
+                if not isinstance(confirm_status, list) or not confirm_status:
+                    raise AssertionError(
+                        f"{slug}.probe_config.confirm.expect_status must be non-empty"
+                    )
+                confirm_headers = confirm.get("expect_headers")
+                if confirm_headers is not None and (
+                    not isinstance(confirm_headers, dict)
+                    or not all(isinstance(k, str) and isinstance(v, str) for k, v in confirm_headers.items())
+                ):
+                    raise AssertionError(f"{slug}.probe_config.confirm.expect_headers must be string map")
+                if any(st in (401, 403) for st in confirm_status):
+                    if (
+                        not confirm.get("expect_content_type")
+                        and not confirm.get("expect_body_contains")
+                        and not confirm_headers
+                    ):
+                        raise AssertionError(
+                            f"{slug}.probe_config.confirm accepting 401/403 must set expect_content_type, expect_body_contains, or expect_headers"
+                        )
         _validate_network_metadata(svc.get("network"), slug)
         adv = svc.get("advisory_config")
         if adv is not None:
