@@ -54,7 +54,7 @@ import type {
 } from "./types.ts";
 
 export const SUBREQUEST_SOFT_CAP = 40;
-export const MAX_EXTRA_SUBREQUESTS_PER_TICK = 3;
+export const MAX_EXTRA_SUBREQUESTS_PER_TICK = 6;
 
 export const VANTAGE_MIN_FAILURES = 5;
 export const VANTAGE_MIN_DISTINCT_ASNS = 3;

@@ -48,7 +48,7 @@ const IODA_HOST = "api.ioda.inetintel.cc.gatech.edu";
 const IODA_LOOKBACK_SEC = 6 * 3600;
 const CF_DOH_HOST = "cloudflare-dns.com";
 const DEFAULT_RETRY_DELAY_MS = 750;
-const RETRY_TIMEOUT_MS = 3_000;
+const RETRY_TIMEOUT_MS = 4_000;
 const EMPTY_PROTO: ProbeProtoInfo = { hsts: null, h3: null, cdn_cache: null, date_skew_s: null };
 
 const RETRYABLE_FAILURE_CLASSES: ReadonlySet<FailureClass> = new Set<FailureClass>([
@@ -648,6 +648,7 @@ export async function pollPlatformProbe(
   let retryAttempted = false;
   let retriedRecovered = false;
   let confirmOk = false;
+  let confirmLabel: string | null = null;
   let onDemandDns: OnDemandDnsCheck | null = null;
   let totalAttempts = 1;
 
@@ -663,9 +664,9 @@ export async function pollPlatformProbe(
     const firstFailIdx = outcomes.findIndex((o) => !o.ok);
     const firstFailOut = outcomes[firstFailIdx];
 
-    // 1) In-tick retry for fresh network/5xx failures.
+    // 1) In-tick retry for fresh or suspect network/5xx failures.
     if (
-      prevPhase === "ok" &&
+      (prevPhase === "ok" || prevPhase === "suspect") &&
       RETRYABLE_FAILURE_CLASSES.has(firstFailOut.failureClass) &&
       budget.take()
     ) {
@@ -696,14 +697,14 @@ export async function pollPlatformProbe(
 
     // 2) Optional secondary confirmation endpoint if all configured targets still fail.
     if (outcomes.every((o) => !o.ok) && config.confirm && budget.take()) {
-      const confirmLabel = config.confirm.label ?? getHostname(config.confirm.url);
+      confirmLabel = config.confirm.label ?? getHostname(config.confirm.url);
       const confirmAttempt: 1 | 2 | 3 = checks.length >= 2 ? 3 : 2;
       totalAttempts = Math.max(totalAttempts, confirmAttempt);
       const confirmOut = await probeSingleTarget(
         config.confirm.url,
         confirmLabel,
         config.confirm,
-        service.probe_type,
+        null,
         service.allowed_hosts,
         fetchImpl,
         nowMs,
@@ -811,6 +812,77 @@ export async function pollPlatformProbe(
           latency_model: latUpdate.nextState,
           latency_anomalous: latUpdate.sustainedAnomaly,
           relearned_latency: latUpdate.relearned,
+        };
+      }
+    }
+
+    if (config.confirm && budget?.take()) {
+      const fallbackConfirmLabel = config.confirm.label ?? getHostname(config.confirm.url);
+      const confirmAttempt: 1 | 2 | 3 = checks.length >= 2 ? 3 : 2;
+      totalAttempts = Math.max(totalAttempts, confirmAttempt);
+      const confirmOut = await probeSingleTarget(
+        config.confirm.url,
+        fallbackConfirmLabel,
+        config.confirm,
+        null,
+        service.allowed_hosts,
+        fetchImpl,
+        nowMs,
+        confirmAttempt,
+        RETRY_TIMEOUT_MS,
+      );
+      if (checks.length < 3) {
+        checks.push(toCheckAttempt(confirmOut));
+      }
+      if (confirmOut.ok) {
+        const failKind = isTimeout
+          ? "timeout"
+          : firstFail.httpStatus !== null && firstFail.httpStatus >= 500
+            ? `HTTP ${firstFail.httpStatus}`
+            : firstFail.rateLimited
+              ? "HTTP 429"
+              : "error";
+        const fallbackSummary: Record<string, string> = {};
+        for (const o of outcomes) {
+          fallbackSummary[o.label] = `Direct confirm OK (${fallbackConfirmLabel}, ${confirmOut.latencyMs ?? 0}ms; RIPEstat ${failKind})`;
+        }
+        const latUpdate = updateLatencyModel(prevLatState, {
+          latencyMs: confirmOut.latencyMs ?? firstFail.latencyMs,
+          probeOk: true,
+          coloChanged,
+          hardThresholdMs: config.degraded_latency_ms,
+        });
+        return {
+          slug: service.slug,
+          shard: service.shard,
+          status: "operational",
+          status_detail: stripHtmlAndControl(
+            `BGP ${asnLabel} direct confirm OK (${fallbackConfirmLabel}, ${confirmOut.latencyMs ?? 0}ms; RIPEstat/IODA telemetry unavailable)`,
+            MAX_TITLE_LEN,
+          ),
+          region_summary: fallbackSummary,
+          incidents: [],
+          etag: null,
+          last_modified: null,
+          content_sha256: null,
+          checked_at_ms: nowMs,
+          latency_ms: confirmOut.latencyMs ?? firstFail.latencyMs,
+          http_status: confirmOut.httpStatus ?? 200,
+          not_modified: false,
+          failed: false,
+          consecutive_failures: 0,
+          backoff_until_ms: 0,
+          incidents_authoritative: true,
+          probe_phase: "ok",
+          failure_class: "none",
+          consecutive_successes: (prevState?.consecutive_successes ?? 0) + 1,
+          probe_attempts: totalAttempts,
+          colo: confirmOut.cfRayColo ?? observedColo,
+          checks,
+          latency_model: latUpdate.nextState,
+          latency_anomalous: latUpdate.sustainedAnomaly,
+          relearned_latency: latUpdate.relearned,
+          flap: true,
         };
       }
     }
@@ -1152,6 +1224,121 @@ export async function pollPlatformProbe(
     prevState?.first_failure_at_ms && prevState.first_failure_at_ms > 0
       ? Math.trunc(prevState.first_failure_at_ms)
       : nowMs;
+
+  const hasAdvisoryOrDnsMajor =
+    options.activeAdvisoryImpaired === true || onDemandDns?.status === "major_outage";
+  const suppressWithConfirm =
+    healthyCount === 0 && confirmOk && !hasAdvisoryOrDnsMajor;
+  const resolvedConfirmLabel =
+    confirmLabel ?? (config.confirm ? config.confirm.label ?? getHostname(config.confirm.url) : "confirm");
+
+  if (suppressWithConfirm) {
+    if (consecutiveFailures === 1 && !prevWasRecovering) {
+      return {
+        slug: service.slug,
+        shard: service.shard,
+        status: "operational",
+        status_detail: stripHtmlAndControl(
+          `Primary probe transient failure (${failSummary}); redundant confirm ${resolvedConfirmLabel} OK`,
+          MAX_TITLE_LEN,
+        ),
+        region_summary: regionSummary,
+        incidents: [],
+        etag: null,
+        last_modified: null,
+        content_sha256: null,
+        checked_at_ms: nowMs,
+        latency_ms: maxLatencyMs,
+        http_status: firstFail.httpStatus,
+        not_modified: false,
+        failed: true,
+        consecutive_failures: consecutiveFailures,
+        backoff_until_ms: 0,
+        incidents_authoritative: false,
+        probe_phase: "suspect",
+        failure_class: firstFail.failureClass,
+        consecutive_successes: 0,
+        first_failure_at_ms: nowMs,
+        recovery_started_at_ms: null,
+        probe_attempts: totalAttempts,
+        colo: observedColo,
+        checks,
+        dns_check: onDemandDns,
+        latency_model: latFrozen.nextState,
+        flap: true,
+      };
+    }
+
+    if (consecutiveFailures === 2) {
+      return {
+        slug: service.slug,
+        shard: service.shard,
+        status: "degraded",
+        status_detail: stripHtmlAndControl(
+          `Primary probe failing (2nd consecutive: ${failSummary}); redundant confirm ${resolvedConfirmLabel} OK`,
+          MAX_TITLE_LEN,
+        ),
+        region_summary: regionSummary,
+        incidents: [],
+        etag: null,
+        last_modified: null,
+        content_sha256: null,
+        checked_at_ms: nowMs,
+        latency_ms: maxLatencyMs,
+        http_status: firstFail.httpStatus,
+        not_modified: false,
+        failed: true,
+        consecutive_failures: consecutiveFailures,
+        backoff_until_ms: 0,
+        incidents_authoritative: false,
+        probe_phase: "suspect",
+        failure_class: firstFail.failureClass,
+        consecutive_successes: 0,
+        first_failure_at_ms: firstFailureAtMs,
+        recovery_started_at_ms: null,
+        probe_attempts: totalAttempts,
+        colo: observedColo,
+        checks,
+        dns_check: onDemandDns,
+        latency_model: latFrozen.nextState,
+      };
+    }
+
+    if (consecutiveFailures >= 3 && firstFail.failureClass === "http_4xx") {
+      return {
+        slug: service.slug,
+        shard: service.shard,
+        status: "degraded",
+        status_detail: stripHtmlAndControl(
+          `Primary probe HTTP ${firstFail.httpStatus ?? "4xx"} (possible endpoint change); redundant confirm ${resolvedConfirmLabel} OK`,
+          MAX_TITLE_LEN,
+        ),
+        region_summary: regionSummary,
+        incidents: [],
+        etag: null,
+        last_modified: null,
+        content_sha256: null,
+        checked_at_ms: nowMs,
+        latency_ms: maxLatencyMs,
+        http_status: firstFail.httpStatus,
+        not_modified: false,
+        failed: true,
+        consecutive_failures: consecutiveFailures,
+        backoff_until_ms: 0,
+        incidents_authoritative: false,
+        probe_phase: "suspect",
+        failure_class: firstFail.failureClass,
+        consecutive_successes: 0,
+        first_failure_at_ms: firstFailureAtMs,
+        recovery_started_at_ms: null,
+        probe_attempts: totalAttempts,
+        colo: observedColo,
+        checks,
+        dns_check: onDemandDns,
+        latency_model: latFrozen.nextState,
+      };
+    }
+  }
 
   const fastTrackOutage =
     options.activeAdvisoryImpaired === true ||

@@ -1521,13 +1521,13 @@
       "canadian_focus": "Major national Canadian telecom and business ISP",
       "official_status_url": "https://support.bell.ca/outage-check",
       "adapter": "platform_probe",
-      "probe_endpoint": "https://auth.bell.ca/.well-known/openid-configuration",
+      "probe_endpoint": "https://id.bell.ca/.well-known/openid-configuration",
       "probe_type": "oidc_discovery",
       "probe_docs_url": "https://www.peeringdb.com/asn/577",
       "has_vendor_advisory_feed": false,
       "network": {
         "service_hosts": [
-          "auth.bell.ca"
+          "id.bell.ca"
         ],
         "asns": [
           {
@@ -1555,7 +1555,7 @@
           "tor63vnszp08.srvr.bell.ca"
         ],
         "dns_cert_targets": [
-          "auth.bell.ca"
+          "id.bell.ca"
         ],
         "bgp_monitor_ready": true
       },
