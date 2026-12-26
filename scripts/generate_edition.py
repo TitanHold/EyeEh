@@ -1001,6 +1001,7 @@ def generate_edition_bundle(
             "  Referrer-Policy: no-referrer",
             "  Permissions-Policy: camera=(), microphone=(), geolocation=()",
             "  X-Frame-Options: DENY",
+            "  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload",
             "  Cross-Origin-Opener-Policy: same-origin",
             "  Cross-Origin-Resource-Policy: same-site",
             "",
