@@ -96,4 +96,32 @@ describe("parseFeedXml (linear-time non-DTD XML token parser)", () => {
       }
     }
   });
+
+  it("handles void HTML tags inside fields without swallowing </entry> or corrupting <link rel=self>", () => {
+    const atom = `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <entry>
+    <id>entry-1</id>
+    <title>Alert<br>One</title>
+    <link rel="self" href="https://status.example/self/1">   ignored text  </link>
+    <link rel="alternate" href="https://status.example/1"/>
+    <summary>Line A<br>Line B<hr>Line C</summary>
+    <updated>2026-12-20T00:00:00Z</updated>
+  </entry>
+  <entry>
+    <id>entry-2</id>
+    <title>Alert Two</title>
+    <link rel="self" href="https://status.example/self/2">   should not append  </link>
+    <summary>Second item intact</summary>
+    <updated>2026-12-20T01:00:00Z</updated>
+  </entry>
+</feed>`;
+    const parsed = parseFeedXml(atom);
+    assert.equal(parsed.entries.length, 2);
+    assert.equal(parsed.entries[0].id, "entry-1");
+    assert.equal(parsed.entries[0].link, "https://status.example/1");
+    assert.equal(parsed.entries[1].id, "entry-2");
+    assert.equal(parsed.entries[1].link, "https://status.example/self/2");
+    assert.equal(parsed.entries[1].summary, "Second item intact");
+  });
 });

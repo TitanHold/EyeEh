@@ -11,6 +11,14 @@ export default defineConfig({
     entrypoint: "src/index.ts",
     workersDev: false,
     previewUrls: false,
+    observability: {
+      enabled: true,
+      headSamplingRate: 1,
+      traces: {
+        enabled: true,
+        headSamplingRate: 0.05,
+      },
+    },
     domains: ["intake.eyeeh.ca"],
     env: {
       POW_DIFFICULTY_BITS: bindings.text("18"),

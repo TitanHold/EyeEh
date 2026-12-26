@@ -68,16 +68,13 @@ export async function consumeNonce(
   nowSec: number,
 ): Promise<boolean> {
   // Insert first so replayed nonces trigger 0 extra DELETE writes.
-  try {
-    const res = await db
-      .prepare("INSERT OR IGNORE INTO used_nonces (challenge_id, expires_at) VALUES (?, ?)")
-      .bind(challengeId, expiresAt)
-      .run();
-    const changes = res.meta?.changes ?? 0;
-    if (changes !== 1) {
-      return false;
-    }
-  } catch {
+  // Let D1 errors propagate (HTTP 500) rather than masking outages as 409 replays.
+  const res = await db
+    .prepare("INSERT OR IGNORE INTO used_nonces (challenge_id, expires_at) VALUES (?, ?)")
+    .bind(challengeId, expiresAt)
+    .run();
+  const changes = res.meta?.changes ?? 0;
+  if (changes !== 1) {
     return false;
   }
   // Opportunistic cleanup of expired nonces only after accepting a fresh nonce.
@@ -124,41 +121,38 @@ async function corroborateExistingTip(
     existing.channel === "private_sensitive" || input.channel === "private_sensitive"
       ? "private_sensitive"
       : "private_triage";
-  await db
-    .prepare(
-      "UPDATE breach_tips SET corroborations = corroborations + 1, channel = ?, updated_at = ? WHERE id = ?",
-    )
-    .bind(escalatedChannel, nowIso, existing.id)
-    .run();
+  const [updateRes] = await db.batch<{ corroborations: number }>([
+    db
+      .prepare(
+        "UPDATE breach_tips SET corroborations = corroborations + 1, channel = ?, updated_at = ? WHERE id = ? RETURNING corroborations",
+      )
+      .bind(escalatedChannel, nowIso, existing.id),
+    db
+      .prepare(
+        `INSERT INTO tip_corroborations
+          (tip_id, reporter_role, reporter_contact, evidence_urls_json, summary_note, observed_client_json, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        existing.id,
+        input.submission.reporter_role,
+        input.submission.reporter_contact,
+        JSON.stringify(input.submission.evidence_urls),
+        input.submission.summary.slice(0, 500),
+        JSON.stringify(input.observedClient),
+        nowIso,
+      ),
+  ]);
 
-  await db
-    .prepare(
-      `INSERT INTO tip_corroborations
-        (tip_id, reporter_role, reporter_contact, evidence_urls_json, summary_note, observed_client_json, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .bind(
-      existing.id,
-      input.submission.reporter_role,
-      input.submission.reporter_contact,
-      JSON.stringify(input.submission.evidence_urls),
-      input.submission.summary.slice(0, 500),
-      JSON.stringify(input.observedClient),
-      nowIso,
-    )
-    .run();
-
-  const updated = await db
-    .prepare("SELECT corroborations FROM breach_tips WHERE id = ?")
-    .bind(existing.id)
-    .first<{ corroborations: number }>();
+  const returnedCount = updateRes?.results?.[0]?.corroborations;
 
   return {
     id: existing.id,
     status: existing.status,
     channel: escalatedChannel,
     deduplicated: true,
-    corroborations: updated?.corroborations ?? existing.corroborations + 1,
+    corroborations:
+      typeof returnedCount === "number" ? returnedCount : existing.corroborations + 1,
     created_at: existing.created_at,
     updated_at: nowIso,
   };

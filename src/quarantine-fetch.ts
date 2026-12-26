@@ -154,6 +154,27 @@ async function readBoundedBytes(
   return { bytes: concatChunks(chunks, totalBytes), byteLength: totalBytes };
 }
 
+function normalizeFetchError(err: unknown, startedAtMs: number): QuarantineError {
+  if (err instanceof QuarantineError) {
+    return err;
+  }
+  const errLatencyMs = Math.max(0, Date.now() - startedAtMs);
+  const errName = err instanceof Error ? err.name : "";
+  const rawMsg = err instanceof Error ? err.message : String(err);
+  const cleanMsg = rawMsg.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 120) || "Network fetch failed";
+  const isTimeout =
+    errName === "TimeoutError" ||
+    errName === "AbortError" ||
+    /\btimeout\b|timed out|\babort(?:ed)?\b/i.test(cleanMsg);
+  return new QuarantineError(
+    isTimeout ? "TIMEOUT" : "NETWORK_ERROR",
+    cleanMsg,
+    undefined,
+    null,
+    errLatencyMs,
+  );
+}
+
 /**
  * Fetches raw binary bytes from an allowlisted HTTPS port-443 endpoint (e.g. RFC 8484 DoH wireformat)
  * with the same timeout, zero-auth, zero-redirect, and streaming byte-cap guarantees.
@@ -176,12 +197,17 @@ export async function fetchQuarantinedBytes(
     throw new QuarantineError("DISALLOWED_URL", `Rejected disallowed URL: ${url}`);
   }
   const startedAtMs = Date.now();
-  const res = await fetchFn(validatedUrl, {
-    method: "GET",
-    headers,
-    redirect: "manual",
-    signal: AbortSignal.timeout(timeoutMs),
-  });
+  let res: Response;
+  try {
+    res = await fetchFn(validatedUrl, {
+      method: "GET",
+      headers,
+      redirect: "manual",
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (err) {
+    throw normalizeFetchError(err, startedAtMs);
+  }
   const latencyMs = Math.max(0, Date.now() - startedAtMs);
   const contentType = res.headers.get("content-type") ?? "";
   if (!acceptedStatuses.has(res.status)) {
@@ -308,24 +334,7 @@ export async function fetchQuarantined(
         signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (err) {
-      if (err instanceof QuarantineError) {
-        throw err;
-      }
-      const errLatencyMs = Math.max(0, Date.now() - startedAtMs);
-      const errName = err instanceof Error ? err.name : "";
-      const rawMsg = err instanceof Error ? err.message : String(err);
-      const cleanMsg = rawMsg.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 120) || "Network fetch failed";
-      const isTimeout =
-        errName === "TimeoutError" ||
-        errName === "AbortError" ||
-        /\btimeout\b|timed out|\babort(?:ed)?\b/i.test(cleanMsg);
-      throw new QuarantineError(
-        isTimeout ? "TIMEOUT" : "NETWORK_ERROR",
-        cleanMsg,
-        undefined,
-        null,
-        errLatencyMs,
-      );
+      throw normalizeFetchError(err, startedAtMs);
     }
     const latencyMs = Math.max(0, Date.now() - startedAtMs);
     const contentType = res.headers.get("content-type") ?? "";

@@ -253,21 +253,8 @@ export async function processTipSubmission(
     };
   }
 
-  // 5. Daily D1 write quota circuit breaker (E5 shared-account protection)
-  const utcDay = new Date(nowMs).toISOString().slice(0, 10);
-  const quotaOk = await reserveIntakeWriteQuota(env.DB, utcDay, 6, new Date(nowMs).toISOString());
-  if (!quotaOk) {
-    return {
-      httpStatus: 503,
-      body: {
-        error: "intake_daily_cap_reached",
-        message:
-          "Daily automated intake cap reached. Send sanitized summaries directly to security@titanhold.ca.",
-      },
-    };
-  }
-
-  // 6. Single-use nonce consumption in D1 (guards concurrent replay races)
+  // 5. Single-use nonce consumption in D1 BEFORE reserving daily write quota so
+  //    concurrent replays of one solved PoW challenge cannot drain the 250/day cap.
   const consumed = await consumeNonce(
     env.DB,
     powCheck.challengeId,
@@ -280,6 +267,20 @@ export async function processTipSubmission(
       body: {
         error: "challenge_replayed",
         message: "This PoW challenge token has already been used. Request a fresh challenge.",
+      },
+    };
+  }
+
+  // 6. Daily D1 write quota circuit breaker (E5 shared-account protection)
+  const utcDay = new Date(nowMs).toISOString().slice(0, 10);
+  const quotaOk = await reserveIntakeWriteQuota(env.DB, utcDay, 6, new Date(nowMs).toISOString());
+  if (!quotaOk) {
+    return {
+      httpStatus: 503,
+      body: {
+        error: "intake_daily_cap_reached",
+        message:
+          "Daily automated intake cap reached. Send sanitized summaries directly to security@titanhold.ca.",
       },
     };
   }
